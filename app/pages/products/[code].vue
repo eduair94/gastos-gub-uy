@@ -31,9 +31,7 @@ const product = computed<any | null>(() => res.value?.data ?? null)
  * A 5xx / network error is *transient* — it must NOT become a 404 (that would noindex and
  * cache a real, existing product as gone). The two states render differently below.
  */
-const errStatus = computed<number>(() =>
-  (error.value as any)?.statusCode ?? (error.value as any)?.response?.status ?? 0,
-)
+const errStatus = computed<number>(() => fetchErrorStatus(error.value))
 const notFound = computed(() => errStatus.value === 404 || (!error.value && !product.value))
 const loadError = computed(() => !!error.value && errStatus.value !== 404)
 

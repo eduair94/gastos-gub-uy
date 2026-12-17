@@ -29,9 +29,7 @@ const data = computed(() => res.value?.data ?? null)
 // The `noindex` further down was already right; the STATUS was not. A missing
 // dossier answered 200, so an invented slug was a real page to a crawler.
 // A 5xx is NOT a miss — a transient failure must not 404 a live dossier.
-const errStatus = computed<number>(() =>
-  (error.value as any)?.statusCode ?? (error.value as any)?.response?.status ?? 0,
-)
+const errStatus = computed<number>(() => fetchErrorStatus(error.value))
 if (import.meta.server && (errStatus.value === 404 || (!error.value && !res.value?.data))) {
   setResponseStatus(useRequestEvent()!, 404)
 }

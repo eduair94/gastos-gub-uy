@@ -66,9 +66,8 @@ const { data: res, error } = await useFetch<{ success: boolean, data: { session:
   () => `/api/parlamento/${videoId.value}`,
 )
 
-if (error.value) {
-  throw createError({ statusCode: 404, statusMessage: 'Sesión no encontrada', fatal: true })
-}
+// Un fallo transitorio de la API sale como 5xx, no como 404. Ver app/utils/fetch-error.ts.
+throwDetailFetchError(error.value, !!res.value?.data?.session, 'Sesión no encontrada')
 
 const session = computed(() => res.value?.data?.session)
 const prev = computed(() => res.value?.data?.prev ?? null)

@@ -76,9 +76,8 @@ interface Issue {
 
 const slug = String(route.params.slug ?? '')
 const { data: response, error } = await useFetch<{ data: Issue }>(`/api/blog/${encodeURIComponent(slug)}`)
-if (error.value || !response.value?.data) {
-  throw createError({ statusCode: 404, statusMessage: t('newsletter.notFound') })
-}
+// Un fallo transitorio de la API sale como 5xx, no como 404. Ver app/utils/fetch-error.ts.
+throwDetailFetchError(error.value, !!response.value?.data, t('newsletter.notFound'))
 const issue = computed(() => response.value!.data)
 
 /**

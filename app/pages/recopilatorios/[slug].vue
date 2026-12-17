@@ -22,9 +22,7 @@ const { data: res, error } = await useFetch<any>(() => `/api/recopilatorios/${sl
  *
  * A 5xx is NOT a miss — a transient failure must never noindex a live one.
  */
-const errStatus = computed<number>(() =>
-  (error.value as any)?.statusCode ?? (error.value as any)?.response?.status ?? 0,
-)
+const errStatus = computed<number>(() => fetchErrorStatus(error.value))
 const notFound = computed(() => errStatus.value === 404 || (!error.value && !res.value?.data))
 
 if (import.meta.server && notFound.value) {

@@ -45,9 +45,7 @@ const call = computed<OpenCall>(() => data.value?.data ?? ({} as OpenCall))
  * real 404 (or an OK answer carrying no call) counts as gone; a transient
  * failure must never noindex a live call.
  */
-const errStatus = computed<number>(() =>
-  (error.value as any)?.statusCode ?? (error.value as any)?.response?.status ?? 0,
-)
+const errStatus = computed<number>(() => fetchErrorStatus(error.value))
 const notFound = computed(() => errStatus.value === 404 || (!error.value && !data.value?.data))
 
 if (import.meta.server && notFound.value) {
