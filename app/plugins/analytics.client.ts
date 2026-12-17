@@ -16,6 +16,9 @@ import { registerGtag, trackEvent } from '~/composables/useAnalytics'
 /** Hosts where measurement stays off unless explicitly asked for with ?ga_debug=1. */
 const DEV_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '[::1]'])
 
+/** Cuánto tiempo tiene que quedar quieta una URL que sólo cambió el query para contar un page_view. */
+const QUERY_SETTLE_MS = 1500
+
 /** Extensions that mean "the reader opened a source document", not just a link. */
 const DOC_EXT = /\.(pdf|docx?|xlsx?|csv|zip|odt|ods)(\?|#|$)/i
 
@@ -96,8 +99,10 @@ export default defineNuxtPlugin({
     function pageView(path: string) {
       if (path === lastPath) return
       lastPath = path
+      // NO `page_path`. gtag lo manda como `dp`, y GA4 le pega el query de `page_location`
+      // detrás: `/contracts?search=x` quedaba registrado como `/contracts?search=x?search=x`.
+      // `page_location` sola ya lleva la ruta y el query.
       trackEvent('page_view', {
-        page_path: path,
         page_title: document.title,
         page_location: window.location.href,
         locale: nuxtApp.$i18n ? (nuxtApp.$i18n as { locale: { value: string } }).locale.value : undefined,
@@ -130,9 +135,17 @@ export default defineNuxtPlugin({
 
     // ── page_view ────────────────────────────────────────────────────────
     const router = useRouter()
-    router.afterEach((to) => {
+    let pendingView: ReturnType<typeof setTimeout> | undefined
+    router.afterEach((to, from) => {
+      // Si cambia sólo el query en la misma página, esperá a que la URL quede quieta y contá una
+      // vez. El buscador de /llamados escribe `?q=` en cada tecla: «Cerraj» mandaba seis page_view.
+      const delay = to.path === from.path ? QUERY_SETTLE_MS : 0
+      clearTimeout(pendingView)
       // Wait for the page's own useSeo()/useHead to settle the title.
-      nextTick(() => setTimeout(() => pageView(to.fullPath), 0))
+      nextTick(() => {
+        clearTimeout(pendingView)
+        pendingView = setTimeout(() => pageView(to.fullPath), delay)
+      })
     })
     nuxtApp.hook('app:mounted', () => pageView(router.currentRoute.value.fullPath))
 
