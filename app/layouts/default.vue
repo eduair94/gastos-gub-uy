@@ -953,6 +953,12 @@ const exploreLinks = computed<NavLeaf[]>(() => {
             {{ t('nav.colaboradores') }}
           </NuxtLink>
           <NuxtLink
+            :to="localePath('/apoyar')"
+            class="foot__link"
+          >
+            {{ t('footer.support') }}
+          </NuxtLink>
+          <NuxtLink
             :to="localePath('/developers')"
             class="foot__link"
           >

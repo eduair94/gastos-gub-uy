@@ -93,7 +93,8 @@ export type AnalyticsEvent =
   | 'tour_complete' //       { tour }
   | 'tour_abandon' //        { tour, step }
   | 'donation_open'
-  | 'support_click' //       { action }
+  | 'donate_click' //        { provider: 'mercadopago' | 'kofi', location: 'card' | 'page' }
+  | 'support_click' //       { action, location }
   | 'audience_select' //     { audience }
   | 'money_convert_open'
 
@@ -111,4 +112,6 @@ export const KEY_EVENTS: readonly AnalyticsEvent[] = [
   'call_save',
   'api_key_create',
   'pwa_installed',
+  'newsletter_subscribe',
+  'donate_click',
 ] as const

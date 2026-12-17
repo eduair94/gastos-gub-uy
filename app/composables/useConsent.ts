@@ -1,4 +1,5 @@
-// Cookie-consent state for Google Analytics.
+// Cookie-consent state for measurement: Google Analytics 4 and Microsoft
+// Clarity (plugins/analytics.client.ts, plugins/clarity.client.ts).
 //
 // Three states, and the difference between two of them matters legally:
 //
@@ -13,13 +14,14 @@
 //
 // Persisted in localStorage under the site's existing `cltc-*` namespace
 // (see cltc-theme, cltc-tour:v1). Bump VERSION to re-ask everyone after a
-// material change to what we measure.
+// material change to what we measure. v2 (2026-12): Clarity session
+// recordings were added, so everyone is asked again.
 
 export type ConsentChoice = 'granted' | 'denied'
 export type ConsentState = ConsentChoice | 'unset'
 
 const STORAGE_KEY = 'cltc-consent'
-const VERSION = 1
+const VERSION = 2
 
 interface StoredConsent {
   v: number

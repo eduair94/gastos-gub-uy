@@ -6,10 +6,11 @@
 // NOT a popup: hidden by default and never auto-shown. It only appears when the
 // user clicks the DonationLauncher heart next to the nav, which flips the shared
 // `donation:open` state. Closing it just hides it again — no persistence, no nag.
+//
+// The channels come from utils/support-channels.ts, shared with /apoyar.
 const { t } = useI18n()
+const localePath = useLocalePath()
 const { track: trackEvent } = useAnalytics()
-
-const REPO_URL = 'https://github.com/eduair94/gastos-gub-uy'
 
 const open = useState<boolean>('donation:open', () => false)
 
@@ -17,8 +18,12 @@ function close() {
   open.value = false
 }
 
-function track(action: string) {
-  trackEvent('support_click', { action })
+function trackStar() {
+  trackEvent('support_click', { action: 'github-star', location: 'card' })
+}
+
+function trackDonate(provider: string) {
+  trackEvent('donate_click', { provider, location: 'card' })
 }
 </script>
 
@@ -63,7 +68,7 @@ function track(action: string) {
             target="_blank"
             rel="noopener noreferrer"
             :aria-label="t('donation.star')"
-            @click="track('github-star')"
+            @click="trackStar"
           >
             <v-icon size="18">
               mdi-github
@@ -84,32 +89,33 @@ function track(action: string) {
           <!-- Donate channels -->
           <div class="love-donate">
             <a
-              class="love-chip love-chip--kofi"
-              href="https://ko-fi.com/cambio_uruguay"
+              v-for="c in DONATION_CHANNELS"
+              :key="c.provider"
+              class="love-chip"
+              :class="`love-chip--${c.provider}`"
+              :href="c.url"
               target="_blank"
               rel="noopener noreferrer"
-              :aria-label="t('donation.donatePaypal')"
-              @click="track('kofi')"
+              :aria-label="t('donation.donateWith', { name: c.label })"
+              @click="trackDonate(c.provider)"
             >
               <v-icon size="15">
-                mdi-currency-usd
+                {{ c.icon }}
               </v-icon>
-              PayPal
-            </a>
-            <a
-              class="love-chip love-chip--mp"
-              href="https://mpago.la/19j46vX"
-              target="_blank"
-              rel="noopener noreferrer"
-              :aria-label="t('donation.donateMercadoPago')"
-              @click="track('mercadopago')"
-            >
-              <v-icon size="15">
-                mdi-credit-card-outline
-              </v-icon>
-              MercadoPago
+              {{ c.label }}
             </a>
           </div>
+
+          <NuxtLink
+            :to="localePath('/apoyar')"
+            class="love-more"
+            @click="close"
+          >
+            {{ t('donation.more') }}
+            <v-icon size="14">
+              mdi-arrow-right
+            </v-icon>
+          </NuxtLink>
         </div>
       </div>
     </div>
@@ -258,7 +264,21 @@ function track(action: string) {
 }
 
 .love-chip--kofi { background: #0070ba; }
-.love-chip--mp { background: #0a4a8f; }
+.love-chip--mercadopago { background: #0a4a8f; }
+
+.love-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--s-3);
+  min-height: 32px;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--celeste-deep);
+  text-decoration: none;
+}
+
+.love-more:hover { text-decoration: underline; }
 
 /* ---- Responsive ---- */
 @media (max-width: 768px) {
