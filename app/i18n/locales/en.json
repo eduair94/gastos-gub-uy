@@ -2392,7 +2392,9 @@
     },
     "supplierDetail": {
       "title": "{name} — state supplier",
-      "description": "{name} received {amount} from the Uruguayan state across {contracts} {contractWord} with {buyers} {buyerWord}."
+      "description": "{name} received {amount} from the Uruguayan state across {contracts} {contractWord} with {buyers} {buyerWord}.",
+      "titleRegistered": "{name} — tax ID {rut}, state supplier",
+      "descriptionRegistered": "{name}, tax ID {rut}, registered in {place}. It received {amount} from the Uruguayan state across {contracts} {contractWord} with {buyers} {buyerWord}."
     },
     "buyers": {
       "title": "Buying agencies of the Uruguayan state",

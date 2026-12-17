@@ -218,7 +218,25 @@ const hasBreakdown = computed(() =>
 // See the note on the product page: the noun is pluralised by its own key
 // because two independent counts share this sentence. The raw number selects
 // the branch; the formatted string is what the reader sees.
-const seoDescription = computed(() => t('seo.supplierDetail.description', {
+/**
+ * Lo que busca quien escribe el nombre de una empresa: quién es y dónde está.
+ *
+ * GSC, 28 días al 15-12-2026: las consultas con el nombre de un proveedor rankean en posición 6 a 11
+ * con un CTR cercano a 0. «replast» tuvo 1.217 impresiones y 1 clic. El título y la descripción
+ * sólo hablaban de plata cobrada. El RUT y la localidad salen del RUPE, y la ficha ya los muestra.
+ * Sin RUPE, el título y la descripción quedan como antes.
+ */
+const rupeIdentity = computed(() => {
+  const r = rupe.value as { rut?: string | null, localidad?: string | null, departamento?: string | null } | null
+  if (!r?.rut) return null
+  const parts = [r.localidad, r.departamento].filter(Boolean) as string[]
+  if (!parts.length) return null
+  return { rut: r.rut, place: [...new Set(parts)].join(', ') }
+})
+
+const seoDescription = computed(() => t(rupeIdentity.value ? 'seo.supplierDetail.descriptionRegistered' : 'seo.supplierDetail.description', {
+  rut: rupeIdentity.value?.rut ?? '',
+  place: rupeIdentity.value?.place ?? '',
   name: supplier.value?.name ?? '',
   amount: formatMoney(supplier.value?.totalValue, 'UYU', { compact: true }),
   contracts: formatNumber(supplier.value?.totalContracts),
@@ -238,7 +256,9 @@ const breadcrumbLd = useBreadcrumbLd([
 useSeo(() => ({
   title: notFound.value
     ? t('suppliers.detail.notFound.title')
-    : t('seo.supplierDetail.title', { name: supplier.value?.name ?? '' }),
+    : rupeIdentity.value
+      ? t('seo.supplierDetail.titleRegistered', { name: supplier.value?.name ?? '', rut: rupeIdentity.value.rut })
+      : t('seo.supplierDetail.title', { name: supplier.value?.name ?? '' }),
   description: notFound.value ? t('suppliers.detail.notFound.body') : seoDescription.value,
   path: pagePath.value,
   noindex: notFound.value,
@@ -258,6 +278,7 @@ useSeo(() => ({
           '@type': 'Organization',
           'name': supplier.value.name,
           'identifier': supplier.value.supplierId,
+          ...(rupeIdentity.value ? { taxID: rupeIdentity.value.rut } : {}),
           'description': seoDescription.value,
           'url': `${siteUrl}${pagePath.value}`,
         },
