@@ -20,7 +20,7 @@ It publishes a Nuxt dashboard, a public API, webhooks and an MCP server.
 |---|---|---|
 | Name | `gastos_gub-scraper` | `gastos_gub-dashboard` |
 | Role | Ingestion, batch jobs, cron server, ops | Nuxt 3 dashboard **and** the live API (Nitro) |
-| Runtime | `tsx`/`node`, CommonJS | Nuxt 3.19.3, ESM |
+| Runtime | `tsx`/`node`, CommonJS | Nuxt 3.21.11, ESM |
 | Runs on prod as | PM2 app `gastos-gub-cronserver` | PM2 app `gastos-gub-dashboard` (port 3600) |
 
 Both import [`shared/`](shared/) — the Mongo models + pure cross-layer helpers. `app/server` imports
