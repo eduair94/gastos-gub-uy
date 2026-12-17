@@ -110,7 +110,8 @@ const { showBanner, accept, reject } = useConsent()
   border-color: var(--ink);
   color: var(--paper);
 
-  &:hover { background: var(--celeste-deep); border-color: var(--celeste-deep); }
+  // The hover fill flips light in the dark theme: the label flips with it.
+  &:hover { background: var(--cta-fill); border-color: var(--cta-fill); color: var(--cta-fg); }
 }
 
 .consent-enter-active,

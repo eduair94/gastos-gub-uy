@@ -179,7 +179,7 @@ useSeo(() => ({
       <div class="casohub__foot">
         <NuxtLink
           :to="localePath('/investigaciones/casos')"
-          class="casohub__cta"
+          class="u-cta casohub__cta"
         >
           {{ t('casos.hub.cta', { n: casoTotal }) }}
           <v-icon size="16">

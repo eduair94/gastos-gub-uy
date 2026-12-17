@@ -279,7 +279,9 @@ complete record, not a second drill-in.
 - Dialog focus is trapped and close is named.
 - Page has no horizontal scroll at 360px.
 - `node scripts/check-layout-guards.mjs` passes (gutter, spacing scale, welded
-  chip siblings, numbered pager). It also runs in `app`'s `prebuild`.
+  chip siblings, numbered pager, white label on a fill that flips in dark mode).
+  It also runs in `app`'s `prebuild`.
+- A custom filled button uses `.u-cta`, not its own `--cta-fill` / `--cta-fg` copy.
 - Content is inside the gutter at 360px: nothing renders at `x = 0`.
 - Text and markers meet contrast in both themes.
 - Loading, empty, error and partial-data states are visible.

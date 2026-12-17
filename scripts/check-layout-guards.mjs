@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check-layout-guards — three mechanical layout rules the site cannot see
+ * check-layout-guards — five mechanical rules the site cannot see
  * itself breaking, because each one fails *silently*: the page still renders,
  * it just renders wrong, and only on a phone.
  *
@@ -29,6 +29,13 @@
  *    37px sideways on a 390px phone. `<DataPager>` is the house pager: it is
  *    prev / "page X of Y" / next, fits any width, and scrolls the reader back
  *    to the top of the list.
+ *
+ * 5. FIXED LABEL ON A FLIPPING FILL — `--celeste-deep`, `--celeste` and
+ *    `--alerta` turn LIGHT in the dark theme. A label fixed to white (`#fff`,
+ *    `white`, `--paper`, `--ink-fg*`) then drops to ~1.6:1. The rule also
+ *    catches `.x:hover { background: var(--celeste-deep) }` when `.x` fixes a
+ *    white label. Use `--cta-fill` + `--cta-fg` (or the `.u-cta` class), or
+ *    `--alerta` + `--alerta-fg`. This shipped on /apoyar and on three hovers.
  *
  * Every check is a text scan, so it costs nothing and runs without a browser.
  */
@@ -130,6 +137,26 @@ for (const file of files) {
         'wrap both in <span class="chip-row chip-row--baseline">',
       )
     }
+  }
+
+  // ---- 5. fixed light label on a fill that flips light in dark mode -----
+  const blocks = [...style.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .map((b) => ({ sel: b[1].trim(), body: b[2] }))
+  const FLIPPING_FILL = /(^|;|\s)background(-color)?\s*:\s*var\(--(celeste-deep|celeste|alerta)\)/
+  const FIXED_LIGHT = /(^|;|\s)color\s*:\s*(#fff\b|#ffffff\b|white\b|var\(--paper\)|var\(--ink-fg[\w-]*\))/i
+  const fixedLight = new Set(blocks.filter((b) => FIXED_LIGHT.test(b.body)).flatMap((b) => b.sel.split(",").map((x) => x.trim())))
+  for (const b of blocks) {
+    if (!FLIPPING_FILL.test(b.body)) continue
+    const own = FIXED_LIGHT.test(b.body)
+    const declaresColor = /(^|;|\s)color\s*:/.test(b.body)
+    const inherited = !declaresColor && b.sel.split(",").some((x) => fixedLight.has(x.trim().replace(/:(hover|focus|focus-visible|active)$/, "")))
+    if (!own && !inherited) continue
+    add(
+      rel(file),
+      "flipping-fill",
+      `"${b.sel}" paints a fill that turns light in the dark theme under a label fixed to white`,
+      "pair --cta-fill with --cta-fg (or use .u-cta); pair --alerta with --alerta-fg",
+    )
   }
 
   // ---- 4. numbered pager ----------------------------------------------

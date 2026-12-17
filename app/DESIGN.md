@@ -93,7 +93,9 @@ amounts. Gold is never a generic accent, CTA, icon or decorative highlight.
 
 Never hardcode a hex value inside a component. Use semantic CSS variables.
 Filled custom CTAs pair `--cta-fill` with `--cta-fg`; filled alert actions pair
-`--alerta` with `--alerta-fg`. These pairs invert safely in dark mode.
+`--alerta` with `--alerta-fg`. These pairs invert safely in dark mode. A custom
+filled button takes the global `.u-cta` class, which owns that paint plus hover
+and focus; the component keeps only its geometry.
 
 The dark theme is “the expediente under a desk lamp”: paper becomes ink while
 money remains gold. `--ink` is a dark surface in BOTH themes, so content placed
@@ -176,7 +178,8 @@ one 48px button per visible page, so a seven-page pager needs 432px and pushes
 the document sideways on any phone. Use `<DataPager>`, which also returns the
 reader to the top of the list.
 
-`node scripts/check-layout-guards.mjs` enforces all four of these, and runs in
+`node scripts/check-layout-guards.mjs` enforces all four of these, plus the
+white-label-on-flipping-fill contrast rule above, and runs in
 `app`'s `prebuild` — so a regression fails the deploy build instead of shipping.
 
 `.u-splitrow` is the canonical record row: a growing identity block and a fixed,

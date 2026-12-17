@@ -343,12 +343,7 @@
   gap: var(--s-2);
   padding: var(--s-3) var(--s-5);
   border-radius: var(--r-full);
-  background: var(--cta-fill);
-  color: var(--cta-fg);
   font-size: var(--t-sm);
-  font-weight: 600;
-  text-decoration: none;
 }
 
-.casohub__cta:hover { filter: brightness(1.06); }
 .casohub__meta { font-size: var(--t-xs); color: var(--text-muted); }
