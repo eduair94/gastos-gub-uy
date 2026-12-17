@@ -114,6 +114,8 @@ const [
   }),
 ])
 
+// Un 5xx no es un 404: un fallo transitorio corta con su propio código. Ver app/utils/fetch-error.ts.
+throwIfTransientFetchError(error.value)
 const notFound = computed(() => !buyer.value || (error.value as any)?.statusCode === 404)
 
 // A missing agency is a 404 for a crawler too, not a 200 with an apology.

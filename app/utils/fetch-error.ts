@@ -29,6 +29,20 @@ export function detailFetchStatus(error: unknown, hasData: boolean): number | nu
   return status >= 400 ? status : 503
 }
 
+const RETRY_MESSAGE = 'No pudimos cargar esta página. Probá de nuevo en unos segundos.'
+
+/**
+ * Corta el render cuando la API falló por una causa transitoria. Un 404 de la API no corta nada.
+ *
+ * Usala en las páginas que muestran su propio panel de «no encontrado»: después de esta
+ * llamada, todo error que queda es un 404 de verdad.
+ */
+export function throwIfTransientFetchError(error: unknown): void {
+  const statusCode = detailFetchStatus(error, true)
+  if (statusCode === null || statusCode === 404) return
+  throw createError({ statusCode, statusMessage: RETRY_MESSAGE, fatal: true })
+}
+
 /**
  * Corta el render de una página de detalle cuando su dato falta. Usa `detailFetchStatus`.
  *
@@ -36,11 +50,8 @@ export function detailFetchStatus(error: unknown, hasData: boolean): number | nu
  * nuevo», porque el lector no puede hacer otra cosa.
  */
 export function throwDetailFetchError(error: unknown, hasData: boolean, notFoundMessage: string): void {
-  const statusCode = detailFetchStatus(error, hasData)
-  if (statusCode === null) return
-  throw createError({
-    statusCode,
-    statusMessage: statusCode === 404 ? notFoundMessage : 'No pudimos cargar esta página. Probá de nuevo en unos segundos.',
-    fatal: true,
-  })
+  throwIfTransientFetchError(error)
+  if (detailFetchStatus(error, hasData) === 404) {
+    throw createError({ statusCode: 404, statusMessage: notFoundMessage, fatal: true })
+  }
 }

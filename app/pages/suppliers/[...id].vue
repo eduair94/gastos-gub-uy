@@ -93,6 +93,8 @@ const METHOD_BADGES: Record<string, { label: string, cls: string }> = {
   googleMaps: { label: 'Maps', cls: 'is-maps' },
   impo: { label: 'IMPO', cls: 'is-impo' },
 }
+// Un 5xx no es un 404: un fallo transitorio corta con su propio código. Ver app/utils/fetch-error.ts.
+throwIfTransientFetchError(detailError.value)
 const notFound = computed(() => detailError.value?.statusCode === 404 || (!supplier.value && !!detailError.value))
 
 // A 404 must answer 404, not a 200 carrying an apology — but the state itself

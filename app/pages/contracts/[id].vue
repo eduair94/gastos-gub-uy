@@ -29,6 +29,8 @@ const { data: rateRes } = await useFetch<any>('/api/rates')
 const rateTable = computed(() => rateRes.value?.data ?? null)
 // Every line shares the contract's moment — the date whose BCU rate applies.
 const itemDate = computed(() => contractDate(contract.value))
+// Un 5xx no es un 404: un fallo transitorio corta con su propio código. Ver app/utils/fetch-error.ts.
+throwIfTransientFetchError(error.value)
 const notFound = computed(() => !!error.value || !contract.value)
 
 // The `noindex` further down was already right; the STATUS was not. A missing

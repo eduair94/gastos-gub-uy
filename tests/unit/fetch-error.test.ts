@@ -1,5 +1,18 @@
 import assert from 'node:assert/strict'
-import { detailFetchStatus, fetchErrorStatus } from '../../app/utils/fetch-error'
+import { detailFetchStatus, fetchErrorStatus, throwDetailFetchError, throwIfTransientFetchError } from '../../app/utils/fetch-error'
+
+// En Nuxt `createError` es un auto-import. Acá alcanza con un doble que devuelve lo que recibe.
+;(globalThis as { createError?: unknown }).createError = (opts: { statusCode: number }) => Object.assign(new Error('h3'), opts)
+
+function thrownStatus(fn: () => void): number | null {
+  try {
+    fn()
+    return null
+  }
+  catch (e) {
+    return (e as { statusCode: number }).statusCode
+  }
+}
 
 // El código sale de `statusCode` o, si falta, de `response.status`.
 assert.equal(fetchErrorStatus({ statusCode: 503 }), 503, 'statusCode')
@@ -19,5 +32,17 @@ assert.equal(detailFetchStatus({ statusCode: 429 }, false), 429, '429 se conserv
 
 // Con dato y sin error, la página sigue.
 assert.equal(detailFetchStatus(null, true), null, 'con dato → null')
+
+// La página con panel propio de «no encontrado» corta sólo en fallos transitorios.
+assert.equal(thrownStatus(() => throwIfTransientFetchError({ statusCode: 503 })), 503, 'corta 503')
+assert.equal(thrownStatus(() => throwIfTransientFetchError(new Error('timeout'))), 503, 'corta timeout como 503')
+assert.equal(thrownStatus(() => throwIfTransientFetchError({ statusCode: 404 })), null, 'el 404 lo muestra la página')
+assert.equal(thrownStatus(() => throwIfTransientFetchError(null)), null, 'sin error sigue')
+
+// La página sin panel propio corta en los dos casos, cada uno con su código.
+assert.equal(thrownStatus(() => throwDetailFetchError({ statusCode: 502 }, false, 'x')), 502, '502 sigue siendo 502')
+assert.equal(thrownStatus(() => throwDetailFetchError({ statusCode: 404 }, false, 'x')), 404, '404 de la API')
+assert.equal(thrownStatus(() => throwDetailFetchError(null, false, 'x')), 404, 'sin dato → 404')
+assert.equal(thrownStatus(() => throwDetailFetchError(null, true, 'x')), null, 'con dato sigue')
 
 console.log('fetch-error.test OK')
