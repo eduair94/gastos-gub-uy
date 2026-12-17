@@ -20,7 +20,7 @@
 import { spawnSync, spawn } from 'node:child_process'
 import {
   existsSync, openSync, closeSync, writeSync, readFileSync,
-  cpSync, rmSync, renameSync, unlinkSync, readdirSync, statSync,
+  cpSync, rmSync, renameSync, unlinkSync, readdirSync, statSync, lstatSync,
 } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -392,7 +392,28 @@ function mergePreviousBuildFallbacks() {
     recursive: true,
     force: false,
     errorOnExist: false,
+    filter: keepStagedSymlink,
   })
+}
+
+/**
+ * Saltá un symlink del build viejo cuando el build nuevo ya tiene uno en ese lugar.
+ *
+ * `force: false` NO alcanza para los symlinks. Nitro enlaza `node_modules/<pkg>` a
+ * `.nitro/<pkg>@<versión>`. Si los dos builds apuntan al mismo destino relativo, `cpSync` lanza
+ * ERR_FS_CP_SYMLINK_TO_SUBDIRECTORY («cannot overwrite .nitro/mquery@5.0.1 with
+ * .nitro/mquery@5.0.1») y el deploy muere antes del swap. Pasó el 17-12-2026 en el run
+ * 50167383100. Reproducido en node:22-alpine. El symlink del build nuevo siempre gana.
+ */
+function keepStagedSymlink(src, dest) {
+  try {
+    if (!lstatSync(src).isSymbolicLink()) return true
+    lstatSync(dest)
+    return false
+  }
+  catch {
+    return true
+  }
 }
 
 // -------------------------------------------------------------- smoke (verify)
