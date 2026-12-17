@@ -68,7 +68,7 @@ useSeo(() => ({
           :key="c.provider"
         >
           <a
-            class="give__btn"
+            class="u-cta give__btn"
             :href="c.url"
             target="_blank"
             rel="noopener external"
@@ -201,17 +201,6 @@ useSeo(() => ({
   min-height: 64px;
   padding: var(--s-3) var(--s-4);
   border-radius: var(--r-md);
-  background: var(--celeste-deep);
-  color: #fff;
-  text-decoration: none;
-  transition: background var(--dur) var(--ease);
-}
-
-.give__btn:hover { background: var(--ink); }
-
-.give__btn:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
 }
 
 .give__btn .v-icon { grid-row: span 2; }
@@ -223,7 +212,7 @@ useSeo(() => ({
 
 .give__note {
   font-size: var(--t-xs);
-  opacity: 0.9;
+  font-weight: 400;
 }
 
 .prose {

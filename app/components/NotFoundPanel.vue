@@ -36,7 +36,7 @@ defineProps<{
     </p>
     <NuxtLink
       :to="actionTo"
-      class="nf__cta"
+      class="u-cta nf__cta"
     >
       {{ actionLabel }}
     </NuxtLink>
@@ -54,12 +54,6 @@ defineProps<{
   gap: var(--s-2);
   padding: var(--s-3) var(--s-5);
   border-radius: var(--r-full);
-  background: var(--cta-fill);
-  color: var(--cta-fg);
   font-size: var(--t-sm);
-  font-weight: 600;
-  text-decoration: none;
 }
-
-.nf__cta:hover { filter: brightness(1.06); }
 </style>

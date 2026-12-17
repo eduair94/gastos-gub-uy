@@ -147,6 +147,40 @@ h3 { font-size: var(--t-lg); letter-spacing: -0.01em; }
 }
 
 // ============================================================
+// Filled CTA — the one paint for a hand-rolled primary action
+//
+// NEVER PAIR `--celeste-deep` WITH `#fff`. `--celeste-deep` turns light blue
+// in the dark theme, so a fixed white label drops to ~1.6:1. This shipped on
+// /apoyar: two donation buttons with a washed-out label. `--cta-fill` and
+// `--cta-fg` flip together, so the label stays readable in both themes.
+//
+// `.u-cta` owns colour, weight, hover and focus. The component keeps its own
+// geometry (padding, height, radius, layout). Use `<v-btn color="primary">`
+// where a Vuetify button fits; use `.u-cta` on a custom element.
+//
+//   <a class="u-cta nf__cta" :href="…">…</a>
+//
+// Specificity trap: a scoped rule on the same element wins over `.u-cta`. A
+// component class that also sets `color` or `background` hides this paint.
+// ============================================================
+.u-cta {
+  border-color: var(--cta-fill);
+  background: var(--cta-fill);
+  color: var(--cta-fg);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter var(--dur) var(--ease);
+}
+
+.u-cta:hover { filter: brightness(1.06); }
+
+.u-cta:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+// ============================================================
 // SIGNATURE — the peso magnitude rule
 //
 // Every amount on this site carries a hairline gold rule whose

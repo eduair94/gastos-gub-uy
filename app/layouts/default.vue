@@ -607,7 +607,7 @@ const exploreLinks = computed<NavLeaf[]>(() => {
           <NuxtLink
             v-else-if="authEnabled"
             :to="localePath('/login')"
-            class="loginbtn"
+            class="u-cta loginbtn"
           >
             {{ t('nav.login') }}
           </NuxtLink>
@@ -1276,16 +1276,9 @@ const exploreLinks = computed<NavLeaf[]>(() => {
   height: 34px;
   padding: 0 var(--s-4);
   border-radius: var(--r-md);
-  background: var(--cta-fill);
-  color: var(--cta-fg);
   font-size: var(--t-sm);
-  font-weight: 600;
-  text-decoration: none;
   white-space: nowrap;
-  transition: filter var(--dur) var(--ease);
 }
-
-.loginbtn:hover { filter: brightness(1.06); }
 
 .drawer__sub--btn {
   width: 100%;

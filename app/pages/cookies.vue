@@ -182,7 +182,8 @@ function changeDecision() {
   transition: background-color 0.15s ease;
 }
 
-.ck__btn:hover { background: var(--celeste-deep); border-color: var(--celeste-deep); }
+/* The hover fill flips light in the dark theme: the label flips with it. */
+.ck__btn:hover { background: var(--cta-fill); border-color: var(--cta-fill); color: var(--cta-fg); }
 .ck__btn:focus-visible { outline: 2px solid var(--celeste); outline-offset: 2px; }
 
 .ck__name { white-space: nowrap; color: var(--text); }

@@ -141,7 +141,9 @@ STE100 removes the padding around the voice, not the voice.
 - **Optional TS props** are written `?: T | undefined` (root tsconfig sets `exactOptionalPropertyTypes`).
 - **UI:** gold = money, one logarithmic magnitude scale site-wide, es/en via i18n.
   [app/DESIGN.md](app/DESIGN.md) holds the full contract and is binding. Mobile layout is part of that
-  contract. `npm run check:layout` enforces the four rules that have shipped broken (see below).
+  contract. `npm run check:layout` enforces the five rules that have shipped broken (see below).
+- **Filled buttons** use the global `.u-cta` class (`--cta-fill` + `--cta-fg`). Never pair
+  `--celeste-deep` with `#fff`: the fill turns light in the dark theme and the label disappears.
 - **File references in Markdown** use relative links so they stay clickable.
 
 ## Traps that cost a cycle
@@ -167,9 +169,11 @@ STE100 removes the padding around the voice, not the voice.
   3. Vue condenses the newline between two sibling tags, so a chip welds to the name. Wrap them in
      `.chip-row`.
   4. `<v-pagination>` needs 432px and pushes the document sideways — use `<DataPager>`.
+  5. A white label on `--celeste-deep`, `--celeste` or `--alerta` (also on hover). Those fills turn
+     light in the dark theme. Use `.u-cta`, or `--alerta` + `--alerta-fg`. Shipped on `/apoyar`.
 
   `npm run check:layout` ([scripts/check-layout-guards.mjs](scripts/check-layout-guards.mjs)) fails on
-  all four. It runs in `app`'s `prebuild`, so a regression fails the deploy build. It is a text scan.
+  all five. It runs in `app`'s `prebuild`, so a regression fails the deploy build. It is a text scan.
   For anything subtler use the 360px check in [Verifying work](#verifying-work-in-a-test-less-repo).
 - **No `npm test` framework.** List `tests/` to discover the standalone `tsx` scripts.
 - **Las fichas de caso vienen de DOS fuentes.** Las curadas están en

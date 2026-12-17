@@ -151,5 +151,6 @@ function submitSearch() {
   color: var(--paper);
 }
 
-.err__btn--solid:hover { background: var(--celeste-deep); border-color: var(--celeste-deep); }
+/* The hover fill flips light in the dark theme: the label flips with it. */
+.err__btn--solid:hover { background: var(--cta-fill); border-color: var(--cta-fill); color: var(--cta-fg); }
 </style>
