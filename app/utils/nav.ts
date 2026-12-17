@@ -232,6 +232,7 @@ export function buildNav(localePath: (path: string) => string): NavNode[] {
           items: [
             { key: 'about', to: localePath('/about'), icon: 'mdi-information-outline' },
             { key: 'colaboradores', to: localePath('/colaboradores'), icon: 'mdi-account-group-outline' },
+            { key: 'apoyar', to: localePath('/apoyar'), icon: 'mdi-heart-outline' },
             { key: 'comoReportar', to: localePath('/analytics/como-reportar'), icon: 'mdi-help-circle-outline' },
             { key: 'comparativa', to: localePath('/comparativa'), icon: 'mdi-compare' },
             { key: 'plataformas', to: localePath('/comparativa-transparencia'), icon: 'mdi-account-eye-outline' },

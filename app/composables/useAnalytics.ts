@@ -83,6 +83,21 @@ export function trackEvent(name: AnalyticsEvent, params?: EventParams) {
   if (_debug) console.debug('[analytics]', name, clean)
   if (!_gtag) return
   _gtag('event', name, clean)
+  forwardToClarity(name)
+}
+
+/**
+ * Mirror the event name into Microsoft Clarity, so recordings can be filtered by
+ * what the reader did (`donate_click`, `alert_create`...). Name only: Clarity
+ * custom events carry no parameters. Clarity is absent until
+ * plugins/clarity.client.ts loads it, and it never loads after a refusal, so
+ * the consent rule stays in one place. page_view is skipped: Clarity counts
+ * pages by itself.
+ */
+function forwardToClarity(name: AnalyticsEvent) {
+  if (name === 'page_view') return
+  const clarity = (window as { clarity?: (...args: unknown[]) => void }).clarity
+  if (typeof clarity === 'function') clarity('event', name)
 }
 
 export function useAnalytics() {

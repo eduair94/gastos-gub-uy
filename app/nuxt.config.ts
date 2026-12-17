@@ -470,6 +470,9 @@ export default defineNuxtConfig({
       vapidPublicKey: process.env.NUXT_PUBLIC_VAPID_PUBLIC_KEY || '',
       // Telegram bot username, for building the t.me/<bot> link client-side.
       telegramBotUsername: process.env.TELEGRAM_BOT_USERNAME || '',
+      // Microsoft Clarity project (conlatuya.checkleaked.cc). Empty turns it off.
+      // Loaded by plugins/clarity.client.ts under the same consent as GA4.
+      clarityId: process.env.NUXT_PUBLIC_CLARITY_ID ?? 'zuati62y5e',
     },
   },
 
