@@ -502,10 +502,26 @@ const itemsFor = ref<ContractLike | null>(null)
 // button). The dialog component owns the item table, its in-dialog filter, the
 // total and the amount conversions — it just needs the contract and the rate
 // table.
-function openItems(c: ContractLike) {
+function openItems(c: ContractLike, source = 'explorer') {
   itemsFor.value = c
   itemsDialog.value = true
-  track('items_preview_open', { source: 'explorer' })
+  track('items_preview_open', { source })
+}
+
+/**
+ * Un clic en la celda del objeto abre la misma vista previa que el título.
+ *
+ * Clarity, 16 al 18-12-2026: `/contracts` juntó 18 clics muertos, más que cualquier otra
+ * página. Los lectores clicaban la etapa («Adjudicación») y las líneas de ítems de la fila.
+ *
+ * Un enlace o un botón de la celda conserva su propia acción. Un clic con tecla modificadora
+ * tampoco abre nada. Un clic que termina una selección de texto no abre nada: el lector copia.
+ */
+function onObjectCellClick(event: MouseEvent, c: ContractLike) {
+  if ((event.target as Element | null)?.closest('a, button')) return
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  if (window.getSelection()?.toString()) return
+  openItems(c, 'explorer_cell')
 }
 
 const siteUrl = useRuntimeConfig().public.siteUrl as string
@@ -826,6 +842,7 @@ useSeo(() => ({
                   <td
                     class="ctable__obj"
                     data-primary
+                    @click="onObjectCellClick($event, c)"
                   >
                     <!-- A plain anchor, not <NuxtLink>: a RouterLink navigates
                          from its OWN click handler (router.push), so @click.prevent
@@ -1184,6 +1201,10 @@ useSeo(() => ({
 .ctable__row:hover { background: var(--surface-sunken); }
 
 .ctable__obj { max-width: 340px; }
+
+/* La celda entera abre la vista previa (ver onObjectCellClick). */
+.ctable__sub,
+.items { cursor: pointer; }
 
 .ctable__link {
   display: -webkit-box;
