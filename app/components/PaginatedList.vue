@@ -33,9 +33,12 @@ withDefaults(defineProps<{
    * pagers stay buttons instead of promising a URL that would not restore.
    */
   pageQueryKey?: string | null
+  /** Se pasa a `<DataPager>`: los enlaces del pager llevan `rel="nofollow"`. */
+  nofollow?: boolean
 }>(), {
   foot: true,
   pageQueryKey: 'page',
+  nofollow: false,
 })
 
 const emit = defineEmits<{ 'update:page': [value: number] }>()
@@ -59,6 +62,7 @@ const anchorId = useId()
       :page="page"
       :total-pages="totalPages"
       :page-query-key="pageQueryKey"
+      :nofollow="nofollow"
       sticky
       :scroll-target-id="anchorId"
       @update:page="emit('update:page', $event)"
@@ -72,6 +76,7 @@ const anchorId = useId()
       :page="page"
       :total-pages="totalPages"
       :page-query-key="pageQueryKey"
+      :nofollow="nofollow"
       :scroll-target-id="anchorId"
       @update:page="emit('update:page', $event)"
     />

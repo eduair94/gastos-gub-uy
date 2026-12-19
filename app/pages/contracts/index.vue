@@ -755,6 +755,7 @@ useSeo(() => ({
         <PaginatedList
           v-model:page="page"
           :total-pages="totalPages"
+          :nofollow="activeCount > 0"
         >
           <StatePanel
             v-if="error"

@@ -38,10 +38,21 @@ const props = withDefaults(defineProps<{
    * `investigaciones/temas/[tema].vue`.
    */
   pageQueryKey?: string | null
+  /**
+   * Agrega `nofollow` al `rel` de los dos enlaces. Pasalo en `true` cuando la página es `noindex`
+   * por un filtro.
+   *
+   * CUIDADO: sin `nofollow`, cada vista filtrada enlaza a su página siguiente. Un crawler recorre
+   * entonces cada filtro por cada página. Clarity, 19-12-2026: 30 sesiones de crawler en 40 minutos
+   * sobre `/contracts?categoryId=…&page=15..19`, todas `noindex` y sin un clic.
+   * Los enlaces quedan como `<a href>`: el lector los abre igual en otra pestaña.
+   */
+  nofollow?: boolean
 }>(), {
   sticky: false,
   scrollTargetId: undefined,
   pageQueryKey: 'page',
+  nofollow: false,
 })
 
 const emit = defineEmits<{ 'update:page': [value: number] }>()
@@ -193,7 +204,7 @@ function land(y: number | null) {
     <a
       v-if="pageQueryKey && page > 1"
       class="pager__b"
-      rel="prev"
+      :rel="nofollow ? 'prev nofollow' : 'prev'"
       :href="hrefFor(page - 1)"
       @click="onNavigate($event, page - 1)"
     >
@@ -222,7 +233,7 @@ function land(y: number | null) {
     <a
       v-if="pageQueryKey && page < totalPages"
       class="pager__b"
-      rel="next"
+      :rel="nofollow ? 'next nofollow' : 'next'"
       :href="hrefFor(page + 1)"
       @click="onNavigate($event, page + 1)"
     >
