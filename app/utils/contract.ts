@@ -1,3 +1,7 @@
+// Relative, not `#shared`: tests/unit runs this file with plain tsx, which does
+// not know Nuxt's aliases.
+import { isImplausibleReleaseAmount } from '../../shared/utils/plausible-amount'
+
 /**
  * Reading an OCDS release.
  *
@@ -156,6 +160,16 @@ export function contractVerifiedOverride(c?: ContractLike | null): {
     previousPrimaryAmount:
       typeof v.previousPrimaryAmount === 'number' ? v.previousPrimaryAmount : null,
   }
+}
+
+/**
+ * True when the header total is above the plausibility ceiling
+ * (`MAX_PLAUSIBLE_RELEASE_UYU`) and no correction job verified it. The site
+ * totals already leave such a release out; the contract page must say so, or
+ * a $ 392.369 millones fence repair reads as a real figure.
+ */
+export function contractHasImplausibleAmount(c?: ContractLike | null): boolean {
+  return isImplausibleReleaseAmount(contractAmount(c)) && !contractVerifiedOverride(c)
 }
 
 export function contractCurrency(c?: ContractLike | null): string {

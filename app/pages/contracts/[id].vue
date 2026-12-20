@@ -76,6 +76,10 @@ const date = computed(() => contractDate(contract.value))
 // header total; null everywhere else, so nothing renders on ordinary pages.
 const verifiedOverride = computed(() => contractVerifiedOverride(contract.value))
 
+// A header total no real purchase reaches (see MAX_PLAUSIBLE_RELEASE_UYU). The
+// site totals leave the release out; this flag says so on its own page.
+const implausibleAmount = computed(() => contractHasImplausibleAmount(contract.value))
+
 // The amount restated in today's pesos — foreign converted at its own month's
 // BCU rate, then deflated to today via the Unidad Indexada (server computes it).
 // Worth showing when it moves the figure: always for a foreign-currency contract
@@ -90,6 +94,8 @@ const showRealToday = computed(() => {
   // test for peso and foreign contracts alike. Recent contracts barely move
   // (nominal ≈ today), so the line stays out of the way; old or foreign-and-old
   // ones shift enough to be worth stating.
+  // Restating an impossible figure in today's pesos only makes it bigger.
+  if (implausibleAmount.value) return false
   const r = realToday.value
   const nominal = amount.value
   if (r === null || !nominal || nominal <= 0) return false
@@ -1336,6 +1342,28 @@ useSeo(() => ({
                   target="_blank"
                   rel="noopener external"
                 >{{ t('contract.verifiedTotalSource') }}</a>
+              </p>
+            </div>
+
+            <!-- A total no real purchase reaches. The site totals already leave
+                 it out (MAX_PLAUSIBLE_RELEASE_UYU); without this note the page
+                 presents a load error as a real figure. -->
+            <div
+              v-if="implausibleAmount"
+              class="head__verified"
+            >
+              <span
+                class="tag tag--alerta"
+                :title="t('contract.implausibleTotalHelp')"
+              >
+                <v-icon size="12">mdi-alert-outline</v-icon>
+                {{ t('contract.implausibleTotalBadge') }}
+              </span>
+              <p class="head__verifiedhelp">
+                {{ t('contract.implausibleTotalHelp') }}
+                <NuxtLink :to="localePath('/analytics/evolucion-gasto')">
+                  {{ t('contract.implausibleTotalLink') }}
+                </NuxtLink>
               </p>
             </div>
           </template>

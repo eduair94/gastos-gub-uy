@@ -548,6 +548,9 @@
     "verifiedTotalBadge": "Monto verificado",
     "verifiedTotalHelp": "El dato original del feed multiplicaba la cantidad por un valor que en realidad era el monto total del contrato. Corregimos el total contra la ficha oficial; las líneas de abajo muestran el dato crudo del feed.",
     "verifiedTotalSource": "Ver ficha oficial",
+    "implausibleTotalBadge": "Monto imposible",
+    "implausibleTotalHelp": "Este monto es de 50.000 millones de pesos o más. Ninguna compra real llega a esa cifra: es casi seguro un error de carga en la fuente, por ejemplo un total escrito como precio unitario y multiplicado por la cantidad. La ficha oficial puede mostrar el mismo error. Los totales del sitio no suman este registro.",
+    "implausibleTotalLink": "Ver los registros excluidos",
     "ocid": "Identificador OCDS",
     "sections": {
       "bidders": "Quiénes se presentaron",
