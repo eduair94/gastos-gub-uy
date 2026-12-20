@@ -23,8 +23,8 @@ Use it freely to build dashboards, run research, or check public spending. 💛
 # Latest contracts (newest first)
 curl "https://conlatuya.checkleaked.cc/api/contracts?limit=5"
 
-# Summary statistics for a filter set
-curl "https://conlatuya.checkleaked.cc/api/contracts/stats?year=2024&procurementMethodDetails=Compra%20Directa"
+# Summary statistics for a filter set (count, total, exact median, top buyers)
+curl "https://conlatuya.checkleaked.cc/api/contracts/stats?year=2024&search=ambulancia"
 
 # Full-text search across contracts, suppliers and buyers
 curl "https://conlatuya.checkleaked.cc/api/search?q=relojes&type=all"
@@ -46,7 +46,7 @@ curl "https://conlatuya.checkleaked.cc/api/contracts/adjudicacion-496833"
 
 ### Data quality — please read before quoting totals
 
-This API republishes source data as-is. Three things matter if you plan to compute or cite figures:
+This API republishes source data as-is. Four things matter if you plan to compute or cite figures:
 
 - **A few records carry corrupt quantities.** 13 releases report \`amount.primaryAmount\` >= 1e11 UYU
   and between them account for ~93% of the entire sum; the top 3 alone are ~86%. These are
@@ -62,6 +62,12 @@ This API republishes source data as-is. Three things matter if you plan to compu
 - **\`tender.procurementMethod\` only carries the English OCDS enum** (\`open\`/\`direct\`/\`limited\`).
   The field with real, useful values is \`tender.procurementMethodDetails\` (\`Compra Directa\`,
   \`Licitación Abreviada\`, …). It is null on ~69.3% of releases.
+- **The procedure and the amount live on different releases.** \`procurementMethodDetails\` is on the
+  call (\`llamado-*\`) releases, which carry no award amount. The amount is on the award
+  (\`adjudicacion-*\`) releases, which in this feed carry no \`tender\` object. So a
+  \`procurementMethodDetails\` filter matches calls only: \`/api/contracts/stats\` returns their
+  \`count\` with \`totalValue\` 0 and \`meta.countWithAmount\` 0. Spend by procedure needs a join of
+  both releases on \`ocid\`, which this API does not do.
 
 ### Rate limits
 
@@ -275,7 +281,7 @@ export const openApiDocument = {
           { name: 'supplierIds', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'buyers', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'buyerIds', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
-          { name: 'procurementMethodDetails', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['Compra Directa'] },
+          { name: 'procurementMethodDetails', in: 'query', description: 'Matches call (`llamado-*`) releases only, which carry no amount: `totalValue` is 0 and `meta.countWithAmount` is 0. Use it to count calls by procedure, not to sum spend. See **Data quality** in the introduction.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['Compra Directa'] },
           { name: 'procurementMethod', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'currency', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'category', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
