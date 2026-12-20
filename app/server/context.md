@@ -12,6 +12,7 @@ Three audiences share the layer:
 
 | Path | Purpose |
 |---|---|
+| [middleware/0.canonicalHost.ts](middleware/0.canonicalHost.ts) + [utils/canonical-host.ts](utils/canonical-host.ts) | Runs first. A request whose `Host` is an alias (`conlatuya.checkleaked.com`) gets a permanent redirect to the same path+query on `https://conlatuya.checkleaked.cc` (301 for GET/HEAD, 308 otherwise), before any limiter or SSR slot. Reads `Host` only, never `X-Forwarded-Host` (client-written; a cached redirect under a .cc URL would loop the site). Deploy health check hits 127.0.0.1, untouched. |
 | [middleware/apiAuth.ts](middleware/apiAuth.ts) | #1 alphabetically. `Authorization: Bearer gk_live_…` / `x-api-key` → `event.context.apiKey` + `.user`. |
 | [middleware/auth.ts](middleware/auth.ts) | #2. Firebase `__session` cookie → `event.context.user` (lean doc) or `null`. Never throws. |
 | [middleware/rateLimit.ts](middleware/rateLimit.ts) | #3. Fixed-window limiters for `/api/*` only: anon 60/min, `/api/search` 30/min, exports 5/min, keyed read 600/min, keyed write 120/min. |
