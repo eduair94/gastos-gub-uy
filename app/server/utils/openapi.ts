@@ -401,10 +401,12 @@ export const openApiDocument = {
           + 'A `q` shorter than **2 characters** (after trimming) returns **200** with empty result arrays '
           + 'rather than an error — the frontend types into this endpoint keystroke by keystroke and a 400 '
           + 'on the first character would be noise.\n\n'
-          + 'Omitting `q` entirely is an error. Be aware that it currently surfaces as **500** '
-          + '(`Search failed`) rather than the intended 400: the handler raises a 400 but its own catch-all '
-          + 're-wraps it. Treat a 500 from this endpoint as "check you sent `q`" before assuming an '
-          + 'outage.\n\n'
+          + 'Omitting `q` entirely returns **400** (`Search query is required`).\n\n'
+          + '`contractsMatch` says how the `contracts` group was found. `substring`: the text appears '
+          + 'anywhere in the title, description, buyer name or ocid. A rare word can make that scan hit '
+          + 'the server time limit; the endpoint then retries through the text index and answers '
+          + '`word`, which matches whole words only. `timeout`: both passes hit the limit and '
+          + '`contracts` is empty, while `suppliers` and `buyers` are still returned.\n\n'
           + 'Only the response groups implied by `type` are present: `type=suppliers` returns just '
           + '`suppliers`, and so on. Results are capped per group by `limit` and are not ranked or '
           + 'paginated — this is a lookup, not the way to enumerate contracts. Use `/api/contracts` with '
@@ -425,15 +427,19 @@ export const openApiDocument = {
                     contracts: { type: 'array', items: { $ref: '#/components/schemas/SearchContractResult' } },
                     suppliers: { type: 'array', items: { $ref: '#/components/schemas/SupplierPattern' } },
                     buyers: { type: 'array', items: { $ref: '#/components/schemas/BuyerPattern' } },
+                    contractsMatch: { type: 'string', enum: ['substring', 'word', 'timeout'], description: 'Present with the `contracts` group. See the endpoint description.' },
                   },
                 }),
               },
             },
           },
+          400: {
+            description: '`q` is missing.',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+          },
           429: { $ref: '#/components/responses/RateLimited' },
           500: {
-            description: 'Search failed — **also what a missing `q` returns today** (the intended 400 is '
-              + 're-wrapped by the handler\'s catch-all).',
+            description: 'Search failed for a reason other than the server time limit.',
             content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
           },
         },

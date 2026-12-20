@@ -2,6 +2,7 @@ import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { BuyerPatternModel, ReleaseModel, SupplierPatternModel } from '../../utils/models'
 import { safeRegex, sanitizeSearch, sourceUrl, toInt } from '../../utils/query'
+import { searchContracts } from '../../utils/search-contracts'
 
 /** Below this length a regex scan matches most of the collection for no
  *  user benefit, so short queries return empty rather than erroring. */
@@ -47,26 +48,23 @@ export default defineEventHandler(async (event) => {
     const searchRegex = { $regex: safeRegex(q) }
     const limit = toInt(query.limit, DEFAULT_LIMIT, 1, MAX_LIMIT)
 
-    // Search contracts
+    // Search contracts. A rare word makes the regex scan the whole collection and hit
+    // MAX_TIME_MS; searchContracts then retries through the text index instead of
+    // failing the suppliers and buyers that did match. See utils/search-contracts.ts.
     if (type === 'all' || type === 'contracts') {
-      const contracts = await ReleaseModel.find({
-        $or: [
-          { 'tender.title': searchRegex },
-          { 'tender.description': searchRegex },
-          { 'buyer.name': searchRegex },
-          { ocid: searchRegex },
-        ],
-      })
-        .limit(limit)
-        .select('id ocid tender.title buyer.name date')
-        .maxTimeMS(MAX_TIME_MS)
-        .lean()
+      const { hits, match } = await searchContracts(q, filter =>
+        ReleaseModel.find(filter)
+          .limit(limit)
+          .select('id ocid tender.title buyer.name date')
+          .maxTimeMS(MAX_TIME_MS)
+          .lean())
 
-      results.contracts = contracts.map(doc => ({
+      results.contracts = hits.map(doc => ({
         ...doc,
         // ocid, not id — see utils/query.ts#sourceUrl.
         sourceUrl: sourceUrl(doc.ocid),
       }))
+      results.contractsMatch = match
     }
 
     // Search suppliers
