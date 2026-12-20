@@ -9,6 +9,7 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 
 const is404 = computed(() => props.error?.statusCode === 404)
+const feedback = useFeedbackDialog()
 const search = ref('')
 
 function goHome() {
@@ -70,6 +71,24 @@ function submitSearch() {
           {{ t('errorPage.explore') }}
         </NuxtLink>
       </div>
+
+      <!-- El formulario del buzón, con el tipo "error" ya elegido (components/FeedbackDialog.vue). -->
+      <p class="err__report">
+        {{ t('errorPage.reportLead') }}
+        <button
+          type="button"
+          class="err__reportbtn"
+          @click="feedback.open('bug', 'error_page')"
+        >
+          <v-icon
+            size="16"
+            aria-hidden="true"
+          >
+            mdi-bug-outline
+          </v-icon>
+          {{ t('feedback.bug') }}
+        </button>
+      </p>
     </div>
   </NuxtLayout>
 </template>
@@ -150,6 +169,29 @@ function submitSearch() {
   border-color: var(--ink);
   color: var(--paper);
 }
+
+.err__report {
+  margin: var(--s-6) 0 0;
+  font-size: var(--t-sm);
+  color: var(--text-muted);
+}
+
+.err__reportbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--celeste-deep);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.err__reportbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-sm); }
 
 /* The hover fill flips light in the dark theme: the label flips with it. */
 .err__btn--solid:hover { background: var(--cta-fill); border-color: var(--cta-fill); color: var(--cta-fg); }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useTheme } from 'vuetify'
 import type { NavLeaf, NavNode } from '~/utils/nav'
+import { kindFromHash } from '#shared/feedback/site-feedback'
 
 // `<component :is="'NuxtLink'">` does NOT resolve a string to a globally
 // registered component — it emits a literal <nuxtlink> element with no
@@ -133,6 +134,21 @@ async function onLogout() {
 watch(() => route.fullPath, () => {
   drawer.value = false
   overflowMenuOpen.value = false
+})
+
+// El buzón del sitio. `#sugerencia` o `#reportar-error` en cualquier página abre el formulario con
+// ese tipo, así un correo o una página de ayuda pueden enlazarlo. El diálogo se monta recién en la
+// primera apertura (LazyFeedbackDialog).
+const feedbackDialog = useFeedbackDialog()
+function openFeedbackFromHash() {
+  const kind = kindFromHash(route.hash)
+  if (kind && !feedbackDialog.state.value.open) feedbackDialog.open(kind, 'deeplink')
+}
+onMounted(openFeedbackFromHash)
+watch(() => route.hash, openFeedbackFromHash)
+// Al cerrar, el hash se va: el mismo enlace vuelve a abrir el formulario.
+watch(() => feedbackDialog.state.value.open, (isOpen) => {
+  if (!isOpen && kindFromHash(route.hash)) router.replace({ path: route.path, query: route.query, hash: '' })
 })
 
 // ---- Priority overflow nav ----
@@ -784,6 +800,10 @@ const exploreLinks = computed<NavLeaf[]>(() => {
       </nav>
 
       <div class="drawer__foot">
+        <FeedbackEntries
+          variant="drawer"
+          @activate="drawer = false"
+        />
         <NuxtLink
           :to="localePath('/about')"
           class="drawer__sub"
@@ -914,6 +934,10 @@ const exploreLinks = computed<NavLeaf[]>(() => {
               <span class="foot__tag">{{ t('brand.tagline') }}</span>
             </span>
           </NuxtLink>
+          <FeedbackEntries
+            variant="footer"
+            class="foot__feedback"
+          />
         </div>
 
         <nav
@@ -1061,6 +1085,7 @@ const exploreLinks = computed<NavLeaf[]>(() => {
          self-contained, persists its own minimized state. -->
     <DonationCard />
     <TourHost />
+    <LazyFeedbackDialog v-if="feedbackDialog.state.value.mounted" />
   </v-app>
 </template>
 
@@ -1528,6 +1553,9 @@ const exploreLinks = computed<NavLeaf[]>(() => {
   /* A measure for the identity block, not for the page. */
   max-width: 24rem;
 }
+
+/* El buzón del sitio va debajo de la marca: está en todas las páginas sin sumar una columna. */
+.foot__feedback { margin-top: var(--s-2); }
 
 .foot__explore { grid-area: explore; }
 .foot__site { grid-area: site; }

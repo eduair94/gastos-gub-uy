@@ -2564,7 +2564,48 @@
     "searchPlaceholder": "Search a contract, agency or supplier…",
     "searchBtn": "Search",
     "home": "Go home",
-    "explore": "Explore contracts"
+    "explore": "Explore contracts",
+    "reportLead": "Do you think it is a bug on the site?"
+  },
+  "feedback": {
+    "heading": "Something to improve?",
+    "suggest": "Send a suggestion",
+    "bug": "Report a bug",
+    "intro": "A person on the team reads it. Leave your email and we will reply.",
+    "kindLegend": "What do you want to send",
+    "kinds": {
+      "suggestion": "A suggestion",
+      "bug": "A bug on the site"
+    },
+    "messageLabel": {
+      "suggestion": "What would you improve?",
+      "bug": "What happened, and what did you expect to happen?"
+    },
+    "messagePlaceholder": {
+      "suggestion": "For example: a filter, a figure or a page you miss.",
+      "bug": "For example: on a supplier page, Export downloads nothing."
+    },
+    "dataNote": "Is the error in the data of a purchase, such as an amount or a quantity? The buying agency enters that figure and corrects it.",
+    "dataNoteLink": "How to report an error in the data",
+    "emailLabel": "Your email (optional)",
+    "emailHint": "We use it only to reply to you. It does not subscribe you to anything.",
+    "techLabel": "Attach technical data",
+    "techHint": "Sent: the page (without what you searched), the site version, the browser, the screen and window size, the language, the theme and the time. Nothing else.",
+    "send": "Send",
+    "cancel": "Cancel",
+    "close": "Close",
+    "another": "Send another message",
+    "sentTitle": "Thank you! We got it.",
+    "sentTicket": "Tracking number:",
+    "sentReply": "We will reply to {email}.",
+    "sentNoReply": "You left no email, so we cannot reply. We still read it.",
+    "errors": {
+      "messageShort": "Write at least {min} characters.",
+      "messageLong": "The message is longer than {max} characters.",
+      "email": "Check the email: it does not look valid.",
+      "rate": "We got many messages from your connection. Try again in a few minutes.",
+      "generic": "We could not send the message. Your text is still here: try again."
+    }
   },
   "donation": {
     "support": "Support the project",

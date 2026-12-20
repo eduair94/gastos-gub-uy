@@ -88,6 +88,8 @@ export type AnalyticsEvent =
   | 'anomaly_vote' //        { verdict }
   | 'report_error_open'
   | 'report_error_copy'
+  | 'feedback_open' //       { kind: 'suggestion' | 'bug', source } — buzón del sitio
+  | 'feedback_sent' //       { kind, has_email }. Nunca el texto ni el correo.
   | 'tour_start' //          { tour }
   | 'tour_step' //           { tour, step }
   | 'tour_complete' //       { tour }

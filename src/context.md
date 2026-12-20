@@ -212,7 +212,8 @@ Non-fatal tails: exchange-rates, product-analytics and AI triage record/log thei
 | `PV_ONLY_CODE`, `PV_MAX_CODES`, `PV_MAX_CONTRACTS_PER_CODE` | Scope knobs for `refresh-product-variants`; a partial run skips the swap cleanup. |
 | `PLIEGO_PROBE_MAX_PER_SYNC`, `PLIEGO_EAGER_LIMIT`, `SYNC_EAGER_SUMMARY_LIMIT`, `PLIEGO_AI_MODEL` | Pliego probe/summary budget. |
 | `WEBHOOK_PRODUCE_WINDOW_MS`, `WEBHOOK_DISPATCH_BATCH` | Webhook producer window / drain batch. |
-| `RESEND_API_KEY`, `ALERTS_FROM_EMAIL`, `ALERTS_REPLY_TO` | Transactional email; absent ⇒ `NoopMailer`. |
+| `RESEND_API_KEY`, `ALERTS_FROM_EMAIL`, `ALERTS_REPLY_TO` | Transactional email; absent ⇒ `NoopMailer`. The dashboard's site-feedback route reads the same two from the root `.env`. |
+| `FEEDBACK_TO_EMAIL` | Optional. Where the site-feedback notices go (default: the address on /about). |
 | `COLD_SMTP_HOST/PORT/USER/PASS/FROM/REPLY_TO` | Cold-email SMTP ([services/cold-mailer.ts](services/cold-mailer.ts)). |
 | `CAMPAIGN_TOKEN_SALT`, `CAMPAIGN_SENDER_IDENTITY`, `CAMPAIGN_UNSUB_MAILTO` | Campaign identity + unsubscribe token salt. |
 | `TELEGRAM_BOT_TOKEN` / `VAPID_PUBLIC_KEY`+`VAPID_PRIVATE_KEY`+`VAPID_SUBJECT` | Telegram / web-push channels; absent ⇒ no-op. |

@@ -747,6 +747,13 @@ async function main(): Promise<void> {
       await anomalyFeedback.createIndex({ userId: 1, createdAt: -1 }, { background: true })
       console.log('✅ anomaly_feedback indexes ensured (userId+anomalyId unique, anomalyId+vote, userId+createdAt)')
 
+      // site_feedback: el buzón del sitio (sugerencias y errores del sitio). ticketId único respalda
+      // el número de seguimiento que ve la persona; status+createdAt sirve la lista de abiertos.
+      const siteFeedback = db.collection('site_feedback')
+      await siteFeedback.createIndex({ ticketId: 1 }, { unique: true, background: true })
+      await siteFeedback.createIndex({ status: 1, createdAt: -1 }, { background: true })
+      console.log('✅ site_feedback indexes ensured (ticketId unique, status+createdAt)')
+
       // api_keys: user-issued API credentials. `prefix` unique is the O(1) lookup
       // key the apiAuth middleware resolves the bearer/x-api-key header against.
       const apiKeys = db.collection('api_keys')
@@ -895,6 +902,7 @@ async function main(): Promise<void> {
       console.log('   plan: push_subscriptions.{endpoint unique, userId}')
       console.log('   plan: saved_calls.{userId+compraId unique, userId+createdAt}')
       console.log('   plan: anomaly_feedback.{userId+anomalyId unique, anomalyId+vote, userId+createdAt}')
+      console.log('   plan: site_feedback.{ticketId unique, status+createdAt}')
       console.log('   plan: api_keys.{prefix unique, userId+createdAt}')
       console.log('   plan: webhook_subscriptions.{userId+createdAt, active+events}')
       console.log('   plan: webhook_deliveries.{dedupeKey unique, status+nextAttemptAt}')

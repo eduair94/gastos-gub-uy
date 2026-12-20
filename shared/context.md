@@ -15,6 +15,7 @@ webhook HMAC+SSRF, alert-card renderer), and three curated static tables that ar
 ### Connection & config
 | Path | Purpose |
 |---|---|
+| [utils/repo-env.ts](utils/repo-env.ts) | `loadRepoEnvKeys(keys)`: copia claves sueltas del `.env` de la raíz cuando pm2 corre el dashboard desde `app/` (la IA del pliego, Resend del buzón). Una variable del proceso gana. |
 | [config.ts](config.ts) | 9 lines. Runs `dotenv config({ override: true })`, then exports `mongoUri` / `mongoDatabase`. See [Gotchas](#gotchas) for the override trap. |
 | [connection/database.ts](connection/database.ts) | THE connection. `connectToDatabase()` / `ensureConnection()` / `disconnectFromDatabase()` / `maskMongoUri()`. Re-exports the `mongoose` singleton (:218). Sets pool opts, `autoIndex:false` (:103), `bufferCommands:false` (:93). No boot-time nitro plugin — see [Gotchas](#gotchas). |
 | [connection/mongodb-client.ts](connection/mongodb-client.ts) | **LEGACY. Do not extend.** Raw `MongoClient`, used only by `src/factories/scraper-factory.ts` → `src/extract.ts`/`src/analyzer.ts`. Options (:24-33) are driver-v3 era and mean nothing under the installed v6. `createRecommendedIndexes()` conflicts with `scripts/ensure-indexes.ts`. |
@@ -28,6 +29,7 @@ Barrel: [models/index.ts](models/index.ts) exports 32 of 39 models. Import the o
 |---|---|---|
 | [release.ts](models/release.ts) | `releases` | The ONLY raw ingested collection (~2.2M OCDS docs). `strict:false`. `date` is absent from the schema, but present in the DB and indexed. One weighted text index, `comprehensive_text_search_exact`. Only `correct-lumpsum-artifacts` writes `amount.verifiedOverride` (Mixed). |
 | [anomaly.ts](models/anomaly.ts) | `anomalies` | Detector output. `severityRank` is the numeric mirror of `severity`. `detectedAt`=last confirmed, `firstDetectedAt`=$setOnInsert. `score-anomalies-ai` writes `aiVerdict.*`. |
+| [site_feedback.ts](models/site_feedback.ts) | `site_feedback` | El buzón del sitio (sugerencias y errores del sitio). Unique `{ticketId}` (`SUG-XXXXX`/`BUG-XXXXX`), `{status,createdAt}`. Sin IP. Cerrar = `status:"closed"` + `closedAt`. Validación pura en [feedback/site-feedback.ts](feedback/site-feedback.ts). Not in the barrel. |
 | [anomaly_feedback.ts](models/anomaly_feedback.ts) | `anomaly_feedback` | One vote per user per anomaly. Unique `{userId,anomalyId}`. `{anomalyId,vote}` serves the count aggregate from the index. |
 | [api_key.ts](models/api_key.ts) | `api_keys` | `gk_live_` creds. Stores only the sha256 `hash` + the public unique `prefix`. Exports `API_KEY_CAP` (default 10). |
 | [buyer_pattern.ts](models/buyer_pattern.ts) | `buyer_patterns` | PRECOMPUTED per-buyer rollup. `suppliers[]` @deprecated + actively `$unset` (one buyer had 1,833 ids). |

@@ -2564,7 +2564,48 @@
     "searchPlaceholder": "Buscar un contrato, organismo o proveedor…",
     "searchBtn": "Buscar",
     "home": "Ir al inicio",
-    "explore": "Explorar contratos"
+    "explore": "Explorar contratos",
+    "reportLead": "¿Creés que es un error del sitio?"
+  },
+  "feedback": {
+    "heading": "¿Algo para mejorar?",
+    "suggest": "Enviar una sugerencia",
+    "bug": "Reportar un error",
+    "intro": "Lo lee una persona del equipo. Si dejás tu correo, te respondemos.",
+    "kindLegend": "Qué querés enviar",
+    "kinds": {
+      "suggestion": "Una sugerencia",
+      "bug": "Un error del sitio"
+    },
+    "messageLabel": {
+      "suggestion": "¿Qué mejorarías?",
+      "bug": "¿Qué pasó y qué esperabas que pasara?"
+    },
+    "messagePlaceholder": {
+      "suggestion": "Por ejemplo: un filtro, un dato o una página que te falta.",
+      "bug": "Por ejemplo: en la ficha de un proveedor, Exportar no descarga nada."
+    },
+    "dataNote": "¿El error está en los datos de una compra, como un monto o una cantidad? Ese dato lo carga y lo corrige el organismo comprador.",
+    "dataNoteLink": "Cómo reportar un error en los datos",
+    "emailLabel": "Tu correo (opcional)",
+    "emailHint": "Lo usamos sólo para responderte. No te suscribe a nada.",
+    "techLabel": "Adjuntar datos técnicos",
+    "techHint": "Se envía: la página (sin lo que buscaste), la versión del sitio, el navegador, el tamaño de pantalla y de ventana, el idioma, el tema y la hora. Nada más.",
+    "send": "Enviar",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "another": "Enviar otro mensaje",
+    "sentTitle": "¡Gracias! Lo recibimos.",
+    "sentTicket": "Número de seguimiento:",
+    "sentReply": "Te respondemos a {email}.",
+    "sentNoReply": "No dejaste correo, así que no podemos responderte. Igual lo leemos.",
+    "errors": {
+      "messageShort": "Escribí al menos {min} caracteres.",
+      "messageLong": "El mensaje pasa de {max} caracteres.",
+      "email": "Revisá el correo: no parece válido.",
+      "rate": "Recibimos muchos mensajes desde tu conexión. Probá de nuevo en unos minutos.",
+      "generic": "No pudimos enviar el mensaje. Tu texto sigue acá: probá de nuevo."
+    }
   },
   "donation": {
     "support": "Apoyá el proyecto",

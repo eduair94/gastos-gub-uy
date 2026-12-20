@@ -11,6 +11,8 @@ export interface MailMessage {
   html: string;
   text: string;
   headers?: Record<string, string>;
+  /** Pisa ALERTS_REPLY_TO para este mensaje (el buzón del sitio responde a quien escribió). */
+  replyTo?: string | undefined;
 }
 
 export interface MailResult {
@@ -36,6 +38,7 @@ class ResendMailer implements Mailer {
   }
 
   async send(msg: MailMessage): Promise<MailResult> {
+    const replyTo = msg.replyTo ?? this.replyTo;
     try {
       // Conditional spreads keep undefined off the payload (exactOptionalPropertyTypes).
       const { data, error } = await this.client.emails.send({
@@ -44,7 +47,7 @@ class ResendMailer implements Mailer {
         subject: msg.subject,
         html: msg.html,
         text: msg.text,
-        ...(this.replyTo ? { replyTo: this.replyTo } : {}),
+        ...(replyTo ? { replyTo } : {}),
         ...(msg.headers ? { headers: msg.headers } : {}),
       });
       if (error) return { ok: false, error: error.message ?? String(error) };

@@ -34,7 +34,7 @@ export interface CookieRow {
   kind: 'necessary' | 'measure'
 }
 
-const UPDATED = { es: '17 de diciembre de 2026', en: 'December 17, 2026' }
+const UPDATED = { es: '20 de diciembre de 2026', en: 'December 20, 2026' }
 const CONTACT = 'shellixs750@gmail.com'
 
 // ── The real client-side storage inventory ─────────────────────────────────
@@ -92,6 +92,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
           '- Tus preferencias de notificación, las alertas que guardás, los llamados que seguís y los recordatorios que fijás.',
           '- Si las activás: tus suscripciones a notificaciones push y la vinculación con Telegram.',
           '- Si sos desarrollador: tus claves de API y tus webhooks.',
+          'Si nos escribís desde "¿Algo para mejorar?": guardamos tu mensaje, la página desde la que escribiste (sin lo que buscaste) y, si lo dejás, tu correo para responderte. En un error del sitio, y solo si dejás marcada la casilla, también la versión del sitio, el navegador, el tamaño de pantalla, el idioma y el tema. No guardamos tu dirección IP. El aviso nos llega por correo.',
           'No pedimos ni almacenamos tarjetas de crédito ni datos de pago: el sitio es gratuito.',
         ],
       },
@@ -165,6 +166,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
           '- Your notification preferences, the alerts you save, the calls you follow and the reminders you set.',
           '- If you enable them: your push-notification subscriptions and your Telegram link.',
           '- If you are a developer: your API keys and webhooks.',
+          'If you write to us from "Something to improve?": we keep your message, the page you wrote from (without what you searched) and, if you leave it, your email so we can reply. For a bug on the site, and only if you leave the box checked, also the site version, the browser, the screen size, the language and the theme. We do not keep your IP address. The notice reaches us by email.',
           'We do not ask for or store credit cards or payment data: the site is free.',
         ],
       },

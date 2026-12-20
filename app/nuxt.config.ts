@@ -1,4 +1,5 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { execSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import vuetify, { transformAssetUrls } from 'vite-plugin-vuetify'
@@ -9,6 +10,18 @@ import vuetify, { transformAssetUrls } from 'vite-plugin-vuetify'
 // conlatuya.checkleaked.cc. Emitting canonical/OG/sitemap/JSON-LD URLs
 // against a dead domain meant none of it was actually crawlable.
 const siteUrl = process.env.NUXT_PUBLIC_SITE_URL || 'https://conlatuya.checkleaked.cc'
+
+// El commit del build. Va en los datos técnicos de un error del buzón (server/api/site-feedback.post.ts),
+// así se sabe qué versión vio la persona. CI pasa GITHUB_SHA; un build local lo pide a git.
+const buildCommit = (() => {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7)
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  }
+  catch {
+    return ''
+  }
+})()
 
 // Firebase Web SDK config (public, safe to expose). Prefers NUXT_PUBLIC_FIREBASE_*
 // env vars; otherwise reads app/firebase.json (present at build time, gitignored).
@@ -454,6 +467,9 @@ export default defineNuxtConfig({
     // server/utils/firebase-admin.ts (FIREBASE_PROJECT_ID / _CLIENT_EMAIL /
     // _PRIVATE_KEY) — kept out of runtimeConfig so the private key never risks
     // leaking into the public bundle.
+
+    // Sólo del servidor: no es un secreto, pero el navegador no lo necesita.
+    buildCommit,
 
     public: {
       apiBase: '/api',
