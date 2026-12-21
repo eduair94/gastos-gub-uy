@@ -31,6 +31,26 @@ export function safeRegex(raw: string, flags = 'i'): RegExp {
   return new RegExp(escapeRegex(raw), flags)
 }
 
+/**
+ * Lee un RUT escrito a mano: con o sin `R`, barra, puntos, guiones o espacios.
+ * Devuelve sus 12 dígitos. Cualquier otro texto devuelve null.
+ */
+export function rutFromSearch(raw: string): string | null {
+  const m = /^\s*r?\s*\/?\s*([\d.\-\s]+)$/i.exec(raw)
+  if (!m) return null
+  const digits = m[1]!.replace(/\D/g, '')
+  return digits.length === 12 ? digits : null
+}
+
+/**
+ * Las grafías de `supplierId` para un RUT. El corpus guarda el mismo RUT de
+ * cuatro formas: `R/` + dígitos, la misma con un espacio al final, `R` + dígitos
+ * y los dígitos solos. Un `$in` sobre el índice de `supplierId` encuentra todas.
+ */
+export function supplierIdsForRut(rut: string): string[] {
+  return [`R/${rut}`, `R/${rut} `, `R${rut}`, rut]
+}
+
 export function toInt(v: unknown, fallback: number, min: number, max: number): number {
   const n = Number(v)
   if (!Number.isFinite(n)) return fallback

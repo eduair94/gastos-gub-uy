@@ -4,6 +4,7 @@ import { attachDei } from '../../utils/dei'
 import { attachEnrichment, fetchNamesByCategory } from '../../utils/enrichment'
 import { attachRupe } from '../../utils/rupe'
 import { DeiCompanyModel, SupplierPatternModel } from '../../utils/models'
+import { escapeRegex, rutFromSearch, sanitizeSearch, supplierIdsForRut } from '../../utils/query'
 
 /** The `sup.cat.*` values a supplier can actually be filtered by (mirrors SupplierChip; excludes 'otro', which `fetchEnrichment` always nulls out). */
 const CATEGORIES = new Set([
@@ -55,8 +56,15 @@ export default defineEventHandler(async (event) => {
     // (same trap as two dotted-key filters), so combine them with `$and`
     // whenever more than one `name` condition is in play.
     const nameConditions: Record<string, unknown>[] = []
-    if (search) {
-      nameConditions.push({ name: { $regex: search, $options: 'i' } })
+    const searchText = sanitizeSearch(search)
+    // Un RUT busca por `supplierId`, porque el nombre nunca contiene el RUT.
+    // Cualquier otro texto busca en el nombre, escapado: `(` o `[` daban 500.
+    const searchRut = searchText ? rutFromSearch(searchText) : null
+    if (searchRut) {
+      nameConditions.push({ supplierId: { $in: supplierIdsForRut(searchRut) } })
+    }
+    else if (searchText) {
+      nameConditions.push({ name: { $regex: escapeRegex(searchText), $options: 'i' } })
     }
 
     if (categoria && CATEGORIES.has(String(categoria))) {
