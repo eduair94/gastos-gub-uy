@@ -54,7 +54,9 @@ async function render() {
     map = L.map(el.value, { scrollWheelZoom: false }).setView([-32.8, -56], 6)
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
-      maxZoom: 18,
+      // 19 es el máximo de las teselas de OSM. Con 18 el «+» quedaba muerto una calle antes:
+      // Clarity registró clics con furor en el mapa de un proveedor (21-12-2026).
+      maxZoom: 19,
     }).addTo(map)
   }
 
