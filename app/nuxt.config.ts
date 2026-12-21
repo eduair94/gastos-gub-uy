@@ -110,7 +110,14 @@ export default defineNuxtConfig({
     // cached, and render-blocking by construction (FCP was 13 s on mobile).
     // Serving CSS as a normal hashed stylesheet lets it be cached once and shared
     // across every page.
-    inlineStyles: false,
+    //
+    // Excepción: el CSS del layout va en línea. Desde Nuxt 3.21 el manifiesto
+    // del cliente no tiene la clave `layouts/default.vue`: el chunk del layout
+    // queda sin `src`. Entonces el renderer no encuentra su CSS y lo manda sólo
+    // como `prefetch`. La cabecera se dibuja sin estilo hasta que corre el JS.
+    // En un teléfono ocupa 200 px en vez de 64 y la página salta (CLS 0,15
+    // medido el 21-12-2026 en todas las rutas). En línea son ~14 KB por documento.
+    inlineStyles: (id?: string) => !!id && id.replace(/\\/g, '/').includes('/layouts/default.vue'),
   },
 
   build: {
