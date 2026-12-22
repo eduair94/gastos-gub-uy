@@ -166,7 +166,7 @@ export async function buildContactFilter(
     const deiQuery: Record<string, unknown> = {}
     const rx = tamano ? TAMANO_RX[tamano] : undefined
     if (rx) deiQuery.tamano = { $regex: rx }
-    if (departamento) deiQuery.departamento = { $regex: `^${departamento}$`, $options: 'i' }
+    if (departamento) deiQuery.departamento = { $regex: `^${escapeRegex(departamento)}$`, $options: 'i' }
 
     const ids = resolvers.resolveDeiSupplierIds
       ? await resolvers.resolveDeiSupplierIds(deiQuery)

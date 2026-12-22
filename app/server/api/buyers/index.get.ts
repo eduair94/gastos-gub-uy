@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { BuyerPatternModel } from '../../utils/models'
+import { nameSearchFilter } from '../../utils/query'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -16,11 +17,7 @@ export default defineEventHandler(async (event) => {
     } = query
 
     // Build query filter
-    const filter: Record<string, unknown> = {}
-
-    if (search) {
-      filter.name = { $regex: search, $options: 'i' }
-    }
+    const filter: Record<string, unknown> = { ...nameSearchFilter(search) }
 
     // Build sort options
     const sortField = sortBy === 'totalSpending'

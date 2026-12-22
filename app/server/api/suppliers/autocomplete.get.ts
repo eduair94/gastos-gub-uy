@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { SupplierPatternModel } from '../../utils/models'
+import { supplierSearchFilter } from '../../utils/query'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -23,9 +24,8 @@ export default defineEventHandler(async (event) => {
     if (ids.length) {
       filter.supplierId = { $in: ids.slice(0, 100) }
     }
-    // If there's a search term, apply regex search on name
-    else if (search && typeof search === 'string' && search.trim().length > 0) {
-      filter.name = { $regex: search.trim(), $options: 'i' }
+    else {
+      Object.assign(filter, supplierSearchFilter(search))
     }
 
     // Get suppliers with search filtering, sorted by total value

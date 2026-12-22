@@ -51,6 +51,22 @@ export function supplierIdsForRut(rut: string): string[] {
   return [`R/${rut}`, `R/${rut} `, `R${rut}`, rut]
 }
 
+/** Busca un texto literal dentro del nombre. Sin escapar, `(` o `a[` daban 500. */
+export function nameSearchFilter(search: unknown): { name: { $regex: string, $options: 'i' } } | null {
+  const text = sanitizeSearch(search)
+  return text ? { name: { $regex: escapeRegex(text), $options: 'i' } } : null
+}
+
+/**
+ * El filtro de una búsqueda de proveedores. Un RUT busca por `supplierId`, porque
+ * el nombre nunca contiene el RUT. Cualquier otro texto busca en el nombre.
+ */
+export function supplierSearchFilter(search: unknown): Record<string, unknown> | null {
+  const text = sanitizeSearch(search)
+  const rut = text ? rutFromSearch(text) : null
+  return rut ? { supplierId: { $in: supplierIdsForRut(rut) } } : nameSearchFilter(text)
+}
+
 /**
  * Elige la ficha principal cuando un RUT tiene más de un `supplierId`: la que
  * tiene más contratos. Con el mismo conteo gana el orden de `supplierIdsForRut`.

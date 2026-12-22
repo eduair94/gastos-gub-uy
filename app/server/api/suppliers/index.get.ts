@@ -4,7 +4,7 @@ import { attachDei } from '../../utils/dei'
 import { attachEnrichment, fetchNamesByCategory } from '../../utils/enrichment'
 import { attachRupe } from '../../utils/rupe'
 import { DeiCompanyModel, SupplierPatternModel } from '../../utils/models'
-import { escapeRegex, rutFromSearch, sanitizeSearch, supplierIdsForRut } from '../../utils/query'
+import { escapeRegex, supplierSearchFilter } from '../../utils/query'
 
 /** The `sup.cat.*` values a supplier can actually be filtered by (mirrors SupplierChip; excludes 'otro', which `fetchEnrichment` always nulls out). */
 const CATEGORIES = new Set([
@@ -56,16 +56,8 @@ export default defineEventHandler(async (event) => {
     // (same trap as two dotted-key filters), so combine them with `$and`
     // whenever more than one `name` condition is in play.
     const nameConditions: Record<string, unknown>[] = []
-    const searchText = sanitizeSearch(search)
-    // Un RUT busca por `supplierId`, porque el nombre nunca contiene el RUT.
-    // Cualquier otro texto busca en el nombre, escapado: `(` o `[` daban 500.
-    const searchRut = searchText ? rutFromSearch(searchText) : null
-    if (searchRut) {
-      nameConditions.push({ supplierId: { $in: supplierIdsForRut(searchRut) } })
-    }
-    else if (searchText) {
-      nameConditions.push({ name: { $regex: escapeRegex(searchText), $options: 'i' } })
-    }
+    const searchFilter = supplierSearchFilter(search)
+    if (searchFilter) nameConditions.push(searchFilter)
 
     if (categoria && CATEGORIES.has(String(categoria))) {
       const names = await fetchNamesByCategory(String(categoria))
@@ -94,7 +86,7 @@ export default defineEventHandler(async (event) => {
       const deiQuery: Record<string, unknown> = {}
       const rx = tamano ? TAMANO_RX[String(tamano)] : undefined
       if (rx) deiQuery.tamano = { $regex: rx }
-      if (departamento) deiQuery.departamento = { $regex: `^${String(departamento)}$`, $options: 'i' }
+      if (departamento) deiQuery.departamento = { $regex: `^${escapeRegex(String(departamento))}$`, $options: 'i' }
 
       const deiRows = await DeiCompanyModel.find(deiQuery, { rut: 1, _id: 0 }).lean()
       const ruts = deiRows.map(r => (r as { rut: string }).rut)
