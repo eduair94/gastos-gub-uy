@@ -196,19 +196,21 @@ const breadcrumbLd = useBreadcrumbLd([
   { name: description.value },
 ])
 
+// The noun is pluralised by its own key, not hardcoded: two independent counts
+// share this sentence and vue-i18n allows one plural choice per key. The count
+// goes in twice — the raw number selects the branch, the formatted string is
+// what the reader sees. Hardcoding the plural shipped "1 contratos" to the SERP.
+const seoDescription = computed(() => t('seo.productDetail.description', {
+  name: description.value,
+  contracts: formatNumber(product.value?.contractCount),
+  contractWord: t('seo.units.contrato', product.value?.contractCount ?? 0),
+  buyers: formatNumber(product.value?.buyerCount),
+  buyerWord: t('seo.units.organismoComprador', product.value?.buyerCount ?? 0),
+}))
+
 useSeo(() => ({
   title: t('seo.productDetail.title', { name: description.value }),
-  // The noun is pluralised by its own key, not hardcoded: two independent counts
-  // share this sentence and vue-i18n allows one plural choice per key. The count
-  // goes in twice — the raw number selects the branch, the formatted string is
-  // what the reader sees. Hardcoding the plural shipped "1 contratos" to the SERP.
-  description: t('seo.productDetail.description', {
-    name: description.value,
-    contracts: formatNumber(product.value?.contractCount),
-    contractWord: t('seo.units.contrato', product.value?.contractCount ?? 0),
-    buyers: formatNumber(product.value?.buyerCount),
-    buyerWord: t('seo.units.organismoComprador', product.value?.buyerCount ?? 0),
-  }),
+  description: seoDescription.value,
   path: `/products/${encodeURIComponent(code.value)}`,
   noindex: notFound.value,
   kicker: 'Producto',
@@ -222,11 +224,13 @@ useSeo(() => ({
     : [
         {
           '@context': 'https://schema.org',
-          '@type': 'Dataset',
-          'name': t('seo.productDetail.title', { name: description.value }),
-          'identifier': code.value,
-          'url': `${config.public.siteUrl}/products/${encodeURIComponent(code.value)}`,
-          'creator': orgLd,
+          ...datasetLd({
+            name: t('seo.productDetail.title', { name: description.value }),
+            description: datasetDescription(seoDescription.value),
+            creator: orgLd,
+            identifier: code.value,
+            url: `${config.public.siteUrl}/products/${encodeURIComponent(code.value)}`,
+          }),
         },
         breadcrumbLd,
       ],

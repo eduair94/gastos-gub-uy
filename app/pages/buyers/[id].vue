@@ -267,18 +267,20 @@ const breadcrumbLd = useBreadcrumbLd([
   { name: name.value },
 ])
 
+// See the note on the product page: the noun is pluralised by its own key
+// because two independent counts share this sentence.
+const seoDescription = computed(() => t('seo.buyerDetail.description', {
+  name: name.value,
+  amount: formatMoney(buyer.value?.totalSpending, 'UYU', { compact: true }),
+  contracts: formatNumber(buyer.value?.totalContracts),
+  contractWord: t('seo.units.contrato', buyer.value?.totalContracts ?? 0),
+  suppliers: formatNumber(buyer.value?.supplierCount),
+  supplierWord: t('seo.units.proveedor', buyer.value?.supplierCount ?? 0),
+}))
+
 useSeo(() => ({
   title: t('seo.buyerDetail.title', { name: name.value }),
-  // See the note on the product page: the noun is pluralised by its own key
-  // because two independent counts share this sentence.
-  description: t('seo.buyerDetail.description', {
-    name: name.value,
-    amount: formatMoney(buyer.value?.totalSpending, 'UYU', { compact: true }),
-    contracts: formatNumber(buyer.value?.totalContracts),
-    contractWord: t('seo.units.contrato', buyer.value?.totalContracts ?? 0),
-    suppliers: formatNumber(buyer.value?.supplierCount),
-    supplierWord: t('seo.units.proveedor', buyer.value?.supplierCount ?? 0),
-  }),
+  description: seoDescription.value,
   path: `/buyers/${encodeURIComponent(buyerId.value)}`,
   noindex: notFound.value,
   kicker: 'Organismo',
@@ -297,11 +299,11 @@ useSeo(() => ({
           'identifier': buyer.value?.buyerId,
           'url': `${config.public.siteUrl}/buyers/${encodeURIComponent(buyerId.value)}`,
           'areaServed': { '@type': 'Country', 'name': 'Uruguay' },
-          'subjectOf': {
-            '@type': 'Dataset',
-            'name': t('seo.buyerDetail.title', { name: name.value }),
-            'creator': orgLd,
-          },
+          'subjectOf': datasetLd({
+            name: t('seo.buyerDetail.title', { name: name.value }),
+            description: datasetDescription(seoDescription.value),
+            creator: orgLd,
+          }),
         },
         breadcrumbLd,
       ],

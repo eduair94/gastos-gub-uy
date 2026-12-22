@@ -2369,7 +2369,9 @@
     },
     "contractDetail": {
       "title": "{title} — {buyer}",
-      "description": "{buyer} adjudicó {amount} a {supplier} el {date}. Detalle completo del contrato, artículos y documentos oficiales."
+      "description": "{buyer} adjudicó {amount} a {supplier} el {date}. Detalle completo del contrato, artículos y documentos oficiales.",
+      "descriptionNoAmount": "{buyer} adjudicó esta compra a {supplier} el {date}. Detalle completo del contrato, artículos y documentos oficiales.",
+      "descriptionStage": "{stage} de {buyer} del {date}: {subject} Detalle completo, artículos y documentos oficiales."
     },
     "products": {
       "title": "Qué compra el Estado uruguayo — productos y servicios",

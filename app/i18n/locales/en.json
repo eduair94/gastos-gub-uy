@@ -2369,7 +2369,9 @@
     },
     "contractDetail": {
       "title": "{title} — {buyer}",
-      "description": "{buyer} awarded {amount} to {supplier} on {date}. Full contract detail, items, and official documents."
+      "description": "{buyer} awarded {amount} to {supplier} on {date}. Full contract detail, items, and official documents.",
+      "descriptionNoAmount": "{buyer} awarded this purchase to {supplier} on {date}. Full contract detail, items, and official documents.",
+      "descriptionStage": "{stage} by {buyer} on {date}: {subject} Full detail, items, and official documents."
     },
     "products": {
       "title": "What the Uruguayan state buys — products and services",

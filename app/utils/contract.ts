@@ -181,6 +181,34 @@ export function isMixedCurrency(c?: ContractLike | null): boolean {
   return (c?.amount?.currencies?.length ?? 0) > 1
 }
 
+/**
+ * Qué frase describe este release en un buscador.
+ *
+ * Sólo una adjudicación con monto y proveedor puede decir «adjudicó $ X a Y».
+ * Hasta el 22-12-2026 la decían todas las fichas: 746.760 llamados, aclaraciones
+ * y anulaciones de llamado publicaban «adjudicó $ 0 a  el …».
+ *
+ *  - `award`: adjudicación con monto creíble y proveedor.
+ *  - `awardNoAmount`: adjudicación con proveedor y sin un monto que se pueda citar.
+ *  - `stage`: el resto. La frase nombra la etapa y el objeto, sin plata.
+ */
+export type ContractSeoKind = 'award' | 'awardNoAmount' | 'stage'
+
+export function contractSeoKind(c?: ContractLike | null): ContractSeoKind {
+  const supplier = c?.awards?.some(a => a.suppliers?.some(s => s.name?.trim()))
+  if (!isMoneyStage(c) || !supplier) return 'stage'
+  return (contractAmount(c) ?? 0) > 0 && !contractHasImplausibleAmount(c) ? 'award' : 'awardNoAmount'
+}
+
+/** Deja un texto como una frase cerrada: con punto, o cortada en un espacio con «…». */
+export function clipSentence(text: string, max: number): string {
+  const clean = text.trim().replace(/\s+/g, ' ').replace(/[\s.,;:]+$/, '')
+  if (clean.length <= max) return clean && !clean.endsWith('…') ? `${clean}.` : clean
+  const cut = clean.slice(0, max)
+  const space = cut.lastIndexOf(' ')
+  return `${cut.slice(0, space > max / 2 ? space : max).replace(/[\s.,;:·-]+$/, '')}…`
+}
+
 /** Distinct item descriptions a title may name before it stops listing. */
 const TITLE_MAX_PARTS = 2
 /** Hard ceiling in characters, for a single very long description. */

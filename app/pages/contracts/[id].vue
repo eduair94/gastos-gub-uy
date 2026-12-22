@@ -1141,18 +1141,36 @@ const breadcrumbLd = contract.value
     ])
   : undefined
 
+/** Largo del objeto de la compra dentro de la descripción para buscadores. */
+const SEO_SUBJECT_MAX = 90
+
+const seoDescription = computed(() => {
+  const c = contract.value
+  if (!c) return t('contract.notFound.body')
+  const buyer = c.buyer?.name ?? ''
+  const day = formatDateLong(date.value)
+  const supplier = suppliers.value[0]?.name ?? ''
+  const kind = contractSeoKind(c)
+  if (kind === 'award') {
+    return t('seo.contractDetail.description', { buyer, supplier, date: day, amount: formatMoney(amount.value, currency.value) })
+  }
+  if (kind === 'awardNoAmount') {
+    return t('seo.contractDetail.descriptionNoAmount', { buyer, supplier, date: day })
+  }
+  const stage = primaryTag(c)
+  return t('seo.contractDetail.descriptionStage', {
+    buyer,
+    date: day,
+    stage: stage ? t(`contract.stage.${stage}`) : t('common.contract'),
+    subject: clipSentence(subject.value || title.value, SEO_SUBJECT_MAX),
+  })
+})
+
 useSeo(() => ({
   title: contract.value
     ? t('seo.contractDetail.title', { title: title.value, buyer: contract.value.buyer?.name ?? '' })
     : t('contract.notFound.title'),
-  description: contract.value
-    ? t('seo.contractDetail.description', {
-        buyer: contract.value.buyer?.name ?? '',
-        amount: formatMoney(amount.value, currency.value),
-        supplier: suppliers.value[0]?.name ?? '',
-        date: formatDateLong(date.value),
-      })
-    : t('contract.notFound.body'),
+  description: seoDescription.value,
   path: `/contracts/${id.value}`,
   noindex: notFound.value,
   kicker: t('contract.eyebrow'),
@@ -1160,19 +1178,19 @@ useSeo(() => ({
   // text are identical in /en, so the English twin is a near-duplicate answering
   // no English query. Indexed in es only. See useSeo's defaultLocaleOnly.
   defaultLocaleOnly: true,
-  stat: showsMoney.value ? formatMoney(amount.value, currency.value) : undefined,
+  stat: contractSeoKind(contract.value) === 'award' ? formatMoney(amount.value, currency.value) : undefined,
   jsonLd: contract.value
     ? [
         {
           '@context': 'https://schema.org',
-          '@type': 'Dataset',
-          'name': title.value,
-          'description': contract.value.tender?.description ?? title.value,
-          'identifier': contract.value.ocid,
-          'datePublished': date.value?.toISOString(),
-          'isBasedOn': officialUrl.value,
-          'creator': { '@type': 'GovernmentOrganization', 'name': contract.value.buyer?.name },
-          'license': 'https://catalogodatos.gub.uy',
+          ...datasetLd({
+            name: title.value,
+            description: datasetDescription(contract.value.tender?.description, seoDescription.value),
+            creator: { '@type': 'Organization', 'name': contract.value.buyer?.name },
+            identifier: contract.value.ocid,
+            datePublished: date.value?.toISOString(),
+            isBasedOn: officialUrl.value ?? undefined,
+          }),
         },
         breadcrumbLd,
       ]

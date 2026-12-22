@@ -120,11 +120,11 @@ useSeo(() => ({
             'author': personLd,
             'publisher': orgLd,
             'url': `${config.public.siteUrl}/gastos/${year.value}`,
-            'about': {
-              '@type': 'Dataset',
-              'name': t('gastosYear.datasetName', { year: year.value }),
-              'creator': orgLd,
-            },
+            'about': datasetLd({
+              name: t('gastosYear.datasetName', { year: year.value }),
+              description: datasetDescription(seoDescription.value),
+              creator: orgLd,
+            }),
             ...(y.value?.calculatedAt ? { dateModified: new Date(y.value.calculatedAt).toISOString() } : {}),
           },
           breadcrumbLd,
