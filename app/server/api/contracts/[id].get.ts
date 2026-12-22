@@ -5,6 +5,7 @@ import { connectToDatabase } from '../../utils/database'
 import { ActaBiddersModel, CallBiddersModel, TcrResolutionModel, ContractItemFeaturesModel, ItemPriceBaselineModel, ReleaseModel } from '../../utils/models'
 import { awardUrl, compraIdFromOcid, ocdsJsonUrl, sourceUrl } from '../../utils/query'
 import { loadRateTable } from '../../utils/rates'
+import { attachSupplierIds } from '../../utils/supplier-records'
 import { toTodayUyu } from '../../../../shared/utils/real-value'
 import { canonicalUnit } from '../../../../shared/utils/units'
 import { pickPartyContact } from '../../../../shared/utils/contact-point'
@@ -278,7 +279,9 @@ export default defineEventHandler(async (event) => {
       // of actas enumerate, so null here is the NORMAL case and the page must read it as "the acta
       // did not say" — never as "no competition". See shared/acta-bidders.ts.
       bidders: actaBidders,
-      callBidders,
+      callBidders: callBidders
+        ? { ...callBidders, bidders: await attachSupplierIds(callBidders.bidders ?? []) }
+        : null,
       tcr,
       // The amount restated in today's pesos (see above). `realNativeCurrency`
       // lets the page note when a conversion from USD/EUR also happened.

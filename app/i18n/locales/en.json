@@ -850,6 +850,8 @@
       "concentrationTitle": "Client concentration",
       "concentrationHelp": "How much of their revenue comes from their largest buyer.",
       "contractsTitle": "Contracts",
+      "otherRecord": "The official data stores this tax ID under more than one code. The totals on this page leave out {contracts} {contractWord} worth {amount} ({years}).",
+      "otherRecordLink": "See profile {id}",
       "dataNote": "The source publishes no breakdown by year, agency or category for this supplier — only the total and its contracts.",
       "notFound": {
         "title": "No supplier with that identifier",

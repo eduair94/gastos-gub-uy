@@ -51,6 +51,19 @@ export function supplierIdsForRut(rut: string): string[] {
   return [`R/${rut}`, `R/${rut} `, `R${rut}`, rut]
 }
 
+/**
+ * Elige la ficha principal cuando un RUT tiene más de un `supplierId`: la que
+ * tiene más contratos. Con el mismo conteo gana el orden de `supplierIdsForRut`.
+ */
+export function mainSupplierRecord<T extends { supplierId: string, totalContracts?: number }>(records: T[], rut: string): T | null {
+  const order = supplierIdsForRut(rut)
+  const ranked = records
+    .filter(r => order.includes(r.supplierId))
+    .sort((a, b) => (b.totalContracts ?? 0) - (a.totalContracts ?? 0)
+      || order.indexOf(a.supplierId) - order.indexOf(b.supplierId))
+  return ranked[0] ?? null
+}
+
 export function toInt(v: unknown, fallback: number, min: number, max: number): number {
   const n = Number(v)
   if (!Number.isFinite(n)) return fallback

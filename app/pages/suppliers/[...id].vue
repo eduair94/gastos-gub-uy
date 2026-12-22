@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
+
 /**
  * A supplier's profile.
  *
@@ -69,15 +71,43 @@ const encodedId = computed(() => encodeURIComponent(supplierId.value))
 
 /** The page's own URL, where the slash stays a separator. One canonical per
  *  supplier: the encoded and unencoded forms must not both be indexable. */
-const pagePath = computed(
-  () => `/suppliers/${supplierId.value.split('/').map(encodeURIComponent).join('/')}`,
-)
+const pagePath = computed(() => supplierPath(supplierId.value))
 
 const { data: detailRes, error: detailError } = await useFetch<any>(
   () => `/api/suppliers/${encodedId.value}`,
 )
 
 const supplier = computed<SupplierPattern | null>(() => detailRes.value?.data?.supplier ?? null)
+
+// Un RUT sin la grafía del corpus («213300470015», «21-330047-0015») responde con la
+// ficha de ese RUT. La URL pasa a la de esa ficha, para que exista una sola.
+const recordId = supplier.value?.supplierId.trim()
+if (recordId && recordId !== supplierId.value) {
+  await navigateTo(localePath(supplierPath(recordId)), { redirectCode: 301, replace: true })
+}
+
+/**
+ * Las otras fichas del mismo RUT. El feed cambió la grafía del id durante 2025: antes
+ * `R/…`, ahora `R…`. El 22-12-2026 hay 7.111 proveedores con las dos fichas. El total
+ * de cada una cuenta sólo los contratos de su grafía, y la vieja termina en 2025.
+ */
+const otherRecordNotes = computed(() => groupOtherRecords(
+  detailRes.value?.data?.otherRecords ?? [],
+  supplier.value?.supplierId ?? supplierId.value,
+).map((r) => {
+  const first = r.years[0]
+  const last = r.years[r.years.length - 1]
+  return {
+    id: r.supplierId,
+    linkable: r.linkable,
+    text: t('suppliers.detail.otherRecord', {
+      contracts: formatNumber(r.totalContracts),
+      contractWord: t('seo.units.contrato', r.totalContracts),
+      amount: formatMoney(r.totalValue, 'UYU', { compact: true }),
+      years: first === last ? String(first ?? '—') : `${first}–${last}`,
+    }),
+  }
+}))
 /** DEI industrial-registry record when this supplier's RUT is registered (else null). */
 const dei = computed(() => detailRes.value?.data?.dei ?? null)
 /** RUPE state-provider record (91.7% coverage), including the literal registration state. */
@@ -396,6 +426,22 @@ useSeo(() => ({
           </dd>
         </div>
       </dl>
+
+      <!-- El total de arriba cuenta un solo código del RUT. Sin este aviso la ficha
+           vieja presenta un historial que termina en 2025 como si fuera completo. -->
+      <p
+        v-for="note in otherRecordNotes"
+        :key="note.id"
+        class="otherrec"
+      >
+        {{ note.text }}
+        <NuxtLink
+          v-if="note.linkable"
+          :to="localePath(supplierPath(note.id))"
+        >
+          {{ t('suppliers.detail.otherRecordLink', { id: note.id }) }}
+        </NuxtLink>
+      </p>
 
       <!-- ===== The record in one paragraph =====
            Same reason as the agency page: 43k supplier profiles whose only unique
@@ -833,6 +879,19 @@ useSeo(() => ({
   line-height: 1.6;
   color: var(--text);
 }
+
+/* ---- Otra ficha del mismo RUT ---- */
+.otherrec {
+  margin: var(--s-4) 0 0;
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  font-size: var(--t-sm);
+  line-height: 1.5;
+  color: var(--text);
+}
+.otherrec a { color: var(--celeste-deep); }
 
 /* ---- Stat row ---- */
 .stats {

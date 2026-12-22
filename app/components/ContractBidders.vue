@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
+
 /**
  * "Quiénes se presentaron" — los oferentes de esta compra.
  *
@@ -15,7 +17,7 @@
  * compra que todavía no publicó oferentes no es una compra sin competencia, y mostrar
  * "0 oferentes" fabricaría el hallazgo.
  */
-interface CallBidder { docType: string, docNumber: string, name: string, rut: string | null }
+interface CallBidder { docType: string, docNumber: string, name: string, rut: string | null, supplierId: string | null }
 interface CallBidders { count: number | null, bidders: CallBidder[], sourceUrl?: string, probedAt?: string }
 interface ActaBidders { count: number | null, bidders: string[], excerpt?: string | null, actaUrl?: string }
 
@@ -41,11 +43,6 @@ const normalized = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '')
 const winnerSet = computed(() => new Set((props.winners ?? []).map(normalized)))
 function isWinner(b: CallBidder): boolean {
   return winnerSet.value.has(normalized(b.name))
-}
-
-// La ruta de proveedor es catch-all y los ids traen barras: cada segmento se codifica solo.
-function supplierPath(rut: string): string {
-  return localePath(`/suppliers/${rut.split('/').map(encodeURIComponent).join('/')}`)
 }
 </script>
 
@@ -85,8 +82,8 @@ function supplierPath(rut: string): string {
           >
             <span class="bid__name">
               <NuxtLink
-                v-if="b.rut"
-                :to="supplierPath(b.rut)"
+                v-if="b.supplierId"
+                :to="localePath(supplierPath(b.supplierId))"
               >{{ b.name }}</NuxtLink>
               <span v-else>{{ b.name }}</span>
             </span>

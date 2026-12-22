@@ -850,6 +850,8 @@
       "concentrationTitle": "Concentración de clientes",
       "concentrationHelp": "Qué parte de sus ingresos viene de su principal comprador.",
       "contractsTitle": "Contratos",
+      "otherRecord": "Los datos oficiales guardan este RUT con más de un código. Los totales de esta ficha no incluyen {contracts} {contractWord} por {amount} ({years}).",
+      "otherRecordLink": "Ver la ficha {id}",
       "dataNote": "El origen no publica el desglose por año, por organismo ni por rubro de este proveedor: solo el total y sus contratos.",
       "notFound": {
         "title": "No encontramos ese proveedor",

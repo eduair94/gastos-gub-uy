@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
+
 /**
  * "A cuántos llamados se presentó y cuántos ganó" + contra quién compite.
  *
@@ -10,7 +12,7 @@
  * la tasa de éxito es sobre los llamados que llegamos a mirar, y el panel lo dice en la
  * misma frase que el porcentaje. Sin ese denominador el número sería inventado.
  */
-interface Rival { name: string, rut: string, times: number }
+interface Rival { name: string, rut: string, times: number, supplierId: string | null }
 interface Competition {
   available: boolean
   reason?: string
@@ -33,10 +35,6 @@ const comp = computed(() => data.value?.data ?? null)
 const show = computed(() => comp.value?.available === true && (comp.value?.probed ?? 0) > 0)
 
 const pct = (v: number | null | undefined) => (v == null ? '—' : `${Math.round(v * 100)}%`)
-
-function supplierPath(rut: string): string {
-  return localePath(`/suppliers/${rut.split('/').map(encodeURIComponent).join('/')}`)
-}
 </script>
 
 <template>
@@ -83,9 +81,13 @@ function supplierPath(rut: string): string {
             v-for="r in comp.rivals"
             :key="r.rut"
           >
-            <NuxtLink :to="supplierPath(r.rut)">
+            <NuxtLink
+              v-if="r.supplierId"
+              :to="localePath(supplierPath(r.supplierId))"
+            >
               {{ r.name }}
             </NuxtLink>
+            <span v-else>{{ r.name }}</span>
             <span class="scomp__times u-mono">{{ t('suppliers.competitionTimes', { n: r.times }) }}</span>
           </li>
         </ul>

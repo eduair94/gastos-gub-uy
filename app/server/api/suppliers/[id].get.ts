@@ -4,6 +4,8 @@ import { fetchDei } from '../../utils/dei'
 import { fetchRupe } from '../../utils/rupe'
 import { ReleaseModel, SupplierPatternModel, SupplierContactModel } from '../../utils/models'
 import { sanitizeContact } from '../../utils/contacts'
+import { mainSupplierRecord, rutFromSearch } from '../../utils/query'
+import { fetchSupplierRecords } from '../../utils/supplier-records'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -18,12 +20,16 @@ export default defineEventHandler(async (event) => {
     }
 
     // Decode the supplier ID
-    const decodedSupplierId = decodeURIComponent(supplierId)
+    const requestedId = decodeURIComponent(supplierId)
 
-    // Get supplier pattern data
-    const supplierPattern = await SupplierPatternModel.findOne({
-      supplierId: decodedSupplierId,
-    }).lean()
+    // Un RUT puede tener dos fichas (`R/…` y `R…`), y mucha gente lo escribe sin
+    // la letra. Los oferentes también llegan como 12 dígitos. El id exacto gana.
+    // Sin id exacto, responde la ficha principal de ese RUT.
+    const rut = rutFromSearch(requestedId)
+    const records = rut ? await fetchSupplierRecords([rut]) : []
+    const supplierPattern = rut
+      ? records.find(r => r.supplierId === requestedId) ?? mainSupplierRecord(records, rut)
+      : await SupplierPatternModel.findOne({ supplierId: requestedId }).lean()
 
     if (!supplierPattern) {
       throw createError({
@@ -31,6 +37,17 @@ export default defineEventHandler(async (event) => {
         statusMessage: 'Supplier not found',
       })
     }
+
+    const decodedSupplierId = supplierPattern.supplierId
+    // Las otras fichas del mismo RUT: el total de esta página no las incluye.
+    const otherRecords = records
+      .filter(r => r.supplierId !== decodedSupplierId)
+      .map(r => ({
+        supplierId: r.supplierId,
+        totalContracts: r.totalContracts,
+        totalValue: r.totalValue,
+        years: r.years,
+      }))
 
     // Get recent contracts for this supplier
     const recentContracts = await ReleaseModel.find({
@@ -86,6 +103,7 @@ export default defineEventHandler(async (event) => {
       success: true,
       data: {
         supplier: supplierPattern,
+        otherRecords,
         dei,
         rupe,
         contact,

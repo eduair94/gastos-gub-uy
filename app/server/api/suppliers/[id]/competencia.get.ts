@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
 import { CallBiddersModel, ReleaseModel } from '../../../utils/models'
+import { attachSupplierIds } from '../../../utils/supplier-records'
 
 /**
  * "¿A cuántos llamados se presentó esta empresa y cuántos ganó?"
@@ -76,6 +77,7 @@ export default defineEventHandler(async (event) => {
 
   const probed = calls.length
   const wins = calls.filter(c => wonSet.has(c.ocid)).length
+  const topRivals = [...rivals.values()].sort((a, b) => b.times - a.times).slice(0, 8)
 
   return {
     success: true,
@@ -88,7 +90,7 @@ export default defineEventHandler(async (event) => {
       /** Llamados donde fue el único que se presentó. */
       soleBidder,
       avgRivals: probed > 0 ? [...calls].reduce((a, c) => a + Math.max(0, (c.count ?? 1) - 1), 0) / probed : 0,
-      rivals: [...rivals.values()].sort((a, b) => b.times - a.times).slice(0, 8),
+      rivals: await attachSupplierIds(topRivals),
     },
   }
 })

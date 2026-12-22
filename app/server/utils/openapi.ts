@@ -480,9 +480,9 @@ export const openApiDocument = {
       get: {
         tags: ['Suppliers'],
         summary: 'Get a supplier with recent contracts',
-        parameters: [{ name: 'id', in: 'path', required: true, description: 'Supplier id (RUT-based).', schema: { type: 'string' }, example: '217555220017' }],
+        parameters: [{ name: 'id', in: 'path', required: true, description: 'Supplier id (RUT-based), or the 12-digit RUT alone. Some RUTs have two records (`R/…` until 2025, `R…` since then): an exact id returns that record, a bare RUT returns the one with more contracts, and `otherRecords` lists the rest.', schema: { type: 'string' }, example: '213300470015' }],
         responses: {
-          200: { description: 'Supplier profile + up to 10 recent contracts.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { supplier: { $ref: '#/components/schemas/SupplierPattern' }, recentContracts: { type: 'array', items: { $ref: '#/components/schemas/Contract' } }, meta: { type: 'object' } } }) } } },
+          200: { description: 'Supplier profile + up to 10 recent contracts.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { supplier: { $ref: '#/components/schemas/SupplierPattern' }, otherRecords: { type: 'array', description: 'Other records of the same RUT. Their totals are not part of `supplier`.', items: { type: 'object', properties: { supplierId: { type: 'string' }, totalContracts: { type: 'integer' }, totalValue: { type: 'number' }, years: { type: 'array', items: { type: 'integer' } } } } }, recentContracts: { type: 'array', items: { $ref: '#/components/schemas/Contract' } }, meta: { type: 'object' } } }) } } },
           404: { $ref: '#/components/responses/NotFound' },
         },
       },
