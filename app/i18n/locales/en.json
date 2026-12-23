@@ -385,6 +385,7 @@
         "razonSocial": "Legal name",
         "pais": "Country",
         "ubicacion": "Fiscal domicile",
+        "copyAddress": "Copy address",
         "mapLink": "View on Google Maps"
       }
     }
@@ -837,6 +838,8 @@
       "summary": "{name} received {amount} from the Uruguayan state across {contracts} awards between {first} and {last}. It sold to {buyers} agencies.",
       "summaryTop": "Its largest buyer is {buyer}, with {share}% of recorded spending.",
       "totalEarned": "Total received",
+      "copyRut": "Copy RUT",
+      "copyName": "Copy name",
       "contractCount": "Contracts",
       "buyerCount": "Agencies that bought from them",
       "avgContract": "Average contract",
@@ -2679,7 +2682,8 @@
   "contactPanel": {
     "title": "Contracting unit contact",
     "note": "Official contact published by the agency on comprasestatales.gub.uy.",
-    "copy": "Copy",
+    "copyEmail": "Copy email",
+    "copyPhone": "Copy phone",
     "copied": "Copied",
     "srEmail": "Email {v}",
     "srPhone": "Call {v}"

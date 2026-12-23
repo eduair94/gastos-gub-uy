@@ -340,6 +340,22 @@ useSeo(() => ({
           <p class="head__rut u-mono">
             {{ supplier.supplierId }}
           </p>
+          <!-- La gente seleccionaba el nombre y el RUT a mano para pegarlos en otro lado. -->
+          <div class="head__copy">
+            <CopyButton
+              v-if="supplierRut"
+              :value="supplierRut"
+              :label="t('suppliers.detail.copyRut')"
+              field="supplier_rut"
+              show-label
+            />
+            <CopyButton
+              :value="supplier.name"
+              :label="t('suppliers.detail.copyName')"
+              field="supplier_name"
+              show-label
+            />
+          </div>
           <div
             v-if="supplier.onlyDirectAward"
             class="head__signals"
@@ -844,6 +860,13 @@ useSeo(() => ({
 .srcbadge.is-impo { color: #b7b7c9; border-color: rgba(183, 183, 201, 0.4); }
 
 .head h1 { margin: var(--s-3) 0 0; }
+
+.head__copy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
 
 .head__rut {
   margin: var(--s-2) 0 0;

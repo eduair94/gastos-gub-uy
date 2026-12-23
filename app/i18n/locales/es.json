@@ -385,6 +385,7 @@
         "razonSocial": "Razón social",
         "pais": "País",
         "ubicacion": "Domicilio fiscal",
+        "copyAddress": "Copiar domicilio",
         "mapLink": "Ver en Google Maps"
       }
     }
@@ -837,6 +838,8 @@
       "summary": "{name} cobró {amount} del Estado uruguayo en {contracts} adjudicaciones entre {first} y {last}. Le vendió a {buyers} organismos.",
       "summaryTop": "Su mayor comprador es {buyer}, con el {share}% del gasto registrado.",
       "totalEarned": "Total cobrado",
+      "copyRut": "Copiar RUT",
+      "copyName": "Copiar nombre",
       "contractCount": "Contratos",
       "buyerCount": "Organismos que le compraron",
       "avgContract": "Contrato promedio",
@@ -2679,7 +2682,8 @@
   "contactPanel": {
     "title": "Contacto de la unidad compradora",
     "note": "Dato de contacto oficial publicado por el organismo en comprasestatales.gub.uy.",
-    "copy": "Copiar",
+    "copyEmail": "Copiar correo",
+    "copyPhone": "Copiar teléfono",
     "copied": "Copiado",
     "srEmail": "Enviar correo a {v}",
     "srPhone": "Llamar al {v}"

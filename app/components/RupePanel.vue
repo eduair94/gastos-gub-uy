@@ -37,6 +37,8 @@ const location = computed(() => {
   return parts.length ? [...new Set(parts)].join(', ') : null
 })
 
+const fullAddress = computed(() => [props.rupe.domicilioFiscal, location.value].filter(Boolean).join(', '))
+
 /** Coordinates win when present (geocoded point); else fall back to the address text. */
 const mapsHref = computed(() => {
   const { lat, lng, domicilioFiscal, localidad, departamento } = props.rupe
@@ -89,7 +91,14 @@ const mapPoints = computed<DeiMapPoint[]>(() => {
             <span
               v-if="rupe.domicilioFiscal"
               class="rupe__sub"
-            >{{ rupe.domicilioFiscal }}</span>
+            >
+              <span>{{ rupe.domicilioFiscal }}</span>
+              <CopyButton
+                :value="fullAddress"
+                :label="t('sup.rupe.f.copyAddress')"
+                field="supplier_domicile"
+              />
+            </span>
             <a
               v-if="mapsHref"
               :href="mapsHref"
@@ -160,7 +169,9 @@ const mapPoints = computed<DeiMapPoint[]>(() => {
 }
 
 .rupe__sub {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
   margin-top: 2px;
   font-size: var(--t-xs);
   color: var(--text-muted);

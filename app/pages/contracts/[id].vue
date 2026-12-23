@@ -1038,22 +1038,10 @@ function openRawJson() {
   track('raw_json_view')
 }
 
-// Same shape as CallContact's copy button — the OCID is the single most
+// Same behaviour as CopyButton, in the shape of a chip — the OCID is the single most
 // copied string on the page (it's the reference a journalist pastes into a
 // FOI request or a tip), yet had no copy affordance at all.
-const ocidCopied = ref(false)
-let ocidCopyTimer: ReturnType<typeof setTimeout> | undefined
-async function copyOcid(value: string) {
-  try {
-    await navigator.clipboard.writeText(value)
-    ocidCopied.value = true
-    clearTimeout(ocidCopyTimer)
-    ocidCopyTimer = setTimeout(() => {
-      ocidCopied.value = false
-    }, 2000)
-  }
-  catch { /* clipboard unavailable — no-op */ }
-}
+const { copied: copiedOcid, copy: copyOcid } = useCopy()
 
 // "What else does this agency buy?" is the most common next question.
 // `contract` is already resolved here, so the query is a plain value.
@@ -1437,7 +1425,7 @@ useSeo(() => ({
               <span class="head__ocidlabel">{{ t('contract.ocidLabel') }}</span>
               <span class="u-mono">{{ contract.ocid }}</span>
               <v-icon size="13">
-                {{ ocidCopied ? 'mdi-check' : 'mdi-content-copy' }}
+                {{ copiedOcid ? 'mdi-check' : 'mdi-content-copy' }}
               </v-icon>
             </button>
           </div>

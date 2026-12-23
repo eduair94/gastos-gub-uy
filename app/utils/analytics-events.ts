@@ -29,6 +29,7 @@ export type AnalyticsEvent =
   | 'view_item' //          { item_type, item_id }
   | 'items_preview_open' // { source }
   | 'raw_json_view'
+  | 'content_copy' //       { field }
 
   // ── Account ────────────────────────────────────────────────────────────
   | 'login' //              { method }
