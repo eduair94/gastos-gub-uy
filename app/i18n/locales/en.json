@@ -1107,6 +1107,9 @@
       "concentrationOf": "of recorded spending",
       "contractsTitle": "Contracts",
       "contractsHelp": "This agency’s largest contracts in the public record.",
+      "openCallsTitle": "Open tenders and calls from {name}",
+      "openCallsAll": "See the open call | See all {n} open calls",
+      "openCallsHelp": "The ones that close first. Each page has the deadline to bid and the tender documents, if the agency published them.",
       "noAmounts": "The public record reports no amounts for this agency.",
       "notFound": {
         "title": "No agency with that identifier",
@@ -2412,7 +2415,9 @@
     },
     "buyerDetail": {
       "title": "{name} — agency purchases",
-      "description": "{name} spent {amount} across {contracts} {contractWord} with {suppliers} {supplierWord}."
+      "description": "{name} spent {amount} across {contracts} {contractWord} with {suppliers} {supplierWord}.",
+      "titleCalls": "{name}: tenders, open calls and purchases",
+      "descriptionCalls": "{name}: open calls, contracts and suppliers. It spent {amount} across {contracts} {contractWord} with {suppliers} {supplierWord}."
     },
     "anomalies": {
       "title": "Flags in Uruguay's public procurement",
@@ -2676,11 +2681,6 @@
     "callbackError": "We couldn't confirm the link. Try signing in again.",
     "notConfigured": "Authentication is unavailable right now.",
     "genericError": "We couldn't complete that. Check your details and try again.",
-    "verifyNotice": "We sent a verification email. Verify your account to activate alerts.",
-    "newsletterOptIn": "I want the weekly spending and anomalies briefing",
-    "newsletterLoginHint": "Checking this box subscribes you; leaving it empty does not change an existing subscription."
-  },
-  "contactPanel": {
     "errors": {
       "credentials": "The email and password don't match. If you signed in with Google before, use “Continue with Google”. You can also ask for a link by email.",
       "email": "Enter a valid email, for example name{'@'}mail.com.",
@@ -2691,6 +2691,11 @@
       "network": "The sign-in service can't be reached. Check your connection and try again.",
       "popup": "The browser blocked the Google window. Allow pop-ups for this site or ask for a link by email."
     },
+    "verifyNotice": "We sent a verification email. Verify your account to activate alerts.",
+    "newsletterOptIn": "I want the weekly spending and anomalies briefing",
+    "newsletterLoginHint": "Checking this box subscribes you; leaving it empty does not change an existing subscription."
+  },
+  "contactPanel": {
     "title": "Contracting unit contact",
     "note": "Official contact published by the agency on comprasestatales.gub.uy.",
     "copyEmail": "Copy email",
@@ -3050,6 +3055,7 @@
     "searchPlaceholder": "Search by object or item…",
     "filterCategory": "Category",
     "filterBuyer": "Agency",
+    "clearBuyer": "See all agencies",
     "filterStatus": "Status",
     "filterEndsBefore": "Closes before",
     "sortBy": "Sort",

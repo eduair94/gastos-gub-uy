@@ -1107,6 +1107,9 @@
       "concentrationOf": "del gasto registrado",
       "contractsTitle": "Contratos",
       "contractsHelp": "Los contratos de mayor monto de este organismo en el registro público.",
+      "openCallsTitle": "Licitaciones y llamados abiertos de {name}",
+      "openCallsAll": "Ver el llamado abierto | Ver los {n} llamados abiertos",
+      "openCallsHelp": "Los que cierran antes. Cada ficha trae la fecha límite para ofertar y el pliego, si el organismo lo publicó.",
       "noAmounts": "El registro público no informa montos para este organismo.",
       "notFound": {
         "title": "No encontramos ese organismo",
@@ -2412,7 +2415,9 @@
     },
     "buyerDetail": {
       "title": "{name} — compras del organismo",
-      "description": "{name} gastó {amount} en {contracts} {contractWord} con {suppliers} {supplierWord}."
+      "description": "{name} gastó {amount} en {contracts} {contractWord} con {suppliers} {supplierWord}.",
+      "titleCalls": "{name}: licitaciones, llamados y compras",
+      "descriptionCalls": "{name}: llamados abiertos, contratos y proveedores. Gastó {amount} en {contracts} {contractWord} con {suppliers} {supplierWord}."
     },
     "anomalies": {
       "title": "Alertas en compras públicas del Uruguay",
@@ -2676,11 +2681,6 @@
     "callbackError": "No pudimos confirmar el enlace. Probá ingresar de nuevo.",
     "notConfigured": "La autenticación no está disponible en este momento.",
     "genericError": "No pudimos completar la operación. Revisá los datos e intentá de nuevo.",
-    "verifyNotice": "Te enviamos un email para verificar tu cuenta. Verificala para activar las alertas.",
-    "newsletterOptIn": "Quiero recibir el resumen semanal de gastos y anomalías",
-    "newsletterLoginHint": "Marcar esta opción te suscribe; dejarla vacía no cambia una suscripción existente."
-  },
-  "contactPanel": {
     "errors": {
       "credentials": "El email y la contraseña no coinciden. Si entraste antes con Google, usá «Continuar con Google». También podés pedir un enlace por email.",
       "email": "Escribí un email válido, por ejemplo nombre{'@'}correo.com.",
@@ -2691,6 +2691,11 @@
       "network": "No hay conexión con el servicio de ingreso. Revisá tu internet e intentá de nuevo.",
       "popup": "El navegador bloqueó la ventana de Google. Permití las ventanas emergentes de este sitio o pedí un enlace por email."
     },
+    "verifyNotice": "Te enviamos un email para verificar tu cuenta. Verificala para activar las alertas.",
+    "newsletterOptIn": "Quiero recibir el resumen semanal de gastos y anomalías",
+    "newsletterLoginHint": "Marcar esta opción te suscribe; dejarla vacía no cambia una suscripción existente."
+  },
+  "contactPanel": {
     "title": "Contacto de la unidad compradora",
     "note": "Dato de contacto oficial publicado por el organismo en comprasestatales.gub.uy.",
     "copyEmail": "Copiar correo",
@@ -3050,6 +3055,7 @@
     "searchPlaceholder": "Buscar por objeto o ítem…",
     "filterCategory": "Rubro",
     "filterBuyer": "Organismo",
+    "clearBuyer": "Ver todos los organismos",
     "filterStatus": "Estado",
     "filterEndsBefore": "Cierra antes de",
     "sortBy": "Ordenar",

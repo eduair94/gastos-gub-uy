@@ -41,6 +41,7 @@
  * Outliers are NOT filtered out of any of this: per DESIGN.md the source's
  * number is the source's number, and every row links to the official record.
  */
+import { organismAliases } from '#shared/news-search'
 import { toQueryListParam } from '#shared/utils/query-list'
 
 interface BuyerDetail {
@@ -54,6 +55,15 @@ interface BuyerDetail {
   supplierCount: number
   lastUpdated?: string
 }
+
+interface OpenCallsResponse {
+  data: {
+    calls: Array<{ compraId: string, title: string }>
+    pagination: { total: number | null }
+  }
+}
+
+const OPEN_CALLS_SHOWN = 6
 
 const route = useRoute()
 const { t } = useI18n()
@@ -82,6 +92,7 @@ const [
   { data: buyer, error },
   { data: statsRes },
   { data: contractsRes },
+  { data: openCallsRes },
 ] = await Promise.all([
   useFetch<BuyerDetail>(() => `/api/buyers/${encodeURIComponent(buyerId.value)}`),
 
@@ -112,6 +123,12 @@ const [
     })),
     immediate: Boolean(buyerId.value),
   }),
+
+  // Los llamados que cierran antes. Con un fallo la página sigue y el bloque no aparece.
+  useFetch<OpenCallsResponse>('/api/open-calls', {
+    query: computed(() => ({ buyer: buyerId.value, limit: OPEN_CALLS_SHOWN })),
+    immediate: Boolean(buyerId.value),
+  }),
 ])
 
 // Un 5xx no es un 404: un fallo transitorio corta con su propio código. Ver app/utils/fetch-error.ts.
@@ -124,6 +141,14 @@ if (notFound.value) {
 }
 
 const name = computed(() => buyer.value?.name ?? '')
+
+/** «UTE», «OSE»: el nombre que la gente busca. El registro oficial trae el nombre completo. */
+const acronym = computed(() => organismAliases(name.value)[0] ?? null)
+const shortName = computed(() => acronym.value ?? name.value)
+const fullName = computed(() => (acronym.value ? `${name.value} (${acronym.value})` : name.value))
+
+const openCalls = computed(() => openCallsRes.value?.data?.calls ?? [])
+const openCallsTotal = computed(() => openCallsRes.value?.data?.pagination?.total ?? openCalls.value.length)
 
 /** The explorer reads `buyers` as an exact name match. `toQueryListParam` escapes
  *  the comma half these names carry ("… de Combustible, Alcohol y Portland"),
@@ -269,8 +294,9 @@ const breadcrumbLd = useBreadcrumbLd([
 
 // See the note on the product page: the noun is pluralised by its own key
 // because two independent counts share this sentence.
-const seoDescription = computed(() => t('seo.buyerDetail.description', {
-  name: name.value,
+// El título y la descripción sólo prometen llamados cuando la ficha los lista.
+const seoDescription = computed(() => t(openCalls.value.length ? 'seo.buyerDetail.descriptionCalls' : 'seo.buyerDetail.description', {
+  name: fullName.value,
   amount: formatMoney(buyer.value?.totalSpending, 'UYU', { compact: true }),
   contracts: formatNumber(buyer.value?.totalContracts),
   contractWord: t('seo.units.contrato', buyer.value?.totalContracts ?? 0),
@@ -279,8 +305,12 @@ const seoDescription = computed(() => t('seo.buyerDetail.description', {
 }))
 
 useSeo(() => ({
-  title: t('seo.buyerDetail.title', { name: name.value }),
-  description: seoDescription.value,
+  title: notFound.value
+    ? t('buyers.detail.notFound.title')
+    : openCalls.value.length
+      ? t('seo.buyerDetail.titleCalls', { name: shortName.value })
+      : t('seo.buyerDetail.title', { name: fullName.value }),
+  description: notFound.value ? t('buyers.detail.notFound.body') : seoDescription.value,
   path: `/buyers/${encodeURIComponent(buyerId.value)}`,
   noindex: notFound.value,
   kicker: 'Organismo',
@@ -296,11 +326,12 @@ useSeo(() => ({
           '@context': 'https://schema.org',
           '@type': 'GovernmentOrganization',
           'name': name.value,
+          ...(acronym.value ? { alternateName: acronym.value } : {}),
           'identifier': buyer.value?.buyerId,
           'url': `${config.public.siteUrl}/buyers/${encodeURIComponent(buyerId.value)}`,
           'areaServed': { '@type': 'Country', 'name': 'Uruguay' },
           'subjectOf': datasetLd({
-            name: t('seo.buyerDetail.title', { name: name.value }),
+            name: t('seo.buyerDetail.title', { name: fullName.value }),
             description: datasetDescription(seoDescription.value),
             creator: orgLd,
           }),
@@ -330,7 +361,7 @@ useSeo(() => ({
             {{ t('buyers.detail.eyebrow') }}
           </p>
           <h1 class="head__name">
-            {{ name }}
+            {{ fullName }}
           </h1>
           <p class="head__code u-mono">
             {{ buyer?.buyerId }}
@@ -404,6 +435,32 @@ useSeo(() => ({
           }) }}
         </template>
       </p>
+
+      <!-- ===== Open calls ===== -->
+      <section
+        v-if="openCalls.length"
+        class="block"
+      >
+        <div class="block__head">
+          <h2>{{ t('buyers.detail.openCallsTitle', { name: shortName }) }}</h2>
+          <NuxtLink
+            :to="localePath({ path: '/llamados', query: { buyer: buyerId } })"
+            class="block__all"
+          >
+            {{ t('buyers.detail.openCallsAll', openCallsTotal) }}
+          </NuxtLink>
+        </div>
+        <p class="block__help">
+          {{ t('buyers.detail.openCallsHelp') }}
+        </p>
+        <div class="calls">
+          <OpenCallCard
+            v-for="c in openCalls"
+            :key="c.compraId"
+            :call="c"
+          />
+        </div>
+      </section>
 
       <!-- ===== What the live record covers ===== -->
       <p
@@ -717,6 +774,13 @@ useSeo(() => ({
   margin: 0;
   font-size: var(--t-sm);
   color: var(--text-muted);
+}
+
+/* ---- Llamados abiertos ---- */
+.calls {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: var(--s-3);
 }
 
 /* ---- Stats ---- */

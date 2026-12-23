@@ -11,19 +11,22 @@ const { track } = useAnalytics()
 const q = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const sort = ref(typeof route.query.sort === 'string' ? route.query.sort : 'deadline')
 const page = ref(Number(route.query.page) || 1)
+/** `?buyer=<id>` llega desde la ficha del organismo. */
+const buyer = ref(typeof route.query.buyer === 'string' ? route.query.buyer : '')
 // Off by default: the list hides calls whose reception deadline already passed
 // (a still-'open' status lags the sync). Toggle on to also see expired ones.
 const includeExpired = ref(route.query.includeExpired === '1')
 
 const query = computed(() => ({
   q: q.value || undefined,
+  buyer: buyer.value || undefined,
   sort: sort.value,
   page: page.value,
   limit: 24,
   includeExpired: includeExpired.value ? '1' : undefined,
 }))
 
-const { data, pending } = await useFetch<{ data: { calls: Array<Record<string, unknown>>, pagination: { total: number | null, hasMore: boolean } } }>(
+const { data, pending } = await useFetch<{ data: { calls: Array<Record<string, unknown> & { buyer?: { name?: string } }>, pagination: { total: number | null, hasMore: boolean } } }>(
   '/api/open-calls',
   { query },
 )
@@ -31,9 +34,19 @@ const { data, pending } = await useFetch<{ data: { calls: Array<Record<string, u
 const calls = computed(() => data.value?.data?.calls ?? [])
 const pagination = computed(() => data.value?.data?.pagination)
 
-watch([q, sort, page, includeExpired], () => {
+/** El nombre sale de los llamados. Sin resultados queda el código. */
+const buyerName = computed(() => calls.value[0]?.buyer?.name ?? buyer.value)
+
+function clearBuyer() {
+  buyer.value = ''
+  page.value = 1
+  track('filter_clear', { surface: 'llamados' })
+}
+
+watch([q, sort, page, includeExpired, buyer], () => {
   router.replace({ query: {
     q: q.value || undefined,
+    buyer: buyer.value || undefined,
     sort: sort.value,
     page: page.value > 1 ? page.value : undefined,
     includeExpired: includeExpired.value ? '1' : undefined,
@@ -151,6 +164,20 @@ useSeo(() => ({
       </NuxtLink>
     </div>
 
+    <p
+      v-if="buyer"
+      class="llamados__buyer"
+    >
+      <span>{{ t('llamados.filterBuyer') }}: <strong>{{ buyerName }}</strong></span>
+      <button
+        type="button"
+        class="llamados__clear"
+        @click="clearBuyer"
+      >
+        {{ t('llamados.clearBuyer') }}
+      </button>
+    </p>
+
     <AudienceHook variant="band" />
 
     <p
@@ -238,6 +265,25 @@ useSeo(() => ({
   white-space: nowrap;
 }
 .llamados__cta:hover { filter: brightness(1.05); }
+.llamados__buyer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  margin: 0 0 var(--s-4);
+  font-size: var(--t-sm);
+}
+.llamados__clear {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--celeste-deep);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.llamados__clear:hover { text-decoration: underline; }
 .llamados__count { margin: 0 0 var(--s-3); }
 .llamados__grid {
   display: grid;

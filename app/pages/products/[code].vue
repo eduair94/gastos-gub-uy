@@ -209,8 +209,8 @@ const seoDescription = computed(() => t('seo.productDetail.description', {
 }))
 
 useSeo(() => ({
-  title: t('seo.productDetail.title', { name: description.value }),
-  description: seoDescription.value,
+  title: notFound.value ? t('products.detail.notFound.title') : t('seo.productDetail.title', { name: description.value }),
+  description: notFound.value ? t('products.detail.notFound.body') : seoDescription.value,
   path: `/products/${encodeURIComponent(code.value)}`,
   noindex: notFound.value,
   kicker: 'Producto',
