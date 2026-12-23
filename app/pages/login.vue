@@ -15,10 +15,12 @@ const newsletterOptIn = ref(route.query.newsletter === '1')
 const loading = ref(false)
 const error = ref('')
 const magicSent = ref(false)
+const magicLoading = ref(false)
+/** La dirección a la que salió el enlace, no la que se escribe después en el campo. */
+const magicEmail = ref('')
 
 function redirectTarget(): string {
-  const r = route.query.redirect
-  return typeof r === 'string' && r.startsWith('/') ? r : localePath('/app')
+  return safeRedirect(route.query.redirect, localePath('/app'))
 }
 
 // Carry the return path over to the register page so switching auth mode never drops it.
@@ -62,16 +64,23 @@ async function doGoogle() {
 async function doMagic() {
   error.value = ''
   if (!email.value) {
-    error.value = t('auth.email')
+    error.value = t('auth.errors.email')
     return
   }
+  magicLoading.value = true
   try {
     await sendMagicLink(email.value, newsletterOptIn.value)
+    magicEmail.value = email.value
     magicSent.value = true
     track('magic_link_request')
   }
   catch (e) {
+    magicSent.value = false
+    track('login_failed', { method: 'magic_link', reason: authErrorCode(e) })
     error.value = authError(e, t)
+  }
+  finally {
+    magicLoading.value = false
   }
 }
 </script>
@@ -84,13 +93,6 @@ async function doMagic() {
       </h1>
       <p class="authcard__sub u-muted">
         {{ t('auth.subtitle') }}
-      </p>
-
-      <p
-        v-if="magicSent"
-        class="authcard__ok"
-      >
-        {{ t('auth.magicSent', { email }) }}
       </p>
 
       <form
@@ -124,6 +126,7 @@ async function doMagic() {
         <p
           v-if="error"
           class="authcard__err"
+          role="alert"
         >
           {{ error }}
         </p>
@@ -155,10 +158,21 @@ async function doMagic() {
         variant="text"
         block
         prepend-icon="mdi-email-outline"
+        :loading="magicLoading"
+        :disabled="loading"
         @click="doMagic"
       >
-        {{ t('auth.magicLink') }}
+        {{ magicSent ? t('auth.magicResend') : t('auth.magicLink') }}
       </v-btn>
+      <!-- El aviso va pegado al botón. Arriba de la tarjeta quedaba fuera de la vista y la
+           persona volvía a pedir el enlace. -->
+      <p
+        v-if="magicSent"
+        class="authcard__ok"
+        role="status"
+      >
+        {{ t('auth.magicSent', { email: magicEmail }) }}
+      </p>
 
       <div class="authcard__links">
         <NuxtLink :to="localePath('/recuperar')">

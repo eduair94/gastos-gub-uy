@@ -2660,7 +2660,8 @@
     "signUp": "Crear cuenta",
     "withGoogle": "Continuar con Google",
     "magicLink": "Enviarme un enlace mágico",
-    "magicSent": "Te enviamos un enlace a {email}. Abrilo desde este dispositivo para entrar.",
+    "magicSent": "Te enviamos un enlace a {email}. Abrilo desde este dispositivo para entrar. Si no llega en unos minutos, mirá en correo no deseado.",
+    "magicResend": "Enviar el enlace otra vez",
     "forgotPassword": "¿Olvidaste tu contraseña?",
     "resetTitle": "Recuperar contraseña",
     "resetSend": "Enviar enlace de recuperación",
@@ -2680,6 +2681,16 @@
     "newsletterLoginHint": "Marcar esta opción te suscribe; dejarla vacía no cambia una suscripción existente."
   },
   "contactPanel": {
+    "errors": {
+      "credentials": "El email y la contraseña no coinciden. Si entraste antes con Google, usá «Continuar con Google». También podés pedir un enlace por email.",
+      "email": "Escribí un email válido, por ejemplo nombre{'@'}correo.com.",
+      "password": "Escribí tu contraseña.",
+      "weakPassword": "La contraseña necesita 6 caracteres o más.",
+      "register": "No pudimos crear la cuenta con ese email. Si ya tenés una, ingresá.",
+      "tooMany": "Hubo demasiados intentos. Esperá unos minutos o pedí un enlace por email.",
+      "network": "No hay conexión con el servicio de ingreso. Revisá tu internet e intentá de nuevo.",
+      "popup": "El navegador bloqueó la ventana de Google. Permití las ventanas emergentes de este sitio o pedí un enlace por email."
+    },
     "title": "Contacto de la unidad compradora",
     "note": "Dato de contacto oficial publicado por el organismo en comprasestatales.gub.uy.",
     "copyEmail": "Copiar correo",

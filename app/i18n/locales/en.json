@@ -2660,7 +2660,8 @@
     "signUp": "Create account",
     "withGoogle": "Continue with Google",
     "magicLink": "Email me a magic link",
-    "magicSent": "We sent a link to {email}. Open it on this device to sign in.",
+    "magicSent": "We sent a link to {email}. Open it on this device to sign in. If it doesn't arrive in a few minutes, check your spam folder.",
+    "magicResend": "Send the link again",
     "forgotPassword": "Forgot your password?",
     "resetTitle": "Reset password",
     "resetSend": "Send reset link",
@@ -2680,6 +2681,16 @@
     "newsletterLoginHint": "Checking this box subscribes you; leaving it empty does not change an existing subscription."
   },
   "contactPanel": {
+    "errors": {
+      "credentials": "The email and password don't match. If you signed in with Google before, use “Continue with Google”. You can also ask for a link by email.",
+      "email": "Enter a valid email, for example name{'@'}mail.com.",
+      "password": "Enter your password.",
+      "weakPassword": "The password needs 6 characters or more.",
+      "register": "We couldn't create the account with that email. If you already have one, sign in.",
+      "tooMany": "Too many attempts. Wait a few minutes or ask for a link by email.",
+      "network": "The sign-in service can't be reached. Check your connection and try again.",
+      "popup": "The browser blocked the Google window. Allow pop-ups for this site or ask for a link by email."
+    },
     "title": "Contracting unit contact",
     "note": "Official contact published by the agency on comprasestatales.gub.uy.",
     "copyEmail": "Copy email",

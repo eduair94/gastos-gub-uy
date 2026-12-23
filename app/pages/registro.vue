@@ -17,8 +17,7 @@ const error = ref('')
 
 // Preserve where the user was headed (e.g. the prefilled alert builder) across signup.
 function redirectTarget(): string {
-  const r = route.query.redirect
-  return typeof r === 'string' && r.startsWith('/') ? r : localePath('/app')
+  return safeRedirect(route.query.redirect, localePath('/app'))
 }
 
 // Carry the return path over to the login page so switching auth mode never drops it.
@@ -120,6 +119,7 @@ async function doGoogle() {
         <p
           v-if="error"
           class="authcard__err"
+          role="alert"
         >
           {{ error }}
         </p>

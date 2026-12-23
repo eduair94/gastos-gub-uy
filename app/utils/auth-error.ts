@@ -1,13 +1,38 @@
-// Maps a Firebase auth error (or an h3 error from the session endpoint) to a
-// user-facing message. Most Firebase codes collapse to a single generic line —
-// we never leak which of email/password was wrong. Returns '' for the benign
-// popup-closed case so the UI shows nothing.
+/** El usuario cerró la ventana de Google. No es un error: la página no muestra nada. */
+const SILENT = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'])
+
+/**
+ * Código de Firebase → clave de i18n. Cada mensaje dice qué hacer después.
+ * NUNCA digas cuál de los dos datos falló, ni si el email tiene cuenta: los códigos que lo
+ * revelan comparten un mensaje.
+ */
+const MESSAGE_KEYS: Record<string, string> = {
+  'auth/invalid-credential': 'auth.errors.credentials',
+  'auth/invalid-login-credentials': 'auth.errors.credentials',
+  'auth/wrong-password': 'auth.errors.credentials',
+  'auth/user-not-found': 'auth.errors.credentials',
+  'auth/invalid-email': 'auth.errors.email',
+  'auth/missing-email': 'auth.errors.email',
+  'auth/missing-password': 'auth.errors.password',
+  'auth/weak-password': 'auth.errors.weakPassword',
+  'auth/email-already-in-use': 'auth.errors.register',
+  'auth/too-many-requests': 'auth.errors.tooMany',
+  'auth/network-request-failed': 'auth.errors.network',
+  'auth/popup-blocked': 'auth.errors.popup',
+  'auth/operation-not-supported-in-this-environment': 'auth.errors.popup',
+  'auth/web-storage-unsupported': 'auth.errors.popup',
+}
+
+/**
+ * Mensaje para un error de Firebase o del endpoint de sesión.
+ * Devuelve '' cuando no hay nada para mostrar.
+ */
 export function authError(e: unknown, t: (key: string) => string): string {
   const code = (e as { code?: string })?.code || ''
-  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return ''
+  if (SILENT.has(code)) return ''
 
   const server = e as { data?: { statusMessage?: string }, statusMessage?: string }
   if (server?.data?.statusMessage) return server.data.statusMessage
 
-  return t('auth.genericError')
+  return t(MESSAGE_KEYS[code] ?? 'auth.genericError')
 }
