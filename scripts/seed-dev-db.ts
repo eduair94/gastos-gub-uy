@@ -456,17 +456,15 @@ async function seedSupplierContacts() {
   console.log(`[seed-dev-db] done: ${docs.length} supplier_contacts.`)
 }
 
-// `execFileSync` does not go through a shell, so on Windows plain 'npm' is not
-// an executable it can find and every job would die with ENOENT — caught below,
-// downgraded to a warning, and the run would still report success with an empty
-// fixture. Windows is the dev box for this repo, so resolve the real binary.
-const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+// CUIDADO: Node rechaza un `.cmd` sin shell con EINVAL (CVE-2024-27980), y `npm` solo no existe como
+// ejecutable en Windows. Los nombres de job son constantes de este archivo: el shell no recibe texto ajeno.
+const ON_WINDOWS = process.platform === 'win32'
 
 const failedJobs: string[] = []
 function runJob(npmScript: string) {
   console.log(`\n[seed-dev-db] npm run ${npmScript}`)
   try {
-    execFileSync(NPM, ['run', npmScript], { stdio: 'inherit', cwd: __dirname + '/..' })
+    execFileSync('npm', ['run', npmScript], { stdio: 'inherit', cwd: __dirname + '/..', shell: ON_WINDOWS })
   }
   catch (err) {
     // One job failing is survivable — the fixture is still useful without, say,
