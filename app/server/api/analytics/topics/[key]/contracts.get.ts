@@ -1,4 +1,4 @@
-import { ownValue } from '../../../../utils/query'
+import { ownValue, toInt, toNumberOrNull } from '../../../../utils/query'
 import type { QueryFilter } from 'mongoose'
 import { createError, defineEventHandler, getQuery, getRouterParam } from 'h3'
 import type { ITopicContract } from '../../../../../../shared/models'
@@ -33,8 +33,8 @@ export default defineEventHandler(async (event) => {
   }
 
   const q = getQuery(event)
-  const page = Math.max(1, Number(q.page) || 1)
-  const limit = Math.min(MAX_LIMIT, Math.max(1, Number(q.limit) || 25))
+  const page = toInt(q.page, 1, 1, 10_000)
+  const limit = toInt(q.limit, 25, 1, MAX_LIMIT)
   const sortKey = (ownValue(SORTS, q.sort) ? String(q.sort) : 'amount') as keyof typeof SORTS
   const rejected = q.rejected === '1' || q.rejected === 'true'
 
@@ -42,7 +42,9 @@ export default defineEventHandler(async (event) => {
     topicKey: topic.key,
     inTopic: !rejected,
   }
-  if (q.year) filter.sourceYear = Number(q.year)
+  // Un año que no es un número no filtra. Antes llegaba a Mongo como NaN y daba 500.
+  const year = toNumberOrNull(q.year)
+  if (year !== null) filter.sourceYear = year
   if (q.buyerId) filter.buyerId = String(q.buyerId)
   if (q.category) filter.category = String(q.category)
   if (q.party) filter.party = String(q.party)

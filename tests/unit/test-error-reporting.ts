@@ -8,6 +8,7 @@ import {
   createEventBudget,
   errorStatus,
   isAutomatedBrowser,
+  isProductionHost,
   reportPath,
   rootError,
   scrubEvent,
@@ -135,6 +136,11 @@ check('budgetKey junta la misma falla con números distintos', () => {
   const event = (value: string) => ({ exception: { values: [{ type: 'Error', value }] } })
   assert.equal(budgetKey(event('id 12 no existe')), budgetKey(event('id 998 no existe')))
   assert.notEqual(budgetKey(event('a')), budgetKey(event('b')))
+})
+
+check('un build de prueba en Windows no reporta, y producción sí', () => {
+  assert.equal(isProductionHost('win32'), false)
+  assert.equal(isProductionHost('linux'), true)
 })
 
 console.log(`\n${passed} pruebas en verde`)

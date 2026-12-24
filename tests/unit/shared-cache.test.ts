@@ -95,6 +95,17 @@ async function main(): Promise<void> {
   partialStore.data.set('q:v1:viejo', { data: null, at: Date.now() })
   assert.equal((await strict(60_000, 60_000)('viejo', async () => 12)).data, 12)
 
+  // Pasado `keepMs` la memoria no alcanza: toma lo que otro worker recalculó, o calcula de nuevo.
+  const shared = memoryStore()
+  const worker = () => createSharedCache<number>({ prefix: 'e:v1', freshMs: 0, keepMs: 40, store: () => shared })
+  const idle = worker()
+  assert.equal((await idle('d', async () => 1)).data, 1)
+  await new Promise(done => setTimeout(done, 60))
+  shared.data.set('e:v1:d', { data: 2, at: Date.now() })
+  assert.equal((await idle('d', async () => 3)).data, 2, 'gana el valor nuevo del almacén')
+  await new Promise(done => setTimeout(done, 60))
+  assert.equal((await idle('d', async () => 4)).data, 4, 'sin valor reciente en ningún lado se calcula')
+
   console.log('shared-cache.test OK')
 }
 

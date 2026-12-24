@@ -87,6 +87,15 @@ export function errorStatus(error: unknown): number | undefined {
 const EXPECTED_REFUSALS
   = /Another export is already running|Statistics timed out for this filter set|Telegram no está configurado|La autenticación no está disponible/
 
+/**
+ * Producción corre en Linux. Un build de prueba en una máquina con Windows lleva el mismo
+ * DSN: sin base ni Redis, llenaba el proyecto con fallas que ningún lector vio (7 de los 17
+ * problemas abiertos el 24-12-2026).
+ */
+export function isProductionHost(platform: string): boolean {
+  return platform !== 'win32'
+}
+
 /** Decide si Nitro reporta un error: sólo las fallas propias, no los rechazos. */
 export function shouldReportServerError(error: unknown): boolean {
   const status = errorStatus(error)
