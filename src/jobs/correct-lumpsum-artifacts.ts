@@ -19,6 +19,7 @@
  * La ficha multiplica igual que el feed, así que a veces repite el error. Cuando la ficha coincide con
  * el feed, el job lee la resolución adjunta (la de reiteración y después la de adjudicación). Si el
  * documento dice un total cien veces menor, vale el documento. La regla está en lib/stated-total.ts.
+ * Los escaneos que nadie más que una persona puede leer están en lib/hand-read-totals.ts, y van primero.
  *
  * INCREMENTAL
  *
@@ -71,6 +72,7 @@ import {
   type OfficialTotalCheck,
 } from "./lib/lumpsum-candidates";
 import { createSiteReader } from "./lib/comprasestatales-reader";
+import { handReadTotal } from "./lib/hand-read-totals";
 import { loadChecks, readStatedTotal } from "./lib/stated-resolution";
 import { STATED_RATIO_MIN } from "./lib/stated-total";
 
@@ -218,7 +220,11 @@ async function main(): Promise<void> {
   // Un release pedido por nombre se compara siempre, aunque ya se haya leído su ficha.
   const checks = only ? new Map<string, OfficialTotalCheck>() : await loadChecks();
   // Lo que nunca se va a comparar no gasta lugar del `--limit`.
-  const pending = only ? pool : pool.filter((release) => isLumpsumSuspect(release) && needsCheck(release, checks.get(release.id)));
+  const readByHand = pool.filter((release) => isLumpsumSuspect(release) && handReadTotal(release));
+  const pending = only ? pool : [
+    ...readByHand,
+    ...pool.filter((release) => !readByHand.includes(release) && isLumpsumSuspect(release) && needsCheck(release, checks.get(release.id))),
+  ];
   const candidates = limit > 0 ? pending.slice(0, limit) : pending;
   console.log(`   pool: ${pool.length}, still to compare: ${pending.length}, this run: ${candidates.length}`);
 
@@ -286,10 +292,11 @@ async function main(): Promise<void> {
     }
 
     // Una ficha que ya coincidió con el feed no se vuelve a pedir: falta sólo la resolución.
-    const pageAgreed = !needsPage(suspectSubject, checks.get(id));
-    let official: { amount: number; currency: string } | null = pageAgreed ? storedTotal(suspectSubject) : null;
+    const byHand = handReadTotal(suspectSubject);
+    const pageAgreed = !byHand && !needsPage(suspectSubject, checks.get(id));
+    let official: { amount: number; currency: string } | null = byHand ?? (pageAgreed ? storedTotal(suspectSubject) : null);
     try {
-      if (!pageAgreed) official = await fetchOfficialTotal(idCompra);
+      if (!official) official = await fetchOfficialTotal(idCompra);
     } catch (err) {
       if (failed(id, err)) break;
       await sleep(DELAY_MS);
@@ -321,11 +328,11 @@ async function main(): Promise<void> {
       continue;
     }
 
-    let sourceUrl = detalleUrl(idCompra);
-    let reason: VerifiedOverride["reason"] = "lumpsum-in-unit-price";
+    let sourceUrl = byHand?.url ?? detalleUrl(idCompra);
+    let reason: VerifiedOverride["reason"] = byHand ? "stated-in-resolution" : "lumpsum-in-unit-price";
     const rateMonth = monthKey(release.date);
 
-    if (!isArtifactConfirmed(computed, official.amount)) {
+    if (!byHand && !isArtifactConfirmed(computed, official.amount)) {
       let stated: Awaited<ReturnType<typeof readStatedTotal>>;
       try {
         stated = await readStatedTotal(release, readFile, () => sleep(DELAY_MS));
