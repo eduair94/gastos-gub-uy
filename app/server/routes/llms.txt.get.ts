@@ -28,9 +28,10 @@ export default defineEventHandler((event) => {
 > Airaudo (https://www.linkedin.com/in/eduardo-airaudo/).
 
 Cobertura: más de 2 millones de registros OCDS desde 2002, tomados del catálogo
-oficial. Los montos y las fechas vienen de la fuente oficial. El sitio no agrega
-ni edita registros: sólo normaliza monedas y cruza registros externos. Cada
-contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
+oficial. Los montos y las fechas vienen de la fuente oficial. El sitio normaliza
+monedas y cruza registros externos. Cuando un documento oficial contradice un
+total, usa el del documento, muestra también el original y enlaza la prueba.
+Cada contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 
 ## Explorar
 
@@ -75,7 +76,7 @@ contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 - Los datos son públicos y oficiales (OCDS, licencia abierta del Estado uruguayo). Este sitio es un intermediario que los hace buscables, no la fuente primaria.
 - Un contrato con una alerta no es necesariamente irregular. Es un contrato que se aparta del patrón y vale la pena mirar. No es una acusación.
 - Un puñado de registros oficiales trae cantidades corruptas por errores de carga en la fuente. El sitio los señala en vez de ocultarlos. Ver ${site}/about y ${site}/analytics/errores-carga.
-- Nunca cites un total histórico general: cuatro registros con montos imposibles concentran el 27,5% de la suma bruta (medido el 24-12-2026). Usá la mediana o un corte por año.
+- Nunca cites un total histórico general: unos pocos registros con montos imposibles concentran una parte grande de la suma bruta (el 27,5% el 24-12-2026, antes de corregir dos de los cuatro). Usá la mediana o un corte por año.
 - Este no es un sitio oficial del Estado uruguayo.
 `
 

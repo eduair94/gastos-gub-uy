@@ -1,32 +1,21 @@
 #!/usr/bin/env tsx
 /**
- * Mide el bug de MONEDA NULA. Necesita MONGODB_URI, así que `npm test` lo saltea por la
+ * Mide la reparación de la MONEDA NULA. Necesita MONGODB_URI, así que `npm test` lo saltea por la
  * convención `.verify.ts`.
  *
  *   npx tsx tests/unit/moneda-nula.verify.ts
  *
- * EL BUG. Hay adjudicaciones donde el feed no trae moneda —`awards.items[].unit.value.currency`
- * y `amount.currency` en null— y el cálculo las toma como pesos uruguayos. Verificado a mano
- * contra la ficha oficial el 2026-08-14: la compra 1126716 dice literalmente
- * "U$S B 27.500,00" por unidad y 6 unidades, o sea USD 165.000; nuestro corpus la guarda como
- * 0,17M UYU. A ~42 pesos por dólar, el registro subestima esa compra unas 40 veces.
- *
- * POR QUÉ IMPORTA MÁS QUE UNA COMPRA. Cualquier ranking de proveedores o de organismos que salga
- * del corpus hereda el error, y no de forma aleatoria: se concentra en quienes cotizan en
- * dólares (vehículos, equipamiento médico, informática importada), que quedan sistemáticamente
- * por debajo de quienes cotizan en pesos.
- *
- * QUÉ NO HACE ESTE SCRIPT. No corrige nada. La corrección no es obvia: el dato correcto no está
- * en el feed, así que hay que elegir entre raspar la ficha de cada compra, marcarlas como
- * moneda desconocida y excluirlas de los rankings, o inferir la moneda de compras hermanas del
- * mismo proveedor. Es una decisión que mueve los totales publicados del sitio y por eso no se
- * toma dentro de un test.
+ * EL DEFECTO. El feed no codifica «U$S B» ni «U$S P»: esas líneas llegan sin moneda y el cálculo las
+ * tomaba como pesos. La regla que lo corrige y su medición están en shared/utils/feed-currency.ts. El
+ * job `repair-missing-currency` la aplicó a lo que ya estaba cargado y anotó cada cambio en
+ * `currencyRepairs`.
  */
 process.env.MONGO_SOCKET_TIMEOUT_MS ||= String(15 * 60 * 1000);
 
 import { connectToDatabase, disconnectFromDatabase, mongoose } from "../../shared/connection/database";
+import { MISSING_CURRENCY_IS_USD_SINCE } from "../../shared/utils/feed-currency";
 
-/** Verificados uno por uno contra la ficha oficial: todos dicen "U$S B" y todos están en null. */
+/** Verificados uno por uno contra la ficha oficial: todos dicen «U$S B». */
 const CASOS_VERIFICADOS = ["717053", "742800", "902464", "1012959", "1126716"];
 
 async function main(): Promise<void> {
@@ -51,55 +40,28 @@ async function main(): Promise<void> {
     );
   }
 
-  console.log("\n=== escala: adjudicaciones con algún ítem sin moneda (desde 2015) ===");
-  const escala = await rel
-    .aggregate(
-      [
-        { $match: { tag: "award", date: { $gte: new Date("2015-01-01") }, "amount.primaryAmount": { $gt: 0, $lt: 50e9 } } },
-        {
-          $project: {
-            sinMoneda: {
-              $anyElementTrue: {
-                $map: {
-                  input: { $reduce: { input: "$awards.items", initialValue: [], in: { $concatArrays: ["$$value", { $ifNull: ["$$this", []] }] } } },
-                  as: "i",
-                  in: { $eq: [{ $ifNull: ["$$i.unit.value.currency", null] }, null] },
-                },
-              },
-            },
-            uyu: "$amount.primaryAmount",
-          },
+  console.log("\n=== compras reparadas ===");
+  const [reparadas] = await rel
+    .aggregate([
+      { $match: { "currencyRepairs.0": { $exists: true } } },
+      {
+        $group: {
+          _id: null,
+          n: { $sum: 1 },
+          antes: { $sum: { $first: "$currencyRepairs.previousPrimaryAmount" } },
+          ahora: { $sum: "$amount.primaryAmount" },
         },
-        { $group: { _id: "$sinMoneda", n: { $sum: 1 }, uyu: { $sum: "$uyu" } } },
-      ],
-      { allowDiskUse: true }
-    )
+      },
+    ])
     .toArray();
+  console.log(`  ${reparadas?.n ?? 0} compras · antes ${((reparadas?.antes ?? 0) / 1e6).toFixed(0)}M UYU · ahora ${((reparadas?.ahora ?? 0) / 1e6).toFixed(0)}M UYU`);
 
-  const con = (escala as any[]).find(r => r._id === true) ?? { n: 0, uyu: 0 };
-  const sin = (escala as any[]).find(r => r._id === false) ?? { n: 0, uyu: 0 };
-  const total = con.n + sin.n;
-  console.log(`  con algún ítem sin moneda: ${con.n} (${((100 * con.n) / total).toFixed(1)}%) · ${(con.uyu / 1e9).toFixed(1)}B UYU contabilizados`);
-  console.log(`  con moneda en todos los ítems: ${sin.n} · ${(sin.uyu / 1e9).toFixed(1)}B UYU`);
-  console.log(`\n  Si una parte relevante de esas ${con.n} está en dólares, el corpus las subestima ~40 veces.`);
-
-  console.log("\n=== los proveedores más afectados (desde 2015) ===");
-  const porProveedor = await rel
-    .aggregate(
-      [
-        { $match: { tag: "award", date: { $gte: new Date("2015-01-01") }, "amount.primaryAmount": { $gt: 0, $lt: 50e9 }, "awards.items.unit.value.currency": null } },
-        { $set: { sup: { $arrayElemAt: [{ $arrayElemAt: ["$awards.suppliers.name", 0] }, 0] } } },
-        { $match: { sup: { $ne: null } } },
-        { $group: { _id: "$sup", n: { $sum: 1 }, uyu: { $sum: "$amount.primaryAmount" } } },
-        { $sort: { n: -1 } },
-        { $limit: 12 },
-      ],
-      { allowDiskUse: true }
-    )
-    .toArray();
-  for (const p of porProveedor as any[]) {
-    console.log(`  ${String(p.n).padStart(5)} adj. · ${(p.uyu / 1e6).toFixed(1).padStart(9)}M UYU guardados · ${String(p._id).slice(0, 46)}`);
-  }
+  const pendientes = await rel.countDocuments({
+    date: { $gte: MISSING_CURRENCY_IS_USD_SINCE },
+    "awards.items": { $elemMatch: { "unit.value.currency": null, "unit.value.amount": { $nin: [0, null] } } },
+  });
+  console.log(`  sin moneda desde 2013: ${pendientes}`);
+  if (pendientes) process.exitCode = 1;
 
   await disconnectFromDatabase();
 }

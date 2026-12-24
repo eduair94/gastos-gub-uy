@@ -1,4 +1,4 @@
-import { PUBLISHED_NOTES } from '../../../../shared/daily/withdrawn'
+import { PUBLISHED_NOTES, withoutWithdrawnNotes } from '../../../../shared/daily/withdrawn'
 import { DailyInvestigationModel } from '../../../../shared/models/daily_investigation'
 import { NewsletterDailyIssueModel } from '../../../../shared/models/newsletter_daily_issue'
 import { connectToDatabase } from '../../utils/database'
@@ -27,7 +27,7 @@ export default defineSitemapEventHandler(async () => {
       .sort({ publishedAt: -1 })
       .lean(),
     NewsletterDailyIssueModel.find({ status: 'published' })
-      .select('slug updatedAt')
+      .select('slug updatedAt dayKey title excerpt notes.slug notes.lane')
       .sort({ publishedAt: -1 })
       .lean(),
   ])
@@ -39,7 +39,8 @@ export default defineSitemapEventHandler(async () => {
       changefreq: 'never' as const,
       priority: 0.6,
     })),
-    ...issues.map(issue => ({
+    // Una edición sin notas vigentes es una página sin contenido propio: sale también con `noindex`.
+    ...issues.filter(issue => withoutWithdrawnNotes(issue).notes.length).map(issue => ({
       loc: `/blog/${issue.slug}`,
       lastmod: issue.updatedAt,
       changefreq: 'never' as const,

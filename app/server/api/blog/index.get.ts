@@ -33,14 +33,15 @@ export default defineEventHandler(async (event) => {
     kind === 'weekly'
       ? Promise.resolve([])
       : NewsletterDailyIssueModel.find({ status: 'published' })
-          .select('dayKey slug title excerpt periodStart periodEnd publishedAt eligibleExpenseCount totalAmountUyu notes newAnomalies')
+          .select('dayKey slug title excerpt periodStart periodEnd publishedAt eligibleExpenseCount totalAmountUyu expensesDay notes newAnomalies')
           .sort({ periodStart: -1 })
           .lean(),
   ])
 
   const merged = [
     ...weekly.map(i => ({ ...i, kind: 'weekly' as const })),
-    ...daily.map(withoutWithdrawnNotes).map(i => ({ ...i, kind: 'daily' as const, noteCount: (i.notes ?? []).length })),
+    // La edición que perdió todas sus notas conserva su dirección, pero no ocupa una tarjeta.
+    ...daily.map(withoutWithdrawnNotes).filter(i => i.notes?.length).map(i => ({ ...i, kind: 'daily' as const, noteCount: (i.notes ?? []).length })),
   ].sort((a, b) => new Date(b.periodStart).getTime() - new Date(a.periodStart).getTime())
 
   const total = merged.length

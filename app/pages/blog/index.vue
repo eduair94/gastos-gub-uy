@@ -30,6 +30,8 @@ interface BlogIssueCard {
   anomalySummary?: { total: number, highCritical: number, unexplained: number }
   newAnomalies?: number
   noteCount?: number
+  /** El día de las adjudicaciones de una edición diaria. Sin él, las cifras no valen. */
+  expensesDay?: string
   ai?: { model: string }
 }
 
@@ -57,6 +59,8 @@ function periodLabel(issue: BlogIssueCard): string {
   })
   return `${formatter.format(new Date(issue.periodStart))} — ${formatter.format(new Date(new Date(issue.periodEnd).getTime() - 1))}`
 }
+
+const hasFigures = (issue: BlogIssueCard) => issue.kind !== 'daily' || (!!issue.expensesDay && issue.eligibleExpenseCount > 0)
 
 async function changePage(next: number): Promise<void> {
   await router.push({ query: next > 1 ? { page: String(next) } : {} })
@@ -140,7 +144,7 @@ useSeo(() => ({
               {{ issue.excerpt }}
             </p>
             <div class="issue__facts">
-              <div>
+              <div v-if="hasFigures(issue)">
                 <MoneyAmount
                   :amount="issue.totalAmountUyu"
                   compact
@@ -149,7 +153,7 @@ useSeo(() => ({
                 <span>{{ issue.kind === 'daily' ? t('newsletter.dayTotal') : t('newsletter.weekTotal') }}</span>
               </div>
               <dl>
-                <div>
+                <div v-if="hasFigures(issue)">
                   <dt>{{ t('newsletter.awards') }}</dt>
                   <dd class="u-mono">
                     {{ formatNumber(issue.eligibleExpenseCount) }}

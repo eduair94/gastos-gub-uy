@@ -38,6 +38,17 @@ function formatDate(date: Date): string {
   }).format(date);
 }
 
+/** El día cuyas adjudicaciones lleva la edición `dayKey`. */
+export function dayBefore(dayKey: string): string {
+  return new Date(Date.parse(`${dayKey}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
+}
+
+function anomaliesLine(count: number): string {
+  if (!count) return "Ninguna señal de precio nueva en las últimas 24 horas.";
+  const found = count === 1 ? "1 señal de precio nueva" : `${count} señales de precio nuevas`;
+  return `${found} en las últimas 24 horas. Una alerta estadística no prueba irregularidad.`;
+}
+
 /** RFC 8058: un clic, sin confirmación, o el proveedor de correo lo penaliza. */
 export function dailyListUnsubscribeHeaders(appBaseUrl: string, unsubscribeToken: string): Record<string, string> {
   const base = appBaseUrl.replace(/\/+$/, "");
@@ -71,7 +82,9 @@ export function renderDailyMail(
 
   const expensesHtml = issue.topExpenses.slice(0, 5).map(expense => `
     <li style="margin:0 0 12px">
-      <span style="color:#0f2233;font-weight:600">${escapeHtml(expense.title)}</span><br>
+      ${expense.releaseId
+        ? `<a href="${base}/contracts/${encodeURIComponent(expense.releaseId)}" style="color:#0f2233;font-weight:600">${escapeHtml(expense.title)}</a>`
+        : `<span style="color:#0f2233;font-weight:600">${escapeHtml(expense.title)}</span>`}<br>
       <span style="color:#596b76;font-size:13px">${escapeHtml(expense.buyerName ?? "Organismo no informado")} · ${escapeHtml(expense.supplierNames.join(", ") || "Proveedor no informado")}</span><br>
       <strong>${escapeHtml(formatUyu(expense.amountUyu))}</strong>
     </li>`).join("");
@@ -87,7 +100,7 @@ export function renderDailyMail(
     <div style="background:#fff;border:1px solid #d3dade;border-top:0;padding:24px">
       ${notesHtml}
       ${expensesHtml ? `<h2 style="font-size:17px;margin:24px 0 12px">Lo más grande que se adjudicó ayer</h2><ol style="padding-left:22px;margin:0">${expensesHtml}</ol>` : ""}
-      <p style="line-height:1.6;color:#596b76;font-size:14px;margin:22px 0 0">${issue.newAnomalies} señal(es) de precio nueva(s) en las últimas 24 horas. Una alerta estadística no prueba irregularidad.</p>
+      <p style="line-height:1.6;color:#596b76;font-size:14px;margin:22px 0 0">${anomaliesLine(issue.newAnomalies)}</p>
       <p style="margin:22px 0 0"><a href="${issueUrl}" style="color:#3c6d9c;font-weight:700">Ver la edición completa en el sitio</a></p>
     </div>
     <p style="font-size:12px;line-height:1.6;color:#596b76;padding:0 8px">
@@ -106,7 +119,7 @@ export function renderDailyMail(
 
   const text = `${issue.title}\n${day}\n\n${issue.excerpt}\n\n${notesText}`
     + (expensesText ? `\n\nLO MÁS GRANDE QUE SE ADJUDICÓ AYER\n${expensesText}` : "")
-    + `\n\n${issue.newAnomalies} señal(es) de precio nueva(s). Una alerta estadística no prueba irregularidad.`
+    + `\n\n${anomaliesLine(issue.newAnomalies)}`
     + `\n\nEdición completa: ${issueUrl}`
     + `\n¿Demasiado seguido? Pasate al resumen semanal: ${weeklyOnlyUrl}`
     + `\nCancelar suscripción: ${unsubscribeUrl}`;

@@ -16,7 +16,6 @@ import { AnomalyModel } from "../../shared/models/anomaly";
 import { NewsletterDeliveryModel } from "../../shared/models/newsletter_delivery";
 import { NewsletterIssueModel } from "../../shared/models/newsletter_issue";
 import { PushSubscriptionModel } from "../../shared/models/push_subscription";
-import { ReleaseModel } from "../../shared/models/release";
 import { TopicContractModel } from "../../shared/models/topic_contract";
 import { UserModel } from "../../shared/models/user";
 import { callStructured } from "../../shared/ai/structured";
@@ -40,8 +39,8 @@ import type {
 } from "../../shared/types/newsletter";
 import { createMailer } from "../services/mailer";
 import { createPusher, isPushConfigured } from "../services/webpush";
+import { MAX_PLAUSIBLE_UYU, cleanText, loadTopExpenses } from "./lib/top-expenses";
 
-const MAX_PLAUSIBLE_UYU = Number(process.env.ANALYTICS_MAX_RELEASE_UYU || 50_000_000_000);
 const DELIVERY_MAX_ATTEMPTS = 3;
 const URUGUAY_OFFSET_MS = 3 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -51,25 +50,6 @@ interface Args {
   force: boolean;
   skipDelivery: boolean;
   weekStart?: string | undefined;
-}
-
-interface LeanExpenseRelease {
-  id?: string | undefined;
-  ocid?: string | undefined;
-  date?: Date | undefined;
-  tender?: { title?: string | undefined } | undefined;
-  buyer?: { name?: string | undefined } | undefined;
-  awards?: Array<{
-    title?: string | undefined;
-    suppliers?: Array<{ name?: string | undefined }> | undefined;
-    items?: Array<{ description?: string | undefined; classification?: { description?: string | undefined } | undefined }> | undefined;
-  }> | undefined;
-  amount?: { primaryAmount?: number | undefined } | undefined;
-}
-
-interface ExpenseFacet {
-  top?: LeanExpenseRelease[] | undefined;
-  summary?: Array<{ count: number; totalAmountUyu: number }> | undefined;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -95,99 +75,6 @@ function explicitWeek(startDay: string): ReturnType<typeof previousUruguayWeek> 
     end: new Date(start.getTime() + (7 * DAY_MS)),
     key: startDay,
     slug: `resumen-semanal-${startDay}`,
-  };
-}
-
-function clean(value: unknown, fallback: string): string {
-  const text = String(value ?? "").replace(/\s+/g, " ").trim();
-  return text || fallback;
-}
-
-function expenseTitle(doc: LeanExpenseRelease): string {
-  const award = doc.awards?.find(a => a.title?.trim()) ?? doc.awards?.[0];
-  const item = award?.items?.[0];
-  return clean(
-    award?.title || doc.tender?.title || item?.description || item?.classification?.description,
-    `Adjudicación ${doc.ocid ?? doc.id ?? ""}`.trim(),
-  );
-}
-
-function supplierNames(doc: LeanExpenseRelease): string[] {
-  return [...new Set(
-    (doc.awards ?? [])
-      .flatMap(award => award.suppliers ?? [])
-      .map(supplier => supplier.name?.trim())
-      .filter((name): name is string => !!name),
-  )].slice(0, 8);
-}
-
-async function loadExpenses(start: Date, end: Date): Promise<{
-  topExpenses: INewsletterExpense[];
-  eligibleExpenseCount: number;
-  totalAmountUyu: number;
-}> {
-  const [facet] = await ReleaseModel.aggregate<ExpenseFacet>([
-    {
-      $match: {
-        date: { $gte: start, $lt: end },
-        tag: "award",
-        "amount.hasAmounts": true,
-        "amount.primaryAmount": { $gt: 0, $lte: MAX_PLAUSIBLE_UYU },
-      },
-    },
-    { $sort: { date: -1, _id: -1 } },
-    // An OCDS process may publish more than one award release in the week. The
-    // latest record is the weekly representation; one ocid is never double-counted.
-    { $group: { _id: "$ocid", doc: { $first: "$$ROOT" } } },
-    { $replaceWith: "$doc" },
-    {
-      $facet: {
-        top: [
-          { $sort: { "amount.primaryAmount": -1, date: -1 } },
-          { $limit: 10 },
-          {
-            $project: {
-              id: 1,
-              ocid: 1,
-              date: 1,
-              "tender.title": 1,
-              "buyer.name": 1,
-              "awards.title": 1,
-              "awards.suppliers.name": 1,
-              "awards.items.description": 1,
-              "awards.items.classification.description": 1,
-              "amount.primaryAmount": 1,
-            },
-          },
-        ],
-        summary: [
-          { $group: { _id: null, count: { $sum: 1 }, totalAmountUyu: { $sum: "$amount.primaryAmount" } } },
-        ],
-      },
-    },
-  ]).allowDiskUse(true);
-
-  const topExpenses = (facet?.top ?? []).flatMap((doc, index): INewsletterExpense[] => {
-    const releaseId = doc.id?.trim();
-    const ocid = doc.ocid?.trim();
-    const amountUyu = Number(doc.amount?.primaryAmount);
-    if (!releaseId || !ocid || !doc.date || !Number.isFinite(amountUyu)) return [];
-    return [{
-      rank: index + 1,
-      releaseId,
-      ocid,
-      title: expenseTitle(doc),
-      ...(doc.buyer?.name ? { buyerName: doc.buyer.name } : {}),
-      supplierNames: supplierNames(doc),
-      amountUyu,
-      publishedAt: new Date(doc.date),
-    }];
-  });
-  const summary = facet?.summary?.[0];
-  return {
-    topExpenses,
-    eligibleExpenseCount: summary?.count ?? 0,
-    totalAmountUyu: summary?.totalAmountUyu ?? 0,
   };
 }
 
@@ -217,7 +104,7 @@ async function loadTopicHighlights(start: Date, end: Date): Promise<INewsletterT
       items: rows.slice(0, 5).map(r => ({
         ocid: r.ocid,
         ...(r.releaseId ? { releaseId: r.releaseId } : {}),
-        title: clean(r.title ?? r.description, r.ocid).slice(0, 160),
+        title: cleanText(r.title ?? r.description, r.ocid).slice(0, 160),
         ...(r.buyerName ? { buyerName: r.buyerName } : {}),
         amountUyu: r.amount ?? 0,
         hasAmount: Boolean(r.hasAmount),
@@ -609,7 +496,7 @@ async function main(): Promise<void> {
   let issue = await NewsletterIssueModel.findOne({ weekKey: week.key }).lean();
   if (!issue || issue.status !== "published" || args.force) {
     const [{ topExpenses, eligibleExpenseCount, totalAmountUyu }, { anomalySummary, anomalyFindings }, topicHighlights] = await Promise.all([
-      loadExpenses(week.start, week.end),
+      loadTopExpenses(week.start, week.end, 10),
       loadAnomalies(week.start, week.end),
       loadTopicHighlights(week.start, week.end),
     ]);

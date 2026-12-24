@@ -7,8 +7,8 @@ import { mongoose } from "../connection/database";
  *
  * POR QUÉ NO REUSA `newsletter_issues`. La edición semanal es un resumen del período: ranking
  * de adjudicaciones, conteo de alertas y análisis del modelo, con ocho campos obligatorios que
- * describen esa semana. La diaria es otra cosa: lleva la nota del día y las adjudicaciones de
- * ese día. Meterla en el mismo esquema obligaría a aflojar esos ocho campos, y el trabajo
+ * describen esa semana. La diaria es otra cosa: lleva la nota del día y las adjudicaciones del
+ * día anterior. Meterla en el mismo esquema obligaría a aflojar esos ocho campos, y el trabajo
  * semanal —que funciona hace meses— depende de que estén.
  *
  * LO QUE SÍ COMPARTEN, que es lo que el lector percibe como «el newsletter»:
@@ -34,6 +34,8 @@ export interface IDailyIssueNote {
 
 export interface IDailyIssueExpense {
   rank: number;
+  /** Las ediciones viejas no lo tienen. */
+  releaseId?: string | undefined;
   ocid: string;
   title: string;
   buyerName?: string | undefined;
@@ -54,6 +56,8 @@ export interface INewsletterDailyIssue extends Document {
   publishedAt?: Date | undefined;
   /** Las notas que el motor publicó ese día. Puede estar vacío: entonces no se manda nada. */
   notes: IDailyIssueNote[];
+  /** YYYY-MM-DD de las adjudicaciones que siguen: el día anterior a `dayKey`. Sin él, las cifras no valen. */
+  expensesDay?: string | undefined;
   topExpenses: IDailyIssueExpense[];
   eligibleExpenseCount: number;
   totalAmountUyu: number;
@@ -79,6 +83,7 @@ const NoteSchema = new Schema<IDailyIssueNote>(
 const ExpenseSchema = new Schema<IDailyIssueExpense>(
   {
     rank: { type: Number, required: true },
+    releaseId: { type: String },
     ocid: { type: String, required: true },
     title: { type: String, required: true },
     buyerName: { type: String },
@@ -100,6 +105,7 @@ const NewsletterDailyIssueSchema = new Schema<INewsletterDailyIssue>(
     periodEnd: { type: Date, required: true },
     publishedAt: { type: Date },
     notes: { type: [NoteSchema], default: [] },
+    expensesDay: { type: String },
     topExpenses: { type: [ExpenseSchema], default: [] },
     eligibleExpenseCount: { type: Number, default: 0 },
     totalAmountUyu: { type: Number, default: 0 },

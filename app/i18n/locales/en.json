@@ -2128,7 +2128,7 @@
       "title": "How it's built",
       "body": "A flag is 'unexplained' when the unit price paid extremely exceeds the usual range for the same item and a second AI review (Gemini) found no legitimate reason. Here we group them by provider and by buyer. Recomputed every 24 hours.",
       "overprice": "Overprice is an estimate: (price paid − top of the usual range) × quantity, brought to today's pesos — foreign currency is converted at the contract month's rate, then inflation-adjusted via the Unidad Indexada, so years and currencies compare on one figure.",
-      "clamped": "{n} flag(s) with an implausible quantity were capped so a bad record can't dominate the totals."
+      "clamped": "One flag with an implausible quantity was capped so a bad record can't dominate the totals. | {n} flags with an implausible quantity were capped so a bad record can't dominate the totals."
     },
     "kpi": {
       "flags": "unexplained flags",
@@ -2212,7 +2212,7 @@
       "title": "How it's built",
       "body": "A flag is a 'data-load error' when the extreme unit price is not a real overprice but a mistake when loading the data: a quantity of 10,000 where it should be 1, the line total loaded as the unit price, or a figure in the wrong currency. A second AI review (Gemini) classifies them. Here we group them by provider and by agency to see which ones repeat. Recomputed every 24 hours.",
       "distortion": "The 'mis-loaded amount' is an estimate of how much the bad record inflated the reported figure: (loaded price − top of the usual range) × quantity, brought to today's pesos. It is not money the provider billed — it is a distortion in the data — which is why it shows in celeste, not gold.",
-      "clamped": "{n} flag(s) with an implausible quantity were capped so a bad record can't dominate the totals."
+      "clamped": "One flag with an implausible quantity was capped so a bad record can't dominate the totals. | {n} flags with an implausible quantity were capped so a bad record can't dominate the totals."
     },
     "kpi": {
       "flags": "data-load errors",
@@ -2370,9 +2370,9 @@
       "overdue": "Overdue",
       "overdueHelp": "This agency's historical cadence pointed to a call before today. It could be published at any time."
     },
-    "everyDays": "every ~{n} day(s)",
-    "everyWeeks": "every ~{n} week(s)",
-    "everyMonths": "every ~{n} months",
+    "everyDays": "every day | every ~{n} days",
+    "everyWeeks": "every week | every ~{n} weeks",
+    "everyMonths": "every month | every ~{n} months",
     "perUnit": "per {unit}",
     "unitGeneric": "unit",
     "noAmount": "no price data",
@@ -3613,10 +3613,11 @@
     "indexLead": "A verifiable record of the largest awards published and new statistical signals. Facts come from the data; Gemini helps read them.",
     "weeklyStamp": "Weekly public record",
     "dailyStamp": "Daily edition",
-    "dayTotal": "awarded that day",
+    "dayTotal": "awarded the day before",
+    "dailyRankingTitle": "The largest awards of {date}",
     "dayNotes": "Findings",
     "readFull": "Read the full note",
-    "dailyAnomalies": "{n} new price signal(s) in the last 24 hours. A statistical alert does not prove wrongdoing.",
+    "dailyAnomalies": "No new price signals in the last 24 hours. | {n} new price signal in the last 24 hours. A statistical alert does not prove wrongdoing. | {n} new price signals in the last 24 hours. A statistical alert does not prove wrongdoing.",
     "frequencyTitle": "How often you want it",
     "frequencyDaily": "Every day",
     "frequencyWeekly": "Only the Monday round-up",

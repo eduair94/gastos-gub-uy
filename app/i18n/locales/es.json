@@ -2128,7 +2128,7 @@
       "title": "Cómo se arma",
       "body": "Una alerta queda «sin explicación» cuando el precio unitario pagado supera de forma extrema el rango habitual del mismo artículo y una segunda revisión con IA (Gemini) no encontró una razón legítima. Acá las agrupamos por proveedor y por comprador. Se recalcula cada 24 horas.",
       "overprice": "El sobreprecio es una estimación: (precio pagado − tope del rango habitual) × cantidad, llevado a pesos de hoy — la moneda extranjera se convierte al tipo de cambio del mes del contrato y luego se ajusta por inflación con la Unidad Indexada, para comparar años y monedas en una sola cifra.",
-      "clamped": "{n} alerta(s) con cantidad implausible se acotaron a un tope para que un dato erróneo no domine los totales."
+      "clamped": "Una alerta con cantidad implausible se acotó a un tope para que un dato erróneo no domine los totales. | {n} alertas con cantidad implausible se acotaron a un tope para que un dato erróneo no domine los totales."
     },
     "kpi": {
       "flags": "alertas sin explicación",
@@ -2212,7 +2212,7 @@
       "title": "Cómo se arma",
       "body": "Una alerta es un «error de carga» cuando el precio unitario extremo no es un sobreprecio real sino un error al cargar los datos: una cantidad de 10.000 donde debería ser 1, el total de la línea cargado como precio unitario, o una cifra en otra moneda. Una segunda revisión con IA (Gemini) las clasifica. Acá las agrupamos por proveedor y por organismo para ver cuáles se repiten. Se recalcula cada 24 horas.",
       "distortion": "El «monto mal cargado» es una estimación de cuánto infló el dato erróneo la cifra reportada: (precio cargado − tope del rango habitual) × cantidad, llevado a pesos de hoy. No es plata que el proveedor cobró —es una distorsión en los datos—, por eso se muestra en celeste, no en dorado.",
-      "clamped": "{n} alerta(s) con cantidad implausible se acotaron a un tope para que un dato erróneo no domine los totales."
+      "clamped": "Una alerta con cantidad implausible se acotó a un tope para que un dato erróneo no domine los totales. | {n} alertas con cantidad implausible se acotaron a un tope para que un dato erróneo no domine los totales."
     },
     "kpi": {
       "flags": "errores de carga",
@@ -2370,9 +2370,9 @@
       "overdue": "Atrasado",
       "overdueHelp": "La cadencia histórica de este organismo marcaba un llamado antes de hoy. Puede publicarse en cualquier momento."
     },
-    "everyDays": "cada ~{n} día(s)",
-    "everyWeeks": "cada ~{n} semana(s)",
-    "everyMonths": "cada ~{n} meses",
+    "everyDays": "cada día | cada ~{n} días",
+    "everyWeeks": "cada semana | cada ~{n} semanas",
+    "everyMonths": "cada mes | cada ~{n} meses",
     "perUnit": "por {unit}",
     "unitGeneric": "unidad",
     "noAmount": "sin dato de precio",
@@ -3613,10 +3613,11 @@
     "indexLead": "Un registro verificable de las adjudicaciones más grandes publicadas y de las señales estadísticas nuevas. Los hechos salen de los datos; Gemini ayuda a leerlos.",
     "weeklyStamp": "Expediente semanal",
     "dailyStamp": "Edición diaria",
-    "dayTotal": "adjudicado en el día",
+    "dayTotal": "adjudicado el día anterior",
+    "dailyRankingTitle": "Lo más grande que se adjudicó el {date}",
     "dayNotes": "Hallazgos",
     "readFull": "Leer la nota completa",
-    "dailyAnomalies": "{n} señal(es) de precio nueva(s) en las últimas 24 horas. Una alerta estadística no prueba irregularidad.",
+    "dailyAnomalies": "Ninguna señal de precio nueva en las últimas 24 horas. | {n} señal de precio nueva en las últimas 24 horas. Una alerta estadística no prueba irregularidad. | {n} señales de precio nuevas en las últimas 24 horas. Una alerta estadística no prueba irregularidad.",
     "frequencyTitle": "Cada cuánto lo querés",
     "frequencyDaily": "Todos los días",
     "frequencyWeekly": "Sólo el resumen del lunes",

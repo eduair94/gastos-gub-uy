@@ -92,6 +92,7 @@ const isDaily = computed(() => (issue.value as unknown as { kind?: string }).kin
 const dailyNotes = computed(() => (issue.value as unknown as { notes?: Array<Record<string, string | number>> }).notes ?? [])
 const withdrawnNotes = computed(() => (issue.value as unknown as { withdrawnNotes?: number }).withdrawnNotes ?? 0)
 const dailyStamp = computed(() => (issue.value as unknown as { dayKey?: string }).dayKey ?? '')
+const expensesDay = computed(() => (issue.value as unknown as { expensesDay?: string }).expensesDay ?? '')
 const newAnomalies = computed(() => Number((issue.value as unknown as { newAnomalies?: number }).newAnomalies ?? 0))
 
 const formatter = computed(() => new Intl.DateTimeFormat(locale.value === 'en' ? 'en-GB' : 'es-UY', {
@@ -135,6 +136,7 @@ useSeo(() => ({
   description: issue.value.excerpt,
   path: `/blog/${issue.value.slug}`,
   type: 'article',
+  noindex: isDaily.value && !dailyNotes.value.length,
   jsonLd: [{
     '@context': 'https://schema.org',
     '@type': 'Article',
@@ -224,16 +226,26 @@ useSeo(() => ({
       </section>
 
       <section
-        v-if="issue.topExpenses?.length"
+        v-if="expensesDay && issue.topExpenses?.length"
         class="dailytop"
       >
-        <h2>{{ t('newsletter.rankingTitle') }}</h2>
+        <h2>{{ t('newsletter.dailyRankingTitle', { date: formatter.format(new Date(`${expensesDay}T12:00:00Z`)) }) }}</h2>
         <ol>
           <li
             v-for="expense in issue.topExpenses"
             :key="expense.ocid"
           >
-            <span class="dailytop__t">{{ expense.title }}</span>
+            <NuxtLink
+              v-if="expense.releaseId"
+              class="dailytop__t"
+              :to="localePath(`/contracts/${expense.releaseId}`)"
+            >
+              {{ expense.title }}
+            </NuxtLink>
+            <span
+              v-else
+              class="dailytop__t"
+            >{{ expense.title }}</span>
             <span class="dailytop__b">{{ expense.buyerName }}</span>
             <MoneyAmount :amount="expense.amountUyu" />
           </li>
@@ -241,7 +253,7 @@ useSeo(() => ({
       </section>
 
       <p class="dailyanoms">
-        {{ t('newsletter.dailyAnomalies', { n: formatNumber(newAnomalies) }) }}
+        {{ t('newsletter.dailyAnomalies', { n: formatNumber(newAnomalies) }, newAnomalies) }}
       </p>
     </article>
 

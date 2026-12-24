@@ -22,19 +22,19 @@ import { NewsletterDailyIssueModel } from "../../shared/models/newsletter_daily_
 import type { INewsletterDailyIssue } from "../../shared/models/newsletter_daily_issue";
 import { NewsletterDeliveryModel } from "../../shared/models/newsletter_delivery";
 import { PushSubscriptionModel } from "../../shared/models/push_subscription";
-import { ReleaseModel } from "../../shared/models/release";
 import { UserModel } from "../../shared/models/user";
 import { resolveChannels } from "../../shared/alerts/channels";
-import { dailyListUnsubscribeHeaders, renderDailyMail } from "../../shared/newsletter/daily";
+import { dailyListUnsubscribeHeaders, dayBefore, renderDailyMail } from "../../shared/newsletter/daily";
 import { createMailer } from "../services/mailer";
 import { createPusher, isPushConfigured } from "../services/webpush";
+import { loadTopExpenses } from "./lib/top-expenses";
 
 process.env.MONGO_SOCKET_TIMEOUT_MS = process.env.MONGO_SOCKET_TIMEOUT_MS ?? "180000";
 
-const MAX_PLAUSIBLE_UYU = Number(process.env.ANALYTICS_MAX_RELEASE_UYU || 50_000_000_000);
 const DELIVERY_MAX_ATTEMPTS = 3;
 const URUGUAY_OFFSET_MS = 3 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const REFRESH_DAYS = 7;
 
 interface Args { dryRun: boolean; force: boolean; skipDelivery: boolean; day?: string | undefined }
 
@@ -62,50 +62,38 @@ function appBaseUrl(): string {
   return (process.env.APP_BASE_URL || "http://localhost:3600").replace(/\/+$/, "");
 }
 
-function clean(value: unknown, fallback: string): string {
-  const text = String(value ?? "").replace(/\s+/g, " ").trim();
-  return text || fallback;
+/** Las cifras de la edición son las del día ANTERIOR: a las 08:30 el día en curso recién empieza. */
+async function loadFigures(dayKey: string) {
+  const expensesDay = dayBefore(dayKey);
+  const { start, end } = dayBounds(expensesDay);
+  return { expensesDay, ...await loadTopExpenses(start, end, 5) };
 }
 
-async function loadTopExpenses(start: Date, end: Date) {
-  const rows = await ReleaseModel.aggregate<Record<string, any>>([
-    {
-      $match: {
-        tag: "award",
-        date: { $gte: start, $lt: end },
-        "amount.hasAmounts": true,
-        "amount.primaryAmount": { $gt: 0, $lte: MAX_PLAUSIBLE_UYU },
-      },
-    },
-    { $sort: { date: -1, _id: -1 } },
-    { $group: { _id: "$ocid", doc: { $first: "$$ROOT" } } },
-    { $replaceWith: "$doc" },
-    {
-      $facet: {
-        top: [
-          { $sort: { "amount.primaryAmount": -1 } },
-          { $limit: 5 },
-          { $project: { ocid: 1, "tender.title": 1, "buyer.name": 1, "awards.title": 1, "awards.suppliers.name": 1, "awards.items.description": 1, "amount.primaryAmount": 1 } },
-        ],
-        summary: [{ $group: { _id: null, count: { $sum: 1 }, total: { $sum: "$amount.primaryAmount" } } }],
-      },
-    },
-  ]).allowDiskUse(true);
-
-  const facet = rows[0] ?? {};
-  const topExpenses = (facet.top ?? []).map((doc: Record<string, any>, i: number) => {
-    const award = (doc.awards ?? []).find((a: Record<string, any>) => a.title?.trim()) ?? doc.awards?.[0];
-    return {
-      rank: i + 1,
-      ocid: String(doc.ocid ?? ""),
-      title: clean(award?.title || doc.tender?.title || award?.items?.[0]?.description, `Adjudicación ${doc.ocid}`).slice(0, 180),
-      ...(doc.buyer?.name ? { buyerName: String(doc.buyer.name) } : {}),
-      supplierNames: [...new Set(((doc.awards ?? []).flatMap((a: Record<string, any>) => a.suppliers ?? []) as Array<Record<string, any>>).map(s => String(s.name ?? "")).filter(Boolean))].slice(0, 5) as string[],
-      amountUyu: Number(doc.amount?.primaryAmount ?? 0),
-    };
-  });
-  const summary = facet.summary?.[0];
-  return { topExpenses, eligibleExpenseCount: summary?.count ?? 0, totalAmountUyu: summary?.total ?? 0 };
+/**
+ * Vuelve a medir las cifras de las ediciones publicadas.
+ *
+ * Hasta el 24-12-2026 el trabajo medía el día en curso: 100 de 129 ediciones publicaron «$ 0
+ * adjudicado» y las otras 29 una fracción. Ésas no tienen `expensesDay`. Las de la última semana se
+ * miden siempre, porque una corrección o una carga tardía cambian el total.
+ */
+async function refreshFigures(today: string): Promise<number> {
+  const recent = new Date(Date.parse(`${today}T00:00:00Z`) - REFRESH_DAYS * DAY_MS).toISOString().slice(0, 10);
+  const issues = await NewsletterDailyIssueModel
+    .find({ $or: [{ expensesDay: { $exists: false } }, { dayKey: { $gte: recent, $lt: today } }] })
+    .select("dayKey expensesDay eligibleExpenseCount totalAmountUyu")
+    .lean();
+  let changed = 0;
+  for (const issue of issues) {
+    const figures = await loadFigures(issue.dayKey);
+    if (
+      issue.expensesDay === figures.expensesDay
+      && issue.eligibleExpenseCount === figures.eligibleExpenseCount
+      && issue.totalAmountUyu === figures.totalAmountUyu
+    ) continue;
+    await NewsletterDailyIssueModel.updateOne({ _id: issue._id }, { $set: figures });
+    changed++;
+  }
+  return changed;
 }
 
 /** Los suscriptos que reciben el diario: cadencia diaria, o sin campo (migración pendiente). */
@@ -258,6 +246,10 @@ async function main(): Promise<void> {
   const { start, end } = dayBounds(dayKey);
   await connectToDatabase();
 
+  if (!args.dryRun) {
+    console.log(`DAILY_NEWSLETTER_FIGURES refreshed=${await refreshFigures(uruguayDayKey(new Date()))}`);
+  }
+
   let issue = await NewsletterDailyIssueModel.findOne({ dayKey }).lean();
   if (!issue || args.force) {
     const notes = await DailyInvestigationModel.find({ dayKey, status: "published" })
@@ -270,8 +262,8 @@ async function main(): Promise<void> {
       return;
     }
 
-    const [{ topExpenses, eligibleExpenseCount, totalAmountUyu }, newAnomalies] = await Promise.all([
-      loadTopExpenses(start, end),
+    const [figures, newAnomalies] = await Promise.all([
+      loadFigures(dayKey),
       AnomalyModel.countDocuments({ firstDetectedAt: { $gte: start, $lt: end } }),
     ]);
 
@@ -295,14 +287,12 @@ async function main(): Promise<void> {
         amountUyu: Number(nte.amountUyu ?? 0),
         measured: String(nte.es?.measured ?? ""),
       })),
-      topExpenses,
-      eligibleExpenseCount,
-      totalAmountUyu,
+      ...figures,
       newAnomalies,
     };
 
     if (args.dryRun) {
-      console.log(JSON.stringify({ dryRun: true, ...payload, topExpenses: topExpenses.slice(0, 2) }, null, 2));
+      console.log(JSON.stringify({ dryRun: true, ...payload, topExpenses: figures.topExpenses.slice(0, 2) }, null, 2));
       return;
     }
     issue = await NewsletterDailyIssueModel.findOneAndUpdate(
