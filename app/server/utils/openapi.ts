@@ -1428,7 +1428,7 @@ export const openApiDocument = {
           description: { type: 'string' },
           totalAmount: { type: 'number' },
           contractCount: { type: 'integer' },
-          percentage: { type: 'number' },
+          percentage: { type: 'number', description: 'Share of ALL awarded spending in the same scope (the year, or all time). The rows returned do not add up to 100.' },
           rank: { type: 'integer' },
         },
       },
