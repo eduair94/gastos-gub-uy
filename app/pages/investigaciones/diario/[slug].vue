@@ -182,7 +182,7 @@ const L = computed(() => locale.value === 'en'
       v-if="note.sources?.length"
       :title="L.sources"
     >
-      <InvSources :items="note.sources.map((s: any) => ({ outlet: s.outlet, title: s.title, url: s.url, date: s.date }))" />
+      <InvSources :items="note.sources.map(pressSourceItem)" />
     </InvSection>
 
     <InvSection>

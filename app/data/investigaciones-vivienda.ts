@@ -28,6 +28,7 @@
  *      atrás y sus ediciones no coinciden. Una serie por edición, rotulada.
  *   4. La serie de precios arranca en 2012, no en 2011. Ningún texto puede decir «desde 2011».
  */
+import { type PressSource, pressSourceItem } from '../utils/press-source'
 
 export const VP_MEASURED_ON = '2026-08-17'
 
@@ -339,9 +340,7 @@ export const VP_FECOVI = {
 
 // ── Contenido ────────────────────────────────────────────────────────────────
 
-export interface VpSource { outlet: string, title: string, url: string, date?: string }
-
-const FUENTES: VpSource[] = [
+const FUENTES: PressSource[] = [
   { outlet: 'IMPO', title: 'Ley 18.795 — Acceso a la vivienda de interés social', url: 'https://www.impo.com.uy/bases/leyes/18795-2011', date: '2011-08-17' },
   { outlet: 'IMPO', title: 'Decreto 355/011, reglamentario de la Ley 18.795', url: 'https://www.impo.com.uy/bases/decretos/355-2011', date: '2011-10-11' },
   { outlet: 'Agencia Nacional de Vivienda', title: 'Informe de precios de viviendas promovidas — Ley 18.795, N° 50', url: 'https://www.anv.gub.uy/sites/default/files/2026-06/INFORME_DE_PRECIOS_%20202605.pdf', date: '2026-05' },
@@ -802,6 +801,6 @@ export function vpContent(locale: string): VpText {
   return locale === 'en' ? EN : ES
 }
 
-export function vpSources(): VpSource[] {
-  return FUENTES
+export function vpSources() {
+  return FUENTES.map(pressSourceItem)
 }
