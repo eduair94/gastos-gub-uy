@@ -550,7 +550,7 @@ export const openApiDocument = {
         tags: ['Buyers'],
         summary: 'Get a buyer profile',
         parameters: [
-          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' }, example: '98-1' },
           ...paginationParams,
         ],
         responses: {
@@ -711,7 +711,7 @@ export const openApiDocument = {
         description: 'A cached, advisory AI summary of the tender documents (objeto, key requirements, deadlines, '
           + 'guarantees, evaluation criteria). **Advisory only** — always defer to the official pliego and the OCDS '
           + '`tenderPeriod` for real deadlines. Returns `{available:false, hasPliego}` when no summary exists yet.',
-        parameters: [{ name: 'compraId', in: 'path', required: true, schema: { type: 'string' } }],
+        parameters: [{ name: 'compraId', in: 'path', required: true, schema: { type: 'string' }, example: '1352393' }],
         responses: { 200: { description: 'Summary (or availability flag).', content: { 'application/json': { schema: okWrapper({ $ref: '#/components/schemas/OpenCallSummary' }) } } } },
       },
     },
@@ -721,7 +721,7 @@ export const openApiDocument = {
         summary: 'Price benchmarks for a call',
         description: 'Historical award-price context per rubro for the items in this call — percentiles (p25/p50/p75/p95) '
           + 'by currency and unit, from past awards of the same catalogue code.',
-        parameters: [{ name: 'compraId', in: 'path', required: true, schema: { type: 'string' } }],
+        parameters: [{ name: 'compraId', in: 'path', required: true, schema: { type: 'string' }, example: '1352393' }],
         responses: { 200: { description: 'Per-classification benchmarks.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { benchmarks: { type: 'array', items: { $ref: '#/components/schemas/PriceBenchmark' } } } }) } } } },
       },
     },
@@ -1144,7 +1144,7 @@ export const openApiDocument = {
         description: 'A procurement contract (OCDS release).',
         properties: {
           id: { type: 'string', example: 'adjudicacion-496833' },
-          ocid: { type: 'string', example: 'ocds-70d2nz-496833' },
+          ocid: { type: 'string', example: 'ocds-yfs5dr-496833' },
           sourceUrl: {
             type: ['string', 'null'],
             format: 'uri',
@@ -1185,7 +1185,7 @@ export const openApiDocument = {
         properties: {
           _id: { type: 'string', description: 'Mongo document id. Accepted by `/api/contracts/{id}`.', example: '6894de0cfbc85dc56b8ca856' },
           id: { type: 'string', example: 'adjudicacion-496833' },
-          ocid: { type: 'string', example: 'ocds-70d2nz-496833' },
+          ocid: { type: 'string', example: 'ocds-yfs5dr-496833' },
           sourceUrl: { type: ['string', 'null'], format: 'uri', description: 'Public government page for this purchase, derived from `ocid` (not `id`). See the Contract schema.', example: 'https://www.comprasestatales.gub.uy/consultas/detalle/mostrar-llamado/1/id/1352393' },
           date: { type: 'string', format: 'date-time' },
           tender: { type: 'object', properties: { title: { type: 'string' } } },
