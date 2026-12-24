@@ -1,5 +1,6 @@
 import type { UseHeadInput } from '@unhead/vue'
 import { titleWithBrand } from '~/utils/seo-title'
+import { shareKicker } from '~/utils/share-kicker'
 
 /** The one person behind the project — reused by the article byline and the Person graph. */
 export const AUTHOR = {
@@ -127,7 +128,7 @@ export function useSeo(input: MaybeRefOrGetter<SeoInput>) {
   const image = computed(() => {
     if (resolved.value.image) return `${siteUrl}${resolved.value.image}`
     const params = new URLSearchParams({ title: resolved.value.title })
-    if (resolved.value.kicker) params.set('kicker', resolved.value.kicker)
+    if (resolved.value.kicker) params.set('kicker', shareKicker(resolved.value.kicker, locale.value))
     if (resolved.value.stat) params.set('stat', resolved.value.stat)
     if (locale.value !== 'es') params.set('locale', locale.value)
     return `${siteUrl}/api/og.png?${params.toString()}`

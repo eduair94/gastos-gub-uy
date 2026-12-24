@@ -614,13 +614,13 @@ useSeo(() => ({
 .legend__warn { margin: var(--s-3) 0 0; font-size: var(--t-xs); color: var(--alerta); line-height: 1.45; }
 
 .detail__name { margin: 0 0 var(--s-2); font-weight: 700; font-size: var(--t-md); }
-.detail__chip { margin-bottom: var(--s-3); }
+.detail__chip { margin-bottom: var(--s-2); }
 .detail__list { margin: 0; }
-.detail__row { display: flex; justify-content: space-between; gap: var(--s-3); padding: var(--s-2) 0; border-top: 1px dashed var(--rule); }
+.detail__row { display: flex; justify-content: space-between; gap: var(--s-3); padding: var(--s-1) 0; border-top: 1px dashed var(--rule); }
 .detail__row dt { font-size: var(--t-xs); color: var(--text-muted); }
 .detail__row dd { margin: 0; font-size: var(--t-sm); font-weight: 600; }
 .detail__cover { color: var(--text-muted); font-weight: 400; font-size: var(--t-xs); }
-.detail__link { display: inline-block; margin-top: var(--s-3); font-size: var(--t-sm); font-weight: 600; color: var(--celeste-deep); text-decoration: none; }
+.detail__link { display: inline-block; margin-top: var(--s-2); font-size: var(--t-sm); font-weight: 600; color: var(--celeste-deep); text-decoration: none; }
 .detail__link:hover { text-decoration: underline; }
 .detail__hint { margin: 0; font-size: var(--t-sm); color: var(--text-muted); line-height: 1.5; }
 

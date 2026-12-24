@@ -141,8 +141,9 @@
   --s-8: 3rem;
   --s-9: 4rem;
 
-  // Alto máximo de un mapa. Deja a la vista el mapa y lo que lo explica.
-  --map-max: clamp(17rem, 55vh, 26rem);
+  // Alto máximo de un mapa. Deja a la vista el mapa y lo que lo explica. Con menos, el
+  // detalle de /analytics/partidos pasa el alto del mapa y empuja la página al aparecer.
+  --map-max: 26rem;
 
   // --- Form ----------------------------------------------
   --r-sm: 3px;
@@ -165,6 +166,11 @@
 
   --ease: cubic-bezier(0.2, 0, 0.1, 1);
   --dur: 180ms;
+}
+
+// Un teléfono acostado: el mapa entero tiene que entrar en la pantalla.
+@media (max-height: 520px) {
+  :root { --map-max: 17rem; }
 }
 
 // ============================================================
