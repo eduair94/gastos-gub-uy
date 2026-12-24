@@ -1,11 +1,15 @@
-// Microsoft Clarity: mapas de calor y grabaciones de sesión. Sigue la misma
-// decisión de consentimiento que GA4 (composables/useConsent.ts):
+// Microsoft Clarity: mapas de calor y grabaciones de sesión. Carga sólo cuando
+// la persona acepta la medición (composables/useConsent.ts):
 //
-//   'unset'   — Clarity carga sin cookies (consentv2 con analytics denegado).
-//               Cada vista cuenta como sesión suelta y nada queda en el equipo.
-//   'granted' — consentv2 con analytics concedido: Clarity une las vistas en
-//               una sesión con sus cookies _clck/_clsk.
-//   'denied'  — el script nunca carga. Si ya había cargado, se lo detiene.
+//   'granted' — carga y une las vistas en una sesión con sus cookies.
+//   'unset'   — no carga. Si ya había cargado, se lo detiene.
+//   'denied'  — no carga. Si ya había cargado, se lo detiene.
+//
+// NUNCA lo cargues antes de la decisión, ni con `consentv2` denegado. Ese modo
+// sólo frena las cookies propias (_clck, _clsk). El script de Microsoft igual
+// deja las suyas: CLID al bajar, y MUID, un identificador de 13 meses, con el
+// pixel c.clarity.ms/c.gif. Medido el 24-12-2026; hasta ese día la política de
+// privacidad prometía «sin cookies» y no era cierto.
 //
 // Carga después de que la app queda lista (onNuxtReady), así no compite con el
 // primer render. En localhost no carga salvo con ?clarity_debug=1.
@@ -16,12 +20,9 @@ const DEV_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '[::1]'])
 
 type ClarityFn = ((...args: unknown[]) => void) & { q?: unknown[][] }
 
-function clarityConsent(granted: boolean) {
-  return {
-    analytics_Storage: granted ? 'granted' : 'denied',
-    ad_Storage: 'denied',
-  }
-}
+/** Medición sí, publicidad nunca. */
+const CONSENT_GRANTED = { analytics_Storage: 'granted', ad_Storage: 'denied' }
+const CONSENT_DENIED = { analytics_Storage: 'denied', ad_Storage: 'denied' }
 
 export default defineNuxtPlugin({
   name: 'clarity',
@@ -60,15 +61,15 @@ export default defineNuxtPlugin({
     }
 
     function apply(state: typeof consent.state.value) {
-      if (state === 'denied') {
+      if (state !== 'granted') {
         if (loaded) {
-          call('consentv2', clarityConsent(false))
+          call('consentv2', CONSENT_DENIED)
           call('stop')
         }
         return
       }
       load()
-      call('consentv2', clarityConsent(state === 'granted'))
+      call('consentv2', CONSENT_GRANTED)
     }
 
     onNuxtReady(() => {

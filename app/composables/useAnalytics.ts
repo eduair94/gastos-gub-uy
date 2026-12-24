@@ -97,7 +97,7 @@ export function trackEvent(name: AnalyticsEvent, params?: EventParams) {
  * Mirror the event name into Microsoft Clarity, so recordings can be filtered by
  * what the reader did (`donate_click`, `alert_create`...). Name only: Clarity
  * custom events carry no parameters. Clarity is absent until
- * plugins/clarity.client.ts loads it, and it never loads after a refusal, so
+ * plugins/clarity.client.ts loads it, and it only loads after acceptance, so
  * the consent rule stays in one place. page_view is skipped: Clarity counts
  * pages by itself.
  */

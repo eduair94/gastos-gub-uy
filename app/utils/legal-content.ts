@@ -48,6 +48,8 @@ const CONTACT = 'shellixs750@gmail.com'
 //   session cookie        httpOnly, set by the server on login
 //   _ga / _ga_*           Google Analytics, only after consent is granted
 //   _clck / _clsk         Microsoft Clarity (plugins/clarity.client.ts), only after consent is granted
+//   CLID, MUID, SM, MR,   set by Microsoft on its own domains when Clarity loads, so only after
+//   SRM_B, ANONCHK              consent is granted too
 const COOKIE_ROWS: Record<Locale, CookieRow[]> = {
   es: [
     { name: 'cltc-consent', purpose: 'Recuerda si aceptaste o rechazaste la medición.', duration: 'Permanente (hasta que la borres)', kind: 'necessary' },
@@ -59,6 +61,7 @@ const COOKIE_ROWS: Record<Locale, CookieRow[]> = {
     { name: 'monitor:magicEmail', purpose: 'Guarda tu correo mientras completás el ingreso por enlace mágico.', duration: 'Temporal', kind: 'necessary' },
     { name: '_ga, _ga_*', purpose: 'Google Analytics: distingue visitantes para medir el uso del sitio. Solo se escriben si aceptás.', duration: 'Hasta 2 años', kind: 'measure' },
     { name: '_clck, _clsk', purpose: 'Microsoft Clarity: une las páginas de una misma visita para los mapas de calor y las grabaciones. Solo se escriben si aceptás.', duration: '_clck 1 año, _clsk 1 día', kind: 'measure' },
+    { name: 'CLID, MUID, SM, MR, SRM_B, ANONCHK', purpose: 'Las deja Microsoft en sus dominios (clarity.ms y bing.com) cuando carga Clarity. MUID y SRM_B identifican al navegador ante Microsoft. Solo se escriben si aceptás.', duration: 'MUID y SRM_B 13 meses, CLID 1 año, el resto hasta 7 días', kind: 'measure' },
   ],
   en: [
     { name: 'cltc-consent', purpose: 'Remembers whether you accepted or rejected measurement.', duration: 'Persistent (until you clear it)', kind: 'necessary' },
@@ -70,6 +73,7 @@ const COOKIE_ROWS: Record<Locale, CookieRow[]> = {
     { name: 'monitor:magicEmail', purpose: 'Holds your email while you complete a magic-link sign-in.', duration: 'Temporary', kind: 'necessary' },
     { name: '_ga, _ga_*', purpose: 'Google Analytics: distinguishes visitors to measure site usage. Written only if you accept.', duration: 'Up to 2 years', kind: 'measure' },
     { name: '_clck, _clsk', purpose: 'Microsoft Clarity: links the pages of one visit for heatmaps and session recordings. Written only if you accept.', duration: '_clck 1 year, _clsk 1 day', kind: 'measure' },
+    { name: 'CLID, MUID, SM, MR, SRM_B, ANONCHK', purpose: 'Set by Microsoft on its own domains (clarity.ms and bing.com) when Clarity loads. MUID and SRM_B identify the browser to Microsoft. Written only if you accept.', duration: 'MUID and SRM_B 13 months, CLID 1 year, the rest up to 7 days', kind: 'measure' },
   ],
 }
 
@@ -119,7 +123,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
           'Usamos Google Analytics 4 (identificador de medición G-E3V3E1LLC0) para saber qué páginas resultan útiles. Funciona con el Modo de Consentimiento (Consent Mode v2): hasta que decidís, Analytics no escribe ninguna cookie y solo envía mediciones sin identificadores; si rechazás, el script de Google no se carga en absoluto.',
           'Cuando tenés una cuenta y aceptaste la medición, enviamos a Analytics un hash SHA-256 de tu identificador de usuario, nunca el identificador en claro ni tu correo. Sirve para no contar dos veces a la misma persona entre dispositivos, sin entregarle a Google un dato que te identifique.',
           'También pedimos a Google que anonimice tu dirección IP.',
-          'Usamos también Microsoft Clarity (proyecto zuati62y5e) para ver mapas de calor y grabaciones anónimas de cómo se navega el sitio: dónde se hace clic, hasta dónde se baja y dónde algo no funciona. Clarity oculta lo que escribís en los campos de texto sensibles, como el correo y la contraseña. Sigue tu misma decisión: hasta que decidís funciona sin cookies, con las cookies _clck y _clsk solo si aceptás, y si rechazás no se carga.',
+          'Usamos también Microsoft Clarity (proyecto zuati62y5e) para ver mapas de calor y grabaciones anónimas de cómo se navega el sitio: dónde se hace clic, hasta dónde se baja y dónde algo no funciona. Clarity oculta lo que escribís en los campos de texto sensibles, como el correo y la contraseña. Sigue tu misma decisión: solo se carga si aceptás. Al cargar escribe las cookies _clck y _clsk, y Microsoft deja las suyas en sus dominios. Si rechazás, o mientras no decidís, no se carga.',
           'Cuando una página falla, enviamos a Sentry un reporte con el mensaje del error, la parte del código que falló, la ruta de la página y la versión del sitio. El reporte no lleva tu correo, tu cuenta, tus búsquedas ni cookies. Sentry deduce de tu dirección IP el país y la ciudad, y no guarda la dirección. Si rechazás la medición, tu navegador no envía ningún reporte.',
         ],
       },
@@ -195,7 +199,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
           'We use Google Analytics 4 (measurement ID G-E3V3E1LLC0) to learn which pages are useful. It runs under Consent Mode v2: until you decide, Analytics writes no cookie and sends only identifier-less measurement; if you reject, Google’s script is not loaded at all.',
           'When you have an account and have accepted measurement, we send Analytics a SHA-256 hash of your user identifier, never the identifier in the clear and never your email. It lets us avoid counting the same person twice across devices without handing Google anything that identifies you.',
           'We also ask Google to anonymise your IP address.',
-          'We also use Microsoft Clarity (project zuati62y5e) for heatmaps and anonymous recordings of how the site is used: where people click, how far they scroll and where something breaks. Clarity masks what you type into sensitive text fields, such as email and password. It follows your same choice: until you decide it runs without cookies, it writes the _clck and _clsk cookies only if you accept, and if you reject it does not load.',
+          'We also use Microsoft Clarity (project zuati62y5e) for heatmaps and anonymous recordings of how the site is used: where people click, how far they scroll and where something breaks. Clarity masks what you type into sensitive text fields, such as email and password. It follows your same choice: it loads only if you accept. When it loads it writes the _clck and _clsk cookies, and Microsoft sets its own on its domains. If you reject, or while you have not decided, it does not load.',
           'When a page fails, we send Sentry a report with the error message, the part of the code that failed, the page path and the site version. The report does not carry your email, your account, your searches or any cookie. Sentry derives the country and city from your IP address, and does not store the address. If you reject measurement, your browser sends no report.',
         ],
       },

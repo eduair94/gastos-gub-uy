@@ -5,9 +5,11 @@
 //
 //   'unset'   — no decision yet. GA loads under Consent Mode with
 //               analytics_storage denied, so it sends cookieless pings and
-//               writes NOTHING to the device. The banner is shown.
-//   'granted' — the reader accepted. Consent is updated to granted and GA
-//               behaves normally (writes _ga cookies).
+//               writes NOTHING to the device. Clarity does not load: its script
+//               leaves Microsoft cookies whatever the consent mode says (see
+//               plugins/clarity.client.ts). The banner is shown.
+//   'granted' — the reader accepted. Consent is updated to granted, GA behaves
+//               normally (writes _ga cookies) and Clarity loads.
 //   'denied'  — the reader refused. gtag.js is never loaded at all and the
 //               `ga-disable-<id>` kill switch is set, so not a single request
 //               leaves the browser.
