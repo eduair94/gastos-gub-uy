@@ -207,6 +207,10 @@ export default defineNuxtConfig({
       },
     },
 
+    // El español no lleva prefijo. Quien escribe `/es/...` llega a la página en vez de a un 404.
+    '/es/**': { redirect: { to: '/**', statusCode: 301 } },
+    '/index.html': { redirect: { to: '/', statusCode: 301 } },
+
     // RSS readers poll frequently. Cache each personalised query independently
     // in the same Redis-backed SWR layer as the public APIs, so subscriptions
     // keep receiving the last good feed through a brief Mongo or deploy blip.

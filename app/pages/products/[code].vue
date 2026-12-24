@@ -353,7 +353,7 @@ useSeo(() => ({
           <span
             v-if="product.firstYear && product.lastYear"
             class="stat__sub u-mono"
-          >{{ product.firstYear }}–{{ product.lastYear }}</span>
+          >{{ product.firstYear === product.lastYear ? product.lastYear : `${product.firstYear}–${product.lastYear}` }}</span>
         </div>
       </section>
 

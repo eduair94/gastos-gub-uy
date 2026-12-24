@@ -118,7 +118,7 @@ const categoryHelp = computed(() => {
   return `${base} ${t('genero.byCategoryUnpriced', {
     n: unpricedCategories.value.length,
     list: unpricedCategories.value.map((c: any) => categoryLabel(c.category)).join(', '),
-  })}`
+  }, unpricedCategories.value.length)}`
 })
 
 const years = computed<string[]>(() =>
