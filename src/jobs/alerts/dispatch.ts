@@ -32,7 +32,7 @@ export function callUrl(compraId: string): string {
 }
 
 /** Fields the alert card + email need from an open call. */
-export const EMAIL_CALL_SELECT = "compraId title buyer procurementMethodDetails tenderPeriod estimatedValue currency items classificationSet aiSummary documents";
+export const EMAIL_CALL_SELECT = "compraId title description buyer procurementMethodDetails tenderPeriod estimatedValue currency items classificationSet aiSummary documents";
 
 export function toEmailCall(
   call: IOpenCall,

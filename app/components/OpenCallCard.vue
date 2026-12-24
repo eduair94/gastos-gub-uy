@@ -2,6 +2,8 @@
 interface OpenCallLite {
   compraId: string
   title: string
+  /** Qué se compra. El feed titula con el número de expediente. */
+  subject?: string
   buyer?: { id?: string, name?: string }
   procurementMethodDetails?: string
   status?: string
@@ -34,6 +36,9 @@ const statusClass = computed(() => {
   return 'tag--activo'
 })
 
+const heading = computed(() => props.call.subject || props.call.title)
+/** El número de expediente, o el tipo de procedimiento cuando el número ya es el encabezado. */
+const reference = computed(() => heading.value === props.call.title ? props.call.procurementMethodDetails : props.call.title)
 const endDate = computed(() => props.call.tenderPeriod?.endDate ?? null)
 </script>
 
@@ -48,12 +53,12 @@ const endDate = computed(() => props.call.tenderPeriod?.endDate ?? null)
         :class="statusClass"
       >{{ t(`llamados.${statusKey}`) }}</span>
       <span
-        v-if="call.procurementMethodDetails"
+        v-if="reference"
         class="occard__method u-mono"
-      >{{ call.procurementMethodDetails }}</span>
+      >{{ reference }}</span>
     </div>
     <h3 class="occard__title u-clamp-2">
-      {{ call.title }}
+      {{ heading }}
     </h3>
     <p
       v-if="call.buyer?.name"

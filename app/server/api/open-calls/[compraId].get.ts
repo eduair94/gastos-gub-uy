@@ -2,6 +2,7 @@ import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { OpenCallModel } from '../../../../shared/models/open_call'
 import { SavedCallModel } from '../../../../shared/models/saved_call'
+import { callSubject } from '../../../../shared/utils/call-subject'
 import { sourceUrl } from '../../utils/query'
 import { getUser } from '../../utils/auth'
 
@@ -21,5 +22,5 @@ export default defineEventHandler(async (event) => {
   const user = getUser(event)
   const savedByMe = user ? Boolean(await SavedCallModel.exists({ userId: user.uid, compraId })) : false
 
-  return { success: true, data: { ...call, sourceUrl: sourceUrl(call.ocid), savedByMe } }
+  return { success: true, data: { ...call, subject: callSubject(call), sourceUrl: sourceUrl(call.ocid), savedByMe } }
 })

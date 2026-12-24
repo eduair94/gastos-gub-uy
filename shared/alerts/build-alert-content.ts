@@ -1,4 +1,5 @@
 import type { IOpenCall } from "../types/monitor";
+import { callSubject } from "../utils/call-subject";
 
 // ONE rich content model for a matched llamado, rendered per channel (email,
 // telegram, push, in-app inbox). Everything a company needs to decide whether to
@@ -42,6 +43,7 @@ type CallInput = Pick<
   IOpenCall,
   | "compraId"
   | "title"
+  | "description"
   | "buyer"
   | "procurementMethodDetails"
   | "tenderPeriod"
@@ -120,7 +122,7 @@ export function buildAlertCard(call: CallInput, opts: BuildAlertCardOptions): Al
 
   return {
     compraId: call.compraId,
-    objeto: call.title,
+    objeto: callSubject(call),
     organismo: call.buyer?.name ?? null,
     presupuesto: formatMoney(call.estimatedValue, call.currency),
     deadline: { date: endDate, closesInDays: daysUntil(endDate, now) },

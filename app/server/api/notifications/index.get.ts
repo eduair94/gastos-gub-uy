@@ -2,6 +2,7 @@ import { defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { NotificationModel } from '../../../../shared/models/notification'
 import { OpenCallModel } from '../../../../shared/models/open_call'
+import { callSubject } from '../../../../shared/utils/call-subject'
 import { sourceUrl } from '../../utils/query'
 import { requireUser } from '../../utils/auth'
 
@@ -26,7 +27,7 @@ export default defineEventHandler(async (event) => {
 
   const compraIds = rows.map(r => r.compraId)
   const calls = await OpenCallModel.find({ compraId: { $in: compraIds } })
-    .select('compraId ocid title buyer status tenderPeriod procurementMethodDetails estimatedValue currency')
+    .select('compraId ocid title description buyer status tenderPeriod procurementMethodDetails estimatedValue currency')
     .lean()
   const callMap = new Map(calls.map(c => [c.compraId, c]))
 
@@ -38,7 +39,7 @@ export default defineEventHandler(async (event) => {
       matchedOn: r.matchedOn ?? null,
       readAt: r.readAt ?? null,
       createdAt: r.createdAt,
-      call: call ? { ...call, sourceUrl: sourceUrl(call.ocid) } : null,
+      call: call ? { ...call, subject: callSubject(call), sourceUrl: sourceUrl(call.ocid) } : null,
     }
   })
 

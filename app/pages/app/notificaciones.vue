@@ -158,7 +158,7 @@ async function markAll() {
             :class="{ 'inboxcard__dot--on': !item.readAt }"
           />
           <span class="inboxcard__body">
-            <span class="inboxcard__title">{{ item.call?.title || item.compraId }}</span>
+            <span class="inboxcard__title">{{ item.call?.subject || item.compraId }}</span>
             <span class="inboxcard__meta">
               <template v-if="item.call?.buyer?.name">{{ item.call.buyer.name }}</template>
               <template v-if="item.call?.procurementMethodDetails"> · {{ item.call.procurementMethodDetails }}</template>

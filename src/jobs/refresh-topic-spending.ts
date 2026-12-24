@@ -52,6 +52,7 @@ import { PARTY_META, mandateForBuyer } from "../../shared/political-mandates";
 import type { PartyCode } from "../../shared/political-mandates";
 import { SPENDING_TOPICS, getTopic, matchTopic, topicRegex } from "../../shared/spending-topics";
 import type { SpendingTopic } from "../../shared/spending-topics";
+import { callSubject } from "../../shared/utils/call-subject";
 import { compraIdFromOcid } from "../../shared/utils/ocid";
 import { FLASH_LITE_PRICING, estimateCostUsd } from "./ai/gemini-client";
 import { callStructured } from "../../shared/ai/structured";
@@ -400,7 +401,7 @@ async function openCallsFor(topic: SpendingTopic): Promise<ITopicOpenCall[]> {
     })
     .map(r => ({
       compraId: String(r.compraId ?? ""),
-      ...(r.title ? { title: r.title } : {}),
+      ...(r.title ? { title: callSubject(r) } : {}),
       ...(r.buyer?.name ? { buyerName: r.buyer.name } : {}),
       ...(r.status ? { status: r.status } : {}),
       ...(r.tenderPeriod?.endDate ? { endDate: r.tenderPeriod.endDate } : {}),

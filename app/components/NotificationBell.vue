@@ -151,7 +151,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
               :class="{ 'bellitem__dot--on': !item.readAt }"
             />
             <span class="bellitem__body">
-              <span class="bellitem__title">{{ item.call?.title || item.compraId }}</span>
+              <span class="bellitem__title">{{ item.call?.subject || item.compraId }}</span>
               <span class="bellitem__meta">
                 <template v-if="item.call?.buyer?.name">{{ item.call.buyer.name }}</template>
                 <template v-if="fmtBudget(item.call?.estimatedValue, item.call?.currency)">

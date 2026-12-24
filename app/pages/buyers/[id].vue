@@ -58,7 +58,7 @@ interface BuyerDetail {
 
 interface OpenCallsResponse {
   data: {
-    calls: Array<{ compraId: string, title: string }>
+    calls: Array<{ compraId: string, title: string, subject?: string }>
     pagination: { total: number | null }
   }
 }

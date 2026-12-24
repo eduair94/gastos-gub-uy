@@ -2,6 +2,7 @@ import { defineEventHandler, readBody } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { OpenCallModel } from '../../../../shared/models/open_call'
 import { requireWrite } from '../../utils/auth'
+import { callSubject } from '../../../../shared/utils/call-subject'
 import { parseWatchPayload } from '../../utils/watch-input'
 import { watchMatchesCall } from '../../../../shared/matching/match'
 import type { WatchInput } from '../../../../shared/matching/match'
@@ -18,7 +19,7 @@ export default defineEventHandler(async (event) => {
 
   await connectToDatabase()
   const calls = await OpenCallModel.find({ status: { $in: ['open', 'clarification', 'amended'] } })
-    .select('compraId title buyer classificationSet searchText estimatedValue procurementMethodDetails tenderPeriod')
+    .select('compraId title description buyer classificationSet searchText estimatedValue procurementMethodDetails tenderPeriod')
     .limit(SCAN_LIMIT)
     .lean()
 
@@ -45,7 +46,7 @@ export default defineEventHandler(async (event) => {
     if (!reason) continue
     total++
     if (sample.length < SAMPLE_SIZE) {
-      sample.push({ compraId: call.compraId, title: call.title, endDate: call.tenderPeriod?.endDate ?? null })
+      sample.push({ compraId: call.compraId, title: callSubject(call), endDate: call.tenderPeriod?.endDate ?? null })
     }
   }
 

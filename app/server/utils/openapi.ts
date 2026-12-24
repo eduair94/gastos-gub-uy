@@ -1522,8 +1522,9 @@ export const openApiDocument = {
         properties: {
           compraId: { type: 'string', example: '1352393' },
           ocid: { type: 'string', example: 'ocds-yfs5dr-1352393' },
-          title: { type: 'string' },
-          description: { type: 'string' },
+          title: { type: 'string', example: 'Licitación Abreviada 28/2026', description: 'Procedure type and file number, as the source publishes it.' },
+          subject: { type: 'string', example: 'Adquisición de hasta 5000 kilos de carne equina', description: 'What is being bought, in one line (≤140 chars). Taken from `description`.' },
+          description: { type: 'string', description: 'Full text. Only in the single-call response.' },
           buyer: { $ref: '#/components/schemas/Party' },
           procuringEntity: { $ref: '#/components/schemas/Party' },
           procurementMethod: { type: 'string' },
