@@ -4,6 +4,7 @@ import { ReleaseModel } from '../../../shared/models/release'
 import { buildContractFilters, toMatchDocument } from '../api/contracts/index.get'
 import { connectToDatabase, mongoose } from './database'
 import { sourceUrl } from './query'
+import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../shared/utils/plausible-amount'
 
 /**
  * El cruce en vivo de una ficha guardada contra `releases`.
@@ -16,18 +17,17 @@ import { sourceUrl } from './query'
  * Los totales excluyen los artefactos de cantidad imposible (ver stats.get.ts).
  * Así un registro corrupto de la fuente no infla el total de una ficha.
  */
-export const IMPLAUSIBLE_UYU = 1e11
 const MAX_TIME_MS = 9000
 
 /** Textos fijos de `meta` que las tres respuestas comparten. */
 export const CROSS_REFERENCE_META = {
   supplierValueBasis: 'upper bound; release amount is not apportioned across suppliers',
   categoryValueBasis: 'item line total (quantity x unit price) in the contract currency',
-  totalExcludesAbove: IMPLAUSIBLE_UYU,
+  totalExcludesAbove: MAX_PLAUSIBLE_RELEASE_UYU,
 } as const
 
 const plausible = {
-  $cond: [{ $lt: ['$amount.primaryAmount', IMPLAUSIBLE_UYU] }, { $ifNull: ['$amount.primaryAmount', 0] }, 0],
+  $cond: [{ $lt: ['$amount.primaryAmount', MAX_PLAUSIBLE_RELEASE_UYU] }, { $ifNull: ['$amount.primaryAmount', 0] }, 0],
 }
 
 interface LeanRelease {
@@ -109,7 +109,7 @@ export async function runCrossReference(
     suppliers: [
       { $unwind: '$awards' },
       { $unwind: '$awards.suppliers' },
-      { $group: { _id: '$awards.suppliers.name', value: { $sum: '$amount.primaryAmount' }, count: { $sum: 1 } } },
+      { $group: { _id: '$awards.suppliers.name', value: { $sum: plausible }, count: { $sum: 1 } } },
       { $sort: { value: -1 } },
       { $limit: 10 },
     ],

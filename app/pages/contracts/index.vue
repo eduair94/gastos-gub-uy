@@ -393,6 +393,12 @@ const canTotal = computed(() =>
   typeof stats.value?.totalValue === 'number' && stats.value.totalValue > 0,
 )
 
+/** Registros con monto imposible que el total no suma. La ficha de cada uno explica el error. */
+const excluded = computed(() => {
+  const e = stats.value?.excluded
+  return !statsPending.value && e?.count > 0 ? e : null
+})
+
 const byYear = computed(() =>
   (stats.value?.byYear ?? [])
     .filter((d: any) => d.year && (byYearIsCount.value ? d.count > 0 : d.value > 0))
@@ -699,7 +705,7 @@ useSeo(() => ({
             </template>
 
             <p
-              v-else-if="!statsPending"
+              v-else-if="!statsPending && !excluded"
               class="strip__hint"
             >
               {{ t('contracts.needFilter') }}
@@ -719,6 +725,13 @@ useSeo(() => ({
               :unit="byYearIsCount ? 'count' : 'money'"
             />
           </div>
+
+          <p
+            v-if="excluded"
+            class="strip__hint strip__hint--wide"
+          >
+            {{ t('contracts.excluded', { n: formatNumber(excluded.count), amount: formatMoney(excluded.value, 'UYU', { compact: true }) }, excluded.count) }}
+          </p>
         </div>
 
         <!-- ===== Toolbar ===== -->
@@ -1051,7 +1064,6 @@ useSeo(() => ({
 </template>
 
 <style scoped>
-
 .page { padding-block: var(--s-6) var(--s-8); }
 
 .page__head {
@@ -1154,6 +1166,11 @@ useSeo(() => ({
   line-height: 1.45;
   color: var(--text-muted);
   align-self: center;
+}
+
+.strip__hint--wide {
+  grid-column: 1 / -1;
+  max-width: none;
 }
 
 .strip__hist { min-width: 0; }

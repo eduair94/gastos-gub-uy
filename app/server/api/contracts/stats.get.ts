@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import type { PipelineStage } from 'mongoose'
 import { ReleaseModel } from '../../../../shared/models/release'
+import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-amount'
 import { connectToDatabase, mongoose } from '../../utils/database'
 import { FilterDataModel } from '../../utils/models'
 import { toArray } from '../../utils/query'
@@ -57,8 +58,12 @@ interface StatsBucket { year: number, count: number, value: number | null }
 interface NamedBucket { name: string, value: number, count: number }
 
 /**
- * Anything at or above this is treated as not-a-real-amount for the
- * *typical contract* figure.
+ * Un registro desde `MAX_PLAUSIBLE_RELEASE_UYU` es un error de carga, no un gasto. Ninguna suma de
+ * este endpoint lo incluye. La respuesta lo informa aparte en `excluded`, y la página lo muestra:
+ * nunca lo descartes sin decirlo.
+ *
+ * El 24-12-2026 el total de 2024 era $ 609.315 M y un solo registro ponía más de la mitad. La ficha
+ * de ese contrato ya decía que los totales del sitio no lo suman.
  *
  * Measured on the live data: 13 releases report >= 1e11 UYU and between
  * them account for 92.8% of the entire 30.9-trillion sum; the top 3
@@ -67,13 +72,10 @@ interface NamedBucket { name: string, value: number, count: number }
  * quantity of 1,200,007 ("ARRENDAMIENTO EQUIPOS DE GENERACION"), giving
  * 623 billion USD, roughly eight times Uruguay's GDP, for one contract.
  * The corrupt figure is the *quantity*, which comes from the source.
- *
- * We never silently drop these from a filtered total — if a reader
- * filters to that agency they must see what the source published, and
- * the page links to the official PDF so they can check. This bound
- * exists only so the robust statistics below aren't swamped by them.
  */
-const IMPLAUSIBLE_UYU = 1e11
+const isExcluded = { $gte: ['$amount.primaryAmount', MAX_PLAUSIBLE_RELEASE_UYU] }
+/** El monto que sí se suma. `$sum` y `$avg` saltean el `null`. */
+const countedAmount = { $cond: [isExcluded, null, '$amount.primaryAmount'] }
 
 /**
  * The typical contract: the exact median, read straight off the index.
@@ -90,7 +92,7 @@ const IMPLAUSIBLE_UYU = 1e11
  * state buys: half of all purchases are smaller than this.
  */
 async function typicalContract(match: Record<string, unknown> = {}): Promise<number | null> {
-  const m = { ...match, 'amount.primaryAmount': { $gt: 0, $lt: IMPLAUSIBLE_UYU } }
+  const m = { ...match, 'amount.primaryAmount': { $gt: 0, $lt: MAX_PLAUSIBLE_RELEASE_UYU } }
 
   const n = await ReleaseModel.countDocuments(m, { maxTimeMS: 6000 }).catch(() => 0)
   if (!n) return null
@@ -213,7 +215,7 @@ async function degradedStats(query: Record<string, unknown>) {
       byYearScope: 'all-stages',
       byYearAsOf: yearsDoc?.lastUpdated ?? null,
       medianSource: 'exact',
-      medianExcludesAbove: IMPLAUSIBLE_UYU,
+      medianExcludesAbove: MAX_PLAUSIBLE_RELEASE_UYU,
     },
   }
 }
@@ -273,7 +275,7 @@ async function unboundedStats() {
       byYearSource: 'filter_data',
       byYearAsOf: yearsDoc?.lastUpdated ?? null,
       medianSource: 'exact',
-      medianExcludesAbove: IMPLAUSIBLE_UYU,
+      medianExcludesAbove: MAX_PLAUSIBLE_RELEASE_UYU,
     },
   }
 }
@@ -336,8 +338,10 @@ export default defineEventHandler(async (event) => {
               $group: {
                 _id: null,
                 count: { $sum: 1 },
-                totalValue: { $sum: '$amount.primaryAmount' },
-                avgValue: { $avg: '$amount.primaryAmount' },
+                totalValue: { $sum: countedAmount },
+                avgValue: { $avg: countedAmount },
+                excludedCount: { $sum: { $cond: [isExcluded, 1, 0] } },
+                excludedValue: { $sum: { $cond: [isExcluded, '$amount.primaryAmount', 0] } },
                 countWithAmount: {
                   $sum: { $cond: [{ $gt: ['$amount.primaryAmount', null] }, 1, 0] },
                 },
@@ -345,7 +349,7 @@ export default defineEventHandler(async (event) => {
             },
           ],
           byYear: [
-            { $group: { _id: '$sourceYear', count: { $sum: 1 }, value: { $sum: '$amount.primaryAmount' } } },
+            { $group: { _id: '$sourceYear', count: { $sum: 1 }, value: { $sum: countedAmount } } },
             { $sort: { _id: 1 } },
           ],
           currencies: [
@@ -355,7 +359,7 @@ export default defineEventHandler(async (event) => {
             { $limit: 20 },
           ],
           topBuyers: [
-            { $group: { _id: '$buyer.name', value: { $sum: '$amount.primaryAmount' }, count: { $sum: 1 } } },
+            { $group: { _id: '$buyer.name', value: { $sum: countedAmount }, count: { $sum: 1 } } },
             { $sort: { value: -1 } },
             { $limit: 5 },
           ],
@@ -366,7 +370,7 @@ export default defineEventHandler(async (event) => {
           topSuppliers: [
             { $unwind: '$awards' },
             { $unwind: '$awards.suppliers' },
-            { $group: { _id: '$awards.suppliers.name', value: { $sum: '$amount.primaryAmount' }, count: { $sum: 1 } } },
+            { $group: { _id: '$awards.suppliers.name', value: { $sum: countedAmount }, count: { $sum: 1 } } },
             { $sort: { value: -1 } },
             { $limit: 5 },
           ],
@@ -412,6 +416,8 @@ export default defineEventHandler(async (event) => {
         currencies,
         topBuyers: toNamed(result?.topBuyers),
         topSuppliers: toNamed(result?.topSuppliers),
+        /** Registros con monto imposible: están en la lista y no están en las sumas. */
+        excluded: { count: totals.excludedCount ?? 0, value: totals.excludedValue ?? 0 },
         meta: {
           unbounded: false,
           countWithAmount: totals.countWithAmount ?? 0,

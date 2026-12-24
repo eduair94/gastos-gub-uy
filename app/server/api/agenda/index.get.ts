@@ -20,6 +20,7 @@ import { defineEventHandler } from 'h3'
 import { classifyNewsSource } from '../../../../shared/news-source-type'
 // `shared/models/index.ts` no reexporta el número semanal; se importa por ruta como en /api/blog.
 import { NewsletterIssueModel } from '../../../../shared/models/newsletter_issue'
+import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-amount'
 import { connectToDatabase } from '../../utils/database'
 import { ExchangeRateModel, OrganismNewsModel, ReleaseModel } from '../../utils/models'
 
@@ -30,7 +31,7 @@ const LATEST = 8
 /** Notas de prensa que se muestran. El estado normal de esta sección es tener poco. */
 const NEWS = 10
 /** Artefactos de monto: el mismo techo que usa el resto del sitio. */
-const AMOUNT_GUARD = { $gt: 0, $lt: 50e9 }
+const AMOUNT_GUARD = { $gt: 0, $lt: MAX_PLAUSIBLE_RELEASE_UYU }
 
 export default defineEventHandler(async () => {
   await connectToDatabase()

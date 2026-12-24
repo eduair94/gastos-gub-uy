@@ -1,6 +1,7 @@
 import { createError, defineEventHandler } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { OrganismGroupStatsModel, ReleaseModel } from '../../utils/models'
+import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-amount'
 
 /**
  * Departmental government (Intendencias) spending.
@@ -17,7 +18,7 @@ import { OrganismGroupStatsModel, ReleaseModel } from '../../utils/models'
  * quantities that produce astronomically large amounts (one IM release alone
  * reports ~1.8e11 UYU; site-wide 13 records ≈ 92.8% of the raw grand total, each
  * on the order of 10^12). Those impossible magnitudes would swamp any comparison,
- * so a single release above CORRUPT_CEIL (5e10 UYU ≈ USD 1.25bn — larger than any
+ * so a single release above MAX_PLAUSIBLE_RELEASE_UYU (5e10 UYU ≈ USD 1.25bn — larger than any
  * real single Uruguayan municipal contract) is excluded from the totals and
  * counted separately for transparency. Legitimate large public works stay in.
  *
@@ -27,10 +28,6 @@ import { OrganismGroupStatsModel, ReleaseModel } from '../../utils/models'
 
 // buyer.id for the 19 departments: 80-1 (Artigas) .. 98-1 (Montevideo).
 const INTENDENCIA_IDS = Array.from({ length: 19 }, (_, i) => `${80 + i}-1`)
-
-// Plausibility ceiling for a single release, in UYU. Above this the amount is a
-// data artefact, never a real contract — excluded from sums, reported separately.
-const CORRUPT_CEIL = 5e10
 
 export default defineEventHandler(async () => {
   try {
@@ -79,7 +76,7 @@ export default defineEventHandler(async () => {
         $facet: {
           // Per-department capped totals.
           perDept: [
-            { $match: { 'amount.primaryAmount': { $gt: 0, $lte: CORRUPT_CEIL } } },
+            { $match: { 'amount.primaryAmount': { $gt: 0, $lte: MAX_PLAUSIBLE_RELEASE_UYU } } },
             {
               $group: {
                 _id: '$buyer.id',
@@ -96,7 +93,7 @@ export default defineEventHandler(async () => {
           byYear: [
             {
               $match: {
-                'amount.primaryAmount': { $gt: 0, $lte: CORRUPT_CEIL },
+                'amount.primaryAmount': { $gt: 0, $lte: MAX_PLAUSIBLE_RELEASE_UYU },
                 'sourceYear': { $gt: 0 },
               },
             },
@@ -113,7 +110,7 @@ export default defineEventHandler(async () => {
           perDeptYear: [
             {
               $match: {
-                'amount.primaryAmount': { $gt: 0, $lte: CORRUPT_CEIL },
+                'amount.primaryAmount': { $gt: 0, $lte: MAX_PLAUSIBLE_RELEASE_UYU },
                 'sourceYear': { $gt: 0 },
               },
             },
@@ -127,7 +124,7 @@ export default defineEventHandler(async () => {
           ],
           // The excluded corrupt tail, per department — disclosed, never hidden.
           excluded: [
-            { $match: { 'amount.primaryAmount': { $gt: CORRUPT_CEIL } } },
+            { $match: { 'amount.primaryAmount': { $gt: MAX_PLAUSIBLE_RELEASE_UYU } } },
             {
               $group: {
                 _id: '$buyer.id',
@@ -182,7 +179,7 @@ export default defineEventHandler(async () => {
           total: nationalTotal,
           contracts: nationalContracts,
           avgContract: nationalContracts ? nationalTotal / nationalContracts : 0,
-          cap: CORRUPT_CEIL,
+          cap: MAX_PLAUSIBLE_RELEASE_UYU,
           excludedRecords,
         },
         calculatedAt: new Date().toISOString(),

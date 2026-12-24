@@ -3,6 +3,7 @@ import { ReleaseModel } from '../../../../shared/models/release'
 import { connectToDatabase, mongoose } from '../../utils/database'
 import { listRecopDefs, recopToQueryParams } from '../../utils/recopilatorios'
 import { buildContractFilters, toMatchDocument } from '../contracts/index.get'
+import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-amount'
 
 /**
  * The recopilatorios index: one card per compilation with its live headline
@@ -10,7 +11,6 @@ import { buildContractFilters, toMatchDocument } from '../contracts/index.get'
  * contracts), so a count + capped sum per def is cheap; cached for an hour so
  * the listing never re-scans on every visit.
  */
-const IMPLAUSIBLE_UYU = 1e11
 const TTL_MS = 60 * 60 * 1000
 
 let cache: { data: unknown, at: number } | null = null
@@ -25,7 +25,7 @@ async function summarize(def: ReturnType<typeof listRecopDefs>[number]) {
       $group: {
         _id: null,
         count: { $sum: 1 },
-        total: { $sum: { $cond: [{ $lt: ['$amount.primaryAmount', IMPLAUSIBLE_UYU] }, { $ifNull: ['$amount.primaryAmount', 0] }, 0] } },
+        total: { $sum: { $cond: [{ $lt: ['$amount.primaryAmount', MAX_PLAUSIBLE_RELEASE_UYU] }, { $ifNull: ['$amount.primaryAmount', 0] }, 0] } },
       },
     },
   ], { maxTimeMS: 8000, allowDiskUse: false }).catch(() => [])
