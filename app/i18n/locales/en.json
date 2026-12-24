@@ -253,8 +253,8 @@
     "noTotal": {
       "eyebrow": "The missing number",
       "title": "The state can't give you a reliable total",
-      "body": "A handful of official records carry impossible quantities. A single award by UTE, the state power company, declares 850,000 units of wire fencing at 461,611 pesos each: 392,369 million pesos in one contract.",
-      "body2": "Four records like that hold 27.5% of all reported spending, as we measured on 24 December 2026. The totals on this site leave them out. That's why the figure above is the median: half of the state's purchases are worth less than that, and it doesn't break on one bad number.",
+      "body": "A handful of official records carry impossible quantities. The portal publishes 392,369 million pesos for a fence bought by UTE, the state power company. The signed ruling of that purchase says 820,652 pesos.",
+      "body2": "On 24 December 2026, four records like that held 27.5% of all reported spending. We correct the ones with an official document that states the real amount. The totals on this site leave the others out. That's why the figure above is the median: half of the state's purchases are worth less than that, and it doesn't break on one bad number.",
       "cta": "See why, and those records"
     },
     "volume": {
@@ -2776,13 +2776,13 @@
     "lead": "Where this data comes from and what you can do with it.",
     "toc": "On this page",
     "sourceTitle": "The source",
-    "sourceBody": "Everything you see here comes from the open data the Uruguayan state publishes in OCDS format (Open Contracting Data Standard), through catalogodatos.gub.uy and the Compras Estatales site. We don't add or edit records: we import them, normalize them, and make them searchable.",
+    "sourceBody": "Everything you see here comes from the open data the Uruguayan state publishes in OCDS format (Open Contracting Data Standard), through catalogodatos.gub.uy and the Compras Estatales site. We don't invent records: we import them, normalize them, and make them searchable. If an official document contradicts a total, the contract page shows both amounts and links the document.",
     "scaleTitle": "The gold bar",
     "scaleBody": "Every amount carries a logarithmic bar beneath it. It uses the same scale across the site, so you can compare one contract to another without reading the digits. Gold is reserved for money: if it isn't public money, it isn't gold.",
     "totalTitle": "Why we don't show a total",
-    "totalBody": "A handful of official records carry impossible quantities, and that breaks any sum. The clearest case: a fencing award by UTE, the state power company, declares 850,000 units at 461,611 pesos each. That comes to 392,369 million pesos for a single contract.",
-    "totalBody2": "Four records exceed 50,000 million pesos each and hold 27.5% of all reported spending, as we measured on 24 December 2026. A \"total awarded\" headline would carry those errors. So we show the median instead: half of the state's purchases are smaller than that figure. It doesn't break when one record does.",
-    "totalBody3": "We don't delete them: the totals on this site leave them out, and each one stays in its list with a link to the official file. The strange number is part of the story.",
+    "totalBody": "A handful of official records carry impossible quantities, and that breaks any sum. The clearest case: the portal publishes a fencing purchase by UTE, the state power company, with 850,000 units at 461,611 pesos each. That comes to 392,369 million pesos. The signed ruling of that purchase says 820,652.",
+    "totalBody2": "On 24 December 2026, four records exceeded 50,000 million pesos each and held 27.5% of all reported spending. A \"total awarded\" headline would carry those errors. So we show the median instead: half of the state's purchases are smaller than that figure. It doesn't break when one record does.",
+    "totalBody3": "We don't delete them. If an official document states the real amount, we use it and also show the published one. If there is none, the totals on this site leave the record out, and it stays in its list with a link to the official file. The strange number is part of the story.",
     "totalCta": "See those records",
     "limitsTitle": "The limits",
     "limitsBody": "Some official records report no amount, and amounts in foreign currency are shown with their original currency. A contract carrying a flag isn't necessarily irregular: it's a contract that departs from the pattern and is worth a look.",

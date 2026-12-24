@@ -253,8 +253,8 @@
     "noTotal": {
       "eyebrow": "El número que falta",
       "title": "El Estado no te puede dar un total confiable",
-      "body": "Un puñado de registros oficiales trae cantidades imposibles. Una sola adjudicación de UTE declara 850.000 unidades de alambrado a $ 461.611 cada una: $ 392.369 millones en un contrato.",
-      "body2": "Cuatro registros como ese concentran el 27,5 % de todo el monto informado, según nuestra medición del 24 de diciembre de 2026. Los totales de este sitio no los suman. Por eso la cifra de arriba es la mediana: la mitad de las compras del Estado valen menos que eso, y no se rompe con un dato malo.",
+      "body": "Un puñado de registros oficiales trae cantidades imposibles. El portal publica $ 392.369 millones por un alambrado de UTE. La resolución firmada de esa compra dice $ 820.652.",
+      "body2": "El 24 de diciembre de 2026, cuatro registros como ese concentraban el 27,5 % de todo el monto informado. Corregimos los que tienen un documento oficial que da el monto real. Los totales de este sitio no suman los demás. Por eso la cifra de arriba es la mediana: la mitad de las compras del Estado valen menos que eso, y no se rompe con un dato malo.",
       "cta": "Ver por qué, y esos registros"
     },
     "volume": {
@@ -2776,13 +2776,13 @@
     "lead": "De dónde salen estos datos y qué podés hacer con ellos.",
     "toc": "En esta página",
     "sourceTitle": "La fuente",
-    "sourceBody": "Todo lo que ves acá viene de los datos abiertos que publica el Estado uruguayo en formato OCDS (Open Contracting Data Standard), a través de catalogodatos.gub.uy y del sitio de Compras Estatales. No agregamos ni editamos registros: los importamos, los normalizamos y los hacemos buscables.",
+    "sourceBody": "Todo lo que ves acá viene de los datos abiertos que publica el Estado uruguayo en formato OCDS (Open Contracting Data Standard), a través de catalogodatos.gub.uy y del sitio de Compras Estatales. No inventamos registros: los importamos, los normalizamos y los hacemos buscables. Si un documento oficial contradice un total, la ficha del contrato muestra los dos montos y enlaza el documento.",
     "scaleTitle": "La barra dorada",
     "scaleBody": "Cada monto lleva debajo una barra logarítmica. Usa la misma escala en todo el sitio, así que podés comparar un contrato con otro sin leer los dígitos. El oro se reserva para el dinero: si no es plata pública, no es dorado.",
     "totalTitle": "Por qué no mostramos un total",
-    "totalBody": "Un puñado de registros oficiales trae cantidades imposibles, y eso rompe cualquier suma. El caso más claro: una adjudicación de UTE por colocación de alambrado declara 850.000 unidades a $ 461.611 cada una. Eso da $ 392.369 millones en un solo contrato.",
-    "totalBody2": "Cuatro registros superan los $ 50.000 millones cada uno y concentran el 27,5 % de todo el monto informado, según nuestra medición del 24 de diciembre de 2026. Un titular de «total adjudicado» arrastraría esos errores. Por eso mostramos la mediana: la mitad de las compras del Estado son menores a esa cifra. Es una cifra que no se rompe con un dato malo.",
-    "totalBody3": "No los borramos: los totales del sitio no los suman, y cada uno sigue en su lista con el enlace a la ficha oficial. El dato raro es parte de la historia.",
+    "totalBody": "Un puñado de registros oficiales trae cantidades imposibles, y eso rompe cualquier suma. El caso más claro: el portal publica una compra de alambrado de UTE con 850.000 unidades a $ 461.611 cada una. Eso da $ 392.369 millones. La resolución firmada de esa compra dice $ 820.652.",
+    "totalBody2": "El 24 de diciembre de 2026, cuatro registros superaban los $ 50.000 millones cada uno y concentraban el 27,5 % de todo el monto informado. Un titular de «total adjudicado» arrastraría esos errores. Por eso mostramos la mediana: la mitad de las compras del Estado son menores a esa cifra. Es una cifra que no se rompe con un dato malo.",
+    "totalBody3": "No los borramos. Si un documento oficial da el monto real, usamos ese monto y mostramos también el publicado. Si no lo hay, los totales del sitio no los suman, y el registro sigue en su lista con el enlace a la ficha oficial. El dato raro es parte de la historia.",
     "totalCta": "Ver esos registros",
     "limitsTitle": "Los límites",
     "limitsBody": "Algunos registros oficiales no informan importe, y los montos en moneda extranjera se convierten a pesos indicando la moneda original. Un contrato marcado con una alerta no es necesariamente irregular: es un contrato que se aparta del patrón y que vale la pena mirar.",
