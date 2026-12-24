@@ -177,6 +177,8 @@ export function parsePortalAward(pages: string[], compraId: string): PortalRelea
 
   const bySupplier = new Map<string, { name: string; items: Array<Record<string, unknown>> }>();
   const taxedLines: Array<{ amount: number; currency: string | undefined }> = [];
+  const itemsOf = (page: string) => page.slice(page.indexOf("desc-item"), page.indexOf('<div id="pagination">'));
+  if (new Set(pages.map(itemsOf)).size !== pages.length) throw new UnreadablePageError("repeated item page");
   const nodes = pages.flatMap((page, i) => {
     const doc = i === 0 ? $ : load(page);
     return doc(".desc-item").toArray().map((node) => ({ $: doc, node }));

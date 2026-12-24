@@ -326,6 +326,8 @@ async function main(): Promise<void> {
       : null;
     if (primaryAmount === null) {
       console.warn(`   ? ${id}: no BCU rate for ${official.currency} in ${rateMonth} — run seed-historical-rates`);
+      // Sin cotización (hoy, la Unidad Reajustable) se vuelve a intentar en 30 días y no en cada corrida.
+      await remember(release, official, false);
       noRate++;
       await sleep(DELAY_MS);
       continue;

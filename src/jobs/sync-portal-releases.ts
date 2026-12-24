@@ -31,7 +31,7 @@ import { DatabaseService } from "../services/database-service";
 import { Logger } from "../services/logger-service";
 import { ReleaseUploaderNew } from "../uploaders/release-uploader-new";
 import { fetchCurrencyRates, fetchUYIRate } from "../utils/amount-calculator";
-import { isDayDone, whyDayStaysOpen } from "./portal/day-rules";
+import { isDayDone, isEmptyWeekday, whyDayStaysOpen } from "./portal/day-rules";
 import { awardsListing, lastDays, OPEN_CALLS_LISTING, parseListing, type PortalListing } from "./portal/listing";
 import { parsePortalAward, parsePortalCall, UnreadablePageError, type PortalRelease } from "./portal/parse-release";
 import { PortalReader } from "./portal/reader";
@@ -41,6 +41,8 @@ const CALL_RECHECK_MS = 20 * 3_600_000;
 const STORE_BATCH = 50;
 /** Varias adjudicaciones ilegibles seguidas dicen que el portal cambió de forma. */
 const MAX_UNREADABLE_IN_A_ROW = 5;
+/** Varios días seguidos así cortan la corrida: el problema es el portal y no un día. */
+const MAX_BROKEN_DAYS_IN_A_ROW = 3;
 /** Con más llamados ilegibles que esto, el job tiene que avisar. */
 const MAX_REJECTED_SHARE = 0.2;
 
@@ -48,16 +50,17 @@ type Kind = "adjudicacion" | "llamado";
 
 const log = (message: string) => console.log(`[sync-portal-releases] ${message}`);
 
+/** Lo que quedó sin guardar. `stopped`: varias fichas nuevas seguidas no se pudieron leer. */
+interface StoreResult { rejected: string[]; unanswered: string[]; stopped: boolean }
 interface SyncTotals { fetched: number; stored: number; notAwarded: number; unreachable: number; rejected: string[] }
 
-class PortalSync {
-  private readonly reader = new PortalReader();
+export class PortalSync {
   private readonly uploader = new ReleaseUploaderNew(new DatabaseService(), new Logger(), "");
   private rates: Awaited<ReturnType<typeof fetchCurrencyRates>> = null;
   private uyi: number | null = null;
   readonly totals: SyncTotals = { fetched: 0, stored: 0, notAwarded: 0, unreachable: 0, rejected: [] };
 
-  constructor(private readonly dryRun: boolean) {}
+  constructor(private readonly dryRun: boolean, private readonly reader = new PortalReader()) {}
 
   async loadRates(): Promise<void> {
     this.rates = await fetchCurrencyRates();
@@ -81,9 +84,13 @@ class PortalSync {
     return integrated.filter((e) => !fresh.has(`${kind}-${e.compraId}`));
   }
 
-  /** Devuelve las ilegibles. Lo que el portal no entregó suma en `totals.unreachable`. */
-  async store(entries: PortalListing[], kind: Kind): Promise<string[]> {
+  /**
+   * Guarda las compras. Las que ya se sabían ilegibles (`known`) no cuentan para cortar: un día que se
+   * repasa trae sólo esas, y cinco seguidas trababan la carga de todos los días anteriores.
+   */
+  async store(entries: PortalListing[], kind: Kind, known: ReadonlySet<string> = new Set()): Promise<StoreResult> {
     const rejected: string[] = [];
+    const unanswered: string[] = [];
     let unreadableInARow = 0;
     for (let i = 0; i < entries.length; i += STORE_BATCH) {
       const batch: Array<{ entry: PortalListing; release: PortalRelease }> = [];
@@ -92,7 +99,7 @@ class PortalSync {
         this.totals.fetched++;
         if (!pages) {
           if (notFound) rejected.push(entry.compraId);
-          else this.totals.unreachable++;
+          else unanswered.push(entry.compraId);
           continue;
         }
         try {
@@ -104,16 +111,16 @@ class PortalSync {
           if (!(error instanceof UnreadablePageError)) throw error;
           log(`${entry.compraId}: unreadable page (${error.message})`);
           rejected.push(entry.compraId);
-          if (++unreadableInARow >= MAX_UNREADABLE_IN_A_ROW && kind === "adjudicacion") break;
+          if (!known.has(entry.compraId)) unreadableInARow++;
+          if (unreadableInARow >= MAX_UNREADABLE_IN_A_ROW) break;
         }
       }
       await this.write(batch);
-      if (unreadableInARow >= MAX_UNREADABLE_IN_A_ROW && kind === "adjudicacion") {
-        throw new Error(`${unreadableInARow} unreadable awards in a row: the portal changed`);
-      }
+      if (unreadableInARow >= MAX_UNREADABLE_IN_A_ROW) break;
     }
     this.totals.rejected.push(...rejected);
-    return rejected;
+    this.totals.unreachable += unanswered.length;
+    return { rejected, unanswered, stopped: unreadableInARow >= MAX_UNREADABLE_IN_A_ROW };
   }
 
   private async write(batch: Array<{ entry: PortalListing; release: PortalRelease }>): Promise<void> {
@@ -145,29 +152,49 @@ async function syncCalls(sync: PortalSync): Promise<void> {
   const listed = await sync.listing(OPEN_CALLS_LISTING);
   const pending = await sync.pending(listed, "llamado", new Date(Date.now() - CALL_RECHECK_MS));
   log(`${listed.length} open calls listed, ${pending.length} to read`);
-  await sync.store(pending, "llamado");
+  const { rejected, unanswered, stopped } = await sync.store(pending, "llamado");
+  const integrated = listed.filter((entry) => isIntegratedCompra(entry.compraId)).length;
+  if (stopped || rejected.length + unanswered.length > Math.max(1, integrated * MAX_REJECTED_SHARE)) {
+    throw new Error(`${rejected.length + unanswered.length} of ${integrated} open calls could not be read`);
+  }
 }
 
 async function syncAwards(sync: PortalSync, limit: number, dryRun: boolean): Promise<void> {
   const closedDays = lastDays(400).slice(1).filter((day) => day >= PORTAL_FIRST_DAY);
-  const done = new Set((await PortalDayModel.find().lean()).filter((d) => isDayDone(d)).map((d) => d._id));
-  const pendingDays = closedDays.filter((day) => !done.has(day));
+  const read = new Map((await PortalDayModel.find().lean()).map((doc) => [doc._id, doc]));
+  const pendingDays = closedDays.filter((day) => !read.has(day) || !isDayDone(read.get(day)!));
   log(`${pendingDays.length} days to sync, limit ${limit}`);
 
+  let brokenInARow = 0;
   for (const day of pendingDays) {
     const budget = limit - sync.totals.fetched;
     if (budget <= 0) break;
+    const previous = read.get(day);
     const listed = await sync.listing(awardsListing(day));
     const pending = await sync.pending(listed, "adjudicacion", sourceInstant(`${day}T23:59:59Z`));
-    const unreachableBefore = sync.totals.unreachable;
-    const rejected = await sync.store(pending.slice(0, budget), "adjudicacion");
+    const { rejected, unanswered, stopped } = await sync.store(pending.slice(0, budget), "adjudicacion", new Set(previous?.rejected));
+
+    // Con el límite agotado el día no se terminó de leer: no cuenta como una noche de intento.
+    if (pending.length > budget) {
+      log(`${day}: ${listed.length} listed, ${pending.length} pending (limit reached)`);
+      break;
+    }
+    const attempts = (previous?.open ? previous.attempts : 0) + 1;
     const integrated = listed.filter((e) => isIntegratedCompra(e.compraId)).length;
-    const open = pending.length > budget ? "limit reached" : whyDayStaysOpen({
-      day, listed: listed.length, integrated, rejected: rejected.length, unreachable: sync.totals.unreachable - unreachableBefore,
+    const why = stopped ? "unreadable pages in a row" : whyDayStaysOpen({
+      day, listed: listed.length, integrated, rejected: rejected.length, unreachable: unanswered.length, attempts,
     });
-    log(`${day}: ${listed.length} listed, ${pending.length} pending${open ? ` (stays open: ${open})` : ""}`);
-    if (!open && !dryRun) {
-      await PortalDayModel.replaceOne({ _id: day }, { listed: listed.length, integrated, rejected, syncedAt: new Date() }, { upsert: true });
+    log(`${day}: ${listed.length} listed, ${pending.length} pending${why ? ` (stays open: ${why})` : ""}`);
+    if (!dryRun) {
+      await PortalDayModel.replaceOne({ _id: day }, {
+        listed: listed.length, integrated, attempts, ...(why ? { open: true } : {}),
+        rejected: [...rejected, ...unanswered], syncedAt: new Date(),
+      }, { upsert: true });
+    }
+
+    brokenInARow = stopped || isEmptyWeekday(day, listed.length) ? brokenInARow + 1 : 0;
+    if (brokenInARow >= MAX_BROKEN_DAYS_IN_A_ROW) {
+      throw new Error(`${brokenInARow} days in a row came back empty or unreadable: the portal changed`);
     }
   }
 }
@@ -190,9 +217,6 @@ async function main(): Promise<void> {
 
   const { fetched, stored, notAwarded, unreachable, rejected } = sync.totals;
   log(`done: ${fetched} pages, ${stored} stored, ${notAwarded} not awarded, ${unreachable} unreachable, ${rejected.length} rejected ${rejected.slice(0, 20).join(" ")}`);
-  if (fetched >= 10 && (rejected.length + unreachable) / fetched > MAX_REJECTED_SHARE) {
-    throw new Error("too many pages could not be read: the portal changed or is failing");
-  }
 }
 
 if (require.main === module) {

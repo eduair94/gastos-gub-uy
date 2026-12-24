@@ -46,6 +46,8 @@ async function main(): Promise<void> {
   const limit = Number(opt("limit") ?? 2000);
   const concurrency = Number(opt("concurrency") ?? 6);
 
+  // Las integradas son unas 218.000: contarlas con la caché fría puede pasar los 45 s por defecto.
+  process.env.MONGO_SOCKET_TIMEOUT_MS ??= String(5 * 60_000);
   await connectToDatabase();
 
   // A release needs a probe when its feed carried an awardNotice (a resolution acta

@@ -10,7 +10,7 @@ import { PortalDayModel } from '../../utils/models'
  */
 export default defineEventHandler(async () => {
   await connectToDatabase()
-  const days = await PortalDayModel.find({}, { _id: 1 }).lean()
+  const days = await PortalDayModel.find({ open: { $ne: true } }, { _id: 1 }).lean()
   const coveredFrom = portalCoveredFrom(days.map(d => d._id))
   return {
     success: true,

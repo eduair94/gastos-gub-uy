@@ -178,10 +178,12 @@ export class ReleaseUploader implements IReleaseUploader {
       }
     }
 
-    // La ficha del portal trae lo mismo que el archivo anual, con la cantidad sin truncar y la
-    // Unidad Reajustable bien escrita. Recargarla del archivo perdería las dos cosas.
-    const fromPortal = new Set<string>(releaseIds.length
-      ? await ReleaseModel.distinct("id", { id: { $in: releaseIds }, sourceFileName: "portal" })
+    // La adjudicación del portal trae lo mismo que el archivo anual, con la cantidad sin truncar y
+    // la Unidad Reajustable bien escrita. Recargarla del archivo perdería las dos cosas. El llamado sí
+    // se recarga: el archivo trae los ítems y el portal no.
+    const awardIds = releaseIds.filter((id) => id.startsWith("adjudicacion-"));
+    const fromPortal = new Set<string>(awardIds.length
+      ? await ReleaseModel.distinct("id", { id: { $in: awardIds }, sourceFileName: "portal" })
       : []);
 
     // Prepare all bulk operations

@@ -16,6 +16,7 @@ import { isDayDone, whyDayStaysOpen } from '../../src/jobs/portal/day-rules'
 import { awardsListing, lastDays, parseListing } from '../../src/jobs/portal/listing'
 import { parsePortalAward, parsePortalCall, portalCurrency, portalDate, portalPrices, UnreadablePageError } from '../../src/jobs/portal/parse-release'
 import { MAX_UNANSWERED_IN_A_ROW, PortalReader } from '../../src/jobs/portal/reader'
+import { PortalSync } from '../../src/jobs/sync-portal-releases'
 import { reiteracionUrl } from '../../src/jobs/releases/reiteracion-probe'
 import { applyOfficialUnits } from '../../src/jobs/verify-index-units'
 import { calculateTotalAmounts, convertToUYU } from '../../src/utils/amount-calculator'
@@ -95,7 +96,10 @@ assert.deepEqual(itemPageUrls(long), [2, 3].map(n => `https://www.comprasestatal
 assert.deepEqual(itemPageUrls(page('adjudicacion-i470706.html')), [])
 assert.throws(() => parsePortalAward([long], 'i470706'), /missing item pages/)
 const single = ose.awards.flatMap(a => a.items as unknown[]).length
-const joined = parsePortalAward([long, long, long], 'i470706')!
+assert.throws(() => parsePortalAward([long, long, long], 'i470706'), /repeated item page/, 'la misma página dos veces duplica el total')
+const third = long.replace('desc-item', 'desc-item third')
+const second = long.replace('desc-item', 'desc-item second')
+const joined = parsePortalAward([long, second, third], 'i470706')!
 assert.equal(joined.awards.flatMap(a => a.items as unknown[]).length, single * 3)
 const inflated = page('adjudicacion-i470706.html').replace(/(Monto Total de la Compra:?[^$]*\$S\s*(?:<[^>]+>\s*)*)([\d.]+)/, '$19$2')
 assert.notEqual(inflated, page('adjudicacion-i470706.html'))
@@ -103,15 +107,17 @@ assert.throws(() => parsePortalAward([inflated], 'i470706'), /lines add up to/, 
 
 // Cuándo se cierra un día
 const now = new Date('2026-12-24T23:00:00Z')
-const day = (over = {}) => ({ day: '2026-12-22', listed: 500, integrated: 166, rejected: 0, unreachable: 0, ...over })
-assert.equal(whyDayStaysOpen(day(), now), null)
-assert.equal(whyDayStaysOpen(day({ rejected: 16 }), now), null)
-assert.match(whyDayStaysOpen(day({ rejected: 17 }), now)!, /17 of 166 pages unreadable/)
-assert.equal(whyDayStaysOpen(day({ integrated: 3, rejected: 1 }), now), null, 'una ficha rota no traba un día chico')
-assert.match(whyDayStaysOpen(day({ unreachable: 1 }), now)!, /unanswered/)
-assert.match(whyDayStaysOpen(day({ listed: 0, integrated: 0 }), now)!, /empty listing/)
-assert.equal(whyDayStaysOpen(day({ day: '2026-12-20', listed: 0, integrated: 0 }), now), null, 'domingo')
-assert.equal(whyDayStaysOpen(day({ day: '2026-05-01', listed: 0, integrated: 0 }), now), null, 'feriado viejo')
+const day = (over = {}) => ({ day: '2026-12-22', listed: 500, integrated: 166, rejected: 0, unreachable: 0, attempts: 1, ...over })
+assert.equal(whyDayStaysOpen(day()), null)
+assert.equal(whyDayStaysOpen(day({ rejected: 16 })), null)
+assert.match(whyDayStaysOpen(day({ rejected: 17, attempts: 9 }))!, /17 of 166 pages unreadable/)
+assert.equal(whyDayStaysOpen(day({ integrated: 3, rejected: 1 })), null, 'una ficha rota no traba un día chico')
+assert.match(whyDayStaysOpen(day({ unreachable: 1, attempts: 2 }))!, /unanswered/)
+assert.equal(whyDayStaysOpen(day({ unreachable: 1, attempts: 3 })), null, 'una ficha que nunca contesta no traba el día para siempre')
+assert.match(whyDayStaysOpen(day({ listed: 0, integrated: 0 }))!, /empty listing/)
+assert.match(whyDayStaysOpen(day({ day: '2026-05-01', listed: 0, integrated: 0 }))!, /empty listing/, 'un día viejo también espera')
+assert.equal(whyDayStaysOpen(day({ day: '2026-12-20', listed: 0, integrated: 0 })), null, 'domingo')
+assert.equal(isDayDone({ open: true, rejected: [], syncedAt: now }, now), false)
 assert.equal(isDayDone({ rejected: [], syncedAt: new Date(0) }, now), true)
 assert.equal(isDayDone({ rejected: ['i1'], syncedAt: new Date('2026-12-20T00:00:00Z') }, now), true)
 assert.equal(isDayDone({ rejected: ['i1'], syncedAt: new Date('2026-12-10T00:00:00Z') }, now), false)
@@ -138,6 +144,16 @@ async function reader() {
   assert.deepEqual(urls.slice(1), itemPageUrls(long))
   const cut = new PortalReader(async url => ({ body: /page\/3/.test(url) ? null : Buffer.from(long), notFound: false }), 0)
   assert.deepEqual(await cut.award('i470706'), { pages: null, notFound: false })
+
+  // Cinco fichas ilegibles seguidas cortan el día. Si ya se sabía que lo eran, no: un día que se
+  // repasa trae sólo esas, y trababa la carga de todos los anteriores.
+  const garbage = new PortalReader(async () => ({ body: Buffer.from('<html></html>'), notFound: false }), 0)
+  const entries = ['i1', 'i2', 'i3', 'i4', 'i5', 'i6'].map(compraId => ({ compraId, title: '', link: '', publishedAt: now }))
+  const ids = entries.map(e => e.compraId)
+  const fresh = await new PortalSync(true, garbage).store(entries, 'adjudicacion')
+  assert.deepEqual(fresh, { rejected: ids.slice(0, 5), unanswered: [], stopped: true })
+  const reopened = await new PortalSync(true, garbage).store(entries, 'adjudicacion', new Set(ids))
+  assert.deepEqual(reopened, { rejected: ids, unanswered: [], stopped: false })
 }
 
 reader().then(() => {
