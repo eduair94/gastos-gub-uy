@@ -1,4 +1,5 @@
 import { createError, defineEventHandler } from 'h3'
+import { NO_CATALOG_CODES } from '../../../../shared/utils/catalog-code'
 import { connectToDatabase } from '../../utils/database'
 import { SupplierContactModel } from '../../utils/models'
 
@@ -15,6 +16,8 @@ export default defineEventHandler(async () => {
     const rows = await SupplierContactModel.aggregate([
       { $match: { status: 'enriched', emails: { $elemMatch: { mxValid: true, status: 'valid' } } } },
       { $unwind: '$rubros' },
+      // «Sin catalogar» no es un rubro: encabezaba la lista con el texto de una compra cualquiera.
+      { $match: { 'rubros.classificationId': { $nin: [...NO_CATALOG_CODES, null] } } },
       { $group: { _id: '$rubros.classificationId', label: { $first: '$rubros.label' }, count: { $sum: 1 } } },
       { $sort: { count: -1 } },
       { $limit: 150 },

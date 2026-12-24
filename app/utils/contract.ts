@@ -1,5 +1,6 @@
 // Relative, not `#shared`: tests/unit runs this file with plain tsx, which does
 // not know Nuxt's aliases.
+import { catalogCode } from '../../shared/utils/catalog-code'
 import { isImplausibleReleaseAmount } from '../../shared/utils/plausible-amount'
 import { readerLocale, type ReaderLocale } from './reader-locale'
 
@@ -318,7 +319,7 @@ export function contractItems(c?: ContractLike | null) {
       // The catalogue code (classification.id) — the key the product page and
       // the price baseline both join on. Carried so the search results dialog
       // can link each line to its product profile.
-      code: i.classification?.id?.trim() || '',
+      code: catalogCode(i.classification?.id),
       codeDescription: i.classification?.description?.trim() || '',
       quantity: i.quantity ?? null,
       unitName: i.unit?.name?.trim() || '',

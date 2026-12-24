@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { catalogCode } from '#shared/utils/catalog-code'
 import { supplierPath } from '#shared/utils/supplier-path'
 import { compraIdFromOcid } from '#shared/utils/ocid'
 import { toQueryListParam } from '#shared/utils/query-list'
@@ -283,7 +284,7 @@ function toRow(i: RawItem, key: string): ItemRow {
     key,
     nro: nroMatch ? Number(nroMatch[1]) : null,
     description,
-    code: i.classification?.id?.trim() || '',
+    code: catalogCode(i.classification?.id),
     // On most records the catalogue description repeats the item
     // description verbatim; printing it twice is noise, so it only
     // survives when it says something the description doesn't.

@@ -30,6 +30,7 @@
 import { connectToDatabase } from '../../shared/connection/database'
 import { ProductAnalyticsModel, ReleaseModel, SiceCatalogModel } from '../../shared/models'
 import type { IProductAnalytics, IProductRankEntry, IProductYear } from '../../shared/models'
+import { NO_CATALOG_CODES } from '../../shared/utils/catalog-code'
 import { Logger } from '../services/logger-service'
 import {
   AWARD_SUPPLIER_ID,
@@ -39,8 +40,6 @@ import {
   UNWOUND_ITEM_UYU,
 } from './analytics-pipeline'
 
-/** The classification.id sentinel bucket — 36% of all award lines, mixed unrelated descriptions. */
-const JUNK_CODES = ['0', '', 'UNKNOWN']
 const TOP_N = 12
 const BULK_BATCH = 1000
 const AGG = { allowDiskUse: true, maxTimeMS: 20 * 60 * 1000 } as const
@@ -70,7 +69,7 @@ const baseStages = [
   { $addFields: { _fx: FX_SCALE } },
   { $unwind: { path: '$awards', preserveNullAndEmptyArrays: false } },
   { $unwind: { path: '$awards.items', preserveNullAndEmptyArrays: false } },
-  { $match: { 'awards.items.classification.id': { $nin: [...JUNK_CODES, null] } } },
+  { $match: { 'awards.items.classification.id': { $nin: [...NO_CATALOG_CODES, null] } } },
 ]
 
 interface Acc {
