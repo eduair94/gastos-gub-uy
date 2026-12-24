@@ -711,7 +711,6 @@
       "tag": "Etapa",
       "initiationType": "Tipo de inicio",
       "tenderId": "N.º de llamado",
-      "awardId": "N.º de adjudicación",
       "awardDate": "Fecha de adjudicación",
       "awardStatus": "Estado de la adjudicación",
       "legalName": "Razón social",

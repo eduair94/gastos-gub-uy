@@ -711,7 +711,6 @@
       "tag": "Stage",
       "initiationType": "Initiation type",
       "tenderId": "Tender no.",
-      "awardId": "Award no.",
       "awardDate": "Award date",
       "awardStatus": "Award status",
       "legalName": "Legal name",

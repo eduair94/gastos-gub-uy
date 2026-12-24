@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { organismFilter, organismLabel } from '#shared/organism-body'
 import { catalogCode } from '#shared/utils/catalog-code'
+import { rutFromSupplierId } from '#shared/utils/supplier-id'
 import { supplierPath } from '#shared/utils/supplier-path'
 import { compraIdFromOcid } from '#shared/utils/ocid'
 import { canonicalUnit } from '#shared/utils/units'
@@ -266,7 +267,6 @@ interface ItemRow {
 
 interface ItemGroup {
   key: string
-  awardId?: string
   awardDate?: string
   awardStatus?: string
   suppliers: { id?: string, name?: string }[]
@@ -306,7 +306,6 @@ const itemGroups = computed<ItemGroup[]>(() => {
       const rows = (a.items ?? []).map((i, ii) => toRow(i, `a${ai}-${ii}`))
       return {
         key: a.id || `award-${ai}`,
-        awardId: a.id,
         awardDate: a.date,
         awardStatus: a.status,
         suppliers: a.suppliers ?? [],
@@ -590,7 +589,8 @@ const taxBreakdown = computed<{ total: number, subtotalNet: number | null, impue
   }
   // The tax-inclusive total is always trustworthy (it is the government's own
   // figure); only its DECOMPOSITION needs every line to be accounted for.
-  const subtotalNet = sawAny && !mixed && taxRowsCoverAllLines.value ? subtotal : null
+  const covered = sawAny && !mixed && taxRowsCoverAllLines.value
+  const subtotalNet = covered && isPlausibleTax(subtotal, total.amount) ? subtotal : null
   const impuestos = subtotalNet !== null ? total.amount - subtotalNet : null
   return { total: total.amount, subtotalNet, impuestos, currency: total.currency }
 })
@@ -691,7 +691,8 @@ const partyRoster = computed<PartyRow[]>(() => {
       roles: p.roles,
       to: partyPath(p.id, p.roles),
       legalName: legalName && legalName !== p.name ? legalName : '',
-      rut: isSupplier ? (sup.identifier?.id?.trim() ?? '') : '',
+      rut: (isSupplier && sup.identifier?.id?.trim())
+        || (p.roles.includes('supplier') && rutFromSupplierId(p.id ?? '')) || '',
       contact: (contact.name || contact.email || contact.phone) ? contact : null,
     }
   })
@@ -1296,9 +1297,10 @@ useSeo(() => ({
                 <!-- Only says "sin impuestos" when a with-taxes figure sits
                      beside it. Alone it is just the awarded amount, and the
                      qualifier would raise a distinction with nothing to
-                     contrast against. -->
+                     contrast against. A corrected amount is the official
+                     total, taxes included. -->
                 <p class="head__moneyl">
-                  {{ taxBreakdown ? t('contract.awardedNet') : t('contract.awarded') }}
+                  {{ taxBreakdown && !verifiedOverride ? t('contract.awardedNet') : t('contract.awarded') }}
                 </p>
                 <!-- No decimals on the headline figures: at this size the
                      ",00" is noise on almost every contract, and the exact
@@ -1740,15 +1742,6 @@ useSeo(() => ({
                      here with the rest of its facts instead of floating above
                      the items table. Several awards keep them per block. -->
                 <div
-                  v-if="singleAward?.awardId"
-                  class="facts__row"
-                >
-                  <dt>{{ t('contract.fields.awardId') }}</dt>
-                  <dd class="u-mono">
-                    {{ singleAward.awardId }}
-                  </dd>
-                </div>
-                <div
                   v-if="singleAward?.awardStatus"
                   class="facts__row"
                 >
@@ -1935,15 +1928,6 @@ useSeo(() => ({
                 v-if="itemGroups.length > 1"
                 class="facts facts--award"
               >
-                <div
-                  v-if="g.awardId"
-                  class="facts__row"
-                >
-                  <dt>{{ t('contract.fields.awardId') }}</dt>
-                  <dd class="u-mono">
-                    {{ g.awardId }}
-                  </dd>
-                </div>
                 <!-- Only worth naming per award when there is more than one;
                      a single award's date is already Cronología's
                      "Adjudicación" entry, and repeating it here — unlabelled
@@ -3884,5 +3868,11 @@ a.itable__code:hover { text-decoration: underline; }
   color: var(--text-muted);
   background: var(--surface-sunken);
   border-color: var(--rule-strong);
+}
+
+/* En papel la tabla de artículos no se desplaza: sin la columna lateral entra entera. */
+@media print {
+  .grid { display: block; }
+  .grid__side { margin-top: var(--s-5); }
 }
 </style>
