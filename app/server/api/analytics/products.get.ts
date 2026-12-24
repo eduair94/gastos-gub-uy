@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { ProductAnalyticsModel } from '../../utils/models'
-import { escapeRegex, safeRegex, sanitizeSearch, toInt, ownValue } from '../../utils/query'
+import { escapeRegex, sanitizeSearch, toInt, ownValue, wordsRegex } from '../../utils/query'
 import { parseToken } from '../../../../shared/utils/rubro-tokens'
 
 /**
@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
     const search = sanitizeSearch(query.search)
     const filter: Record<string, unknown> = {}
     if (search) {
-      const rx = safeRegex(search)
+      const rx = wordsRegex(search)
       filter.$or = [{ description: rx }, { canonicalName: rx }, { code: search }]
     }
 

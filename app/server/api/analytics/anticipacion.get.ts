@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { TenderForecastModel } from '../../utils/models'
-import { sanitizeSearch, searchPattern, toArray } from '../../utils/query'
+import { sanitizeSearch, toArray, wordsPattern } from '../../utils/query'
 import { DISPLAY_THRESHOLD } from '../../../../shared/forecast/constants'
 
 /**
@@ -72,8 +72,8 @@ export default defineEventHandler(async (event) => {
     // used by Task 8's card and Fase-2 surfaces) — both sets are additive (AND).
     const buyerText = sanitizeSearch(q.buyerText)
     const rubroText = sanitizeSearch(q.rubroText)
-    if (buyerText) filter.buyerName = { $regex: searchPattern(buyerText), $options: 'i' }
-    if (rubroText) filter.rubroLabel = { $regex: searchPattern(rubroText), $options: 'i' }
+    if (buyerText) filter.buyerName = { $regex: wordsPattern(buyerText), $options: 'i' }
+    if (rubroText) filter.rubroLabel = { $regex: wordsPattern(rubroText), $options: 'i' }
 
     if (q.before) {
       const before = new Date(String(q.before))

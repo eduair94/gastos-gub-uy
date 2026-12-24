@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { BuyerPatternModel, ReleaseModel, SupplierPatternModel } from '../../utils/models'
-import { safeRegex, sanitizeSearch, sourceUrl, toInt } from '../../utils/query'
+import { sanitizeSearch, sourceUrl, toInt, wordsRegex } from '../../utils/query'
 import { searchContracts } from '../../utils/search-contracts'
 
 /** Below this length a regex scan matches most of the collection for no
@@ -45,7 +45,7 @@ export default defineEventHandler(async (event) => {
       return { success: true, data: results }
     }
 
-    const searchRegex = { $regex: safeRegex(q) }
+    const searchRegex = { $regex: wordsRegex(q) }
     const limit = toInt(query.limit, DEFAULT_LIMIT, 1, MAX_LIMIT)
 
     const wants = (group: string) => type === 'all' || type === group

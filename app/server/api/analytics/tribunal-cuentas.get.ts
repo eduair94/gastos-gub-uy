@@ -1,6 +1,6 @@
 import { defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
-import { sanitizeSearch, searchPattern } from '../../utils/query'
+import { sanitizeSearch, wordsPattern } from '../../utils/query'
 import { TcrResolutionModel } from '../../utils/models'
 
 /**
@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
   const filter: Record<string, unknown> = { isProcurement: true, exists: true }
   if (onlyLinked) filter.matchedOcid = { $ne: null }
   if (search) {
-    const rx = { $regex: searchPattern(search), $options: 'i' }
+    const rx = { $regex: wordsPattern(search), $options: 'i' }
     filter.$or = [{ organism: rx }, { organismPath: rx }, { visto: rx }, { procurementTitle: rx }]
   }
 

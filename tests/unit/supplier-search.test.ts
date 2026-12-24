@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { escapeRegex, searchPattern, nameSearchFilter, rutFromSearch, supplierIdsForRut, supplierSearchFilter } from '../../app/server/utils/query'
+import { escapeRegex, searchPattern, nameSearchFilter, wordsRegex, rutFromSearch, supplierIdsForRut, supplierSearchFilter } from '../../app/server/utils/query'
 
 const RUT = '215976880017'
 
@@ -49,6 +49,11 @@ assert.equal(new RegExp(escapeRegex('S.A.'), 'i').test('SXAX'), false, 'el punto
 // El filtro que comparten el listado y el autocompletado.
 assert.deepEqual(supplierSearchFilter('21-597688-0017'), { supplierId: { $in: supplierIdsForRut(RUT) } })
 assert.deepEqual(supplierSearchFilter(' a[ '), { name: { $regex: searchPattern('a['), $options: 'i' } })
+// Todas las palabras, en cualquier orden. «juan perez» daba 0 proveedores y «perez juan» 7.
+assert.ok(wordsRegex('juan perez').test('PEREZ GOMEZ, JUAN'))
+assert.ok(wordsRegex('intendencia rocha').test('Intendencia de Rocha'))
+assert.equal(wordsRegex('intendencia rocha').test('Intendencia de Salto'), false)
+assert.equal(wordsRegex('a+ (b').test('AAB'), false, 'cada palabra va escapada')
 assert.deepEqual(nameSearchFilter('('), { name: { $regex: '\\(', $options: 'i' } })
 for (const empty of ['', '   ', undefined, ['a', 'b']]) {
   assert.equal(supplierSearchFilter(empty), null)

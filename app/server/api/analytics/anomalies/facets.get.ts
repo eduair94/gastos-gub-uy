@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
 import { AnomalyModel, SupplierPatternModel } from '../../../utils/models'
-import { rutFromSearch, sanitizeSearch, searchPattern, supplierIdsForRut } from '../../../utils/query'
+import { rutFromSearch, sanitizeSearch, supplierIdsForRut, wordsPattern } from '../../../utils/query'
 
 /**
  * Typeahead facets for the anomalies advanced filters.
@@ -51,7 +51,7 @@ export default defineEventHandler(async (event) => {
       // Only rows enriched with a catalogue code.
       const match: Record<string, unknown> = { [PRODUCT_ID]: { $nin: [null, ''] } }
       if (search.length >= 2) {
-        const rx = { $regex: searchPattern(search), $options: 'i' }
+        const rx = { $regex: wordsPattern(search), $options: 'i' }
         // A code is a heterogeneous bucket of descriptions, so search NAME or CODE.
         match.$or = [{ [PRODUCT_DESC]: rx }, { [PRODUCT_ID]: rx }]
       }
@@ -79,7 +79,7 @@ export default defineEventHandler(async (event) => {
         const rut = fieldKey === 'supplierName' ? rutFromSearch(search) : null
         match[path!] = rut
           ? { $in: await SupplierPatternModel.distinct('name', { supplierId: { $in: supplierIdsForRut(rut) } }) }
-          : { $nin: [null, ''], $regex: searchPattern(search), $options: 'i' }
+          : { $nin: [null, ''], $regex: wordsPattern(search), $options: 'i' }
       }
       const rows = await AnomalyModel.aggregate([
         { $match: match },

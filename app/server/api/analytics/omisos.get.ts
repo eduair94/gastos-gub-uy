@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { JutepOmisoModel } from '../../utils/models'
-import { safeRegex, sanitizeSearch } from '../../utils/query'
+import { sanitizeSearch, wordsRegex } from '../../utils/query'
 import { maskDocument } from '../../../../shared/jutep-incisos'
 
 /**
@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
     const searchText = sanitizeSearch(search)
     if (searchText && searchText.length >= 3) {
       // Name OR position. Anchored nowhere on purpose: readers search a surname fragment.
-      const rx = safeRegex(searchText)
+      const rx = wordsRegex(searchText)
       filter.$or = [{ displayName: rx }, { cargo: rx }, { organismo: rx }]
     }
     const sinceYearNum = Number(sinceYear)

@@ -47,3 +47,12 @@ export function phraseMatches(haystack: string, phrase: string): boolean {
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+
+/**
+ * Si el texto tiene todas las palabras de la búsqueda, en cualquier orden y sin mirar tildes. Una
+ * búsqueda vacía coincide con todo. Es la regla de `wordsPattern` del servidor, para el navegador.
+ */
+export function containsWords(text: string, query: string): boolean {
+  const haystack = normalizeText(text);
+  return normalizeText(query).split(" ").every(word => haystack.includes(word));
+}

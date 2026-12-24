@@ -21,7 +21,7 @@
  * and AnomalyFacetAutocomplete (names) for the wrappers in use.
  */
 import { debounce } from 'lodash-es'
-import { normalizeText } from '#shared/utils/text'
+import { containsWords } from '#shared/utils/text'
 
 export interface EntityOption { value: string, title: string, sub?: string }
 
@@ -113,7 +113,7 @@ const mergedItems = computed<EntityOption[]>(() => {
  */
 function matches(value: string, query: string, item?: any): boolean {
   const key = item?.raw?.value ?? item?.value
-  return items.value.some(o => o.value === key) || normalizeText(value).includes(normalizeText(query))
+  return items.value.some(o => o.value === key) || containsWords(value, query)
 }
 
 function onModel(v: string[]) {

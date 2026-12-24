@@ -2,6 +2,7 @@ import { createVuetify } from 'vuetify'
 import * as directives from 'vuetify/directives'
 import { aliases, mdi } from 'vuetify/iconsets/mdi'
 import { darkPalette, lightPalette } from '~/utils/theme'
+import { containsWords } from '#shared/utils/text'
 
 // NOTE: components are deliberately NOT imported here. vite-plugin-vuetify
 // (wired up in nuxt.config.ts) resolves each one from the template that uses
@@ -39,7 +40,8 @@ export default defineNuxtPlugin((nuxtApp) => {
       VBtn: { elevation: 0, rounded: 'md', variant: 'flat' },
       VTextField: { variant: 'outlined', density: 'comfortable', hideDetails: 'auto' },
       VSelect: { variant: 'outlined', density: 'comfortable', hideDetails: 'auto' },
-      VAutocomplete: { variant: 'outlined', density: 'comfortable', hideDetails: 'auto' },
+      // El filtro de fábrica mira tildes y orden: «administracion» no mostraba ningún organismo.
+      VAutocomplete: { variant: 'outlined', density: 'comfortable', hideDetails: 'auto', customFilter: containsWords },
       VCombobox: { variant: 'outlined', density: 'comfortable', hideDetails: 'auto' },
       VDataTable: { density: 'comfortable' },
       VDataTableServer: { density: 'comfortable' },

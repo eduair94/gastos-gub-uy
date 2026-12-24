@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { containsWords } from '#shared/utils/text'
+
 /**
  * The agency directory.
  *
@@ -67,18 +69,9 @@ const { data, pending, error } = await useFetch('/api/buyers', {
 
 const all = computed<BuyerRow[]>(() => data.value ?? [])
 
-/** Fold accents so "administracion" finds "Administración". */
-function fold(s: string): string {
-  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-}
-
 const term = computed(() => search.value.trim())
 
-const filtered = computed(() => {
-  const q = fold(term.value)
-  if (!q) return all.value
-  return all.value.filter(b => fold(b.name).includes(q))
-})
+const filtered = computed(() => all.value.filter(b => containsWords(b.name, term.value)))
 
 const SORTS: Record<string, (a: BuyerRow, b: BuyerRow) => number> = {
   totalDesc: (a, b) => b.totalSpending - a.totalSpending,

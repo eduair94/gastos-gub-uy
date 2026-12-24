@@ -55,6 +55,24 @@ export function safeRegex(raw: string, flags = 'i'): RegExp {
 }
 
 /**
+ * El patrón de un nombre que tiene todas las palabras, en cualquier orden.
+ *
+ * Con la frase corrida, «juan perez» daba 0 proveedores y «perez juan» 7; «intendencia rocha»
+ * daba 0 organismos porque el nombre dice «Intendencia de Rocha».
+ */
+export function wordsPattern(raw: string): string {
+  const words = raw.split(/\s+/).filter(Boolean).slice(0, 8)
+  return words.length > 1
+    ? `^${words.map(word => `(?=[\\s\\S]*${searchPattern(word)})`).join('')}`
+    : searchPattern(raw)
+}
+
+/** `wordsPattern` como regex, sin mirar mayúsculas. */
+export function wordsRegex(raw: string): RegExp {
+  return new RegExp(wordsPattern(raw), 'i')
+}
+
+/**
  * Lee un RUT escrito a mano: con o sin `R`, barra, puntos, guiones o espacios.
  * Devuelve sus 12 dígitos. Cualquier otro texto devuelve null.
  */
@@ -74,10 +92,10 @@ export function supplierIdsForRut(rut: string): string[] {
   return [`R/${rut}`, `R/${rut} `, `R${rut}`, rut]
 }
 
-/** Busca un texto literal dentro del nombre. Sin escapar, `(` o `a[` daban 500. */
+/** Busca las palabras de un texto dentro del nombre. Sin escapar, `(` o `a[` daban 500. */
 export function nameSearchFilter(search: unknown): { name: { $regex: string, $options: 'i' } } | null {
   const text = sanitizeSearch(search)
-  return text ? { name: { $regex: searchPattern(text), $options: 'i' } } : null
+  return text ? { name: { $regex: wordsPattern(text), $options: 'i' } } : null
 }
 
 /**
