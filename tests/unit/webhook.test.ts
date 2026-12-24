@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { assertSafeWebhookUrl, generateWebhookSecret, signPayload } from '../../shared/webhooks/sign'
+import { assertPublicHttpsUrl, isPublicAddress, postToPublicUrl, publicLookup } from '../../shared/net/public-host'
+import { generateWebhookSecret, signPayload } from '../../shared/webhooks/sign'
 
 // signPayload: stable + prefixed
 const sig = signPayload('s3cr3t', '{"a":1}')
@@ -12,8 +13,8 @@ assert.match(generateWebhookSecret(), /^whsec_[0-9A-Za-z_-]+$/, 'secret shape')
 assert.notEqual(generateWebhookSecret(), generateWebhookSecret(), 'secrets unique')
 
 // URL: allowed
-assert.doesNotThrow(() => assertSafeWebhookUrl('https://hooks.zapier.com/hooks/catch/1/abc'), 'public https ok')
-assert.doesNotThrow(() => assertSafeWebhookUrl('https://webhook.site/uuid'), 'public https ok 2')
+assert.doesNotThrow(() => assertPublicHttpsUrl('https://hooks.zapier.com/hooks/catch/1/abc'), 'public https ok')
+assert.doesNotThrow(() => assertPublicHttpsUrl('https://webhook.site/uuid'), 'public https ok 2')
 
 // URL: rejected
 for (const bad of [
@@ -28,9 +29,26 @@ for (const bad of [
   'https://169.254.0.1', // link-local
   'https://100.64.0.1', // CGNAT
   'https://[::1]', // IPv6 loopback
+  'https://localhost.', // punto final
+  'https://foo.internal.', // punto final
+  'https://2130706433', // 127.0.0.1 en decimal
+  'https://[::ffff:10.0.0.1]', // IPv4 envuelta
   'not a url', // garbage
 ]) {
-  assert.throws(() => assertSafeWebhookUrl(bad), new RegExp('.'), `rejects ${bad}`)
+  assert.throws(() => assertPublicHttpsUrl(bad), new RegExp('.'), `rejects ${bad}`)
 }
 
-console.log('webhook.test OK')
+// IP: el control corre al conectar
+for (const ip of ['127.0.0.1', '10.0.0.1', '169.254.169.254', '::1', '::', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '64:ff9b::7f00:1', 'x']) {
+  assert.equal(isPublicAddress(ip), false, `interna: ${ip}`)
+}
+for (const ip of ['8.8.8.8', '104.16.0.1', '2606:4700::1111']) assert.equal(isPublicAddress(ip), true, `pública: ${ip}`)
+
+async function main() {
+  // Un nombre que resuelve a loopback no pasa. `localhost` resuelve sin DNS externo.
+  const error = await new Promise<Error | null>(resolve => publicLookup('localhost', {}, e => resolve(e)))
+  assert.match(String(error?.message), /pública/, 'loopback por nombre')
+  await assert.rejects(postToPublicUrl('https://127.0.0.1:1/', '{}', {}, 1000), /IP no permitido/)
+  console.log('webhook.test OK')
+}
+void main()

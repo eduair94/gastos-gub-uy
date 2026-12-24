@@ -4,6 +4,7 @@
  * are not configured — dev runs never crash and no push is attempted.
  */
 import * as webpush from "web-push";
+import { publicOnlyAgent } from "../../shared/net/public-host";
 
 export interface PushTarget {
   endpoint: string;
@@ -33,7 +34,7 @@ class VapidPusher implements Pusher {
       const res = await webpush.sendNotification(
         { endpoint: target.endpoint, keys: target.keys },
         payload,
-        { TTL: 60 * 60 * 24 }, // a llamado alert is worth a day of retries, not more
+        { TTL: 60 * 60 * 24, agent: publicOnlyAgent }, // a llamado alert is worth a day of retries, not more
       );
       return { ok: true, statusCode: res.statusCode };
     } catch (err) {

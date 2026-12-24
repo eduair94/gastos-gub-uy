@@ -75,7 +75,7 @@ contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 - Los datos son públicos y oficiales (OCDS, licencia abierta del Estado uruguayo). Este sitio es un intermediario que los hace buscables, no la fuente primaria.
 - Un contrato con una alerta no es necesariamente irregular. Es un contrato que se aparta del patrón y vale la pena mirar. No es una acusación.
 - Un puñado de registros oficiales trae cantidades corruptas por errores de carga en la fuente. El sitio los señala en vez de ocultarlos. Ver ${site}/about y ${site}/analytics/errores-carga.
-- Nunca cites un total histórico general: tres registros concentran cerca del 86% de la suma bruta. Usá la mediana o un corte por año.
+- Nunca cites un total histórico general: cuatro registros con montos imposibles concentran el 27,5% de la suma bruta (medido el 24-12-2026). Usá la mediana o un corte por año.
 - Este no es un sitio oficial del Estado uruguayo.
 `
 

@@ -234,9 +234,9 @@ useSeo(() => ({
     </section>
 
     <!-- ============ Stats ============
-         Deliberately no all-time grand total. Three source records
-         (one of them 1.2 million generators) carry 86% of the reported
-         sum, so a headline total would be an artefact, not a fact. The
+         Deliberately no all-time grand total. Four source records
+         (one of them 850,000 units of wire fence) carry 27.5% of the reported
+         sum on 2026-12-24, so a headline total would be an artefact, not a fact. The
          median says something true and robust instead: half of what the
          state buys is smaller than this. See /about. -->
     <section class="u-container">

@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import type { PipelineStage } from 'mongoose'
 import { ReleaseModel } from '../../../../shared/models/release'
+import { mean, medianWindow } from '../../../../shared/utils/median-window'
 import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-amount'
 import { connectToDatabase, mongoose } from '../../utils/database'
 import { FilterDataModel } from '../../utils/models'
@@ -65,13 +66,10 @@ interface NamedBucket { name: string, value: number, count: number }
  * El 24-12-2026 el total de 2024 era $ 609.315 M y un solo registro ponía más de la mitad. La ficha
  * de ese contrato ya decía que los totales del sitio no lo suman.
  *
- * Measured on the live data: 13 releases report >= 1e11 UYU and between
- * them account for 92.8% of the entire 30.9-trillion sum; the top 3
- * alone are 86%. They are arithmetic artefacts, not spending — e.g.
- * `adjudicacion-1318822` multiplies a 519,788.85 USD unit price by a
- * quantity of 1,200,007 ("ARRENDAMIENTO EQUIPOS DE GENERACION"), giving
- * 623 billion USD, roughly eight times Uruguay's GDP, for one contract.
- * The corrupt figure is the *quantity*, which comes from the source.
+ * Medido el 24-12-2026: 4 registros suman $ 621.521 M, el 27,5 % de los $ 2.257.540 M informados. El
+ * mayor, `adjudicacion-1154329`, declara 850.000 unidades de alambrado a $ 461.611 cada una. El error
+ * está en la cantidad y viene de la fuente. Los jobs de enmiendas y de suma global ya corrigieron el
+ * resto: en julio eran 13 registros y el 92,8 %.
  */
 const isExcluded = { $gte: ['$amount.primaryAmount', MAX_PLAUSIBLE_RELEASE_UYU] }
 /** El monto que sí se suma. `$sum` y `$avg` saltean el `null`. */
@@ -92,6 +90,8 @@ const PLAUSIBLE_AMOUNT = { $gt: 0, $lt: MAX_PLAUSIBLE_RELEASE_UYU }
  *   - con otro filtro: ordena sólo lo que el filtro deja, 0,8 a 3 s (2024: 130.000 montos, 0,8 s).
  */
 async function typicalContract(query: Record<string, unknown>, filters: ContractFilters): Promise<number | null> {
+  // Un llamado no trae monto: de 489.088 llamados de «Compra Directa», 86 lo informan, y no son lo típico.
+  if (TENDER_PARAMS.some(p => hasParam(query, p))) return null
   try {
     const { tag, hasAmount, amountFrom, amountTo } = query
     const byStageAndAmount = buildContractFilters({ tag, hasAmount, amountFrom, amountTo })
@@ -118,15 +118,16 @@ async function medianByWalk(query: Record<string, unknown>): Promise<number | nu
   const n = await ReleaseModel.countDocuments(match, { maxTimeMS: 6000, hint })
   if (!n) return null
 
-  const [row] = await ReleaseModel
+  const { skip, limit } = medianWindow(n)
+  const rows = await ReleaseModel
     .find(match, { 'amount.primaryAmount': 1 })
     .sort({ 'amount.primaryAmount': 1 })
-    .skip(Math.floor(n / 2))
-    .limit(1)
+    .skip(skip)
+    .limit(limit)
     .hint(hint)
     .maxTimeMS(8000)
     .lean<Array<{ amount: { primaryAmount: number } }>>()
-  return row?.amount.primaryAmount ?? null
+  return mean(rows.map(row => row.amount.primaryAmount))
 }
 
 /** Ordena los montos que el filtro deja. El campo calculado impide que Mongo use el índice por monto. */
@@ -141,8 +142,9 @@ async function medianOfMatch(match: Record<string, unknown>): Promise<number | n
 
   const [total] = await run<{ n: number }>([{ $count: 'n' }])
   if (!total) return null
-  const [row] = await run<{ amount: number }>([{ $sort: { amount: 1 } }, { $skip: Math.floor(total.n / 2) }, { $limit: 1 }])
-  return row?.amount ?? null
+  const { skip, limit } = medianWindow(total.n)
+  const rows = await run<{ amount: number }>([{ $sort: { amount: 1 } }, { $skip: skip }, { $limit: limit }])
+  return mean(rows.map(row => row.amount))
 }
 
 /**
@@ -150,13 +152,24 @@ async function medianOfMatch(match: Record<string, unknown>): Promise<number | n
  *
  * These params each cut 2.2M documents down to something a `$facet` can
  * sum inside the time budget. `tag` deliberately is NOT one of them: the
- * default `tag=award` still matches 1.4M releases.
+ * default `tag=award` still matches 1.4M releases. Tampoco los datos del llamado: «Compra Directa»
+ * son 489.088 llamados sin monto, y sumarlos tardaba 9,8 s de un tope de 10.
  */
 const SELECTIVE_PARAMS = [
   'search', 'year', 'yearFrom', 'yearTo', 'amountFrom', 'amountTo',
   'buyers', 'buyerIds', 'suppliers', 'supplierIds',
-  'procurementMethodDetails', 'procurementMethod', 'category', 'categoryId', 'minItems',
+  'category', 'categoryId', 'minItems', 'hasReiteracion', 'ocids',
 ] as const
+
+/** Los filtros por un dato que sólo traen los llamados. Ver shared/utils/release-stages.ts. */
+const TENDER_PARAMS = ['status', 'procurementMethod', 'procurementMethodDetails'] as const
+
+/** Todo filtro que no acota. Cada uno va en la clave de `broadStats`: si falta uno, dos vistas comparten cifras. */
+const BROAD_PARAMS = ['tag', 'currency', 'hasAmount', ...TENDER_PARAMS] as const
+
+function broadKey(query: Record<string, unknown>): string {
+  return `broad:${BROAD_PARAMS.map(p => toArray(query[p]).sort().join(',')).join('|')}`
+}
 
 function hasParam(query: Record<string, unknown>, param: string): boolean {
   const v = query[param]
@@ -324,8 +337,7 @@ export default defineEventHandler(async (event) => {
     // back, making the landing view feel broken. Detect it up front and
     // serve the cheap exact facts immediately.
     if (filters.hasFilters && !isSelective(query)) {
-      const key = `broad:${toArray(query.tag).sort().join(',')}|${query.currency ?? ''}|${query.status ?? ''}|${query.hasAmount ?? ''}`
-      const { data, at, cached } = await broadStats(key, () => degradedStats(query))
+      const { data, at, cached } = await broadStats(broadKey(query), () => degradedStats(query))
       return {
         success: true,
         data: {

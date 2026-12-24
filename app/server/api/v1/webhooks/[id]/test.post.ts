@@ -2,6 +2,7 @@ import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { isValidObjectId } from 'mongoose'
 import { connectToDatabase } from '../../../../utils/database'
 import { WebhookSubscriptionModel } from '../../../../../../shared/models/webhook_subscription'
+import { postToPublicUrl } from '../../../../../../shared/net/public-host'
 import { signPayload } from '../../../../../../shared/webhooks/sign'
 import { requireWrite } from '../../../../utils/auth'
 
@@ -27,26 +28,16 @@ export default defineEventHandler(async (event) => {
   })
   const signature = signPayload(sub.secret, body)
 
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 5000)
   try {
-    const res = await fetch(sub.url, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-gastosgub-event': 'ping',
-        'x-gastosgub-delivery': `test-${id}`,
-        'x-gastosgub-signature': signature,
-      },
-      body,
-      signal: controller.signal,
-    })
-    return { success: true, data: { ok: res.ok, status: res.status } }
+    const data = await postToPublicUrl(sub.url, body, {
+      'content-type': 'application/json',
+      'x-gastosgub-event': 'ping',
+      'x-gastosgub-delivery': `test-${id}`,
+      'x-gastosgub-signature': signature,
+    }, 5000)
+    return { success: true, data }
   }
   catch (e) {
     return { success: false, data: { ok: false, error: e instanceof Error ? e.message : 'delivery failed' } }
-  }
-  finally {
-    clearTimeout(timer)
   }
 })

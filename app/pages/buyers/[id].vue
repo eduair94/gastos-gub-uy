@@ -14,12 +14,8 @@ import { supplierPath } from '#shared/utils/supplier-path'
  *   - `buyer_patterns` is the only source with a per-agency total that spans
  *     every year, and it is internally consistent
  *     (`avgContractValue * totalContracts == totalSpending`). Critically, it is
- *     also the CLEAN one. DESIGN.md records that a handful of releases carry
- *     corrupt quantities; the worst, `adjudicacion-1318822`, multiplies USD
- *     519.788,85 by 1.200.007 generators. It belongs to UTE (61-1), and it
- *     drags UTE's live `stats.totalValue` to 24,9 **billones** — roughly 8x
- *     Uruguay's GDP. UTE's `buyer_patterns` total is 125,7 mil M: plausible,
- *     and untouched by that record. So the headline is never the live sum.
+ *     also the CLEAN one: no suma los registros con monto imposible, y varios de los mayores son de
+ *     UTE (61-1). Por eso el titular nunca es la suma en vivo.
  *   - `buyer_patterns` holds no breakdown at all: `topCategories` is an empty
  *     array on all 397 documents, `suppliers` is a bare id list, and
  *     `/api/buyers/{id}`'s own `analytics.{spendingByYear,categoryDistribution,

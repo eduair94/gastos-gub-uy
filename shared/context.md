@@ -76,7 +76,8 @@ Barrel: [models/index.ts](models/index.ts) exports 32 of 39 models. Import the o
 | [alerts/build-alert-content.ts](alerts/build-alert-content.ts) | ONE `AlertCard` model + per-channel renderers (`buildAlertCard`, `renderPushPayload`, `renderTelegramHtml`). es/en strings inline. |
 | [alerts/channels.ts](alerts/channels.ts) | `DEFAULT_CHANNELS` (email+inapp) + `resolveChannels(user)`. PREFERENCE only: the dispatcher still gates on a real connection / emailVerified. |
 | [alerts/link-token.ts](alerts/link-token.ts) | Stateless Telegram link token (HMAC over `TELEGRAM_LINK_SECRET`, 15-min TTL, constant-time compare). No DB row. |
-| [webhooks/sign.ts](webhooks/sign.ts) | `signPayload` (`sha256=…`), `generateWebhookSecret` (`whsec_…`), `assertSafeWebhookUrl` SSRF guard. node:crypto only. |
+| [webhooks/sign.ts](webhooks/sign.ts) | `signPayload` (`sha256=…`), `generateWebhookSecret` (`whsec_…`). node:crypto only. |
+| [net/public-host.ts](net/public-host.ts) | Salida HTTPS a una URL que escribió un tercero. `assertPublicHttpsUrl` controla la URL, `publicOnlyAgent` controla la IP al conectar y `postToPublicUrl` no sigue redirecciones. Nunca uses `fetch` para eso. |
 | [utils/text.ts](utils/text.ts) | `normalizeText`/`normalizeKeyword`/`tokenize`/`phraseMatches`. NFD diacritic strip. The `searchText` projector and the watch keyword store MUST both use this. |
 | [utils/units.ts](utils/units.ts) | `canonicalUnit(raw)` (JS) + `canonicalUnitExpr(fieldRef)` (MQL) — identical folds. Baselines are keyed with the MQL form and looked up with the JS form. Change both together. |
 | [utils/ocid.ts](utils/ocid.ts) | `compraIdFromOcid`, `sourceUrl`, `awardUrl`, `ocdsRecordUrl`. |

@@ -1,5 +1,6 @@
 import { WebhookDeliveryModel, WEBHOOK_MAX_ATTEMPTS } from "../../../shared/models/webhook_delivery";
 import { WebhookSubscriptionModel } from "../../../shared/models/webhook_subscription";
+import { postToPublicUrl } from "../../../shared/net/public-host";
 import { signPayload } from "../../../shared/webhooks/sign";
 import type { IWebhookSubscription } from "../../../shared/types/monitor";
 
@@ -10,17 +11,6 @@ const AUTO_DISABLE_AT = 15; // consecutive sub failures → deactivate
 function backoffMs(attempts: number): number {
   // 2^attempts minutes, capped at 60 min.
   return Math.min(2 ** attempts, 60) * 60_000;
-}
-
-async function post(url: string, body: string, headers: Record<string, string>): Promise<{ ok: boolean; status: number }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { method: "POST", headers, body, signal: controller.signal });
-    return { ok: res.ok, status: res.status };
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 export async function dispatchWebhookDeliveries(now: Date = new Date()): Promise<{ sent: number; failed: number }> {
@@ -67,7 +57,7 @@ export async function dispatchWebhookDeliveries(now: Date = new Date()): Promise
     let ok = false;
     let errMsg = "";
     try {
-      const r = await post(sub.url, body, headers);
+      const r = await postToPublicUrl(sub.url, body, headers, REQUEST_TIMEOUT_MS);
       ok = r.ok;
       if (!ok) errMsg = `HTTP ${r.status}`;
     } catch (e: any) {

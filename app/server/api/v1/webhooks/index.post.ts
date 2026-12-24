@@ -2,7 +2,8 @@ import { createError, defineEventHandler, readBody } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
 import { WEBHOOK_SUBSCRIPTION_CAP, WebhookSubscriptionModel } from '../../../../../shared/models/webhook_subscription'
 import type { IWebhookFilters, WebhookEvent } from '../../../../../shared/types/monitor'
-import { assertSafeWebhookUrl, generateWebhookSecret } from '../../../../../shared/webhooks/sign'
+import { assertPublicHttpsUrl } from '../../../../../shared/net/public-host'
+import { generateWebhookSecret } from '../../../../../shared/webhooks/sign'
 import { requireWrite } from '../../../utils/auth'
 
 const EVENTS: WebhookEvent[] = ['tender.matched', 'anomaly.detected', 'award.created']
@@ -31,7 +32,7 @@ export default defineEventHandler(async (event) => {
 
   const url = typeof body?.url === 'string' ? body.url.trim() : ''
   try {
-    assertSafeWebhookUrl(url)
+    assertPublicHttpsUrl(url)
   }
   catch (e) {
     throw createError({ statusCode: 400, statusMessage: e instanceof Error ? e.message : 'URL inválida' })

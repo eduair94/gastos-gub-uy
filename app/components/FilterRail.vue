@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { stagesForTenderFilter } from '#shared/utils/release-stages'
+import { excludesTenderStages, stagesForTenderFilter } from '#shared/utils/release-stages'
 
 /**
  * The explorer's filter rail.
@@ -64,13 +64,22 @@ function patch(part: Partial<FilterState>) {
   emit('update:modelValue', { ...props.modelValue, ...part })
 }
 
+/** Las etapas que `patchTender` ensanchó. Vuelven cuando la persona quita el último filtro del llamado. */
+let stagesBefore: string[] | null = null
+
 /**
  * Un filtro por un dato que sólo traen los llamados. Con la etapa «Adjudicación», que es la inicial,
  * la lista quedaba siempre vacía.
  */
 function patchTender(part: Partial<Pick<FilterState, 'procurementMethodDetails' | 'status'>>) {
-  const picked = Object.values(part).some(values => values.length)
-  patch(picked ? { ...part, tag: stagesForTenderFilter(props.modelValue.tag) } : part)
+  const { tag, procurementMethodDetails, status } = { ...props.modelValue, ...part }
+  if (procurementMethodDetails.length || status.length) {
+    if (excludesTenderStages(tag)) stagesBefore = [...tag]
+    patch({ ...part, tag: stagesForTenderFilter(tag) })
+    return
+  }
+  patch(stagesBefore && !tag.length ? { ...part, tag: stagesBefore } : part)
+  stagesBefore = null
 }
 
 // Ordered by what a reader is most likely to want: the money stages

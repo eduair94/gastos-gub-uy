@@ -6,7 +6,7 @@ import { supplierPath } from '#shared/utils/supplier-path'
  * paid, who spends, what is bought, what doesn't add up, and how incomplete
  * the state's own data is. It stitches together the honest analytics the
  * app already computes (never an all-time grand total — a handful of corrupt
- * source records carry 86% of the raw sum) and links into each explorer.
+ * source records carry 27.5% of the raw sum on 2026-12-24) and links into each explorer.
  *
  * Server-rendered so the numbers land in the crawlable HTML.
  */

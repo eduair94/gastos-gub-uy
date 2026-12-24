@@ -51,14 +51,13 @@ curl "https://conlatuya.checkleaked.cc/api/contracts/adjudicacion-496833"
 
 This API republishes source data as-is. Four things matter if you plan to compute or cite figures:
 
-- **A few records carry corrupt quantities.** 13 releases report \`amount.primaryAmount\` >= 1e11 UYU
-  and between them account for ~93% of the entire sum; the top 3 alone are ~86%. These are
-  arithmetic artefacts, not spending — e.g. \`adjudicacion-1318822\` multiplies a unit price of
-  519,788.85 USD by a quantity of 1,200,007, yielding a figure several times Uruguay's GDP for a
-  single contract. The bad value is the **quantity**, and it comes from the source.
-  Consequence: **sums and means over this data are not robust.** Prefer \`medianValue\` from
-  \`/api/contracts/stats\`. Filtered totals deliberately still include these records — if you filter
-  to that agency you must see what the source actually published.
+- **A few records carry impossible quantities.** On 2026-12-24, 4 releases report
+  \`amount.primaryAmount\` >= 5e10 UYU and hold 27.5% of the entire sum. They are arithmetic
+  artefacts, not spending: \`adjudicacion-1154329\` declares 850,000 units of wire fence at 461,611
+  UYU each. The bad value is the **quantity**, and it comes from the source.
+  Consequence: **a sum you compute yourself is not robust.** Prefer \`medianValue\` from
+  \`/api/contracts/stats\`. The totals of that endpoint leave these records out and report them in
+  \`excluded\`. The lists still include them.
 - **\`tender.status\` is absent from ~91.6% of releases** (populated on 183,329 of 2,171,928) and only
   ever holds \`active\` or \`cancelled\`. It is a weak filter; do not read a missing status as "unknown
   outcome".
@@ -69,7 +68,7 @@ This API republishes source data as-is. Four things matter if you plan to comput
   call (\`llamado-*\`) releases, which carry no award amount. The amount is on the award
   (\`adjudicacion-*\`) releases, which in this feed carry no \`tender\` object. So a
   \`procurementMethodDetails\` filter matches calls only: \`/api/contracts/stats\` returns their
-  \`count\` with \`totalValue\` 0 and \`meta.countWithAmount\` 0. Spend by procedure needs a join of
+  \`count\` and \`byYear\` counts, without a total or a median. Spend by procedure needs a join of
   both releases on \`ocid\`, which this API does not do.
 
 ### Rate limits
@@ -261,8 +260,7 @@ export const openApiDocument = {
           + '**`medianValue` is the figure to quote.** It is the *exact* median (not a sample or an '
           + 'interpolation), obtained by counting the matched set and seeking to the midpoint in '
           + '`amount.primaryAmount` index order. It **excludes amounts >= 5e10 UYU** '
-          + '(`meta.medianExcludesAbove`): a handful of source records carry corrupt quantities — one '
-          + 'declares 1,200,007 units at 519,788.85 USD — and just 3 records hold ~86% of the total sum. '
+          + '(`meta.medianExcludesAbove`): a handful of source records carry impossible quantities. '
           + 'The median is what actually describes a typical purchase.\n\n'
           + '**Sums leave the same records out.** `totalValue`, `avgValue`, `byYear` values and the top '
           + 'lists do not add an amount >= 5e10 UYU. `count` still includes those records, and '

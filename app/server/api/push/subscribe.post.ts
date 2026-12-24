@@ -2,6 +2,7 @@ import { createError, defineEventHandler, getRequestHeader, readBody } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { PushSubscriptionModel } from '../../../../shared/models/push_subscription'
 import { UserModel } from '../../../../shared/models/user'
+import { assertPublicHttpsUrl } from '../../../../shared/net/public-host'
 import { requireWrite } from '../../utils/auth'
 import { bodyText } from '../../utils/body-text'
 
@@ -15,6 +16,13 @@ export default defineEventHandler(async (event) => {
   const p256dh = bodyText(body?.keys?.p256dh)
   const auth = bodyText(body?.keys?.auth)
   if (!endpoint || !p256dh || !auth) {
+    throw createError({ statusCode: 400, statusMessage: 'Suscripción push inválida' })
+  }
+  // El navegador manda la URL, pero cualquiera puede escribirla a mano: el cron le hace POST después.
+  try {
+    assertPublicHttpsUrl(endpoint)
+  }
+  catch {
     throw createError({ statusCode: 400, statusMessage: 'Suscripción push inválida' })
   }
 

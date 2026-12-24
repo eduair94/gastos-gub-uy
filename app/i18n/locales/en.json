@@ -251,8 +251,8 @@
     "noTotal": {
       "eyebrow": "The missing number",
       "title": "The state can't give you a reliable total",
-      "body": "A handful of official records carry corrupt quantities. A single award declares 1,200,007 generation units at USD 519,788 each: USD 623 billion —about eight times the country's GDP— in one contract.",
-      "body2": "Three records like that hold 86% of all reported spending. A «total spent» headline would, in effect, be the sum of those errors. That's why the figure above is the median: half of the state's purchases are worth less than that, and it doesn't break on one bad number.",
+      "body": "A handful of official records carry impossible quantities. A single award by UTE, the state power company, declares 850,000 units of wire fencing at 461,611 pesos each: 392,369 million pesos in one contract.",
+      "body2": "Four records like that hold 27.5% of all reported spending, as we measured on 24 December 2026. The totals on this site leave them out. That's why the figure above is the median: half of the state's purchases are worth less than that, and it doesn't break on one bad number.",
       "cta": "See why, and those records"
     },
     "volume": {
@@ -518,6 +518,7 @@
     "histogramValue": "Amount per year",
     "excluded": "The total leaves out {n} record with an impossible amount ({amount}): a data-entry error at the source. | The total leaves out {n} records with impossible amounts ({amount}): data-entry errors at the source.",
     "needFilter": "Add a filter (year, agency, supplier or amount) to see totals.",
+    "noticesHaveNoAmount": "Tender notices carry no amount: the total is on the awards.",
     "itemFilter": "Filter items…",
     "itemFilterNoMatch": "No item matches."
   },
@@ -2761,9 +2762,9 @@
     "scaleTitle": "The gold bar",
     "scaleBody": "Every amount carries a logarithmic bar beneath it. It uses the same scale across the site, so you can compare one contract to another without reading the digits. Gold is reserved for money: if it isn't public money, it isn't gold.",
     "totalTitle": "Why we don't show a total",
-    "totalBody": "A handful of official records carry corrupt quantities, and that breaks any sum. The clearest case: a UTE award for generator equipment rental declares a quantity of 1,200,007 units at USD 519,788.85 each. That comes to USD 623 billion — about eight times the country's GDP — for a single contract.",
-    "totalBody2": "Three records like that hold 86% of all reported spending; thirteen hold 93%. A \"total awarded\" headline would, in practice, be the sum of those errors. So we show the median instead: half of the state's purchases are smaller than that figure. It doesn't break when one record does.",
-    "totalBody3": "We don't delete them. Filter to that agency and you'll see the record exactly as the state publishes it, with a link to the official file. The strange number is part of the story.",
+    "totalBody": "A handful of official records carry impossible quantities, and that breaks any sum. The clearest case: a fencing award by UTE, the state power company, declares 850,000 units at 461,611 pesos each. That comes to 392,369 million pesos for a single contract.",
+    "totalBody2": "Four records exceed 50,000 million pesos each and hold 27.5% of all reported spending, as we measured on 24 December 2026. A \"total awarded\" headline would carry those errors. So we show the median instead: half of the state's purchases are smaller than that figure. It doesn't break when one record does.",
+    "totalBody3": "We don't delete them: the totals on this site leave them out, and each one stays in its list with a link to the official file. The strange number is part of the story.",
     "totalCta": "See those records",
     "limitsTitle": "The limits",
     "limitsBody": "Some official records report no amount, and amounts in foreign currency are shown with their original currency. A contract carrying a flag isn't necessarily irregular: it's a contract that departs from the pattern and is worth a look.",

@@ -32,5 +32,6 @@ assert.ok(!match({ tag: 'award' }).includes(impossible))
 const rail = readFileSync(join(__dirname, '../../app/components/FilterRail.vue'), 'utf8')
 assert.match(rail, /patchTender\(\{ procurementMethodDetails: v \}\)/)
 assert.match(rail, /patchTender\(\{ status: v \}\)/)
+assert.match(rail, /stagesBefore = \[\.\.\.tag\]/, 'quitar el filtro devuelve la etapa que había')
 
 console.log('release-stages: ok')

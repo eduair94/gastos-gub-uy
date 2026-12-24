@@ -15,9 +15,8 @@ import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-am
  * ids `80-1`..`98-1` (Artigas..Montevideo). Money is `amount.primaryAmount` (UYU).
  *
  * Outlier discipline (DESIGN.md): a handful of source records carry corrupt
- * quantities that produce astronomically large amounts (one IM release alone
- * reports ~1.8e11 UYU; site-wide 13 records ≈ 92.8% of the raw grand total, each
- * on the order of 10^12). Those impossible magnitudes would swamp any comparison,
+ * quantities that produce astronomically large amounts (on 2026-12-24, 4 records held
+ * 27.5% of the raw grand total). Those impossible magnitudes would swamp any comparison,
  * so a single release above MAX_PLAUSIBLE_RELEASE_UYU (5e10 UYU ≈ USD 1.25bn — larger than any
  * real single Uruguayan municipal contract) is excluded from the totals and
  * counted separately for transparency. Legitimate large public works stay in.

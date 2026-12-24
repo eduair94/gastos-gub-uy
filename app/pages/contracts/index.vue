@@ -414,13 +414,16 @@ const reachable = computed(() => {
   return typeof p?.total === 'number' && p.total > rows ? rows : null
 })
 
+/** Si hay un filtro por un dato que sólo traen los llamados. */
+const byTenderData = computed(() => Boolean(filters.value.procurementMethodDetails.length || filters.value.status.length))
+
 /**
  * Si el filtro junta datos de etapas distintas. El procedimiento y el estado viven en el llamado. El
  * proveedor y el monto viven en la adjudicación. Ninguna publicación trae los dos.
  */
 const mixesStages = computed(() => {
   const f = filters.value
-  if (!f.procurementMethodDetails.length && !f.status.length) return false
+  if (!byTenderData.value) return false
   return excludesTenderStages(f.tag) || Boolean(f.suppliers.length || f.currency.length || f.hasAmount
     || f.amountFrom !== null || f.amountTo !== null)
 })
@@ -690,7 +693,7 @@ useSeo(() => ({
               v-else-if="!statsPending && !excluded && count !== 0"
               class="strip__hint"
             >
-              {{ t('contracts.needFilter') }}
+              {{ byTenderData ? t('contracts.noticesHaveNoAmount') : t('contracts.needFilter') }}
             </p>
           </div>
 

@@ -165,7 +165,7 @@ onBeforeUnmount(() => {
           {{ t('about.totalBody3') }}
         </p>
         <NuxtLink
-          :to="localePath('/contracts?amountFrom=100000000000&sort=amountDesc')"
+          :to="localePath('/contracts?amountFrom=50000000000&sort=amountDesc')"
           class="inline"
         >
           {{ t('about.totalCta') }}

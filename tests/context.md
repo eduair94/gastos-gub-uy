@@ -42,7 +42,7 @@ The table covers the load-bearing files. It does not list all 137 files in `unit
 | [unit/test-open-calls-count.ts](unit/test-open-calls-count.ts) | `buildOpenCallCountQuery` from `src/jobs/campaign/open-calls-count`. |
 | [unit/test-alerts-multichannel.ts](unit/test-alerts-multichannel.ts) | `shared/alerts/build-alert-content`, `/channels`, `/link-token`. |
 | [unit/test-mask-mongo-uri.ts](unit/test-mask-mongo-uri.ts) | `maskMongoUri` from `shared/connection/database` — guards the prod-credential-in-logs incident. |
-| [unit/webhook.test.ts](unit/webhook.test.ts) | `shared/webhooks/sign`: signPayload shape/determinism, generateWebhookSecret, assertSafeWebhookUrl SSRF blocklist. |
+| [unit/webhook.test.ts](unit/webhook.test.ts) | `shared/webhooks/sign`: signPayload shape/determinism, generateWebhookSecret. `shared/net/public-host`: URL e IP bloqueadas, y un nombre que resuelve a loopback no conecta. |
 | [unit/api-key.test.ts](unit/api-key.test.ts) | `app/server/utils/api-key`: gk_live_ format, parsePrefix, hashToken, verifyToken. |
 | [unit/cursor.test.ts](unit/cursor.test.ts) | `app/server/utils/cursor` encode/decode round-trip + malformed input. |
 | [unit/openapi.test.ts](unit/openapi.test.ts) | Structural validation of `app/server/utils/openapi` (3.1.0, securitySchemes, every op has responses). |

@@ -2,6 +2,7 @@ import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
 import { OpenCallModel } from '../../../../../shared/models/open_call'
 import { ReleaseModel } from '../../../../../shared/models/release'
+import { catalogCode } from '../../../../../shared/utils/catalog-code'
 
 // Public. "¿Quién ganó esto la última vez, a cuánto y para qué organismo?" — the
 // last few awards of EACH article in this call, newest first.
@@ -46,7 +47,7 @@ export default defineEventHandler(async (event) => {
   // Item order, deduped: the first lines of a pliego are the ones that carry it.
   const labelByCode = new Map<string, string>()
   for (const it of call.items ?? []) {
-    const code = it.classificationId
+    const code = catalogCode(it.classificationId)
     if (!code || labelByCode.has(code)) continue
     labelByCode.set(code, it.description ?? '')
   }
