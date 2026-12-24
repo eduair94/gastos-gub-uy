@@ -69,7 +69,6 @@ const conv = computed(() => {
         type="button"
         class="mconv"
         :class="{ 'mconv--open': open }"
-        :aria-label="t('preview.convertAria')"
         @click.stop
       >
         <MoneyAmount
@@ -80,6 +79,8 @@ const conv = computed(() => {
           :rule="rule"
           align="end"
         />
+        <!-- El monto es parte del nombre: con un aria-label fijo, un lector de pantalla no lo decía. -->
+        <span class="u-visually-hidden">. {{ t('preview.convertAria') }}</span>
       </button>
     </template>
     <div class="mconv__pop">

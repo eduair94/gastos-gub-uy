@@ -21,9 +21,8 @@ const localePath = useLocalePath()
 
 const { data: res, error } = await useFetch<any>(`/api/investigaciones/diario/${route.params.slug}`)
 
-if (error.value || !res.value?.data) {
-  throw createError({ statusCode: 404, statusMessage: 'Nota no encontrada', fatal: true })
-}
+// Un fallo transitorio de la API sale como 5xx, no como 404. Ver app/utils/fetch-error.ts.
+throwDetailFetchError(error.value, !!res.value?.data, 'Nota no encontrada')
 
 const note = computed<any>(() => res.value!.data)
 const text = computed(() => (locale.value === 'en' ? (note.value.en ?? note.value.es) : note.value.es))

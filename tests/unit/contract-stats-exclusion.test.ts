@@ -1,0 +1,30 @@
+/**
+ * Un monto imposible no entra en ninguna suma. Sin DB ni red. Correr:
+ *   npx tsx tests/unit/contract-stats-exclusion.test.ts
+ *
+ * QUÉ PROTEGE. La ficha de un contrato con monto imposible dice "Los totales del sitio no suman este
+ * registro". El explorador lo sumaba: el 24-12-2026 el total de 2024 era $ 609.315 M y un solo
+ * registro ponía más de la mitad. Otras tres copias usaban un umbral del doble.
+ */
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+const SERVER = join(__dirname, "..", "..", "app", "server");
+let failed = 0;
+function ok(name: string, cond: boolean, detail = ""): void {
+  console.log(`  ${cond ? "✓" : "✗"} ${name}${cond || !detail ? "" : ` — ${detail}`}`);
+  if (!cond) failed++;
+}
+
+const stats = readFileSync(join(SERVER, "api", "contracts", "stats.get.ts"), "utf8");
+ok("ninguna suma del resumen toma el monto crudo", !/\$(sum|avg): '\$amount\.primaryAmount'/.test(stats));
+ok("la respuesta informa lo que dejó afuera", /excluded: \{ count: .*, value: /.test(stats));
+
+const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
+  const path = join(dir, name);
+  return statSync(path).isDirectory() ? walk(path) : /\.ts$/.test(name) ? [path] : [];
+});
+const copies = walk(SERVER).filter(f => /const \w+ = (1e11|5e10|50e9|100_000_000_000|50_000_000_000)\b/.test(readFileSync(f, "utf8")));
+ok("el umbral vive sólo en shared/utils/plausible-amount.ts", copies.length === 0, copies.join(", "));
+
+if (failed) process.exit(1);

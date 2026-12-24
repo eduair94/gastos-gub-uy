@@ -75,7 +75,7 @@ as business facts.
 
 ## Platform and operating constraints
 
-- Nuxt 3 SSR, Vue 3, Vuetify 4 and Pinia.
+- Nuxt 4 SSR, Vue 3 and Vuetify 4.
 - Spanish and English locale files must keep identical key order.
 - Public pages render meaningful data in SSR HTML with `useFetch`.
 - MongoDB-backed endpoints must use bounded queries and geospatial indexes for

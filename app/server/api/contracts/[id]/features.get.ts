@@ -138,6 +138,6 @@ export default defineEventHandler(async (event) => {
   catch (error) {
     if ((error as { statusCode?: number }).statusCode) throw error
     console.error('Error fetching item features:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to fetch item features' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch item features' })
   }
 })

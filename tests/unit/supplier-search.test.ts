@@ -1,0 +1,64 @@
+/**
+ * La búsqueda de /suppliers encuentra un proveedor por su RUT, escrito como lo escribe una persona.
+ * Un texto con `(`, `[` o `*` busca en el nombre como texto literal y no rompe la regex.
+ */
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { escapeRegex, searchPattern, nameSearchFilter, rutFromSearch, supplierIdsForRut, supplierSearchFilter } from '../../app/server/utils/query'
+
+const RUT = '215976880017'
+
+// Las formas en que una persona escribe el mismo RUT.
+for (const typed of [
+  '215976880017',
+  '21-597688-0017',
+  '21.597.688.0017',
+  '21 597688 0017',
+  'R215976880017',
+  'r/215976880017',
+  'R/ 21-597688-0017',
+  '  215976880017  ',
+]) {
+  assert.equal(rutFromSearch(typed), RUT, `${JSON.stringify(typed)} es un RUT`)
+}
+
+// No son un RUT: el texto sigue en la búsqueda por nombre.
+for (const typed of [
+  'replast',
+  '2159768800',        // 10 dígitos
+  '2159768800171',     // 13 dígitos
+  'R/21597688001A',
+  'Cooperativa 215976880017',
+  '',
+  '(',
+]) {
+  assert.equal(rutFromSearch(typed), null, `${JSON.stringify(typed)} no es un RUT`)
+}
+
+// Las cuatro grafías del corpus, incluida la del espacio final.
+assert.deepEqual(supplierIdsForRut(RUT), [`R/${RUT}`, `R/${RUT} `, `R${RUT}`, RUT])
+
+// Los caracteres que daban 500 ahora forman una regex válida y literal.
+for (const typed of ['(', 'a[', '*', 'S.R.L. (en formación)', '(a+)+$']) {
+  const rx = new RegExp(escapeRegex(typed), 'i')
+  assert.ok(rx.test(`x ${typed} y`), `${typed} coincide consigo mismo`)
+}
+assert.equal(new RegExp(escapeRegex('S.A.'), 'i').test('SXAX'), false, 'el punto es literal')
+
+// El filtro que comparten el listado y el autocompletado.
+assert.deepEqual(supplierSearchFilter('21-597688-0017'), { supplierId: { $in: supplierIdsForRut(RUT) } })
+assert.deepEqual(supplierSearchFilter(' a[ '), { name: { $regex: searchPattern('a['), $options: 'i' } })
+assert.deepEqual(nameSearchFilter('('), { name: { $regex: '\\(', $options: 'i' } })
+for (const empty of ['', '   ', undefined, ['a', 'b']]) {
+  assert.equal(supplierSearchFilter(empty), null)
+  assert.equal(nameSearchFilter(empty), null)
+}
+
+// Ningún endpoint vuelve a pasar el texto del visitante crudo a `$regex`.
+for (const file of ['buyers/index.get.ts', 'suppliers/index.get.ts', 'suppliers/autocomplete.get.ts']) {
+  const src = readFileSync(join(__dirname, '../../app/server/api', file), 'utf8')
+  assert.ok(!/\$regex:\s*(search(?!Pattern\()|String\(|`\^\$\{(?!escapeRegex))/.test(src), `${file} usa una regex cruda`)
+}
+
+console.log('supplier-search: ok')

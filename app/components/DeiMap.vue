@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * A Leaflet map of registered industrial companies (DEI). Client-only: Leaflet
  * is imported dynamically in onMounted so it never runs during SSR.
@@ -31,7 +32,7 @@ let map: any = null
 let layer: any = null
 
 function supplierHref(id: string) {
-  return localePath(`/suppliers/${id.split('/').map(encodeURIComponent).join('/')}`)
+  return localePath(supplierPath(id))
 }
 
 /** Marker radius grows gently with the supplier total (visual weight, not gold). */
@@ -54,7 +55,9 @@ async function render() {
     map = L.map(el.value, { scrollWheelZoom: false }).setView([-32.8, -56], 6)
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
-      maxZoom: 18,
+      // 19 es el máximo de las teselas de OSM. Con 18 el «+» quedaba muerto una calle antes:
+      // Clarity registró clics con furor en el mapa de un proveedor (21-12-2026).
+      maxZoom: 19,
     }).addTo(map)
   }
 

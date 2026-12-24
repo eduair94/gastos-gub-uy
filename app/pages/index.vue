@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 import { ANOMALY_RECENT_SORT_FIELD, formatAnomalySourceDate } from '~/utils/anomaly-list'
 
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const router = useRouter()
 const { track } = useAnalytics()
@@ -84,7 +86,7 @@ const trends = computed(() => {
   const raw = trendsRes.value?.data ?? []
   return raw
     .map((d: any) => ({
-      year: d.year ?? (d.date ? new Date(d.date).getFullYear() : null),
+      year: d.year ?? (d.date ? new Date(d.date).getUTCFullYear() : null),
       value: d.value ?? 0,
       count: d.count ?? 0,
     }))
@@ -156,7 +158,7 @@ useSeo(() => ({
             @submit.prevent="submit"
           >
             <label
-              class="u-sr-only"
+              class="u-visually-hidden"
               for="hero-q"
             >
               {{ t('home.searchLabel', { count: formatNumber(contractCount) }) }}
@@ -300,11 +302,11 @@ useSeo(() => ({
             class="rank__row"
           >
             <NuxtLink
-              :to="localePath(`/suppliers/${encodeURIComponent(s.id)}`)"
+              :to="localePath(supplierPath(s.id))"
               class="rank__link"
             >
               <span class="rank__name u-truncate">{{ s.name }}</span>
-              <span class="rank__meta">{{ formatNumber(s.totalContracts) }} {{ t('common.contracts').toLowerCase() }}</span>
+              <span class="rank__meta">{{ counted('contracts', s.totalContracts) }}</span>
               <MoneyAmount
                 :amount="s.totalAmount"
                 compact
@@ -336,7 +338,7 @@ useSeo(() => ({
               class="rank__link"
             >
               <span class="rank__name u-truncate">{{ b.name }}</span>
-              <span class="rank__meta">{{ formatNumber(b.totalContracts) }} {{ t('common.contracts').toLowerCase() }}</span>
+              <span class="rank__meta">{{ counted('contracts', b.totalContracts) }}</span>
               <MoneyAmount
                 :amount="b.totalAmount"
                 compact
@@ -469,14 +471,6 @@ useSeo(() => ({
 </template>
 
 <style scoped>
-.u-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-}
 
 /* ---- Hero ---- */
 .hero {
@@ -785,7 +779,8 @@ useSeo(() => ({
 /* ---- Responsive ---- */
 @media (max-width: 1000px) {
   .hero__inner {
-    grid-template-columns: 1fr;
+    /* `1fr` solo crece con la palabra más larga de la lista de adjudicaciones y desborda el teléfono. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-6);
   }
 

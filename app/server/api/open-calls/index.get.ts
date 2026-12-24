@@ -1,6 +1,8 @@
 import { defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { OpenCallModel } from '../../../../shared/models/open_call'
+import { callSubject } from '../../../../shared/utils/call-subject'
+import { sourceClock } from '../../../../shared/utils/deadline'
 import { normalizeText } from '../../../../shared/utils/text'
 import { escapeRegex, toArray, toInt } from '../../utils/query'
 
@@ -9,7 +11,7 @@ import { escapeRegex, toArray, toInt } from '../../utils/query'
 // By default only still-biddable calls are shown (deadline not yet passed) — see
 // the expired filter below.
 const LIVE_STATUS = ['open', 'clarification', 'amended']
-const LIST_FIELDS = 'compraId ocid title buyer procuringEntity procurementMethodDetails status publishDate tenderPeriod classificationSet estimatedValue currency firstSeenAt'
+const LIST_FIELDS = 'compraId ocid title description buyer procuringEntity procurementMethodDetails status publishDate tenderPeriod classificationSet estimatedValue currency firstSeenAt'
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -54,7 +56,7 @@ export default defineEventHandler(async (event) => {
   if (!includeExpired) {
     and.push({
       $or: [
-        { 'tenderPeriod.endDate': { $gte: new Date() } },
+        { 'tenderPeriod.endDate': { $gte: sourceClock() } },
         { 'tenderPeriod.endDate': { $exists: false } },
       ],
     })
@@ -65,9 +67,10 @@ export default defineEventHandler(async (event) => {
   const skip = (page - 1) * limit
 
   const sortParam = typeof query.sort === 'string' ? query.sort : 'deadline'
+  // Decenas de llamados cierran a la misma hora. Sin el desempate, uno puede salir en dos páginas y otro en ninguna.
   const sort: Record<string, 1 | -1> = sortParam === 'newest'
-    ? { firstSeenAt: -1 }
-    : { 'tenderPeriod.endDate': 1 }
+    ? { firstSeenAt: -1, compraId: 1 }
+    : { 'tenderPeriod.endDate': 1, compraId: 1 }
 
   const match = and.length ? { $and: and } : {}
 
@@ -79,7 +82,8 @@ export default defineEventHandler(async (event) => {
   return {
     success: true,
     data: {
-      calls,
+      // `subject` es lo que se compra: `title` trae sólo el número de expediente.
+      calls: calls.map(({ description, ...call }) => ({ ...call, subject: callSubject({ title: call.title, description }) })),
       pagination: {
         page,
         limit,

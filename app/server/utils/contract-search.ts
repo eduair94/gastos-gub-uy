@@ -1,0 +1,84 @@
+/**
+ * El plan de una búsqueda de texto sobre `releases` (2,2 M de documentos).
+ *
+ * El 24-12-2026 `/api/contracts?search=servicio` daba 500 a los 8 s, igual que «la paz» o
+ * «servicio de limpieza». El índice de texto acotaba con la PRIMERA palabra de la frase. Una
+ * palabra que está en medio millón de compras no acota nada: Mongo junta todas las coincidencias
+ * antes de ordenar.
+ *
+ * Hay dos planes y cada uno es rápido donde el otro es lento. Medido en producción:
+ *
+ *   palabra rara    índice de texto «paz» (1.611 compras)          63 ms
+ *   palabra común   índice de texto «servicio»                     corte a los 6 s
+ *   palabra común   recorrer el índice de fecha con la regex       4 ms
+ *
+ * Por eso se cuenta cada palabra con un tope bajo y se elige. El conteo con tope cuesta ~240 ms
+ * en el peor caso, porque se detiene al llegar al tope.
+ */
+
+/** Una palabra con más compras que este tope no sirve para acotar. */
+export const COMMON_WORD_LIMIT = 10_000
+
+/** Cuántas palabras se cuentan. Las más largas primero: suelen ser las más raras. */
+const MAX_PROBED_WORDS = 4
+
+/**
+ * `text`: el índice de texto acota con `word`.
+ * `walk`: todas las palabras son comunes, se recorre el índice del orden pedido.
+ * `none`: la frase no tiene letras ni números, no puede coincidir con nada.
+ */
+export type SearchPlan =
+  | { kind: 'text', word: string }
+  | { kind: 'walk', word: string }
+  | { kind: 'none' }
+
+/** Las palabras de la frase, sin signos ni repetidas, de la más larga a la más corta. */
+export function searchWords(phrase: string): string[] {
+  const words = phrase.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+  return [...new Set(words)].sort((a, b) => b.length - a.length)
+}
+
+/**
+ * El ocid de un número de compra pegado desde el sitio oficial: `1397824`, `i509571` o el id de
+ * una publicación (`adjudicacion-1397824`). El índice de texto no cubre el ocid: buscar el
+ * número devolvía 0 compras.
+ */
+export function purchaseOcid(phrase: string): string | null {
+  const id = /^(?:[a-z_]+-)?([ai]?\d{5,8})$/i.exec(phrase)?.[1]
+  return id ? `ocds-yfs5dr-${id.toLowerCase()}` : null
+}
+
+/**
+ * Elige el plan. `countWord` cuenta las compras que tienen la palabra, hasta
+ * `COMMON_WORD_LIMIT + 1`. Devuelve null cuando no llegó a contar: se toma como común.
+ */
+export async function planSearch(
+  phrase: string,
+  countWord: (word: string) => Promise<number | null>,
+): Promise<SearchPlan> {
+  const words = searchWords(phrase)
+  if (!words.length) return { kind: 'none' }
+
+  const probed = await Promise.all(words.slice(0, MAX_PROBED_WORDS).map(async word => ({
+    word,
+    count: await countWord(word) ?? Number.POSITIVE_INFINITY,
+  })))
+  const rarest = (list: typeof probed) => list.reduce((a, b) => (b.count < a.count ? b : a))
+
+  // Una palabra sin ninguna compra puede ser una a medio escribir («paz limpi»). Acota mejor otra
+  // que sí exista y sea rara: la regex revisa después la frase entera, fragmento incluido.
+  const found = probed.filter(p => p.count > 0)
+  const best = found.length ? rarest(found) : null
+  if (best && best.count <= COMMON_WORD_LIMIT) return { kind: 'text', word: best.word }
+
+  // Recorrer sirve cuando la frase seguro aparece pronto. Con una palabra que no existe, el
+  // recorrido llegaría al final de la colección para contestar que no hay nada.
+  const missing = probed.find(p => p.count === 0)
+  if (missing) return { kind: 'text', word: missing.word }
+  return { kind: 'walk', word: best!.word }
+}
+
+/** El filtro `$text` de una palabra. Mongo lo exige en la primera etapa `$match`. */
+export function wordClause(word: string): Record<string, unknown> {
+  return { $text: { $search: word, $caseSensitive: false, $diacriticSensitive: false } }
+}

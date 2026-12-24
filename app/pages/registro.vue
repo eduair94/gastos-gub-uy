@@ -17,8 +17,7 @@ const error = ref('')
 
 // Preserve where the user was headed (e.g. the prefilled alert builder) across signup.
 function redirectTarget(): string {
-  const r = route.query.redirect
-  return typeof r === 'string' && r.startsWith('/') ? r : localePath('/app')
+  return safeRedirect(route.query.redirect, localePath('/app'))
 }
 
 // Carry the return path over to the login page so switching auth mode never drops it.
@@ -120,6 +119,7 @@ async function doGoogle() {
         <p
           v-if="error"
           class="authcard__err"
+          role="alert"
         >
           {{ error }}
         </p>
@@ -165,7 +165,6 @@ async function doGoogle() {
 .authcard__or::before { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: var(--rule); }
 .authcard__or span { position: relative; background: var(--surface); padding: 0 var(--s-2); }
 .authcard__links { display: flex; flex-direction: column; gap: var(--s-1); margin-top: var(--s-3); font-size: var(--t-sm); }
-.authcard__links a { color: var(--celeste-deep); text-decoration: none; }
-.authcard__links a:hover { text-decoration: underline; }
+.authcard__links a { color: var(--celeste-deep); }
 .authcard__err { color: var(--alerta); font-size: var(--t-sm); margin: 0; }
 </style>

@@ -37,10 +37,20 @@ const props = withDefaults(defineProps<{
   unit?: 'money' | 'count'
 }>(), { height: 180, unit: 'money' })
 
+const { t } = useI18n()
+const { counted } = useCounted()
+
+/** El canvas es una imagen para un lector de pantalla: necesita decir qué muestra. */
+const summary = computed(() => {
+  const first = props.data[0]
+  if (!first) return undefined
+  const top = props.data.reduce((a, b) => (b.value > a.value ? b : a), first)
+  return t('common.yearBarsLabel', { from: first.year, to: props.data.at(-1)!.year, year: top.year, value: fmt(top.value) })
+})
+
 const fmt = (v?: number | null) =>
   props.unit === 'count' ? formatCount(v) : formatMoney(v, 'UYU', { compact: true })
 
-const { t } = useI18n()
 const router = useRouter()
 
 // Read the live token values so the chart follows the theme (and the
@@ -122,10 +132,9 @@ const chartOptions = computed(() => ({
         label: (ctx: any) => {
           const d = sorted.value[ctx.dataIndex]
           const head = fmt(d?.value)
-          const contracts = t('common.contracts').toLowerCase()
-          if (props.unit === 'count') return `${head} ${contracts}`
+          if (props.unit === 'count') return counted('contracts', d?.value)
           if (!d?.count) return head
-          return [head, `${formatNumber(d.count)} ${contracts}`]
+          return [head, counted('contracts', d.count)]
         },
       },
     },
@@ -188,6 +197,7 @@ const chartOptions = computed(() => ({
         ref="barRef"
         :data="chartData"
         :options="chartOptions"
+        :aria-label="summary"
       />
       <template #fallback>
         <div

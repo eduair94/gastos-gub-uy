@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import { config } from "dotenv";
-config();
+config({ quiet: true });
 
 import { connectToDatabase, mongoose } from "../../../shared/connection/database";
 import { produceWebhookDeliveries } from "./produce";

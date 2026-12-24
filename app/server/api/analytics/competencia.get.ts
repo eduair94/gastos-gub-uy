@@ -1,5 +1,6 @@
 import { defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
+import { sanitizeSearch, searchPattern, ownValue } from '../../utils/query'
 import { BidderCompetitionModel, CallBiddersModel } from '../../utils/models'
 
 /**
@@ -28,16 +29,16 @@ export default defineEventHandler(async (event) => {
   const page = Math.max(1, Number.parseInt(String(query.page ?? '1'), 10) || 1)
   const limit = Math.min(100, Math.max(1, Number.parseInt(String(query.limit ?? '25'), 10) || 25))
   const sortBy = String(query.sortBy ?? 'sole')
-  const search = String(query.search ?? '').trim()
+  const search = sanitizeSearch(query.search)
   // Por defecto sólo los concluyentes: mostrar un 100% construido sobre 2 compras
   // sería exactamente el titular falso que este endpoint existe para no dar.
   const onlyConclusive = String(query.all ?? '') !== '1'
 
   const filter: Record<string, unknown> = {}
   if (onlyConclusive) filter.conclusive = true
-  if (search) filter.buyerName = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' }
+  if (search) filter.buyerName = { $regex: searchPattern(search), $options: 'i' }
 
-  const sort = SORT_FIELDS[sortBy] ?? SORT_FIELDS.sole!
+  const sort = ownValue(SORT_FIELDS, sortBy) ?? SORT_FIELDS.sole!
 
   const [rows, total, totals] = await Promise.all([
     BidderCompetitionModel.find(filter, { _id: 0, __v: 0 })

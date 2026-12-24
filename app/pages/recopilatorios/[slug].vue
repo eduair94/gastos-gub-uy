@@ -6,6 +6,7 @@
  * chrome over /api/recopilatorios/[slug].
  */
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
@@ -22,9 +23,7 @@ const { data: res, error } = await useFetch<any>(() => `/api/recopilatorios/${sl
  *
  * A 5xx is NOT a miss — a transient failure must never noindex a live one.
  */
-const errStatus = computed<number>(() =>
-  (error.value as any)?.statusCode ?? (error.value as any)?.response?.status ?? 0,
-)
+const errStatus = computed<number>(() => fetchErrorStatus(error.value))
 const notFound = computed(() => errStatus.value === 404 || (!error.value && !res.value?.data))
 
 if (import.meta.server && notFound.value) {
@@ -182,7 +181,7 @@ useSeo(() => ({
       <section class="u-container block">
         <div class="block__head">
           <h2>{{ t('recop.ledgerTitle') }}</h2>
-          <span class="block__meta u-mono">{{ t('recop.ledgerCount', { n: ledger.length }) }}</span>
+          <span class="block__meta u-mono">{{ counted('contracts', ledger.length) }}</span>
         </div>
         <p class="block__help">
           {{ t('recop.ledgerHelp') }}

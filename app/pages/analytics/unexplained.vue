@@ -15,7 +15,7 @@ const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
 
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 watch(page, () => {
   router.replace({ query: page.value > 1 ? { page: String(page.value) } : {} })
 })
@@ -86,6 +86,7 @@ useSeo(() => ({
   title: t('seo.unexplained.title'),
   description: t('seo.unexplained.description'),
   path: '/analytics/unexplained',
+  pages: pagination.value?.totalPages ?? null,
   kicker: 'Sobreprecios',
   jsonLd: [
     {
@@ -122,7 +123,7 @@ useSeo(() => ({
         class="hero__pending"
       >
         <span class="hero__pending-dot" />
-        {{ t('unexplained.pending', { n: formatNumber(pendingTriage) }) }}
+        {{ t('unexplained.pending', { n: formatNumber(pendingTriage) }, pendingTriage) }}
       </p>
     </header>
 

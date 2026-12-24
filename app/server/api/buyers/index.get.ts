@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { BuyerPatternModel } from '../../utils/models'
+import { nameSearchFilter, toInt } from '../../utils/query'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -8,19 +9,15 @@ export default defineEventHandler(async (event) => {
 
     const query = getQuery(event)
     const {
-      page = 1,
-      limit = 20,
       search,
       sortBy = 'totalSpending',
       sortOrder = 'desc',
     } = query
+    const page = toInt(query.page, 1, 1, 1_000_000)
+    const limit = toInt(query.limit, 20, 1, 1000)
 
     // Build query filter
-    const filter: Record<string, unknown> = {}
-
-    if (search) {
-      filter.name = { $regex: search, $options: 'i' }
-    }
+    const filter: Record<string, unknown> = { ...nameSearchFilter(search) }
 
     // Build sort options
     const sortField = sortBy === 'totalSpending'
@@ -36,14 +33,14 @@ export default defineEventHandler(async (event) => {
     const sortOptions: Record<string, 1 | -1> = { [sortField]: sortDirection as 1 | -1 }
 
     // Calculate pagination
-    const skip = (Number(page) - 1) * Number(limit)
+    const skip = (page - 1) * limit
 
     // Execute query
     const [buyers, total] = await Promise.all([
       BuyerPatternModel.find(filter)
         .sort(sortOptions)
         .skip(skip)
-        .limit(Number(limit))
+        .limit(limit)
         .lean(),
       BuyerPatternModel.countDocuments(filter),
     ])
@@ -53,10 +50,10 @@ export default defineEventHandler(async (event) => {
       data: {
         buyers,
         pagination: {
-          page: Number(page),
-          limit: Number(limit),
+          page: page,
+          limit: limit,
           total,
-          totalPages: Math.ceil(total / Number(limit)),
+          totalPages: Math.ceil(total / limit),
         },
       },
     }
@@ -65,6 +62,7 @@ export default defineEventHandler(async (event) => {
     console.error('Error fetching buyers:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Failed to fetch buyers',
     })
   }

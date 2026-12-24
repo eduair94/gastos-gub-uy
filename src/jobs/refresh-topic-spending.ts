@@ -52,7 +52,9 @@ import { PARTY_META, mandateForBuyer } from "../../shared/political-mandates";
 import type { PartyCode } from "../../shared/political-mandates";
 import { SPENDING_TOPICS, getTopic, matchTopic, topicRegex } from "../../shared/spending-topics";
 import type { SpendingTopic } from "../../shared/spending-topics";
+import { callSubject } from "../../shared/utils/call-subject";
 import { compraIdFromOcid } from "../../shared/utils/ocid";
+import { sourceClock } from "../../shared/utils/deadline";
 import { FLASH_LITE_PRICING, estimateCostUsd } from "./ai/gemini-client";
 import { callStructured } from "../../shared/ai/structured";
 import type { GeminiSchema, GeminiUsage } from "./ai/gemini-client";
@@ -375,7 +377,7 @@ async function openCallsFor(topic: SpendingTopic): Promise<ITopicOpenCall[]> {
     {
       $or: [{ title: rx }, { description: rx }, { "items.description": rx }],
       "status": { $in: ["open", "clarification", "amended"] },
-      "tenderPeriod.endDate": { $gte: new Date() },
+      "tenderPeriod.endDate": { $gte: sourceClock() },
     },
     { compraId: 1, title: 1, description: 1, "buyer.name": 1, status: 1, "tenderPeriod.endDate": 1, items: 1 },
   )
@@ -400,7 +402,7 @@ async function openCallsFor(topic: SpendingTopic): Promise<ITopicOpenCall[]> {
     })
     .map(r => ({
       compraId: String(r.compraId ?? ""),
-      ...(r.title ? { title: r.title } : {}),
+      ...(r.title ? { title: callSubject(r) } : {}),
       ...(r.buyer?.name ? { buyerName: r.buyer.name } : {}),
       ...(r.status ? { status: r.status } : {}),
       ...(r.tenderPeriod?.endDate ? { endDate: r.tenderPeriod.endDate } : {}),
@@ -604,7 +606,7 @@ async function runTopic(topic: SpendingTopic, opts: Options): Promise<void> {
         },
       },
     },
-  ]);
+  ], { updatePipeline: true });
 
   // A contract the rules no longer match (a term was tightened, a guard added) must
   // stop counting — otherwise the published total only ever grows. Full runs only:

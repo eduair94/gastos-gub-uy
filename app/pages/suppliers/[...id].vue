@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
+import { toQueryListParam } from '#shared/utils/query-list'
+
 /**
  * A supplier's profile.
  *
@@ -43,6 +46,7 @@ interface SupplierPattern {
 }
 
 const { t } = useI18n()
+const { counted, countedPeriod } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 // Resolved in setup scope: the useSeo getter below runs inside a computed,
@@ -69,15 +73,43 @@ const encodedId = computed(() => encodeURIComponent(supplierId.value))
 
 /** The page's own URL, where the slash stays a separator. One canonical per
  *  supplier: the encoded and unencoded forms must not both be indexable. */
-const pagePath = computed(
-  () => `/suppliers/${supplierId.value.split('/').map(encodeURIComponent).join('/')}`,
-)
+const pagePath = computed(() => supplierPath(supplierId.value))
 
 const { data: detailRes, error: detailError } = await useFetch<any>(
   () => `/api/suppliers/${encodedId.value}`,
 )
 
 const supplier = computed<SupplierPattern | null>(() => detailRes.value?.data?.supplier ?? null)
+
+// Un RUT sin la grafía del corpus («213300470015», «21-330047-0015») responde con la
+// ficha de ese RUT. La URL pasa a la de esa ficha, para que exista una sola.
+const recordId = supplier.value?.supplierId.trim()
+if (recordId && recordId !== supplierId.value) {
+  await navigateTo(localePath(supplierPath(recordId)), { redirectCode: 301, replace: true })
+}
+
+/**
+ * Las otras fichas del mismo RUT. El feed cambió la grafía del id durante 2025: antes
+ * `R/…`, ahora `R…`. El 22-12-2026 hay 7.111 proveedores con las dos fichas. El total
+ * de cada una cuenta sólo los contratos de su grafía, y la vieja termina en 2025.
+ */
+const otherRecordNotes = computed(() => groupOtherRecords(
+  detailRes.value?.data?.otherRecords ?? [],
+  supplier.value?.supplierId ?? supplierId.value,
+).map((r) => {
+  const first = r.years[0]
+  const last = r.years[r.years.length - 1]
+  return {
+    id: r.supplierId,
+    linkable: r.linkable,
+    text: t('suppliers.detail.otherRecord', {
+      contracts: formatNumber(r.totalContracts),
+      contractWord: t('seo.units.contrato', r.totalContracts),
+      amount: formatMoney(r.totalValue, 'UYU', { compact: true }),
+      years: first === last ? String(first ?? '—') : `${first}–${last}`,
+    }),
+  }
+}))
 /** DEI industrial-registry record when this supplier's RUT is registered (else null). */
 const dei = computed(() => detailRes.value?.data?.dei ?? null)
 /** RUPE state-provider record (91.7% coverage), including the literal registration state. */
@@ -86,14 +118,19 @@ const rupe = computed(() => detailRes.value?.data?.rupe ?? null)
 const contact = computed(() => detailRes.value?.data?.contact ?? null)
 const contactMethods = computed<string[]>(() => contact.value?.methods ?? [])
 /** How each enrichment method is badged (label + css modifier). */
-const METHOD_BADGES: Record<string, { label: string, cls: string }> = {
-  dei: { label: 'DEI', cls: 'is-dei' },
-  rupe: { label: 'RUPE', cls: 'is-rupe' },
-  crawl4ai: { label: 'crawl4ai', cls: 'is-crawl' },
-  googleMaps: { label: 'Maps', cls: 'is-maps' },
-  impo: { label: 'IMPO', cls: 'is-impo' },
-}
+// Un 5xx no es un 404: un fallo transitorio corta con su propio código. Ver app/utils/fetch-error.ts.
+throwIfTransientFetchError(detailError.value)
 const notFound = computed(() => detailError.value?.statusCode === 404 || (!supplier.value && !!detailError.value))
+
+// 344 proveedores tienen adjudicaciones y no tienen ficha (24-12-2026): compraron en un remate del
+// Estado, con monto negativo, o su adjudicación no informa monto. El lector llega desde el contrato,
+// así que va a la lista de sus contratos. Si esa consulta falla, queda la página de 404.
+if (notFound.value) {
+  const res = await $fetch<any>('/api/contracts', { query: { supplierIds: supplierId.value, limit: 1 } }).catch(() => null)
+  const suppliers = (res?.data?.contracts?.[0]?.awards ?? []).flatMap((a: any) => a.suppliers ?? [])
+  const name = suppliers.find((s: any) => s.id === supplierId.value)?.name
+  if (name) await navigateTo(localePath(`/contracts?suppliers=${toQueryListParam(name)}`), { redirectCode: 302, replace: true })
+}
 
 // A 404 must answer 404, not a 200 carrying an apology — but the state itself
 // stays on-brand and translated rather than falling through to error.vue.
@@ -216,7 +253,25 @@ const hasBreakdown = computed(() =>
 // See the note on the product page: the noun is pluralised by its own key
 // because two independent counts share this sentence. The raw number selects
 // the branch; the formatted string is what the reader sees.
-const seoDescription = computed(() => t('seo.supplierDetail.description', {
+/**
+ * Lo que busca quien escribe el nombre de una empresa: quién es y dónde está.
+ *
+ * GSC, 28 días al 15-12-2026: las consultas con el nombre de un proveedor rankean en posición 6 a 11
+ * con un CTR cercano a 0. «replast» tuvo 1.217 impresiones y 1 clic. El título y la descripción
+ * sólo hablaban de plata cobrada. El RUT y la localidad salen del RUPE, y la ficha ya los muestra.
+ * Sin RUPE, el título y la descripción quedan como antes.
+ */
+const rupeIdentity = computed(() => {
+  const r = rupe.value as { rut?: string | null, localidad?: string | null, departamento?: string | null } | null
+  if (!r?.rut) return null
+  const parts = [r.localidad, r.departamento].filter(Boolean) as string[]
+  if (!parts.length) return null
+  return { rut: r.rut, place: [...new Set(parts)].join(', ') }
+})
+
+const seoDescription = computed(() => t(rupeIdentity.value ? 'seo.supplierDetail.descriptionRegistered' : 'seo.supplierDetail.description', {
+  rut: rupeIdentity.value?.rut ?? '',
+  place: rupeIdentity.value?.place ?? '',
   name: supplier.value?.name ?? '',
   amount: formatMoney(supplier.value?.totalValue, 'UYU', { compact: true }),
   contracts: formatNumber(supplier.value?.totalContracts),
@@ -236,7 +291,9 @@ const breadcrumbLd = useBreadcrumbLd([
 useSeo(() => ({
   title: notFound.value
     ? t('suppliers.detail.notFound.title')
-    : t('seo.supplierDetail.title', { name: supplier.value?.name ?? '' }),
+    : rupeIdentity.value
+      ? t('seo.supplierDetail.titleRegistered', { name: supplier.value?.name ?? '', rut: rupeIdentity.value.rut })
+      : t('seo.supplierDetail.title', { name: supplier.value?.name ?? '' }),
   description: notFound.value ? t('suppliers.detail.notFound.body') : seoDescription.value,
   path: pagePath.value,
   noindex: notFound.value,
@@ -256,6 +313,7 @@ useSeo(() => ({
           '@type': 'Organization',
           'name': supplier.value.name,
           'identifier': supplier.value.supplierId,
+          ...(rupeIdentity.value ? { taxID: rupeIdentity.value.rut } : {}),
           'description': seoDescription.value,
           'url': `${siteUrl}${pagePath.value}`,
         },
@@ -287,23 +345,33 @@ useSeo(() => ({
           <p class="head__rut u-mono">
             {{ supplier.supplierId }}
           </p>
+          <!-- La gente seleccionaba el nombre y el RUT a mano para pegarlos en otro lado. -->
+          <div class="head__copy">
+            <CopyButton
+              v-if="supplierRut"
+              :value="supplierRut"
+              :label="t('suppliers.detail.copyRut')"
+              field="supplier_rut"
+              show-label
+            />
+            <CopyButton
+              :value="supplier.name"
+              :label="t('suppliers.detail.copyName')"
+              field="supplier_name"
+              show-label
+            />
+          </div>
           <div
             v-if="supplier.onlyDirectAward"
             class="head__signals"
           >
             <OnlyDirectAwardChip :count="supplier.directAwardCount" />
           </div>
-          <div
+          <SourceBadges
             v-if="contactMethods.length"
-            class="head__src srcbadges"
-          >
-            <span
-              v-for="m in contactMethods"
-              :key="m"
-              class="srcbadge"
-              :class="METHOD_BADGES[m]?.cls"
-            >{{ METHOD_BADGES[m]?.label || m }}</span>
-          </div>
+            class="head__src"
+            :methods="contactMethods"
+          />
         </div>
         <div class="head__money">
           <MoneyAmount
@@ -374,6 +442,22 @@ useSeo(() => ({
         </div>
       </dl>
 
+      <!-- El total de arriba cuenta un solo código del RUT. Sin este aviso la ficha
+           vieja presenta un historial que termina en 2025 como si fuera completo. -->
+      <p
+        v-for="note in otherRecordNotes"
+        :key="note.id"
+        class="otherrec"
+      >
+        {{ note.text }}
+        <NuxtLink
+          v-if="note.linkable"
+          :to="localePath(supplierPath(note.id))"
+        >
+          {{ t('suppliers.detail.otherRecordLink', { id: note.id }) }}
+        </NuxtLink>
+      </p>
+
       <!-- ===== The record in one paragraph =====
            Same reason as the agency page: 43k supplier profiles whose only unique
            content is a stat row and a table read as thin, and give an assistant
@@ -387,10 +471,9 @@ useSeo(() => ({
         {{ t('suppliers.detail.summary', {
           name: supplier.name,
           amount: formatMoney(supplier.totalValue, 'UYU', { compact: true }),
-          contracts: formatNumber(supplier.totalContracts),
-          buyers: formatNumber(supplier.buyerCount),
-          first: activeYears[0],
-          last: activeYears[activeYears.length - 1],
+          awards: counted('awards', supplier.totalContracts),
+          buyers: counted('buyers', supplier.buyerCount),
+          period: countedPeriod(activeYears[0]!, activeYears[activeYears.length - 1]!),
         }) }}
         <template v-if="concentration">
           {{ t('suppliers.detail.summaryTop', {
@@ -448,24 +531,23 @@ useSeo(() => ({
           {{ t('sanciones.caveat') }}
         </p>
         <p class="udeco__line">
-          <!-- Spanish needs the singular: "1 sanciones" reads as broken copy. -->
-          {{ sanciones.sanctions === 1
-            ? t('sanciones.panelBodyOne', {
-              to: new Date(sanciones.lastSanctionAt).getUTCFullYear(),
-              ur: Math.round(sanciones.totalUr),
-            })
-            : t('sanciones.panelBody', {
-              n: sanciones.sanctions,
-              from: new Date(sanciones.firstSanctionAt).getUTCFullYear(),
-              to: new Date(sanciones.lastSanctionAt).getUTCFullYear(),
-              ur: Math.round(sanciones.totalUr),
-            }) }}
+          {{ t('sanciones.panelBody', {
+            sanctions: counted('sanctions', sanciones.sanctions),
+            period: countedPeriod(
+              new Date(sanciones.firstSanctionAt).getUTCFullYear(),
+              new Date(sanciones.lastSanctionAt).getUTCFullYear(),
+            ),
+            ur: formatNumber(Math.round(sanciones.totalUr)),
+          }) }}
         </p>
         <!-- The acts themselves, not just their motives: when, what kind, for what, how much.
              The summary line above says how many; a reader checking it needs these. -->
         <div
           v-if="sanciones.detail?.length"
           class="tablewrap"
+          role="region"
+          tabindex="0"
+          :aria-label="t('sanciones.panelTitle')"
         >
           <table class="udeco__table">
             <thead>
@@ -551,7 +633,7 @@ useSeo(() => ({
             >
               <div class="rank__link">
                 <span class="rank__name u-truncate">{{ b.name }}</span>
-                <span class="rank__meta">{{ formatNumber(b.count) }} {{ t('common.contracts').toLowerCase() }}</span>
+                <span class="rank__meta">{{ counted('contracts', b.count) }}</span>
                 <MoneyAmount
                   :amount="b.value"
                   compact
@@ -602,7 +684,7 @@ useSeo(() => ({
           >
             <div class="rank__link">
               <span class="rank__name u-truncate">{{ c.category }}</span>
-              <span class="rank__meta">{{ formatNumber(c.contractCount) }} {{ t('common.contracts').toLowerCase() }}</span>
+              <span class="rank__meta">{{ counted('contracts', c.contractCount) }}</span>
               <MoneyAmount
                 :amount="c.totalAmount"
                 compact
@@ -723,7 +805,7 @@ useSeo(() => ({
           v-if="contractTotal && contractTotal > contracts.length"
           class="block__more"
         >
-          {{ t('suppliers.resultsSummary', { count: formatNumber(contractTotal) }) }}
+          {{ counted('contracts', contractTotal) }}
         </p>
       </section>
 
@@ -759,22 +841,15 @@ useSeo(() => ({
 
 .head__id { min-width: 0; }
 .head__src { margin-top: 8px; }
-.srcbadges { display: flex; flex-wrap: wrap; gap: 5px; }
-.srcbadge {
-  font-size: 0.72rem;
-  line-height: 1;
-  padding: 3px 7px;
-  border-radius: 999px;
-  border: 1px solid var(--ink-rule-soft);
-  white-space: nowrap;
-}
-.srcbadge.is-dei { color: #7ee0a6; border-color: rgba(126, 224, 166, 0.4); }
-.srcbadge.is-rupe { color: #7ec8e0; border-color: rgba(126, 200, 224, 0.4); }
-.srcbadge.is-crawl { color: #e6c46a; border-color: rgba(230, 196, 106, 0.4); }
-.srcbadge.is-maps { color: #d59bd5; border-color: rgba(213, 155, 213, 0.4); }
-.srcbadge.is-impo { color: #b7b7c9; border-color: rgba(183, 183, 201, 0.4); }
 
 .head h1 { margin: var(--s-3) 0 0; }
+
+.head__copy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
 
 .head__rut {
   margin: var(--s-2) 0 0;
@@ -810,6 +885,19 @@ useSeo(() => ({
   line-height: 1.6;
   color: var(--text);
 }
+
+/* ---- Otra ficha del mismo RUT ---- */
+.otherrec {
+  margin: var(--s-4) 0 0;
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  font-size: var(--t-sm);
+  line-height: 1.5;
+  color: var(--text);
+}
+.otherrec a { color: var(--celeste-deep); }
 
 /* ---- Stat row ---- */
 .stats {

@@ -487,13 +487,13 @@ useSeo(() => ({
               rounded="md"
               class="mcard pa-3"
             >
-              <h4>
+              <h3>
                 <a
                   :href="p.url"
                   target="_blank"
                   rel="noopener nofollow"
                 >{{ p.name }}</a>
-              </h4>
+              </h3>
               <p class="u-muted">
                 {{ bi(p.countryFocus) }}
               </p>
@@ -657,7 +657,6 @@ useSeo(() => ({
 .pcard__tag { font-size: var(--t-sm); margin: var(--s-2) 0 var(--s-1); }
 .pcard__focus { font-size: var(--t-xs); margin: 0 0 var(--s-1); }
 .pcard__age { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: var(--t-xs); margin: 0 0 var(--s-3); }
-.pcard__agebasis { opacity: 0.75; }
 .pcard__plans { list-style: none; padding: 0; }
 .pcard__plans li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); padding: var(--s-1) 0; border-bottom: 1px dashed var(--rule); }
 .pcard__plan { font-family: var(--font-mono); font-size: var(--t-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); min-width: 84px; }
@@ -682,9 +681,9 @@ useSeo(() => ({
 .pcard__src a { margin-right: var(--s-1); color: var(--celeste-deep); }
 
 /* Mini cards (regional) */
-.mcard h4 { font-size: var(--t-base); margin: 0 0 var(--s-1); }
-.mcard h4 a { color: var(--text); text-decoration: none; }
-.mcard h4 a:hover { text-decoration: underline; }
+.mcard h3 { font-size: var(--t-base); margin: 0 0 var(--s-1); }
+.mcard h3 a { color: var(--text); text-decoration: none; }
+.mcard h3 a:hover { text-decoration: underline; }
 .mcard p { font-size: var(--t-sm); line-height: 1.4; margin: 0 0 var(--s-1); }
 .mcard__price { font-weight: 600; color: var(--celeste-deep); font-size: var(--t-sm); }
 

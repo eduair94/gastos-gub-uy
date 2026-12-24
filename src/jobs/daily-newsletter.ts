@@ -111,9 +111,9 @@ async function loadTopExpenses(start: Date, end: Date) {
 /** Los suscriptos que reciben el diario: cadencia diaria, o sin campo (migración pendiente). */
 function dailyAudienceFilter() {
   return {
-    status: "active",
+    status: "active" as const,
     "newsletter.subscribed": true,
-    $or: [{ "newsletter.frequency": "daily" }, { "newsletter.frequency": { $exists: false } }],
+    $or: [{ "newsletter.frequency": "daily" as const }, { "newsletter.frequency": { $exists: false } }],
   };
 }
 
@@ -308,7 +308,7 @@ async function main(): Promise<void> {
     issue = await NewsletterDailyIssueModel.findOneAndUpdate(
       { dayKey },
       { $set: payload, ...(args.force ? { $unset: { deliveryEnqueuedAt: 1 } } : {}) },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
     ).lean();
   }
 

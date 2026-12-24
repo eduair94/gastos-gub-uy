@@ -42,4 +42,14 @@ collectRefs(doc, refs)
 const broken = [...new Set(refs)].filter(r => !resolveRef(r))
 assert.deepEqual(broken, [], `all $refs resolve (broken: ${broken.join(', ')})`)
 
+// 4. El quick-start no muestra un total que siempre da 0. El procedimiento está en los
+//    releases de llamado y el monto en los de adjudicación: un ejemplo de /stats filtrado por
+//    procedimiento devuelve totalValue 0. Un investigador lo copió el 20-12-2026.
+const description = String((doc.info as any).description)
+const statsExamples = description.match(/\/api\/contracts\/stats\?[^"\s]*/g) ?? []
+assert.ok(statsExamples.length > 0, 'quick-start has a /api/contracts/stats example')
+for (const url of statsExamples) {
+  assert.ok(!/procurementMethod/.test(url), `stats example sums nothing: ${url}`)
+}
+
 console.log(`openapi.test OK — ${Object.keys(doc.paths).length} paths, ${opCount} operations, ${new Set(refs).size} unique refs`)

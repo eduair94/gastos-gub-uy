@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 import type {
   SupplierBusinessDetail,
   SupplierMapPoint,
@@ -13,7 +14,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{ retry: [] }>()
 const open = defineModel<boolean>({ required: true })
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
 const record = computed(() => props.detail)
@@ -21,7 +23,7 @@ const identity = computed(() => props.detail ?? props.point)
 const supplierHref = computed(() => {
   const id = identity.value?.supplierId
   return id
-    ? localePath(`/suppliers/${id.split('/').map(encodeURIComponent).join('/')}`)
+    ? localePath(supplierPath(id))
     : null
 })
 const primaryEmail = computed(() => record.value?.emails[0]?.email ?? null)
@@ -67,11 +69,7 @@ function formattedDate(value: string | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.valueOf())) return value
-  return new Intl.DateTimeFormat(locale.value === 'en' ? 'en-US' : 'es-UY', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date)
+  return formatDate(date)
 }
 
 function ciiuSecondary(value: string): string {
@@ -94,8 +92,9 @@ function meaningfulParts(...values: Array<string | null | undefined>): string {
 </script>
 
 <template>
-  <v-dialog
+  <SiteDialog
     v-model="open"
+    :label="identity?.name ?? t('contacts.businessDialog.eyebrow')"
     max-width="1120"
     scrollable
   >
@@ -621,7 +620,7 @@ function meaningfulParts(...values: Array<string | null | undefined>): string {
                         >
                           {{ item.description }}
                           <span v-if="item.contractCount">
-                            · {{ t('contacts.businessDialog.itemContracts', { count: formatNumber(item.contractCount) }) }}
+                            · {{ counted('awards', item.contractCount) }}
                           </span>
                         </li>
                       </ul>
@@ -649,7 +648,7 @@ function meaningfulParts(...values: Array<string | null | undefined>): string {
         </template>
       </v-card-text>
     </v-card>
-  </v-dialog>
+  </SiteDialog>
 </template>
 
 <style scoped>

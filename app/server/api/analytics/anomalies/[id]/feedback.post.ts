@@ -62,7 +62,7 @@ export default defineEventHandler(async (event) => {
     return AnomalyFeedbackModel.findOneAndUpdate(
       { userId: user.uid, anomalyId },
       update,
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     ).lean()
   }
   let feedback

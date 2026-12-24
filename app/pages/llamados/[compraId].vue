@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { callReference, callSubject } from '#shared/utils/call-subject'
+
 interface CallItem { description?: string, classificationId?: string, classificationLabel?: string, quantity?: number, unit?: { name?: string } }
 interface CallDoc { title?: string, url: string, format?: string }
 interface OpenCall {
@@ -45,9 +47,7 @@ const call = computed<OpenCall>(() => data.value?.data ?? ({} as OpenCall))
  * real 404 (or an OK answer carrying no call) counts as gone; a transient
  * failure must never noindex a live call.
  */
-const errStatus = computed<number>(() =>
-  (error.value as any)?.statusCode ?? (error.value as any)?.response?.status ?? 0,
-)
+const errStatus = computed<number>(() => fetchErrorStatus(error.value))
 const notFound = computed(() => errStatus.value === 404 || (!error.value && !data.value?.data))
 
 if (import.meta.server && notFound.value) {
@@ -85,9 +85,16 @@ const recentAwards = computed(() => recentData.value?.data ?? null)
 const config = useRuntimeConfig()
 const orgLd = useOrgLd()
 
-const seoTitle = call.value.title || t('llamados.title')
-const seoDescription = call.value.description || call.value.title || t('llamados.lead')
 const buyerName = call.value.buyer?.name || call.value.procuringEntity?.name
+// El feed titula «Compra Directa 21586/2026». El objeto es lo que alguien busca y reconoce.
+const heading = computed(() => callSubject(call.value) || t('llamados.title'))
+const reference = computed(() => callReference(call.value) ?? call.value.procurementMethodDetails)
+const seoTitle = callSubject(call.value, TITLE_MAX) || t('llamados.title')
+const seoDescription = [
+  callSubject(call.value, 90),
+  [call.value.title, buyerName].filter(Boolean).join(', '),
+  call.value.tenderPeriod?.endDate ? `${t('llamados.closes')} ${formatDate(call.value.tenderPeriod.endDate)}` : '',
+].filter(Boolean).join('. ') || t('llamados.lead')
 
 useSeo({
   title: notFound.value ? t('llamados.notFound.title') : seoTitle,
@@ -111,7 +118,7 @@ useSeo({
           {
             '@context': 'https://schema.org',
             '@type': 'WebPage',
-            'name': seoTitle,
+            'name': heading.value,
             'description': seoDescription,
             ...(buyerName ? { about: { '@type': 'Organization', 'name': buyerName } } : {}),
             ...(call.value.publishDate ? { datePublished: new Date(call.value.publishDate).toISOString() } : {}),
@@ -220,12 +227,12 @@ function docHref(d: { url?: string }): string {
         <div class="calldetail__meta">
           <span class="tag tag--activo">{{ statusLabel }}</span>
           <span
-            v-if="call.procurementMethodDetails"
+            v-if="reference"
             class="u-mono calldetail__method"
-          >{{ call.procurementMethodDetails }}</span>
+          >{{ reference }}</span>
         </div>
         <h1 class="calldetail__title">
-          {{ call.title }}
+          {{ heading }}
         </h1>
         <p
           v-if="call.buyer?.name"

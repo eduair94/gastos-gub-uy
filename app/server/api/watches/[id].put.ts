@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
   if (Object.keys(unset).length) update.$unset = unset
 
   await connectToDatabase()
-  const watch = await WatchModel.findOneAndUpdate({ _id: id, userId: user.uid }, update, { new: true }).lean()
+  const watch = await WatchModel.findOneAndUpdate({ _id: id, userId: user.uid }, update, { returnDocument: 'after' }).lean()
   if (!watch) {
     throw createError({ statusCode: 404, statusMessage: 'Alerta no encontrada' })
   }

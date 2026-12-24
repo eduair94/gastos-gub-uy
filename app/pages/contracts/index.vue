@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 import { collapseSplitValues, encodeQueryList, parseQueryList } from '#shared/utils/query-list'
 import type { FilterState } from '~/components/FilterRail.vue'
 
@@ -38,7 +39,7 @@ const DEFAULT_TAGS = ['award']
 function fromRoute(): FilterState {
   const q = route.query
   return {
-    search: (q.search as string) ?? '',
+    search: queryText(q.search),
     // `tag=` (explicitly empty) means "all stages" and must survive a
     // reload; a missing param means the reader hasn't chosen yet.
     tag: q.tag === undefined ? [...DEFAULT_TAGS] : parseList(q.tag),
@@ -68,8 +69,8 @@ function fromRoute(): FilterState {
 }
 
 const filters = ref<FilterState>(fromRoute())
-const page = ref(Number(route.query.page ?? 1))
-const sort = ref((route.query.sort as string) ?? 'dateDesc')
+const page = ref(pageFromQuery(route.query.page))
+const sort = ref(queryText(route.query.sort, 'dateDesc'))
 
 const SORTS: Record<string, { sortBy: string, sortOrder: string }> = {
   dateDesc: { sortBy: 'date', sortOrder: 'desc' },
@@ -237,9 +238,9 @@ watch(() => route.query, () => {
   if (sameQuery(route.query, urlQueryNow())) return
   const next = fromRoute()
   if (JSON.stringify(next) !== JSON.stringify(filters.value)) filters.value = next
-  const nextPage = Number(route.query.page ?? 1)
+  const nextPage = pageFromQuery(route.query.page)
   if (nextPage !== page.value) page.value = nextPage
-  const nextSort = (route.query.sort as string) ?? 'dateDesc'
+  const nextSort = queryText(route.query.sort, 'dateDesc')
   if (nextSort !== sort.value) sort.value = nextSort
 })
 
@@ -305,11 +306,28 @@ const { data: rateRes } = await useFetch<any>('/api/rates')
 const rateTable = computed(() => rateRes.value?.data ?? null)
 
 const { data: listRes, pending, error } = await useFetch<any>('/api/contracts', { query: listQuery })
-const { data: statsRes, pending: statsPending } = await useFetch<any>('/api/contracts/stats', { query: apiQuery })
+// Los totales de una búsqueda pueden tardar varios segundos y la lista no los necesita. Con texto
+// buscado, el servidor manda la lista y el navegador pide los totales. `lazy` evita además que
+// cambiar de filtro espere por ellos. Sin búsqueda la página es indexable: van en el HTML.
+const { data: statsRes, status: statsStatus } = await useFetch<any>('/api/contracts/stats', {
+  query: apiQuery,
+  lazy: true,
+  server: !filters.value.search,
+})
+const statsPending = computed(() => statsStatus.value === 'idle' || statsStatus.value === 'pending')
 
 const contracts = computed<ContractLike[]>(() => listRes.value?.data?.contracts ?? [])
 const pagination = computed(() => listRes.value?.data?.pagination ?? null)
 const stats = computed(() => statsRes.value?.data ?? null)
+const searchTimedOut = computed(() => Boolean(listRes.value?.data?.meta?.searchTimedOut))
+
+/** Cuántas compras hay: el total de las estadísticas y, si no lo pudieron contar, el de la lista. */
+const count = computed<number | null>(() => stats.value?.count ?? pagination.value?.total ?? null)
+const countLabel = computed(() => {
+  if (count.value === null) return null
+  const capped = typeof stats.value?.count !== 'number' && pagination.value?.totalIsCapped
+  return capped ? `+${formatNumber(count.value - 1)}` : formatNumber(count.value)
+})
 
 // --- Per-item características (focus mode) ---------------------------------
 // In single-product mode the table shows the matched line's scraped detail
@@ -376,6 +394,12 @@ const canTotal = computed(() =>
   typeof stats.value?.totalValue === 'number' && stats.value.totalValue > 0,
 )
 
+/** Registros con monto imposible que el total no suma. La ficha de cada uno explica el error. */
+const excluded = computed(() => {
+  const e = stats.value?.excluded
+  return !statsPending.value && e?.count > 0 ? e : null
+})
+
 const byYear = computed(() =>
   (stats.value?.byYear ?? [])
     .filter((d: any) => d.year && (byYearIsCount.value ? d.count > 0 : d.value > 0))
@@ -387,11 +411,22 @@ const byYear = computed(() =>
     .sort((a: any, b: any) => a.year - b.year),
 )
 
+/** El tope de paginado de la API: 2.500 filas de a 25. Pasado el tope responde 400. */
+const MAX_PAGES = 100
 const totalPages = computed(() => {
   const p = pagination.value
-  if (!p?.total) return 1
+  if (!p) return error.value?.statusCode === 400 ? MAX_PAGES : 1
+  // Sin conteo (una búsqueda muy común), la API dice al menos si hay una página más.
+  if (typeof p.total !== 'number') return Math.max(1, p.estimatedTotalPages ?? 1)
   // The API caps deep pagination; don't advertise pages we refuse to serve.
-  return Math.max(1, Math.ceil(Math.min(p.total, 2500) / (p.limit ?? 25)))
+  return Math.min(MAX_PAGES, Math.max(1, Math.ceil(p.total / (p.limit ?? 25))))
+})
+
+/** Hasta qué fila se puede llegar paginando, si hay más resultados que ésos. */
+const reachable = computed(() => {
+  const p = pagination.value
+  const rows = MAX_PAGES * (p?.limit ?? 25)
+  return typeof p?.total === 'number' && p.total > rows ? rows : null
 })
 
 function clearAll() {
@@ -418,15 +453,14 @@ function itemCount(c: ContractLike): number {
 
 // The buyer/supplier cells are the two other entities a reader wants to pivot
 // on from a result row ("what else did this organismo buy?"), so each links to
-// its profile. `/suppliers/[...id]` is a catch-all: supplier ids can contain a
-// slash, so encode segment-by-segment instead of collapsing it into `%2F`.
+// its profile.
 function buyerLink(c: ContractLike): string | null {
   const id = c.buyer?.id
   return id ? localePath(`/buyers/${encodeURIComponent(id)}`) : null
 }
 
 function supplierLink(id?: string): string | null {
-  return id ? localePath(`/suppliers/${id.split('/').map(encodeURIComponent).join('/')}`) : null
+  return id ? localePath(supplierPath(id)) : null
 }
 
 /** How many item lines a row previews before collapsing to a count. */
@@ -502,10 +536,26 @@ const itemsFor = ref<ContractLike | null>(null)
 // button). The dialog component owns the item table, its in-dialog filter, the
 // total and the amount conversions — it just needs the contract and the rate
 // table.
-function openItems(c: ContractLike) {
+function openItems(c: ContractLike, source = 'explorer') {
   itemsFor.value = c
   itemsDialog.value = true
-  track('items_preview_open', { source: 'explorer' })
+  track('items_preview_open', { source })
+}
+
+/**
+ * Un clic en la celda del objeto abre la misma vista previa que el título.
+ *
+ * Clarity, 16 al 18-12-2026: `/contracts` juntó 18 clics muertos, más que cualquier otra
+ * página. Los lectores clicaban la etapa («Adjudicación») y las líneas de ítems de la fila.
+ *
+ * Un enlace o un botón de la celda conserva su propia acción. Un clic con tecla modificadora
+ * tampoco abre nada. Un clic que termina una selección de texto no abre nada: el lector copia.
+ */
+function onObjectCellClick(event: MouseEvent, c: ContractLike) {
+  if ((event.target as Element | null)?.closest('a, button')) return
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  if (window.getSelection()?.toString()) return
+  openItems(c, 'explorer_cell')
 }
 
 const siteUrl = useRuntimeConfig().public.siteUrl as string
@@ -515,6 +565,7 @@ useSeo(() => ({
   title: t('seo.contracts.title'),
   description: t('seo.contracts.description'),
   path: '/contracts',
+  pages: pagination.value || error.value?.statusCode === 400 ? totalPages.value : null,
   // A filtered permutation is not its own page — every combination
   // canonicalises to the bare explorer so we don't ask a crawler to
   // index an infinite query space.
@@ -584,8 +635,9 @@ useSeo(() => ({
         />
       </aside>
 
-      <v-dialog
+      <SiteDialog
         v-model="railOpen"
+        :label="t('filters.title')"
         fullscreen
         transition="dialog-bottom-transition"
       >
@@ -615,11 +667,11 @@ useSeo(() => ({
               type="button"
               @click="railOpen = false"
             >
-              {{ stats ? t('contracts.resultsSummary', { count: formatNumber(stats.count) }) : t('common.apply') }}
+              {{ countLabel ? t('contracts.resultsSummary', { count: countLabel }, count ?? 0) : t('common.apply') }}
             </button>
           </div>
         </div>
-      </v-dialog>
+      </SiteDialog>
 
       <div class="explorer__main">
         <!-- ===== Insight strip =====
@@ -632,7 +684,7 @@ useSeo(() => ({
         >
           <div class="strip__figures">
             <div class="strip__fig">
-              <span class="strip__n">{{ statsPending ? '·····' : formatNumber(stats?.count) }}</span>
+              <span class="strip__n">{{ statsPending ? '·····' : (countLabel ?? '—') }}</span>
               <span class="strip__l">{{ t('common.contracts') }}</span>
             </div>
 
@@ -661,7 +713,7 @@ useSeo(() => ({
             </template>
 
             <p
-              v-else-if="!statsPending"
+              v-else-if="!statsPending && !excluded"
               class="strip__hint"
             >
               {{ t('contracts.needFilter') }}
@@ -681,20 +733,27 @@ useSeo(() => ({
               :unit="byYearIsCount ? 'count' : 'money'"
             />
           </div>
+
+          <p
+            v-if="excluded"
+            class="strip__hint strip__hint--wide"
+          >
+            {{ t('contracts.excluded', { n: formatNumber(excluded.count), amount: formatMoney(excluded.value, 'UYU', { compact: true }) }, excluded.count) }}
+          </p>
         </div>
 
         <!-- ===== Toolbar ===== -->
         <div class="toolbar">
           <p class="toolbar__count">
             <span
-              v-if="pagination?.totalIsCapped"
+              v-if="reachable"
               class="u-muted"
             >
-              {{ t('contracts.tooMany', { shown: formatNumber(pagination.total) }) }}
+              {{ t('contracts.tooMany', { shown: formatNumber(reachable) }) }}
             </span>
           </p>
           <label class="toolbar__sort">
-            <span class="u-sr-only">{{ t('common.sortBy') }}</span>
+            <span class="u-visually-hidden">{{ t('common.sortBy') }}</span>
             <select
               v-model="sort"
               class="toolbar__select"
@@ -739,6 +798,7 @@ useSeo(() => ({
         <PaginatedList
           v-model:page="page"
           :total-pages="totalPages"
+          :nofollow="activeCount > 0"
         >
           <StatePanel
             v-if="error"
@@ -751,6 +811,12 @@ useSeo(() => ({
           <SkeletonList
             v-else-if="pending && !contracts.length"
             :rows="8"
+          />
+
+          <StatePanel
+            v-else-if="searchTimedOut"
+            :title="t('contracts.tooBroad.title')"
+            :body="t('contracts.tooBroad.body', { search: filters.search })"
           />
 
           <StatePanel
@@ -826,6 +892,7 @@ useSeo(() => ({
                   <td
                     class="ctable__obj"
                     data-primary
+                    @click="onObjectCellClick($event, c)"
                   >
                     <!-- A plain anchor, not <NuxtLink>: a RouterLink navigates
                          from its OWN click handler (router.push), so @click.prevent
@@ -1005,15 +1072,6 @@ useSeo(() => ({
 </template>
 
 <style scoped>
-.u-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-}
-
 .page { padding-block: var(--s-6) var(--s-8); }
 
 .page__head {
@@ -1118,6 +1176,11 @@ useSeo(() => ({
   align-self: center;
 }
 
+.strip__hint--wide {
+  grid-column: 1 / -1;
+  max-width: none;
+}
+
 .strip__hist { min-width: 0; }
 
 .strip__histl { margin: 0 0 var(--s-2); }
@@ -1184,6 +1247,10 @@ useSeo(() => ({
 .ctable__row:hover { background: var(--surface-sunken); }
 
 .ctable__obj { max-width: 340px; }
+
+/* La celda entera abre la vista previa (ver onObjectCellClick). */
+.ctable__sub,
+.items { cursor: pointer; }
 
 .ctable__link {
   display: -webkit-box;

@@ -38,17 +38,10 @@ async function load() {
 
 function fmtBudget(v?: number, currency?: string): string | null {
   if (v == null || !Number.isFinite(v)) return null
-  const cur = (currency ?? 'UYU').toUpperCase()
-  const sym = cur === 'USD' ? 'US$' : '$'
-  return `${sym} ${new Intl.NumberFormat('es-UY', { maximumFractionDigits: 0 }).format(Math.round(v))}`
+  return formatMoney(v, (currency ?? 'UYU').toUpperCase())
 }
 
-function closesIn(end?: string): string | null {
-  if (!end) return null
-  const d = Math.ceil((new Date(end).getTime() - Date.now()) / 86_400_000)
-  if (Number.isNaN(d) || d < 0) return null
-  return d === 0 ? t('inbox.closes') + ' hoy' : `${t('inbox.closes')} ${d}d`
-}
+const closesIn = useDeadlineLabel()
 
 async function onItemClick(item: InboxItem) {
   open.value = false
@@ -151,7 +144,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
               :class="{ 'bellitem__dot--on': !item.readAt }"
             />
             <span class="bellitem__body">
-              <span class="bellitem__title">{{ item.call?.title || item.compraId }}</span>
+              <span class="bellitem__title">{{ item.call?.subject || item.compraId }}</span>
               <span class="bellitem__meta">
                 <template v-if="item.call?.buyer?.name">{{ item.call.buyer.name }}</template>
                 <template v-if="fmtBudget(item.call?.estimatedValue, item.call?.currency)">

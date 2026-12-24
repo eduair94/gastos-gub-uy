@@ -34,9 +34,7 @@ const y = computed<any | null>(() => res.value?.data ?? null)
  * A 5xx is NOT a miss: a transient failure must never noindex a real year.
  * Only a 404, or an OK answer with no document, counts as gone.
  */
-const errStatus = computed<number>(() =>
-  (error.value as any)?.statusCode ?? (error.value as any)?.response?.status ?? 0,
-)
+const errStatus = computed<number>(() => fetchErrorStatus(error.value))
 const notFound = computed(() => errStatus.value === 404 || (!error.value && !y.value))
 
 if (import.meta.server && notFound.value) {
@@ -122,11 +120,11 @@ useSeo(() => ({
             'author': personLd,
             'publisher': orgLd,
             'url': `${config.public.siteUrl}/gastos/${year.value}`,
-            'about': {
-              '@type': 'Dataset',
-              'name': t('gastosYear.datasetName', { year: year.value }),
-              'creator': orgLd,
-            },
+            'about': datasetLd({
+              name: t('gastosYear.datasetName', { year: year.value }),
+              description: datasetDescription(seoDescription.value),
+              creator: orgLd,
+            }),
             ...(y.value?.calculatedAt ? { dateModified: new Date(y.value.calculatedAt).toISOString() } : {}),
           },
           breadcrumbLd,

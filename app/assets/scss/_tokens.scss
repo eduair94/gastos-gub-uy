@@ -25,7 +25,7 @@
   --celeste-deep: #37658f;
   --celeste-wash: #dce8f3; // tint fill
   --sol: #d9a441;          // MONEY ONLY — sol de mayo ochre
-  --sol-deep: #8a6318;     // money as text on paper — 4.77:1, AA
+  --sol-deep: #835e17;     // money as text — AA on every surface, sunken included (4.71:1)
   --sol-wash: #f6ecd7;     // magnitude rule track
   --alerta: #b2423b;       // anomalies — the watchdog signal
   // The flagged-row tint. Lightened from #f6e3e1: a flagged ledger row carries
@@ -167,6 +167,7 @@
 // ============================================================
 .v-theme--contribuyenteDark,
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0b1a27;
   --surface: #12283a;
   --surface-sunken: #0e2131;

@@ -55,6 +55,6 @@ export default defineEventHandler(async (event) => {
   catch (error: any) {
     if (error?.statusCode) throw error
     console.error('Error fetching anticipacion facets:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to fetch anticipacion facets' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch anticipacion facets' })
   }
 })

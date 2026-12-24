@@ -39,6 +39,7 @@ const SupplierPatternSchema = new Schema<ISupplierPattern>(
         contractCount: { type: Number, required: true, default: 0 },
       },
     ],
+    lastAwardAt: { type: Date },
     lastUpdated: { type: Date, required: true, default: Date.now },
   },
   {

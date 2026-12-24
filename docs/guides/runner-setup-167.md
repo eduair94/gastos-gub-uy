@@ -7,7 +7,7 @@ because it is firewalled (no inbound SSH from here).
 
 ## 0. Prerequisites on 167
 
-- **Node 22** available (Nuxt 3.x does not support Node ≥23):
+- **Node 22** available (Nuxt 4 needs 22.22.3 or later):
   ```bash
   nvm install 22 && nvm alias default 22
   # or set DEPLOY_NODE=/path/to/node22 in the runner env

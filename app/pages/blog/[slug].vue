@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 
@@ -76,9 +77,8 @@ interface Issue {
 
 const slug = String(route.params.slug ?? '')
 const { data: response, error } = await useFetch<{ data: Issue }>(`/api/blog/${encodeURIComponent(slug)}`)
-if (error.value || !response.value?.data) {
-  throw createError({ statusCode: 404, statusMessage: t('newsletter.notFound') })
-}
+// Un fallo transitorio de la API sale como 5xx, no como 404. Ver app/utils/fetch-error.ts.
+throwDetailFetchError(error.value, !!response.value?.data, t('newsletter.notFound'))
 const issue = computed(() => response.value!.data)
 
 /**
@@ -148,7 +148,7 @@ useSeo(() => ({
 </script>
 
 <template>
-  <main class="issuepage">
+  <div class="issuepage">
     <header class="issuehero">
       <div class="u-container issuehero__inner">
         <NuxtLink
@@ -426,7 +426,7 @@ useSeo(() => ({
               {{ topic.label }}
             </NuxtLink>
           </h3>
-          <p>{{ t('newsletter.topicsCount', { n: topic.newContracts }) }}</p>
+          <p>{{ counted('newContracts', topic.newContracts) }}</p>
           <ul class="findings">
             <li
               v-for="item in topic.items"
@@ -474,7 +474,7 @@ useSeo(() => ({
 
       <NewsletterSubscription />
     </article>
-  </main>
+  </div>
 </template>
 
 <style scoped>

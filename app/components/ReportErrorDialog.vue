@@ -101,8 +101,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <v-dialog
+  <SiteDialog
     v-model="open"
+    :label="t('reportDialog.title')"
     max-width="580"
     scrollable
   >
@@ -210,7 +211,7 @@ onBeforeUnmount(() => {
         </NuxtLink>
       </footer>
     </div>
-  </v-dialog>
+  </SiteDialog>
 </template>
 
 <style scoped>

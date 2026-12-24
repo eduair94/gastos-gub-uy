@@ -3,7 +3,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import { GastosClient } from './client.js'
-import { tools } from './tools.js'
+import { missingArgument, tools } from './tools.js'
 
 // Stdio MCP server that exposes the conlatuya.checkleaked.cc public API as tools. Configure
 // with GASTOS_GUB_API_KEY (optional for reads, required with the `write` scope
@@ -28,8 +28,13 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   if (!tool) {
     return { isError: true, content: [{ type: 'text', text: `Unknown tool: ${req.params.name}` }] }
   }
+  const args = (req.params.arguments ?? {}) as Record<string, any>
+  const missing = missingArgument(tool, args)
+  if (missing) {
+    return { isError: true, content: [{ type: 'text', text: `${tool.name} needs the argument "${missing}".` }] }
+  }
   try {
-    const result = await tool.run(client, (req.params.arguments ?? {}) as Record<string, any>)
+    const result = await tool.run(client, args)
     return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] }
   }
   catch (e) {

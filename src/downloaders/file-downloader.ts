@@ -41,7 +41,7 @@ export class AxiosFileDownloader implements FileDownloader {
       }
 
       // Get file size from headers for progress tracking
-      const totalSize = parseInt(response.headers['content-length'] || '0', 10);
+      const totalSize = Number(response.headers['content-length'] ?? 0);
       let downloadedSize = 0;
 
       // Create write stream

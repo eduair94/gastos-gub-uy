@@ -1,4 +1,5 @@
 import { createError, defineEventHandler, getHeader } from 'h3'
+import { isInProcessRequest } from '../utils/request-origin'
 
 // Simple in-memory rate limiter
 // In production, consider using Redis or a more sophisticated solution
@@ -57,6 +58,10 @@ const exportLimiter = new RateLimiter(5, 60000) // 5 requests per minute for exp
 // writes are throttled harder.
 const keyedReadLimiter = new RateLimiter(600, 60000)
 const keyedWriteLimiter = new RateLimiter(120, 60000)
+// Los subpedidos del render SSR tienen su propio cupo, más alto, por IP del visitante.
+// Una página hace de 2 a 5 subpedidos: 300 por minuto son de 60 a 150 páginas por minuto.
+// El cupo frena a una sola IP que pide páginas con filtros nuevos, que no tienen caché.
+const renderLimiter = new RateLimiter(300, 60000)
 
 // Cleanup old entries periodically - only on server where this middleware runs
 let cleanupInterval: NodeJS.Timeout | null = null
@@ -70,6 +75,7 @@ function startCleanup() {
     exportLimiter.cleanup()
     keyedReadLimiter.cleanup()
     keyedWriteLimiter.cleanup()
+    renderLimiter.cleanup()
   }, 5 * 60 * 1000) // Every 5 minutes
 }
 
@@ -173,6 +179,21 @@ export default defineEventHandler(async (event) => {
   }
 
   const clientId = getClientId(event)
+
+  // Los subpedidos del render SSR van a su propio cupo. Llevan la IP del visitante, así que
+  // antes cada página gastaba de 2 a 5 lugares del cupo de 60 por minuto. Un rastreador a 20
+  // páginas por minuto lo agotaba. El 18-12-2026 unas 8.600 páginas por día contestaron 429.
+  if (isInProcessRequest(event.node.req)) {
+    if (clientId !== null && !renderLimiter.isAllowed(clientId)) {
+      throw createError({
+        statusCode: 429,
+        statusMessage: 'Too Many Requests - Please slow down',
+        data: { error: 'Rate limit exceeded', retryAfter: 60 },
+      })
+    }
+    return
+  }
+
   // Internal SSR render traffic (loopback / no forwarded IP): never limit — see getClientId.
   if (clientId === null) {
     return

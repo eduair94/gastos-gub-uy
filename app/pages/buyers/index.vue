@@ -36,6 +36,7 @@ interface BuyerRow {
 }
 
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -46,12 +47,12 @@ const PAGE_SIZE = 25
 // ---- State lives in the URL ---------------------------------------
 // A search or a page is the thing someone pastes into a message; keeping
 // it in the query string makes every view linkable and reloadable.
-const search = ref((route.query.search as string) ?? '')
-const sort = ref((route.query.sort as string) ?? 'totalDesc')
-const page = ref(Number(route.query.page ?? 1) || 1)
+const search = ref(queryText(route.query.search))
+const sort = ref(queryText(route.query.sort, 'totalDesc'))
+const page = ref(pageFromQuery(route.query.page))
 
 const { data, pending, error } = await useFetch('/api/buyers', {
-  query: { limit: 400 },
+  query: { limit: 1000 },
   transform: (res: { data?: { buyers?: Record<string, any>[] } }): BuyerRow[] =>
     (res?.data?.buyers ?? []).map(b => ({
       buyerId: String(b.buyerId),
@@ -138,6 +139,7 @@ useSeo(() => ({
   title: t('seo.buyers.title'),
   description: t('seo.buyers.description'),
   path: '/buyers',
+  pages: sorted.value.length ? totalPages.value : null,
   kicker: 'Organismos',
   jsonLd: [
     {
@@ -183,7 +185,7 @@ useSeo(() => ({
         @submit.prevent
       >
         <label
-          class="u-sr-only"
+          class="u-visually-hidden"
           for="buyer-q"
         >{{ t('common.search') }}</label>
         <v-icon
@@ -202,11 +204,11 @@ useSeo(() => ({
       </form>
 
       <p class="toolbar__count u-mono">
-        {{ t('buyers.resultsSummary', { count: formatNumber(sorted.length) }) }}
+        {{ counted('buyers', sorted.length) }}
       </p>
 
       <label class="toolbar__sort">
-        <span class="u-sr-only">{{ t('common.sortBy') }}</span>
+        <span class="u-visually-hidden">{{ t('common.sortBy') }}</span>
         <select
           v-model="sort"
           class="toolbar__select"
@@ -302,7 +304,7 @@ useSeo(() => ({
                   {{ b.name }}
                 </NuxtLink>
                 <span class="ctable__meta">
-                  {{ b.yearCount }} {{ t('buyers.table.years').toLowerCase() }}
+                  {{ counted('activeYears', b.yearCount) }}
                 </span>
               </td>
               <td
@@ -345,14 +347,6 @@ useSeo(() => ({
 </template>
 
 <style scoped>
-.u-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-}
 
 .page { padding-block: var(--s-6) var(--s-8); }
 

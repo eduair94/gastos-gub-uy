@@ -5,7 +5,7 @@ import { DatabaseService } from "./services/database-service";
 import { Logger } from "./services/logger-service";
 
 // Load environment variables
-config();
+config({ quiet: true });
 
 async function clearDatabase(): Promise<void> {
 

@@ -5,9 +5,11 @@
 //
 //   'unset'   — no decision yet. GA loads under Consent Mode with
 //               analytics_storage denied, so it sends cookieless pings and
-//               writes NOTHING to the device. The banner is shown.
-//   'granted' — the reader accepted. Consent is updated to granted and GA
-//               behaves normally (writes _ga cookies).
+//               writes NOTHING to the device. Clarity does not load: its script
+//               leaves Microsoft cookies whatever the consent mode says (see
+//               plugins/clarity.client.ts). The banner is shown.
+//   'granted' — the reader accepted. Consent is updated to granted, GA behaves
+//               normally (writes _ga cookies) and Clarity loads.
 //   'denied'  — the reader refused. gtag.js is never loaded at all and the
 //               `ga-disable-<id>` kill switch is set, so not a single request
 //               leaves the browser.
@@ -32,27 +34,23 @@ interface StoredConsent {
 function read(): ConsentState {
   if (!import.meta.client) return 'unset'
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
+    const raw = readStored(STORAGE_KEY)
     if (!raw) return 'unset'
     const parsed = JSON.parse(raw) as StoredConsent
     if (parsed.v !== VERSION) return 'unset'
     return parsed.choice === 'granted' || parsed.choice === 'denied' ? parsed.choice : 'unset'
   }
   catch {
-    // Corrupt or unavailable storage (private mode) — treat as undecided.
+    // Corrupt payload — treat as undecided.
     return 'unset'
   }
 }
 
 function write(choice: ConsentChoice) {
   if (!import.meta.client) return
-  try {
-    const payload: StoredConsent = { v: VERSION, choice, at: new Date().toISOString() }
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
-  }
-  catch {
-    // Storage blocked — the decision still applies for this session.
-  }
+  // If storage is blocked, the decision still applies for this session.
+  const payload: StoredConsent = { v: VERSION, choice, at: new Date().toISOString() }
+  writeStored(STORAGE_KEY, JSON.stringify(payload))
 }
 
 export function useConsent() {
@@ -82,12 +80,7 @@ export function useConsent() {
 
   /** Used by /cookies to let a reader change their mind — brings the banner back. */
   function reopen() {
-    if (import.meta.client) {
-      try {
-        window.localStorage.removeItem(STORAGE_KEY)
-      }
-      catch { /* ignore */ }
-    }
+    if (import.meta.client) writeStored(STORAGE_KEY, null)
     state.value = 'unset'
     hydrated.value = true
   }

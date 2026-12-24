@@ -1,14 +1,15 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { CategoryDistributionModel } from '../../utils/models'
+import { toInt, toNumberOrNull } from '../../utils/query'
 
 export default defineEventHandler(async (event) => {
   try {
     await connectToDatabase()
 
     const query = getQuery(event)
-    const { year, limit = 15 } = query
-
+    const year = toNumberOrNull(query.year)
+    const limit = toInt(query.limit, 15, 1, 100)
 
     // Build query filter.
     //
@@ -17,13 +18,13 @@ export default defineEventHandler(async (event) => {
     // own scope's total, so mixing them produces a list whose percentages do not add up against any
     // single denominator. A year-less request means the all-time rows, and only those.
     const filter: Record<string, unknown> = {
-      year: year ? Number(year) : { $exists: false },
+      year: year ? year : { $exists: false },
     }
 
     // Get category distribution from pre-calculated data
     const categories = await CategoryDistributionModel.find(filter)
       .sort({ rank: 1 })
-      .limit(Number(limit) * 2) // Get more to account for duplicates
+      .limit(limit * 2) // Get more to account for duplicates
       .lean()
 
     if (!categories || categories.length === 0) {
@@ -45,7 +46,7 @@ export default defineEventHandler(async (event) => {
     // Convert back to array and sort by rank, then limit
     const filteredCategories = Array.from(uniqueCategories.values())
       .sort((a, b) => a.rank - b.rank)
-      .slice(0, Number(limit))
+      .slice(0, limit)
 
     // Format the response to match expected interface
     const formattedCategories = filteredCategories.map((category, index) => ({
@@ -66,6 +67,7 @@ export default defineEventHandler(async (event) => {
     console.error('Error fetching category distribution:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Failed to fetch category distribution',
     })
   }

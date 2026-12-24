@@ -47,10 +47,12 @@ contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 - [Sobreprecios sin explicación](${site}/analytics/unexplained): compras muy por encima del precio habitual, revisadas con IA.
 - [El gasto por organismo](${site}/analytics/organismos), [por departamento](${site}/analytics/intendencias) y [por partido gobernante](${site}/analytics/partidos).
 - [Evolución del gasto](${site}/analytics/evolucion-gasto): por qué cambia el gasto entre años, separando inflación, cobertura y volumen real.
+- [Cuentas públicas](${site}/analytics/cuentas-publicas): ingresos y gasto total del Estado desde 1999 según el MEF, y qué parte de ese gasto muestra este sitio.
 - [Señales de integridad](${site}/analytics/senales) y [organismos omisos](${site}/analytics/omisos).
 - [Competencia en las compras](${site}/analytics/competencia): cuántos oferentes se presentan de verdad.
 - [Sanciones UDECO](${site}/analytics/sanciones) y [Tribunal de Cuentas](${site}/analytics/tribunal-cuentas).
 - [Errores de carga](${site}/analytics/errores-carga): registros oficiales con datos imposibles, señalados en vez de ocultados.
+- [Valor del timbre profesional](${site}/timbre-profesional): cuánto vale cada timbre por acto, los valores del año que viene y la serie desde 2005.
 - [Estadísticas generales](${site}/estadisticas) y [mapa del gasto](${site}/analytics/mapa).
 
 ## Investigaciones

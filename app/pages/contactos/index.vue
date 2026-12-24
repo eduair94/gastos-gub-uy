@@ -4,16 +4,17 @@
 // Insightful filters (organism group + deliverability) + a four-format download,
 // so people who need to reach a buying unit can find and export the right contact.
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
 
-const search = ref((route.query.q as string) ?? '')
-const grupo = ref((route.query.grupo as string) ?? '')
+const search = ref(queryText(route.query.q))
+const grupo = ref(queryText(route.query.grupo))
 const hasEmail = ref(route.query.hasEmail === '1')
 const hasPhone = ref(route.query.hasPhone === '1')
-const sort = ref((route.query.sort as string) ?? 'calls')
-const page = ref(Number(route.query.page ?? 1) || 1)
+const sort = ref(queryText(route.query.sort, 'calls'))
+const page = ref(pageFromQuery(route.query.page))
 const searchDebounced = refDebounced(search, 350)
 const searchTerm = computed(() => searchDebounced.value.trim())
 
@@ -103,6 +104,7 @@ useSeo(() => {
     title,
     description,
     path: '/contactos',
+    pages: pagination.value ? totalPages.value : null,
     noindex: Boolean(searchTerm.value) || hasFilters.value,
     kicker: 'Contactos',
     jsonLd: [
@@ -132,7 +134,7 @@ useSeo(() => {
         @submit.prevent
       >
         <label
-          class="u-sr-only"
+          class="u-visually-hidden"
           for="contact-q"
         >{{ t('common.search') }}</label>
         <v-icon
@@ -165,7 +167,7 @@ useSeo(() => {
     <!-- ===== Filters ===== -->
     <div class="filters">
       <label class="filters__sel">
-        <span class="u-sr-only">{{ t('contactos.filter.group') }}</span>
+        <span class="u-visually-hidden">{{ t('contactos.filter.group') }}</span>
         <select
           v-model="grupo"
           class="sel"
@@ -181,7 +183,7 @@ useSeo(() => {
       </label>
 
       <label class="filters__sel">
-        <span class="u-sr-only">{{ t('contactos.filter.sort') }}</span>
+        <span class="u-visually-hidden">{{ t('contactos.filter.sort') }}</span>
         <select
           v-model="sort"
           class="sel"
@@ -239,7 +241,7 @@ useSeo(() => {
       v-if="pagination?.total != null"
       class="count"
     >
-      {{ t('contactos.resultsSummary', { count: formatNumber(pagination.total) }) }}
+      {{ counted('buyers', pagination.total) }}
     </p>
 
     <PaginatedList
@@ -340,12 +342,13 @@ useSeo(() => {
 .sel { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface, transparent); color: inherit; max-width: 260px; }
 .filters__chk { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-sm); color: var(--text-muted); cursor: pointer; }
 .filters__clear { background: none; border: 1px solid var(--rule); border-radius: 8px; padding: 7px 12px; color: inherit; cursor: pointer; font-size: var(--t-sm); }
-.dl { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.dl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
 .dl__label { font-size: var(--t-xs); color: var(--text-muted); }
 .dl__btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; border: 1px solid var(--rule); border-radius: 8px; color: var(--celeste-deep); text-decoration: none; font-size: var(--t-xs); }
 .dl__btn:hover { border-color: var(--celeste-deep); }
 .dl__ext { text-transform: uppercase; }
-.ctable__link { color: var(--celeste-deep); text-decoration: none; display: inline-block; max-width: 100%; }
+/* 24 px es el mínimo de WCAG 2.5.8 para tocar un enlace sin tocar el de al lado. */
+.ctable__link { color: var(--celeste-deep); text-decoration: none; display: inline-flex; align-items: center; min-height: 24px; max-width: 100%; }
 .ctable__link:hover { text-decoration: underline; }
 .emails { display: flex; flex-direction: column; gap: 2px; }
 .grouptag { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); white-space: nowrap; color: var(--text-muted); }

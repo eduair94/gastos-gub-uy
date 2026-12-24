@@ -6,8 +6,8 @@
 // Guarantees:
 //  - Single-flight: a lockfile mutex stops two deploys/builds overlapping and
 //    corrupting .output (the incident's ↺20 crash storm).
-//  - The build runs on a Nuxt-supported Node (18/20/22); it refuses/relocates
-//    off Node >=23 (the original outage trigger).
+//  - The build runs on a Nuxt-supported LTS Node (node-support.mjs); it relocates
+//    off any other version (the original outage trigger).
 //  - A failed or broken build NEVER touches the live .output — the site stays up.
 //  - The old cluster workers keep serving during the atomic swap + rolling reload.
 //  - Every swap/rollback restores a serving .output if any single step fails.
@@ -18,9 +18,10 @@
 //   node scripts/deploy-dashboard.mjs --dry-run  # build+verify+smoke only
 
 import { spawnSync, spawn } from 'node:child_process'
+import { isDeployBuildNode, supportsNuxt } from './node-support.mjs'
 import {
   existsSync, openSync, closeSync, writeSync, readFileSync,
-  cpSync, rmSync, renameSync, unlinkSync, readdirSync, statSync,
+  cpSync, rmSync, renameSync, unlinkSync, readdirSync, statSync, lstatSync,
 } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -75,6 +76,10 @@ const HEALTH_PROBE_TIMEOUT_MS = 20_000
 const HEALTH_TIMEOUT_MS = 180_000
 const ROLLBACK_TIMEOUT_MS = 240_000
 const SMOKE_TIMEOUT_MS = 60_000
+// El índice lee las tres listas grandes de la base. Medido en producción: 0,6 s, 1,8 s y 1,9 s.
+const SITEMAP_TIMEOUT_MS = 60_000
+// Uno por forma de armado: sin partir (`buyers`, `cases`) y partido en trozos (los tres `-0`).
+const REQUIRED_SITEMAPS = ['es-UY-pages', 'buyers', 'cases', 'suppliers-0', 'products-0', 'contracts-0']
 const STALE_LOCK_MS = 30 * 60 * 1000
 
 const IS_WIN = platform() === 'win32'
@@ -154,20 +159,19 @@ function releaseLock() {
 
 // --------------------------------------------------------------- node resolver
 function resolveBuildNode() {
-  const major = Number(process.versions.node.split('.')[0])
-  if (major >= 18 && major <= 22) return process.execPath
+  if (isDeployBuildNode(process.versions.node)) return process.execPath
 
-  warn(`current Node ${process.versions.node} is unsupported by Nuxt 3.x (needs 18/20/22). Locating Node 22…`)
+  warn(`the build does not run on Node ${process.versions.node}. Locating a supported Node 22…`)
   if (process.env.DEPLOY_NODE && existsSync(process.env.DEPLOY_NODE)) {
     log(`using DEPLOY_NODE=${process.env.DEPLOY_NODE}`)
     return process.env.DEPLOY_NODE
   }
   const found = findNvmNode22()
   if (found) { log(`using Node 22 at ${found}`); return found }
-  die('no Node 22 found. Install it (nvm install 22) or set DEPLOY_NODE to a node 22 binary.')
+  die('no supported Node 22 found (>= 22.22.3). Install it (nvm install 22) or set DEPLOY_NODE to its binary.')
 }
 
-// Scan known version-manager stores for the highest v22.x node binary.
+// Scan known version-manager stores for the highest v22.x node binary Nuxt supports.
 function findNvmNode22() {
   const roots = []
   if (process.env.NVM_HOME) roots.push(process.env.NVM_HOME)                       // nvm-windows (custom path)
@@ -182,7 +186,7 @@ function findNvmNode22() {
     try { entries = readdirSync(root) } catch { continue }
     for (const name of entries) {
       const m = /^v?(22)\.(\d+)\.(\d+)$/.exec(name)
-      if (!m) continue
+      if (!m || !supportsNuxt(name)) continue
       const bin = IS_WIN ? join(root, name, 'node.exe') : join(root, name, 'bin', 'node')
       if (existsSync(bin)) hits.push({ minor: Number(m[2]), patch: Number(m[3]), bin })
     }
@@ -266,6 +270,28 @@ async function probe(port, path) {
     return { ok: true }
   }
   catch (e) { return { ok: false, reason: e.message } }
+}
+
+/**
+ * Pide el índice y los sitemaps que salen de la base. Un sitemap roto contesta 200 con cero URLs:
+ * ningún chequeo de estado lo ve. El 24-12-2026 salieron vacíos y el deploy los dio por buenos.
+ */
+async function checkSitemaps(port) {
+  const read = async (path) => {
+    const res = await fetch(`http://127.0.0.1:${port}${path}`, { signal: AbortSignal.timeout(SITEMAP_TIMEOUT_MS) })
+    if (res.status !== 200) throw new Error(`${path}: HTTP ${res.status}`)
+    return res.text()
+  }
+  try {
+    const index = await read('/sitemap_index.xml')
+    for (const name of REQUIRED_SITEMAPS) {
+      const path = `/__sitemap__/${name}.xml`
+      if (!index.includes(`${path}</loc>`)) return { ok: false, reason: `sitemap index does not list ${path}` }
+      if (!(await read(path)).includes('<loc>')) return { ok: false, reason: `${path} has no URLs` }
+    }
+    return { ok: true }
+  }
+  catch (e) { return { ok: false, reason: `sitemaps: ${e.message}` } }
 }
 
 async function waitHealthy(port, timeoutMs, label) {
@@ -392,7 +418,28 @@ function mergePreviousBuildFallbacks() {
     recursive: true,
     force: false,
     errorOnExist: false,
+    filter: keepStagedSymlink,
   })
+}
+
+/**
+ * Saltá un symlink del build viejo cuando el build nuevo ya tiene uno en ese lugar.
+ *
+ * `force: false` NO alcanza para los symlinks. Nitro enlaza `node_modules/<pkg>` a
+ * `.nitro/<pkg>@<versión>`. Si los dos builds apuntan al mismo destino relativo, `cpSync` lanza
+ * ERR_FS_CP_SYMLINK_TO_SUBDIRECTORY («cannot overwrite .nitro/mquery@5.0.1 with
+ * .nitro/mquery@5.0.1») y el deploy muere antes del swap. Pasó el 17-12-2026 en el run
+ * 50167383100. Reproducido en node:22-alpine. El symlink del build nuevo siempre gana.
+ */
+function keepStagedSymlink(src, dest) {
+  try {
+    if (!lstatSync(src).isSymbolicLink()) return true
+    lstatSync(dest)
+    return false
+  }
+  catch {
+    return true
+  }
 }
 
 // -------------------------------------------------------------- smoke (verify)
@@ -417,7 +464,7 @@ async function smoke(dir) {
       if (child.exitCode !== null) return { ok: false, reason: `smoke server exited early (code ${child.exitCode})` }
       const smokeHealthPath = `${HEALTH_PATH}&__deploy_health=${encodeURIComponent(`${HEALTH_NONCE}-smoke`)}`
       const r = await probe(SMOKE_PORT, smokeHealthPath)
-      if (r.ok) return { ok: true }
+      if (r.ok) return await checkSitemaps(SMOKE_PORT)
       last = r.reason
       await new Promise(res => setTimeout(res, 2000))
     }

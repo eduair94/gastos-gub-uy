@@ -94,7 +94,7 @@ async function revoke(row: KeyRow) {
 
 function fmtDate(iso: string | null): string {
   if (!iso) return t('apiKeys.never')
-  return new Date(iso).toLocaleDateString()
+  return formatDate(iso)
 }
 </script>
 
@@ -209,8 +209,9 @@ function fmtDate(iso: string | null): string {
     </section>
 
     <!-- Create dialog -->
-    <v-dialog
+    <SiteDialog
       v-model="createOpen"
+      :label="t('apiKeys.createTitle')"
       max-width="440"
     >
       <v-card>
@@ -264,11 +265,12 @@ function fmtDate(iso: string | null): string {
           </v-btn>
         </v-card-actions>
       </v-card>
-    </v-dialog>
+    </SiteDialog>
 
     <!-- One-time secret reveal -->
-    <v-dialog
+    <SiteDialog
       v-model="revealOpen"
+      :label="t('apiKeys.createdTitle')"
       max-width="520"
       persistent
     >
@@ -306,7 +308,7 @@ function fmtDate(iso: string | null): string {
           </v-btn>
         </v-card-actions>
       </v-card>
-    </v-dialog>
+    </SiteDialog>
   </div>
 </template>
 

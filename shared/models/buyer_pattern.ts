@@ -44,6 +44,7 @@ const BuyerPatternSchema = new Schema<IBuyerPattern>(
         contractCount: { type: Number, required: true, default: 0 },
       },
     ],
+    lastAwardAt: { type: Date },
     lastUpdated: { type: Date, required: true, default: Date.now },
   },
   {

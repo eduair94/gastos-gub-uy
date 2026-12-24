@@ -60,6 +60,8 @@ export interface ISupplierPattern extends Document {
     totalAmount: number
     contractCount: number
   }>
+  /** Fecha de la última adjudicación: el `lastmod` del sitemap. `lastUpdated` cambia en cada corrida. */
+  lastAwardAt?: Date | null | undefined;
   lastUpdated: Date
   createdAt: Date
   updatedAt: Date
@@ -93,6 +95,8 @@ export interface IBuyerPattern extends Document {
     totalAmount: number
     contractCount: number
   }>
+  /** Fecha de la última adjudicación: el `lastmod` del sitemap. `lastUpdated` cambia en cada corrida. */
+  lastAwardAt?: Date | null | undefined;
   lastUpdated: Date
   createdAt: Date
   updatedAt: Date
@@ -168,6 +172,8 @@ export interface IAnomaly extends Document {
       nearest?: number
       /** True when the price exceeds every legal value in the window — it cannot be a denomination. */
       aboveLegalMax?: boolean
+      /** Legal stamps that add up exactly to the price: several stamps may be loaded as one unit. */
+      bundle?: Array<{ value: number; count: number }>
     }
   }
   createdAt: Date

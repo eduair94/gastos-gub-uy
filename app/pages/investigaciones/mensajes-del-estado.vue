@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * Investigación · Qué compra el Estado cuando compra palabras.
  *
@@ -19,7 +20,7 @@
  * reads ANEP's paper and exercise books as "printing" and inflates the figure by
  * thousands of millions.
  *
- * Three lump-sum artifacts are excluded from every figure and published in full
+ * The lump-sum artifacts nobody can correct are excluded from every figure and published in full
  * (see AMOUNT_ARTIFACTS). One of them alone — 9.600 posters loaded at 478.080
  * pesos EACH — would otherwise have made printing the largest layer and the
  * headline wrong by a factor of ~3.300.
@@ -46,7 +47,7 @@ const layerBars = computed(() =>
     .map(l => ({
       label: layerLabel(l),
       value: l.total,
-      sub: `${l.codes} ${isEn.value ? 'codes' : 'códigos'} · ${l.contracts.toLocaleString('es-UY')} ${isEn.value ? 'contracts' : 'contratos'}`,
+      sub: `${l.codes} ${isEn.value ? 'codes' : 'códigos'} · ${formatNumber(l.contracts)} ${isEn.value ? 'contracts' : 'contratos'}`,
     })),
 )
 
@@ -112,7 +113,7 @@ const ES = {
 
   artTag: 'La advertencia', artTitle: 'Un contrato de afiches que valía 3.300 veces menos',
   art1: 'Al armar esta nota apareció un número imposible: la imprenta parecía la capa más cara del Estado, con 8.400 millones. Más de la mitad venía de un solo contrato de 2019 del CODICEN: 9.600 afiches de Zonalectura a 478.080 pesos cada uno. A ese precio, un afiche costaría más que un auto.',
-  art2: 'Es el artefacto de monto que este sitio ya documenta: quien cargó la compra puso en «precio unitario» el precio de todo el lote, y el cálculo lo multiplicó por la cantidad. Encontramos tres casos del mismo tipo dentro de esta capa. Los tres están excluidos de todas las cifras de esta página, y están acá abajo para revisarlos uno por uno.',
+  art2: 'Es el artefacto de monto que este sitio ya documenta: quien cargó la compra puso en «precio unitario» el precio de todo el lote, y el cálculo lo multiplicó por la cantidad. La ficha oficial publica el total correcto de algunos casos de esta capa, y ésos ya están corregidos. En los de acá abajo la ficha repite el error. Están excluidos de todas las cifras de esta página.',
   art3: 'Sin esa corrección, el titular de esta nota habría sido falso por un factor de más de tres mil.',
   artLine: 'cargado como', artEach: 'c/u', artExcluded: 'Excluido',
   artSee: 'Ver el contrato',
@@ -177,7 +178,7 @@ const EN: typeof ES = {
 
   artTag: 'The warning', artTitle: 'A poster contract worth 3,300 times less',
   art1: 'Building this piece turned up an impossible number: printing looked like the State costliest layer, at 8,400 million. More than half came from a single 2019 CODICEN contract: 9,600 Zonalectura posters at 478,080 pesos each. At that price a poster would cost more than a car.',
-  art2: 'It is the lump-sum artifact this site already documents: whoever loaded the purchase put the price of the whole lot into the unit-price field, and the calculation multiplied it by the quantity. We found three of the same kind inside this layer. All three are excluded from every figure on this page, and they are below so each one can be checked.',
+  art2: 'It is the lump-sum artifact this site already documents: whoever loaded the purchase put the price of the whole lot into the unit-price field, and the calculation multiplied it by the quantity. The official page publishes the right total for some of the cases in this layer, and those are already corrected. For the ones below the official page repeats the error. They are excluded from every figure on this page.',
   art3: 'Without that correction, this piece headline would have been wrong by a factor of more than three thousand.',
   artLine: 'loaded as', artEach: 'each', artExcluded: 'Excluded',
   artSee: 'See the contract',
@@ -232,7 +233,7 @@ const coverFields = computed(() => {
 const headlineTiles = computed(() => [
   { amount: d.value?.total, label: c.value.tTotal, sub: c.value.tTotalSub },
   { value: '0', tone: 'alerta' as const, label: c.value.tCodes, sub: c.value.tCodesSub },
-  { value: d.value?.contracts?.toLocaleString('es-UY'), label: c.value.tContracts, sub: c.value.tContractsSub },
+  { value: formatNumber(d.value?.contracts), label: c.value.tContracts, sub: c.value.tContractsSub },
   { value: `${adShare.value}%`, label: c.value.tAds, sub: c.value.tAdsSub },
 ])
 
@@ -362,7 +363,7 @@ useSeo(() => ({
             compact
           />
           <p class="msg-layer__meta u-mono">
-            {{ l.codes }} {{ isEn ? 'codes' : 'códigos' }} · {{ l.contracts.toLocaleString('es-UY') }} {{ isEn ? 'contracts' : 'contratos' }}
+            {{ l.codes }} {{ isEn ? 'codes' : 'códigos' }} · {{ formatNumber(l.contracts) }} {{ isEn ? 'contracts' : 'contratos' }}
           </p>
           <p class="msg-layer__note">
             {{ layerNote(l) }}
@@ -425,7 +426,7 @@ useSeo(() => ({
               <NuxtLink
                 v-if="item.id"
                 class="invrows__name"
-                :to="localePath(`/suppliers/${encodeURIComponent(item.id)}`)"
+                :to="localePath(supplierPath(item.id))"
               >
                 {{ item.name }}
               </NuxtLink>
@@ -470,7 +471,7 @@ useSeo(() => ({
               {{ a.article }} · {{ a.buyer }} · {{ a.year }}
             </NuxtLink>
             <p class="msg-art__calc u-mono">
-              {{ a.quantity.toLocaleString('es-UY') }} × ${{ a.unitPrice.toLocaleString('es-UY') }} {{ c.artEach }}
+              {{ formatNumber(a.quantity) }} × ${{ formatNumber(a.unitPrice) }} {{ c.artEach }}
             </p>
             <p class="msg-art__why">
               {{ isEn ? a.reasonEn : a.reasonEs }}

@@ -22,7 +22,8 @@ export default defineSitemapEventHandler(async () => {
 
   return years.map((y: any) => ({
     loc: `/gastos/${y.year}`,
-    lastmod: y.calculatedAt ?? undefined,
+    // Un año cerrado no tiene fecha de cambio propia: `calculatedAt` es la de la última corrida.
+    lastmod: y.partial ? (y.calculatedAt ?? undefined) : undefined,
     // The running year keeps changing; a closed year does not.
     changefreq: (y.partial ? 'daily' : 'yearly') as 'daily' | 'yearly',
     priority: y.partial ? 0.7 : 0.6,

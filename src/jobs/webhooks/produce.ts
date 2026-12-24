@@ -5,7 +5,7 @@ import { AnomalyModel } from "../../../shared/models/anomaly";
 import { ReleaseModel } from "../../../shared/models/release";
 import { watchMatchesCall } from "../../../shared/matching/match";
 import type { WatchInput } from "../../../shared/matching/match";
-import type { IWebhookSubscription } from "../../../shared/types/monitor";
+import type { IWebhookSubscription, OpenCallStatus, WebhookEvent } from "../../../shared/types/monitor";
 
 // Scan-based webhook producer. Rather than hooking into the existing ingest/detect
 // jobs (which would couple prod cron to this feature), it independently scans a
@@ -16,9 +16,9 @@ import type { IWebhookSubscription } from "../../../shared/types/monitor";
 // Window is wider than the cron interval so nothing slips between runs; dedupeKey
 // absorbs the overlap.
 const WINDOW_MS = Number(process.env.WEBHOOK_PRODUCE_WINDOW_MS || 2 * 60 * 60 * 1000);
-const LIVE_STATUSES = ["open", "clarification", "amended"];
+const LIVE_STATUSES: OpenCallStatus[] = ["open", "clarification", "amended"];
 
-async function enqueue(subId: string, event: string, resourceId: string, payload: Record<string, unknown>): Promise<boolean> {
+async function enqueue(subId: string, event: WebhookEvent, resourceId: string, payload: Record<string, unknown>): Promise<boolean> {
   const dedupeKey = `${event}:${subId}:${resourceId}`;
   try {
     await WebhookDeliveryModel.create({ subscriptionId: subId, event, dedupeKey, payload, status: "pending" });
@@ -29,8 +29,8 @@ async function enqueue(subId: string, event: string, resourceId: string, payload
   }
 }
 
-function subsFor(subs: IWebhookSubscription[], event: string): IWebhookSubscription[] {
-  return subs.filter((s) => s.active && s.events.includes(event as any));
+function subsFor(subs: IWebhookSubscription[], event: WebhookEvent): IWebhookSubscription[] {
+  return subs.filter((s) => s.active && s.events.includes(event));
 }
 
 function filtersToWatch(s: IWebhookSubscription): WatchInput {

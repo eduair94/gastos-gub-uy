@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * The supplier directory.
  *
@@ -36,6 +37,7 @@ const CATEGORIAS = [
 ]
 
 const { t } = useI18n()
+const { counted } = useCounted()
 
 // v-select item lists (title/value pairs so translated labels can differ from
 // the query-string value the API expects).
@@ -73,15 +75,15 @@ const { track } = useAnalytics()
 // ---- State lives in the URL ---------------------------------------
 // A search or a page is the thing someone pastes into a message; keeping
 // it in the query string makes every view linkable and reloadable.
-const search = ref((route.query.search as string) ?? '')
-const page = ref(Number(route.query.page ?? 1))
-const sort = ref((route.query.sort as string) ?? 'totalDesc')
+const search = ref(queryText(route.query.search))
+const page = ref(pageFromQuery(route.query.page))
+const sort = ref(queryText(route.query.sort, 'totalDesc'))
 
 // ---- DEI cross-reference filters (also live in the URL) ----
 const deiOnly = ref(route.query.dei === '1')
-const tamano = ref((route.query.tamano as string) ?? '')
-const departamento = ref((route.query.departamento as string) ?? '')
-const categoria = ref((route.query.categoria as string) ?? '')
+const tamano = ref(queryText(route.query.tamano))
+const departamento = ref(queryText(route.query.departamento))
+const categoria = ref(queryText(route.query.categoria))
 const hasFilters = computed(() => deiOnly.value || !!tamano.value || !!departamento.value || !!categoria.value)
 
 function clearFilters() {
@@ -203,20 +205,6 @@ function clearSearch() {
   page.value = 1
 }
 
-/**
- * Supplier ids carry a forward slash (`R/210002980010`).
- *
- * Vue Router decodes `%2F` back to `/` while resolving a path, so a
- * pre-encoded link to a single-segment route resolved to
- * `/suppliers/R/210002980010`, matched nothing, and every row in this table
- * pointed at a 404. The detail route is therefore a catch-all
- * (`[...id].vue`); each segment is encoded on its own so the slash survives
- * as a real separator.
- */
-function supplierPath(id: string) {
-  return localePath(`/suppliers/${id.split('/').map(encodeURIComponent).join('/')}`)
-}
-
 // JSON-LD ItemList mirrors exactly what the table renders — the current
 // page of results, capped well under the 25/page limit — never a fetch of
 // its own. Absolute path (schema.org url expects one), matching the other
@@ -227,7 +215,7 @@ const supplierListItems = computed(() =>
     '@type': 'ListItem',
     'position': i + 1,
     'name': s.name,
-    'url': `${siteUrl}/suppliers/${s.supplierId.split('/').map(encodeURIComponent).join('/')}`,
+    'url': `${siteUrl}${supplierPath(s.supplierId)}`,
   })),
 )
 
@@ -240,6 +228,7 @@ useSeo(() => {
     title,
     description,
     path: '/suppliers',
+    pages: pagination.value ? totalPages.value : null,
     // A search is not its own page — don't ask a crawler to index a query space.
     noindex: Boolean(searchTerm.value),
     kicker: 'Proveedores',
@@ -281,7 +270,7 @@ useSeo(() => {
         @submit.prevent
       >
         <label
-          class="u-sr-only"
+          class="u-visually-hidden"
           for="supplier-q"
         >{{ t('common.search') }}</label>
         <v-icon
@@ -372,7 +361,7 @@ useSeo(() => {
       v-if="pagination?.total != null"
       class="count"
     >
-      {{ t('suppliers.resultsSummary', { count: formatNumber(pagination.total) }) }}
+      {{ counted('suppliers', pagination.total) }}
     </p>
 
     <!-- ===== Results ===== -->
@@ -440,7 +429,7 @@ useSeo(() => {
               >
                 <div class="ctable__namerow d-flex align-center flex-wrap ga-2">
                   <NuxtLink
-                    :to="supplierPath(s.supplierId)"
+                    :to="localePath(supplierPath(s.supplierId))"
                     class="ctable__link"
                   >
                     {{ s.name }}
@@ -504,14 +493,6 @@ useSeo(() => {
 </template>
 
 <style scoped>
-.u-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-}
 
 .page { padding-block: var(--s-6) var(--s-8); }
 

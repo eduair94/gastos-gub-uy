@@ -8,16 +8,17 @@
  * source never published a price, so a code ranks by activity as well as by money.
  */
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
 const { track } = useAnalytics()
 
-const search = ref((route.query.search as string) ?? '')
-const sort = ref((route.query.sort as string) ?? 'spend')
-const page = ref(Number(route.query.page ?? 1))
+const search = ref(queryText(route.query.search))
+const sort = ref(queryText(route.query.sort, 'spend'))
+const page = ref(pageFromQuery(route.query.page))
 // SICE rubro-node filter (set by the product-page breadcrumb links).
-const rubro = ref((route.query.rubro as string) ?? '')
+const rubro = ref(queryText(route.query.rubro))
 const rubroLabel = ref('')
 
 const SORTS = ['spend', 'contracts', 'buyers', 'lines'] as const
@@ -92,6 +93,7 @@ useSeo(() => ({
   title: t('seo.products.title'),
   description: t('seo.products.description'),
   path: '/products',
+  pages: pagination.value?.totalPages ?? null,
   kicker: 'Productos',
   jsonLd: [
     {
@@ -153,7 +155,7 @@ useSeo(() => ({
         v-if="totalProducts"
         class="bar__n u-mono"
       >
-        {{ t('products.count', { n: formatNumber(totalProducts) }) }}
+        {{ counted('products', totalProducts) }}
       </p>
     </div>
 

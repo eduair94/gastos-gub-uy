@@ -20,6 +20,8 @@ const props = withDefaults(defineProps<{
   }[]
   /** viewBox height; width is fixed at 1000. Taller = more room for small cells. */
   height?: number
+  /** Qué muestra el mapa, para un lector de pantalla. */
+  label: string
 }>(), { height: 640 })
 
 const W = 1000
@@ -181,7 +183,8 @@ function go(href?: string) {
       :viewBox="`0 0 ${W} ${H}`"
       class="tm__svg"
       preserveAspectRatio="xMidYMid meet"
-      role="img"
+      role="group"
+      :aria-label="label"
     >
       <defs>
         <clipPath

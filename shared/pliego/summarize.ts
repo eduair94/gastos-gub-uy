@@ -8,9 +8,7 @@
  * GUARDRAIL: the deadline shown to users always comes from the OCDS tenderPeriod,
  * never from this summary. `plazos` here are informational and labeled as such.
  */
-import { existsSync, readFileSync } from "node:fs";
-import { basename, resolve } from "node:path";
-import { parse } from "dotenv";
+import { loadRepoEnvKeys } from "../utils/repo-env";
 import { OpenCallModel } from "../models/open_call";
 import type { IOpenCall, IPliegoSummary } from "../types/monitor";
 import { extractPliegoText, isPdfDocument, isSupportedPliegoDocument } from "../services/pliego-extractor";
@@ -63,22 +61,7 @@ let aiEnvironmentLoaded = false;
 function loadAiEnvironment(): void {
   if (aiEnvironmentLoaded) return;
   aiEnvironmentLoaded = true;
-  const cwd = process.cwd();
-  const candidates = basename(cwd).toLowerCase() === "app"
-    ? [resolve(cwd, "../.env"), resolve(cwd, ".env")]
-    : [resolve(cwd, ".env")];
-
-  for (const file of candidates) {
-    if (!existsSync(file)) continue;
-    try {
-      const values = parse(readFileSync(file));
-      for (const key of AI_ENV_KEYS) {
-        if (!process.env[key] && values[key]) process.env[key] = values[key];
-      }
-    } catch {
-      // Explicit process env remains usable when an optional file is unreadable.
-    }
-  }
+  loadRepoEnvKeys(AI_ENV_KEYS);
 }
 
 const SUMMARY_SCHEMA: GeminiSchema = {

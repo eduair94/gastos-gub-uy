@@ -19,12 +19,13 @@
 import type { DataColumn } from '~/components/DataTable.vue'
 
 const { t } = useI18n()
+const { counted } = useCounted()
 const route = useRoute()
 const router = useRouter()
 
-const year = ref((route.query.year as string) ?? '')
-const category = ref((route.query.category as string) ?? '')
-const page = ref(Number(route.query.page ?? 1))
+const year = ref(queryText(route.query.year))
+const category = ref(queryText(route.query.category))
+const page = ref(pageFromQuery(route.query.page))
 const ITEMS_PER_PAGE = 25
 
 watch([year, category], () => {
@@ -124,6 +125,7 @@ useSeo(() => ({
   title: t('seo.sentencias.title'),
   description: t('seo.sentencias.description'),
   path: '/analytics/sentencias',
+  pages: rowsRes.value?.data ? totalPages.value : null,
   kicker: 'Análisis',
 }))
 </script>
@@ -190,7 +192,7 @@ useSeo(() => ({
             v-if="growth"
             class="kpi"
           >
-            <span class="kpi__n u-mono">×{{ growth.times.toFixed(1) }}</span>
+            <span class="kpi__n u-mono">×{{ formatDecimal(growth.times) }}</span>
             <span class="kpi__l">{{ t('sentencias.kpi.growth', { from: growth.from, to: growth.to }) }}</span>
           </div>
           <div class="kpi">
@@ -277,7 +279,7 @@ useSeo(() => ({
                 compact
                 size="sm"
               />
-              <span class="cats__meta u-mono">{{ t('sentencias.cats.rows', { n: c.rows }) }}</span>
+              <span class="cats__meta u-mono">{{ counted('budgetLines', c.rows) }}</span>
             </li>
           </ul>
         </section>
@@ -347,76 +349,71 @@ useSeo(() => ({
             {{ t('sentencias.rows.count', { n: totalRows }) }}
           </p>
 
-          <!-- La tabla NO se desmonta mientras se vuelve a pedir: se atenúa. Desmontarla
-               colapsaba el alto de la sección y el documento saltaba bajo el cursor. -->
-          <div
-            class="rows__wrap"
-            :class="{ 'is-loading': rowsPending }"
-            :aria-busy="rowsPending"
-          >
-            <!-- `<DataTable>`, no una tabla cruda: cinco columnas sólo entran en un
-                 teléfono como una tarjeta por fila. -->
-            <DataTable
-              :columns="rowCols"
-              :rows="rows"
-              :row-key="(r: any) => r.rowKey"
-              min-width="640px"
-            >
-              <!-- Una combinación puede no tener filas y es un resultado válido: en 2021 no hubo
-                   ningún acuerdo judicial presupuestado. Sin este texto la sección queda muda y se
-                   lee como un error de la página. -->
-              <template #empty>
-                {{ t('sentencias.rows.empty') }}
-              </template>
-
-              <template #cell:organismo="{ row }">
-                <span class="rows__org">{{ row.organismo }}</span>
-                <span
-                  v-if="row.unidadEjecutora !== row.organismo"
-                  class="rows__ue"
-                >{{ row.unidadEjecutora }}</span>
-              </template>
-
-              <template #cell:objectLabel="{ row }">
-                <span>{{ row.objectLabel }}</span>
-                <span class="rows__code u-mono">{{ row.objectCode }}</span>
-              </template>
-
-              <template #cell:creditoVigente="{ row }">
-                <MoneyAmount
-                  :amount="row.creditoVigente"
-                  currency="UYU"
-                  compact
-                  size="sm"
-                />
-              </template>
-
-              <template #cell:ejecutado="{ row }">
-                <MoneyAmount
-                  v-if="executionOf(row).known"
-                  :amount="row.ejecutado"
-                  currency="UYU"
-                  compact
-                  size="sm"
-                />
-                <span
-                  v-else
-                  class="rows__nodata"
-                  :title="t('sentencias.flag.noExecution')"
-                >{{ t('sentencias.rows.noData') }}</span>
-              </template>
-            </DataTable>
-          </div>
-
-          <!-- `<DataPager>`, no `<v-pagination>`: siete botones de 48px más
-               anterior/siguiente piden 432px y empujan la página de costado. -->
-          <DataPager
-            v-if="totalPages > 1"
+          <PaginatedList
             v-model:page="page"
             :total-pages="totalPages"
-            scroll-target-id="sentencias-rows"
-            class="pager"
-          />
+          >
+            <!-- La tabla NO se desmonta mientras se vuelve a pedir: se atenúa. Desmontarla
+                 colapsaba el alto de la sección y el documento saltaba bajo el cursor. -->
+            <div
+              class="rows__wrap"
+              :class="{ 'is-loading': rowsPending }"
+              :aria-busy="rowsPending"
+            >
+              <!-- `<DataTable>`, no una tabla cruda: cinco columnas sólo entran en un
+                   teléfono como una tarjeta por fila. -->
+              <DataTable
+                :columns="rowCols"
+                :rows="rows"
+                :row-key="(r: any) => r.rowKey"
+                min-width="640px"
+              >
+                <!-- Una combinación puede no tener filas y es un resultado válido: en 2021 no hubo
+                     ningún acuerdo judicial presupuestado. Sin este texto la sección queda muda y se
+                     lee como un error de la página. -->
+                <template #empty>
+                  {{ t('sentencias.rows.empty') }}
+                </template>
+
+                <template #cell:organismo="{ row }">
+                  <span class="rows__org">{{ row.organismo }}</span>
+                  <span
+                    v-if="row.unidadEjecutora !== row.organismo"
+                    class="rows__ue"
+                  >{{ row.unidadEjecutora }}</span>
+                </template>
+
+                <template #cell:objectLabel="{ row }">
+                  <span>{{ row.objectLabel }}</span>
+                  <span class="rows__code u-mono">{{ row.objectCode }}</span>
+                </template>
+
+                <template #cell:creditoVigente="{ row }">
+                  <MoneyAmount
+                    :amount="row.creditoVigente"
+                    currency="UYU"
+                    compact
+                    size="sm"
+                  />
+                </template>
+
+                <template #cell:ejecutado="{ row }">
+                  <MoneyAmount
+                    v-if="executionOf(row).known"
+                    :amount="row.ejecutado"
+                    currency="UYU"
+                    compact
+                    size="sm"
+                  />
+                  <span
+                    v-else
+                    class="rows__nodata"
+                    :title="t('sentencias.flag.noExecution')"
+                  >{{ t('sentencias.rows.noData') }}</span>
+                </template>
+              </DataTable>
+            </div>
+          </PaginatedList>
         </section>
 
         <!-- ---- Qué falta ---- -->
@@ -569,7 +566,6 @@ useSeo(() => ({
 
 .gap { margin: 0; padding-left: var(--s-5); color: var(--text-muted); font-size: var(--t-sm); display: grid; gap: var(--s-2); }
 
-.pager { margin-top: var(--s-6); }
 .source { margin-top: var(--s-7); font-size: var(--t-xs); color: var(--text-muted); }
 
 @media (max-width: 560px) {

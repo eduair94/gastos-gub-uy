@@ -12,7 +12,12 @@ import es from '../../app/i18n/locales/es.json'
 import en from '../../app/i18n/locales/en.json'
 
 const UNIT_KEYS = ['contrato', 'organismo', 'organismoComprador', 'proveedor'] as const
-const DESCRIPTIONS = ['productDetail', 'supplierDetail', 'buyerDetail'] as const
+const DESCRIPTIONS = [
+  ['productDetail', 'description'],
+  ['supplierDetail', 'description'],
+  ['buyerDetail', 'description'],
+  ['buyerDetail', 'descriptionCalls'],
+] as const
 
 for (const [label, loc] of [['es', es], ['en', en]] as const) {
   const units = (loc as any).seo?.units
@@ -29,14 +34,15 @@ for (const [label, loc] of [['es', es], ['en', en]] as const) {
 
   // No description may place a count placeholder immediately before a literal noun.
   // The noun must arrive through its own {...Word} placeholder.
-  for (const key of DESCRIPTIONS) {
-    const d: string = (loc as any).seo[key].description
-    assert.ok(d, `${label}: seo.${key}.description missing`)
+  for (const [page, field] of DESCRIPTIONS) {
+    const key = `${page}.${field}`
+    const d: string = (loc as any).seo[page][field]
+    assert.ok(d, `${label}: seo.${key} missing`)
     const hardcoded = /\{(contracts|buyers|suppliers)\}\s+[A-Za-zÁÉÍÓÚáéíóúñ]+/.exec(d)
     assert.equal(
       hardcoded,
       null,
-      `${label}: seo.${key}.description hardcodes a noun after a count: "${hardcoded?.[0]}"`,
+      `${label}: seo.${key} hardcodes a noun after a count: "${hardcoded?.[0]}"`,
     )
   }
 }

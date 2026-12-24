@@ -10,7 +10,7 @@ import { AnalyticsDataService } from "../services/analytics-data-service";
 import { Logger } from "../services/logger-service";
 
 // Load environment variables
-config();
+config({ quiet: true });
 
 const app = express();
 const logger = new Logger();
@@ -210,7 +210,7 @@ app.get(
   "/api/insights/:year",
   [query("year").isInt({ min: 2000, max: 2030 }), handleValidationErrors],
   asyncHandler(async (req: Request, res: Response) => {
-    const year = parseInt(req.params.year);
+    const year = Number(req.params.year);
 
     const insights = await analyticsDataService.getExpenseInsights(year);
 
@@ -466,7 +466,7 @@ app.use((error: any, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 // 404 handler
-app.use("*", (_req: Request, res: Response) => {
+app.use((_req: Request, res: Response) => {
   res.status(404).json({
     success: false,
     message: "Route not found",

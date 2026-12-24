@@ -92,6 +92,6 @@ export default defineEventHandler(async () => {
   }
   catch (error) {
     console.error('Error building DEI signals:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to build DEI signals' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to build DEI signals' })
   }
 })

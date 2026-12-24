@@ -10,13 +10,15 @@ export default defineSitemapEventHandler(async () => {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.urls
 
   await connectToDatabase()
-  const suppliers = await SupplierPatternModel.find({}).select('supplierId lastUpdated').lean()
+  const suppliers = await SupplierPatternModel.find({}).select('supplierId lastAwardAt').lean()
   const urls = suppliers.map(s => ({
     // `supplierPath`, NOT `encodeURIComponent`: the slash inside a supplier id is
     // a path separator. Encoding it produced a URL the page then canonicalised
     // away, which disavowed all 43,015 rows of this sitemap. See the helper.
     loc: supplierPath(s.supplierId),
-    lastmod: s.lastUpdated,
+    // La última adjudicación, no `lastUpdated`: el job lo reescribe cada 6 h y toda la lista decía
+    // «modificada hoy». Google ignora un `lastmod` que no dice nada.
+    lastmod: s.lastAwardAt ?? undefined,
     changefreq: 'weekly' as const,
     priority: 0.6,
   }))

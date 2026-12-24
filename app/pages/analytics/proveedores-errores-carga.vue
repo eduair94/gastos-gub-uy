@@ -16,17 +16,18 @@
  * mono rather than through the gold MoneyAmount rule.
  */
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
 
 // Ordering: most errors first (the point — who repeats), then biggest distortion, then worst divergence.
-const sort = ref((route.query.sort as string) ?? 'flags')
+const sort = ref(queryText(route.query.sort, 'flags'))
 const minFlags = ref(Number(route.query.minFlags) || 0)
-const rubro = ref((route.query.rubro as string) ?? '')
-const currency = ref((route.query.currency as string) ?? '')
+const rubro = ref(queryText(route.query.rubro))
+const currency = ref(queryText(route.query.currency))
 const captive = ref(route.query.captive === 'true')
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 const ITEMS_PER_PAGE = 20
 
 // The alerts-list scope every drill from this page inherits: the load-error bucket.
@@ -248,7 +249,7 @@ const provBars = computed(() =>
   })))
 const buyerBars = computed(() =>
   (summary.value?.topBuyers ?? []).slice(0, 10).map((b: any) => ({
-    label: b.buyerName, value: b.count, color: 'celeste', sub: t('provLoadErr.buyerSub', { n: b.providerCount }),
+    label: b.buyerName, value: b.count, color: 'celeste', sub: counted('suppliers', b.providerCount),
   })))
 const rubroBars = computed(() =>
   (summary.value?.rubroTotals ?? []).slice(0, 6).map((r: any) => ({
@@ -288,6 +289,7 @@ useSeo(() => ({
   title: t('seo.providerLoadErrors.title'),
   description: t('seo.providerLoadErrors.description'),
   path: '/analytics/proveedores-errores-carga',
+  pages: total.value ? pageCount.value : null,
   kicker: 'Errores de carga',
   jsonLd: [
     {
@@ -645,6 +647,9 @@ useSeo(() => ({
             density="comfortable"
             @update:sort-by="onSortBy"
           >
+            <template #[`header.actions`]>
+              <span class="u-visually-hidden">{{ t('common.actions') }}</span>
+            </template>
             <template #[`item.index`]="{ index }">
               <span class="u-mono t-muted">{{ (page - 1) * ITEMS_PER_PAGE + index + 1 }}</span>
             </template>

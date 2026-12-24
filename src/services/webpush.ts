@@ -3,7 +3,7 @@
  * testable and, exactly like the mailer, it degrades to a no-op when the VAPID keys
  * are not configured — dev runs never crash and no push is attempted.
  */
-import webpush from "web-push";
+import * as webpush from "web-push";
 
 export interface PushTarget {
   endpoint: string;

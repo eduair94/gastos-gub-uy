@@ -36,6 +36,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
 const text = computed(() => (locale.value === 'en' ? props.item.en : props.item.es))
@@ -83,7 +84,7 @@ const text = computed(() => (locale.value === 'en' ? props.item.en : props.item.
       </span>
       <span class="ccard__srcs">
         <v-icon size="13">mdi-link-variant</v-icon>
-        {{ t('casos.card.sources', { n: item.sourceCount }) }}
+        {{ counted('sources', item.sourceCount) }}
       </span>
     </div>
   </NuxtLink>

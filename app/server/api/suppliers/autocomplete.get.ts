@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { SupplierPatternModel } from '../../utils/models'
+import { supplierSearchFilter, toInt } from '../../utils/query'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -9,8 +10,8 @@ export default defineEventHandler(async (event) => {
     const query = getQuery(event)
     const {
       search = '',
-      limit = 10,
     } = query
+    const limit = toInt(query.limit, 10, 1, 50)
 
     // Resolve mode: `ids=<id1,id2>` returns the {value,label} for those exact
     // supplierIds — so a filter loaded from a URL (e.g. a supplier profile link)
@@ -23,16 +24,15 @@ export default defineEventHandler(async (event) => {
     if (ids.length) {
       filter.supplierId = { $in: ids.slice(0, 100) }
     }
-    // If there's a search term, apply regex search on name
-    else if (search && typeof search === 'string' && search.trim().length > 0) {
-      filter.name = { $regex: search.trim(), $options: 'i' }
+    else {
+      Object.assign(filter, supplierSearchFilter(search))
     }
 
     // Get suppliers with search filtering, sorted by total value
     const suppliers = await SupplierPatternModel.find(filter)
       .select('supplierId name totalValue totalContracts')
       .sort({ totalValue: -1 })
-      .limit(ids.length ? 100 : Number(limit))
+      .limit(ids.length ? 100 : limit)
       .lean()
 
     // Transform to autocomplete format
@@ -51,7 +51,7 @@ export default defineEventHandler(async (event) => {
       meta: {
         searchTerm: search,
         resultsCount: autocompleteData.length,
-        hasMore: suppliers.length === Number(limit),
+        hasMore: suppliers.length === limit,
       },
     }
   }
@@ -59,6 +59,7 @@ export default defineEventHandler(async (event) => {
     console.error('Error fetching supplier autocomplete:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Failed to fetch supplier suggestions',
     })
   }

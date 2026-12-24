@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
+import { compraIdFromOcid } from '#shared/utils/ocid'
 import { toQueryListParam } from '#shared/utils/query-list'
 import { canonicalUnit } from '#shared/utils/units'
 
@@ -29,6 +31,8 @@ const { data: rateRes } = await useFetch<any>('/api/rates')
 const rateTable = computed(() => rateRes.value?.data ?? null)
 // Every line shares the contract's moment — the date whose BCU rate applies.
 const itemDate = computed(() => contractDate(contract.value))
+// Un 5xx no es un 404: un fallo transitorio corta con su propio código. Ver app/utils/fetch-error.ts.
+throwIfTransientFetchError(error.value)
 const notFound = computed(() => !!error.value || !contract.value)
 
 // The `noindex` further down was already right; the STATUS was not. A missing
@@ -74,6 +78,10 @@ const date = computed(() => contractDate(contract.value))
 // header total; null everywhere else, so nothing renders on ordinary pages.
 const verifiedOverride = computed(() => contractVerifiedOverride(contract.value))
 
+// A header total no real purchase reaches (see MAX_PLAUSIBLE_RELEASE_UYU). The
+// site totals leave the release out; this flag says so on its own page.
+const implausibleAmount = computed(() => contractHasImplausibleAmount(contract.value))
+
 // The amount restated in today's pesos — foreign converted at its own month's
 // BCU rate, then deflated to today via the Unidad Indexada (server computes it).
 // Worth showing when it moves the figure: always for a foreign-currency contract
@@ -88,6 +96,8 @@ const showRealToday = computed(() => {
   // test for peso and foreign contracts alike. Recent contracts barely move
   // (nominal ≈ today), so the line stays out of the way; old or foreign-and-old
   // ones shift enough to be worth stating.
+  // Restating an impossible figure in today's pesos only makes it bigger.
+  if (implausibleAmount.value) return false
   const r = realToday.value
   const nominal = amount.value
   if (r === null || !nominal || nominal <= 0) return false
@@ -134,6 +144,20 @@ const awardLink = computed(() =>
     ? ((contract.value as any)?.awardUrl ?? govAwardUrl(contract.value?.ocid))
     : null,
 )
+
+/** What the Ley 18.381 request needs to name this purchase. Null without a purchase number. */
+const infoRequestPurchase = computed(() => {
+  const compraId = compraIdFromOcid(contract.value?.ocid)
+  const organism = contract.value?.buyer?.name
+  if (!compraId || !organism || !officialUrl.value) return null
+  return {
+    compraId,
+    organism,
+    subject: subject.value || title.value,
+    suppliers: suppliers.value.map(s => s.name).filter(Boolean),
+    officialUrl: officialUrl.value,
+  }
+})
 
 // The raw OCDS document we actually parsed — keyed on the release `id`,
 // unlike the human page above which keys on the ocid.
@@ -551,15 +575,6 @@ interface PartyRow {
   contact: { name: string, email: string, phone: string } | null
 }
 
-/**
- * Supplier ids carry slashes (`R/211203010017`) and the route is a
- * catch-all, so each segment is encoded on its own — encoding the whole
- * id would turn the separator into `%2F` and miss the route.
- */
-function supplierPath(id: string): string {
-  return `/suppliers/${id.split('/').map(encodeURIComponent).join('/')}`
-}
-
 function partyPath(id: string | undefined, roles: string[]): string | null {
   if (!id) return null
   if (roles.includes('supplier')) return supplierPath(id)
@@ -844,7 +859,7 @@ function ratioText(r: PriceRef): string | null {
   if (!r.median || r.median <= 0) return null
   const ratio = r.paid / r.median
   if (!Number.isFinite(ratio) || ratio <= 0) return null
-  const formatted = new Intl.NumberFormat('es-UY', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(ratio)
+  const formatted = formatDecimal(ratio)
   return t('contract.reference.ratio', { ratio: formatted })
 }
 
@@ -1030,22 +1045,10 @@ function openRawJson() {
   track('raw_json_view')
 }
 
-// Same shape as CallContact's copy button — the OCID is the single most
+// Same behaviour as CopyButton, in the shape of a chip — the OCID is the single most
 // copied string on the page (it's the reference a journalist pastes into a
 // FOI request or a tip), yet had no copy affordance at all.
-const ocidCopied = ref(false)
-let ocidCopyTimer: ReturnType<typeof setTimeout> | undefined
-async function copyOcid(value: string) {
-  try {
-    await navigator.clipboard.writeText(value)
-    ocidCopied.value = true
-    clearTimeout(ocidCopyTimer)
-    ocidCopyTimer = setTimeout(() => {
-      ocidCopied.value = false
-    }, 2000)
-  }
-  catch { /* clipboard unavailable — no-op */ }
-}
+const { copied: copiedOcid, copy: copyOcid } = useCopy()
 
 // "What else does this agency buy?" is the most common next question.
 // `contract` is already resolved here, so the query is a plain value.
@@ -1133,18 +1136,36 @@ const breadcrumbLd = contract.value
     ])
   : undefined
 
+/** Largo del objeto de la compra dentro de la descripción para buscadores. */
+const SEO_SUBJECT_MAX = 90
+
+const seoDescription = computed(() => {
+  const c = contract.value
+  if (!c) return t('contract.notFound.body')
+  const buyer = c.buyer?.name ?? ''
+  const day = formatDateLong(date.value)
+  const supplier = suppliers.value[0]?.name ?? ''
+  const kind = contractSeoKind(c)
+  if (kind === 'award') {
+    return t('seo.contractDetail.description', { buyer, supplier, date: day, amount: formatMoney(amount.value, currency.value) })
+  }
+  if (kind === 'awardNoAmount') {
+    return t('seo.contractDetail.descriptionNoAmount', { buyer, supplier, date: day })
+  }
+  const stage = primaryTag(c)
+  return t('seo.contractDetail.descriptionStage', {
+    buyer,
+    date: day,
+    stage: stage ? t(`contract.stage.${stage}`) : t('common.contract'),
+    subject: clipSentence(subject.value || title.value, SEO_SUBJECT_MAX),
+  })
+})
+
 useSeo(() => ({
   title: contract.value
     ? t('seo.contractDetail.title', { title: title.value, buyer: contract.value.buyer?.name ?? '' })
     : t('contract.notFound.title'),
-  description: contract.value
-    ? t('seo.contractDetail.description', {
-        buyer: contract.value.buyer?.name ?? '',
-        amount: formatMoney(amount.value, currency.value),
-        supplier: suppliers.value[0]?.name ?? '',
-        date: formatDateLong(date.value),
-      })
-    : t('contract.notFound.body'),
+  description: seoDescription.value,
   path: `/contracts/${id.value}`,
   noindex: notFound.value,
   kicker: t('contract.eyebrow'),
@@ -1152,19 +1173,19 @@ useSeo(() => ({
   // text are identical in /en, so the English twin is a near-duplicate answering
   // no English query. Indexed in es only. See useSeo's defaultLocaleOnly.
   defaultLocaleOnly: true,
-  stat: showsMoney.value ? formatMoney(amount.value, currency.value) : undefined,
+  stat: contractSeoKind(contract.value) === 'award' ? formatMoney(amount.value, currency.value) : undefined,
   jsonLd: contract.value
     ? [
         {
           '@context': 'https://schema.org',
-          '@type': 'Dataset',
-          'name': title.value,
-          'description': contract.value.tender?.description ?? title.value,
-          'identifier': contract.value.ocid,
-          'datePublished': date.value?.toISOString(),
-          'isBasedOn': officialUrl.value,
-          'creator': { '@type': 'GovernmentOrganization', 'name': contract.value.buyer?.name },
-          'license': 'https://catalogodatos.gub.uy',
+          ...datasetLd({
+            name: title.value,
+            description: datasetDescription(contract.value.tender?.description, seoDescription.value),
+            creator: { '@type': 'Organization', 'name': contract.value.buyer?.name },
+            identifier: contract.value.ocid,
+            datePublished: date.value?.toISOString(),
+            isBasedOn: officialUrl.value ?? undefined,
+          }),
         },
         breadcrumbLd,
       ]
@@ -1336,6 +1357,28 @@ useSeo(() => ({
                 >{{ t('contract.verifiedTotalSource') }}</a>
               </p>
             </div>
+
+            <!-- A total no real purchase reaches. The site totals already leave
+                 it out (MAX_PLAUSIBLE_RELEASE_UYU); without this note the page
+                 presents a load error as a real figure. -->
+            <div
+              v-if="implausibleAmount"
+              class="head__verified"
+            >
+              <span
+                class="tag tag--alerta"
+                :title="t('contract.implausibleTotalHelp')"
+              >
+                <v-icon size="12">mdi-alert-outline</v-icon>
+                {{ t('contract.implausibleTotalBadge') }}
+              </span>
+              <p class="head__verifiedhelp">
+                {{ t('contract.implausibleTotalHelp') }}
+                <NuxtLink :to="localePath('/analytics/evolucion-gasto')">
+                  {{ t('contract.implausibleTotalLink') }}
+                </NuxtLink>
+              </p>
+            </div>
           </template>
           <!-- Not "Sin monto": this stage has no amount to report yet,
                which is a fact about the process, not a gap in the data. -->
@@ -1383,13 +1426,12 @@ useSeo(() => ({
               type="button"
               class="head__ocid"
               :title="t('contract.ocidHelp')"
-              :aria-label="t('contract.ocidHelp')"
               @click="copyOcid(contract.ocid!)"
             >
               <span class="head__ocidlabel">{{ t('contract.ocidLabel') }}</span>
               <span class="u-mono">{{ contract.ocid }}</span>
               <v-icon size="13">
-                {{ ocidCopied ? 'mdi-check' : 'mdi-content-copy' }}
+                {{ copiedOcid ? 'mdi-check' : 'mdi-content-copy' }}
               </v-icon>
             </button>
           </div>
@@ -1551,6 +1593,13 @@ useSeo(() => ({
             :call-bidders="(contract as any)?.callBidders ?? null"
             :acta="(contract as any)?.bidders ?? null"
             :winners="suppliers.map(s => s.name).filter(Boolean)"
+          />
+
+          <!-- ===== Ask the agency for what the record lacks ===== -->
+          <InfoRequest
+            v-if="infoRequestPurchase"
+            :purchase="infoRequestPurchase"
+            :buyer-id="contract?.buyer?.id"
           />
 
           <!-- ===== Resumen: who, then the process facts =====
@@ -2440,8 +2489,9 @@ useSeo(() => ({
         </aside>
       </div>
 
-      <v-dialog
+      <SiteDialog
         v-model="rawOpen"
+        :label="contract.id"
         max-width="900"
         scrollable
       >
@@ -2459,7 +2509,7 @@ useSeo(() => ({
           </div>
           <pre class="rawdlg__pre">{{ JSON.stringify(contract, null, 2) }}</pre>
         </div>
-      </v-dialog>
+      </SiteDialog>
     </template>
   </div>
 </template>

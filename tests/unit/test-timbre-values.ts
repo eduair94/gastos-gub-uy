@@ -14,6 +14,8 @@
 
 import { BaselineInput, scoreUnitPrice } from "../../src/jobs/anomaly-stats";
 import {
+  classifyTimbrePrice,
+  formatTimbreBundle,
   isTimbreClassification,
   nearestOfficialTimbrePrice,
   NON_FISCAL_TIMBRE_CLASSIFICATION_IDS,
@@ -23,6 +25,7 @@ import {
   TIMBRE_GRUPOS,
   TIMBRE_LOOKAHEAD_SEMESTERS,
   TIMBRE_LOOKBACK_SEMESTERS,
+  TIMBRE_MAX_SEVERITY_RANK,
   TIMBRE_VALUES_BY_SEMESTER,
 } from "../../shared/timbre-values";
 
@@ -168,7 +171,8 @@ console.log("\n📊 officialTimbrePrices window (-2 / +1 semesters)");
     check("…rejects 8643.14 (a real off-menu flag)", !menu.values.has(8643.14));
     check("…rejects 24480 (a real off-menu flag)", !menu.values.has(24480));
     check("…min is the cheapest legal value in the window", menu.min === 42, String(menu.min));
-    check("…max is the dearest legal value in the window", menu.max === 16870, String(menu.max));
+    // The +1 semester lookahead reaches 2027-1S, whose Grupo 9 is 17910.
+    check("…max is the dearest legal value in the window", menu.max === 17910, String(menu.max));
   }
 
   // The December-award-at-January's-price case the lookahead exists for.
@@ -193,6 +197,34 @@ console.log("\n📊 nearestOfficialTimbrePrice");
   check("700 -> 650", nearestOfficialTimbrePrice(700, menu) === 650, String(nearestOfficialTimbrePrice(700, menu)));
   check("24480 -> 16870 (the legal ceiling)", nearestOfficialTimbrePrice(24480, menu) === 16870, String(nearestOfficialTimbrePrice(24480, menu)));
   check("NaN -> null", nearestOfficialTimbrePrice(Number.NaN, menu) === null);
+}
+
+// --- off-menu prices ---------------------------------------------------------
+//
+// Issue #32: production flagged as "critical" lines that load two or more stamps as one unit.
+// Every price below is a real one from the live `10233` findings.
+console.log("\n📊 classifyTimbrePrice (live prices of issue #32)");
+{
+  const menu = officialTimbrePrices(utc(2025, 9))!;
+  const kindOf = (price: number): string => classifyTimbrePrice(price, menu).kind;
+  const bundleOf = (price: number): string => formatTimbreBundle(classifyTimbrePrice(price, menu).bundle ?? []);
+
+  check("1500.013 is 1500 with residue", kindOf(1500.013) === "rounding", kindOf(1500.013));
+  check("259.2 is 260 with residue", kindOf(259.2) === "rounding", kindOf(259.2));
+  check("362 is not rounding", kindOf(362) === "off-menu", kindOf(362));
+
+  check("320 = 2 x 160", kindOf(320) === "bundle" && bundleOf(320) === "2 x 160", bundleOf(320));
+  check("680 = 4 x 170", bundleOf(680) === "4 x 170", bundleOf(680));
+  check("420 uses two stamps, not 10 x 42", bundleOf(420) === "270 + 150", bundleOf(420));
+  check("the fewest stamps win: 1200 = 2 x 600", bundleOf(1200) === "2 x 600", bundleOf(1200));
+  check("more than 20 equal stamps is no evidence", kindOf(160 * 23) !== "bundle", bundleOf(160 * 23));
+
+  check("8643.14 stays off-menu", kindOf(8643.14) === "off-menu", kindOf(8643.14));
+  check("24480 stays above the legal maximum", kindOf(24480) === "above-max", kindOf(24480));
+
+  check("a bundle is low", TIMBRE_MAX_SEVERITY_RANK.bundle === 1);
+  check("off-menu inside the legal range is medium at most", TIMBRE_MAX_SEVERITY_RANK["off-menu"] === 2);
+  check("above the legal maximum keeps the statistical severity", TIMBRE_MAX_SEVERITY_RANK["above-max"] === 4);
 }
 
 // --- classification scope --------------------------------------------------

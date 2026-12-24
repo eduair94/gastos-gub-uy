@@ -3,7 +3,7 @@ import { connectToDatabase } from '../utils/database'
 import { SiceCatalogModel } from '../../../shared/models/sice_catalog'
 import { SiceRubroModel } from '../../../shared/models/sice_rubro'
 import { isRubroToken, parseToken } from '../../../shared/utils/rubro-tokens'
-import { escapeRegex, toInt } from '../utils/query'
+import { safeRegex, sanitizeSearch, toInt } from '../utils/query'
 
 // SICE catalog taxonomy for the watch builder. Four modes:
 //   ?resolve=tok1,tok2   → resolve saved tokens to display labels (for chips)
@@ -55,9 +55,9 @@ export default defineEventHandler(async (event) => {
   }
 
   // --- search across rubro nodes + articles ---
-  if (typeof query.q === 'string' && query.q.trim()) {
-    const q = query.q.trim().slice(0, 80)
-    const rx = new RegExp(escapeRegex(q), 'i')
+  const q = sanitizeSearch(query.q, 80)
+  if (q) {
+    const rx = safeRegex(q)
     const limit = toInt(query.limit, 30, 1, 60)
     const [nodes, arts] = await Promise.all([
       SiceRubroModel.find({ name: rx }).sort({ level: 1, articleCount: -1 }).limit(20).select('token name level path articleCount').lean(),

@@ -16,10 +16,12 @@ export default defineSitemapEventHandler(async () => {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.urls
 
   await connectToDatabase()
-  const buyers = await BuyerPatternModel.find({}).select('buyerId lastUpdated').lean()
+  const buyers = await BuyerPatternModel.find({}).select('buyerId lastAwardAt').lean()
   const urls = buyers.map(b => ({
     loc: `/buyers/${encodeURIComponent(b.buyerId)}`,
-    lastmod: b.lastUpdated,
+    // La última adjudicación, no `lastUpdated`: el job lo reescribe cada 6 h y toda la lista decía
+    // «modificada hoy». Google ignora un `lastmod` que no dice nada.
+    lastmod: b.lastAwardAt ?? undefined,
     changefreq: 'weekly' as const,
     priority: 0.7,
   }))

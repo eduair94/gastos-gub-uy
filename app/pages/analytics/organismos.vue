@@ -16,7 +16,7 @@ const { data: res, pending, error } = await useFetch<any>('/api/analytics/organi
 const groups = computed<any[]>(() => res.value?.data?.groups ?? [])
 const calculatedAt = computed(() => res.value?.data?.calculatedAt ?? null)
 
-const selected = ref<string>((route.query.g as string) || 'intendencias')
+const selected = ref<string>(queryText(route.query.g) || 'intendencias')
 
 const current = computed<any | null>(() =>
   groups.value.find(g => g.groupKey === selected.value) ?? groups.value[0] ?? null)
@@ -54,7 +54,7 @@ const defaultYear = computed<number | null>(() => {
 })
 
 // '' means "use the default"; 'all' is the cumulative view; otherwise a year string.
-const yearParam = ref<string>((route.query.year as string) ?? '')
+const yearParam = ref<string>(queryText(route.query.year))
 const selYear = computed<string>(() =>
   yearParam.value === '' ? (defaultYear.value != null ? String(defaultYear.value) : ALL) : yearParam.value)
 const isAll = computed(() => selYear.value === ALL)
@@ -112,7 +112,7 @@ const byYear = computed(() =>
 const topMember = computed(() => members.value[0] ?? null)
 function sharePct(m: any): string {
   if (!groupTotal.value) return '—'
-  return `${((m.total / groupTotal.value) * 100).toFixed(1)}%`
+  return `${formatDecimal((m.total / groupTotal.value) * 100)}%`
 }
 // Data-coverage span — the full range of the group, independent of the year filter.
 const groupSpan = computed(() => {

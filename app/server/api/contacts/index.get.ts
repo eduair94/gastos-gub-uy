@@ -51,6 +51,6 @@ export default defineEventHandler(async (event) => {
   }
   catch (error) {
     console.error('Error fetching contacts:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to fetch contacts' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch contacts' })
   }
 })

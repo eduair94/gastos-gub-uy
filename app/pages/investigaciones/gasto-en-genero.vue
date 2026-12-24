@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * Investigación · Gasto público en políticas de género y diversidad.
  *
@@ -38,7 +39,7 @@ const careTotal = computed(() =>
     .reduce((acc: number, c: any) => acc + c.total, 0),
 )
 const carePct = computed(() => (s.value?.total ? Math.round((careTotal.value / s.value.total) * 100) : 0))
-const shareBp = computed(() => (s.value?.overallShareBp ?? 0).toFixed(1))
+const shareBp = computed(() => formatDecimal(s.value?.overallShareBp ?? 0))
 
 function fmtDate(value?: string | Date | null): string {
   if (!value) return '—'
@@ -63,7 +64,7 @@ const supplierBars = computed(() =>
   (s.value?.bySupplier ?? []).slice(0, 8).map((x: any) => ({
     label: x.name,
     value: x.total,
-    href: x.supplierId ? localePath(`/suppliers/${encodeURIComponent(x.supplierId)}`) : undefined,
+    href: x.supplierId ? localePath(supplierPath(x.supplierId)) : undefined,
   })),
 )
 
@@ -373,7 +374,7 @@ useSeo(() => ({
         meta-key="meta"
       >
         <template #fig="{ item }">
-          <b class="invrows__n u-mono">{{ item.weightedShareBp.toFixed(1) }}</b>
+          <b class="invrows__n u-mono">{{ formatDecimal(item.weightedShareBp) }}</b>
           <span class="invrows__u">{{ c.per10k }}</span>
         </template>
       </InvRows>

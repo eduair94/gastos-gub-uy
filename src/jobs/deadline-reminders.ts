@@ -5,18 +5,19 @@
  *
  * Run:  npx tsx src/jobs/deadline-reminders.ts
  */
+import type { Types } from "mongoose";
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { SavedCallModel } from "../../shared/models/saved_call";
 import { OpenCallModel } from "../../shared/models/open_call";
 import { UserModel } from "../../shared/models/user";
 import { NotificationModel } from "../../shared/models/notification";
+import { daysUntilDeadline } from "../../shared/utils/deadline";
 import type { IOpenCall, IUser, OpenCallStatus } from "../../shared/types/monitor";
 import { createMailer } from "../services/mailer";
 import { renderReminderEmail } from "../emails/templates";
 import type { Locale } from "../emails/templates";
 import { appBaseUrl, EMAIL_CALL_SELECT, listUnsubHeaders, toEmailCall, unsubscribeUrl } from "./alerts/dispatch";
 
-const DAY_MS = 86_400_000;
 const LIVE: OpenCallStatus[] = ["open", "clarification", "amended"];
 
 async function main(): Promise<void> {
@@ -41,16 +42,14 @@ async function main(): Promise<void> {
     .lean();
   const callMap = new Map(calls.map(c => [c.compraId, c as unknown as IOpenCall]));
 
-  interface Eligible { savedId: unknown; userId: string; compraId: string; daysBefore: number; call: IOpenCall }
+  interface Eligible { savedId: Types.ObjectId; userId: string; compraId: string; daysLeft: number; call: IOpenCall }
   const eligible: Eligible[] = [];
   for (const s of saved) {
     const call = callMap.get(s.compraId);
     if (!call || !LIVE.includes(call.status)) continue;
-    const end = call.tenderPeriod?.endDate ? new Date(call.tenderPeriod.endDate) : undefined;
-    if (!end) continue;
-    const daysUntil = Math.ceil((end.getTime() - now.getTime()) / DAY_MS);
-    if (daysUntil < 0 || daysUntil > (s.reminderDaysBefore ?? 0)) continue;
-    eligible.push({ savedId: s._id, userId: s.userId, compraId: s.compraId, daysBefore: s.reminderDaysBefore ?? 0, call });
+    const daysLeft = daysUntilDeadline(call.tenderPeriod?.endDate, now);
+    if (daysLeft === null || daysLeft > (s.reminderDaysBefore ?? 0)) continue;
+    eligible.push({ savedId: s._id, userId: s.userId, compraId: s.compraId, daysLeft, call });
   }
 
   if (!eligible.length) {
@@ -87,7 +86,7 @@ async function main(): Promise<void> {
 
     const email = renderReminderEmail({
       call: toEmailCall(e.call),
-      daysBefore: e.daysBefore,
+      daysLeft: e.daysLeft,
       appBaseUrl: appBaseUrl(),
       unsubscribeUrl: unsubscribeUrl(user.unsubscribeToken),
       locale: (user.locale as Locale) ?? "es",

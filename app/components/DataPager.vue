@@ -38,10 +38,21 @@ const props = withDefaults(defineProps<{
    * `investigaciones/temas/[tema].vue`.
    */
   pageQueryKey?: string | null
+  /**
+   * Agrega `nofollow` al `rel` de los dos enlaces. Pasalo en `true` cuando la página es `noindex`
+   * por un filtro.
+   *
+   * CUIDADO: sin `nofollow`, cada vista filtrada enlaza a su página siguiente. Un crawler recorre
+   * entonces cada filtro por cada página. Clarity, 19-12-2026: 30 sesiones de crawler en 40 minutos
+   * sobre `/contracts?categoryId=…&page=15..19`, todas `noindex` y sin un clic.
+   * Los enlaces quedan como `<a href>`: el lector los abre igual en otra pestaña.
+   */
+  nofollow?: boolean
 }>(), {
   sticky: false,
   scrollTargetId: undefined,
   pageQueryKey: 'page',
+  nofollow: false,
 })
 
 const emit = defineEmits<{ 'update:page': [value: number] }>()
@@ -93,10 +104,16 @@ function isModified(e: MouseEvent): boolean {
 function onNavigate(e: MouseEvent, target: number) {
   if (isModified(e)) return
   e.preventDefault()
-  go(target)
+  void go(target)
 }
 
-function go(to: number) {
+const { visit } = usePagerHistory({
+  page: () => props.page,
+  queryKey: () => props.pageQueryKey,
+  change: value => emit('update:page', value),
+})
+
+async function go(to: number) {
   const next = Math.min(props.totalPages, Math.max(1, to))
   if (next === props.page) return
   // Every paginated list on the site pages through here (PaginatedList renders
@@ -107,13 +124,13 @@ function go(to: number) {
     page: next,
     direction: next > props.page ? 'next' : 'prev',
   })
-  // Measure BEFORE the emit. Most pages swap the results block for a loading
-  // indicator on a page change, so the anchor is gone by the time the emit has
+  // Measure BEFORE the change. Most pages swap the results block for a loading
+  // indicator on a page change, so the anchor is gone by the time the change has
   // propagated: a lookup after it finds nothing and the reader is thrown to the
   // top of the DOCUMENT instead of the top of the list. A coordinate survives
   // the swap; an element reference does not.
   const y = anchorTop()
-  emit('update:page', next)
+  await visit(next, hrefFor(next))
   nextTick(() => land(y))
 }
 
@@ -188,12 +205,12 @@ function land(y: number | null) {
   <nav
     class="pager"
     :class="{ 'pager--sticky': sticky }"
-    :aria-label="t('common.page')"
+    :aria-label="sticky ? t('common.pagerTop') : t('common.pagerFoot')"
   >
     <a
       v-if="pageQueryKey && page > 1"
       class="pager__b"
-      rel="prev"
+      :rel="nofollow ? 'prev nofollow' : 'prev'"
       :href="hrefFor(page - 1)"
       @click="onNavigate($event, page - 1)"
     >
@@ -215,14 +232,21 @@ function land(y: number | null) {
       <span class="pager__bt">{{ t('common.previous') }}</span>
     </button>
 
-    <span class="pager__n">
+    <span
+      v-if="page > totalPages"
+      class="pager__n"
+    >{{ t('common.pageBeyond.short', { last: formatNumber(totalPages) }) }}</span>
+    <span
+      v-else
+      class="pager__n"
+    >
       {{ t('common.page') }} <strong>{{ formatNumber(page) }}</strong> {{ t('common.of') }} {{ formatNumber(totalPages) }}
     </span>
 
     <a
       v-if="pageQueryKey && page < totalPages"
       class="pager__b"
-      rel="next"
+      :rel="nofollow ? 'next nofollow' : 'next'"
       :href="hrefFor(page + 1)"
       @click="onNavigate($event, page + 1)"
     >
@@ -251,7 +275,8 @@ function land(y: number | null) {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--s-4);
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
 }
 
 .pager__b {
@@ -305,6 +330,10 @@ function land(y: number | null) {
 
 /* On a phone the labels crowd the bar; the chevrons carry the meaning. */
 @media (max-width: 560px) {
+  /* «Página 1.234 de 2.345» y los dos botones suman 363 px: no entran en un teléfono de 360. */
+  .pager { column-gap: var(--s-2); }
+  .pager__b { padding-inline: var(--s-3); }
+
   .pager--sticky .pager__bt {
     position: absolute;
     width: 1px;

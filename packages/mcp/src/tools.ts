@@ -16,6 +16,11 @@ const num = { type: 'number' }
 const int = { type: 'integer' }
 const strArr = { type: 'array', items: { type: 'string' } }
 
+/** The first required argument the caller left out, or undefined when all are present. */
+export function missingArgument(tool: ToolDef, args: Record<string, unknown>): string | undefined {
+  return tool.inputSchema.required?.find(name => args[name] === undefined || args[name] === null || args[name] === '')
+}
+
 // Read tools work with any key (or none); account tools need a write-scoped key.
 export const tools: ToolDef[] = [
   {
@@ -54,15 +59,16 @@ export const tools: ToolDef[] = [
   },
   {
     name: 'list_contracts',
-    description: 'List/search awarded contracts (OCDS releases). Filter by text, year, buyer, supplier, amount range, currency and procedure.',
+    description: 'List/search awarded contracts (OCDS releases). Filter by text, year, buyer, supplier, amount range (UYU), currency and procedure. Prefer the id filters: they are exact.',
     inputSchema: {
       type: 'object',
       properties: {
         search: str,
         year: int,
-        buyers: strArr,
-        supplierIds: strArr,
-        procurementMethodDetails: strArr,
+        buyerIds: { ...strArr, description: 'Buyer ids, e.g. 3-33.' },
+        buyers: { ...strArr, description: 'Buyer names, exactly as published. Use buyerIds when you have the id.' },
+        supplierIds: { ...strArr, description: 'Supplier ids, e.g. R/210002980010.' },
+        procurementMethodDetails: { ...strArr, description: 'Procedure name, exact: Compra Directa, Compra por Excepción, Licitación Abreviada, Licitación Pública, Concurso de Precios.' },
         currency: strArr,
         amountFrom: num,
         amountTo: num,

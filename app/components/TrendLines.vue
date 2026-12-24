@@ -70,7 +70,7 @@ function fmt(v?: number | null): string {
       maximumFractionDigits: props.decimals,
     }).format(v)
   }
-  if (props.format === 'pct') return `${(v * 100).toFixed(2).replace('.', ',')}%`
+  if (props.format === 'pct') return `${formatDecimal(v * 100, 2)}%`
   if (props.format === 'count') return formatCount(v)
   if (props.format === 'usd') return formatMoney(v, 'USD', { compact: true })
   return formatMoney(v, 'UYU', { compact: true })

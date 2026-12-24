@@ -35,24 +35,50 @@ interface SessionRow {
 }
 
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
-const chamber = ref<'todas' | 'senadores' | 'representantes'>('todas')
+const route = useRoute()
+const router = useRouter()
 
-const { data: res } = await useFetch<{ success: boolean, data: { sessions: SessionRow[], byChamber: Record<string, number>, total: number } }>(
-  '/api/parlamento',
-  { query: { limit: 30 } },
+type ChamberFilter = 'todas' | 'senadores' | 'representantes'
+
+// La cámara y la página viven en la dirección: se comparten y «Atrás» las deshace.
+const page = computed(() => pageFromQuery(route.query.page))
+const chamber = computed<ChamberFilter>(() =>
+  route.query.camara === 'senadores' || route.query.camara === 'representantes' ? route.query.camara : 'todas',
 )
+
+interface ParlamentoIndex {
+  sessions: SessionRow[]
+  byChamber: Record<string, number>
+  total: number
+  totalSeconds: number
+  pagination: { page: number, pages: number, total: number }
+}
+
+const { data: res } = await useFetch<{ success: boolean, data: ParlamentoIndex }>('/api/parlamento', {
+  query: computed(() => ({
+    page: page.value,
+    limit: 20,
+    ...(chamber.value === 'todas' ? {} : { chamber: chamber.value }),
+  })),
+})
 
 const sessions = computed(() => res.value?.data?.sessions ?? [])
 const byChamber = computed(() => res.value?.data?.byChamber ?? {})
-const visible = computed(() =>
-  chamber.value === 'todas' ? sessions.value : sessions.value.filter(s => s.chamber === chamber.value),
-)
+const totalPages = computed(() => res.value?.data?.pagination?.pages ?? 1)
+const hours = computed(() => Math.round((res.value?.data?.totalSeconds ?? 0) / 3600))
 
-const hours = computed(() =>
-  Math.round(sessions.value.reduce((a, s) => a + (s.durationSeconds || 0), 0) / 3600),
-)
+function go(next: { page?: number, chamber?: ChamberFilter }) {
+  const toChamber = next.chamber ?? chamber.value
+  router.push({
+    query: {
+      ...(toChamber === 'todas' ? {} : { camara: toChamber }),
+      ...(next.page && next.page > 1 ? { page: String(next.page) } : {}),
+    },
+  })
+}
 
 const chips = computed(() => [
   { key: 'todas' as const, label: t('parl.filterAll') },
@@ -65,6 +91,8 @@ useSeo(() => ({
   title: t('seo.parl.title'),
   description: t('seo.parl.description'),
   path: '/parlamento',
+  pages: res.value ? totalPages.value : null,
+  ...(chamber.value === 'todas' ? {} : { noindex: true }),
   kicker: 'Parlamento',
   jsonLd: {
     '@context': 'https://schema.org',
@@ -137,20 +165,23 @@ useSeo(() => ({
             :key="c.key"
             :variant="chamber === c.key ? 'flat' : 'outlined'"
             :color="chamber === c.key ? 'primary' : undefined"
+            :aria-pressed="chamber === c.key"
             size="small"
-            @click="chamber = c.key"
+            @click="go({ chamber: c.key })"
           >
             {{ c.label }}
           </v-chip>
         </div>
       </section>
 
-      <section
-        v-if="visible.length"
+      <PaginatedList
         class="block"
+        :page="page"
+        :total-pages="totalPages"
+        @update:page="p => go({ page: p })"
       >
         <article
-          v-for="s in visible"
+          v-for="s in sessions"
           :key="s.videoId"
           class="scard"
         >
@@ -163,7 +194,7 @@ useSeo(() => ({
               <span>{{ t('parl.duration', { h: Math.round(s.durationSeconds / 3600) }) }}</span>
               <template v-if="s.voteCount">
                 <span class="scard__sep">·</span>
-                <span>{{ s.voteCount === 1 ? t('parl.voteOne') : t('parl.voteCount', { n: s.voteCount }) }}</span>
+                <span>{{ counted('votes', s.voteCount) }}</span>
               </template>
             </p>
             <h2 class="scard__title">
@@ -202,19 +233,19 @@ useSeo(() => ({
             class="scard__more"
             :to="localePath(`/parlamento/${s.videoId}`)"
           >
-            {{ t('parl.seeAll', { n: s.topicCount }) }}
+            {{ t('parl.seeAll', { n: s.topicCount }, s.topicCount) }}
           </NuxtLink>
         </article>
-      </section>
 
-      <v-card
-        v-else
-        class="empty"
-        border
-        rounded="lg"
-      >
-        {{ t('parl.empty') }}
-      </v-card>
+        <v-card
+          v-if="!sessions.length"
+          class="empty"
+          border
+          rounded="lg"
+        >
+          {{ t('parl.empty') }}
+        </v-card>
+      </PaginatedList>
     </div>
   </div>
 </template>

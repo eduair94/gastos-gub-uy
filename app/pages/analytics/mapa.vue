@@ -7,6 +7,7 @@
  * organism_group_stats via /api/analytics/organism-groups.
  */
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -15,7 +16,7 @@ const { data: res, error } = await useFetch<any>('/api/analytics/organism-groups
 const rawGroups = computed<any[]>(() => res.value?.data?.groups ?? [])
 const calculatedAt = computed(() => res.value?.data?.calculatedAt ?? null)
 
-const focus = ref<string>((route.query.g as string) || 'all')
+const focus = ref<string>(queryText(route.query.g) || 'all')
 watch(focus, (v) => {
   router.replace({ query: v && v !== 'all' ? { g: v } : {} })
 })
@@ -76,7 +77,7 @@ const listItems = computed(() => {
         value: g.value,
         color: GROUP_COLORS[i % GROUP_COLORS.length],
         groupKey: g.key,
-        sub: t('mapa.memberCount', { n: g.members.length }),
+        sub: counted('buyers', g.members.length),
       }))
   }
   const g = treeGroups.value[0]
@@ -216,6 +217,7 @@ useSeo(() => ({
       >
         <TreemapChart
           :groups="treeGroups"
+          :label="t('mapa.title')"
           :height="focus === 'all' ? 660 : 560"
         />
       </div>

@@ -244,7 +244,7 @@ const contractsLink = (supplierId: string) =>
           />
         </template>
         <template #cell:share2025="{ row }">
-          {{ row.share2025.toFixed(2).replace('.', ',') }}%
+          {{ formatDecimal(row.share2025, 2) }}%
         </template>
         <template #cell:totalNominal="{ row }">
           <MoneyAmount
@@ -316,7 +316,7 @@ const contractsLink = (supplierId: string) =>
           >0</span>
         </template>
         <template #cell:share="{ row }">
-          {{ String(row.share).replace('.', ',') }}%
+          {{ formatDecimal(row.share) }}%
         </template>
       </InvLedger>
 
@@ -359,7 +359,7 @@ const contractsLink = (supplierId: string) =>
           />
         </template>
         <template #cell:share="{ row }">
-          {{ String(row.share).replace('.', ',') }}%
+          {{ formatDecimal(row.share) }}%
         </template>
       </InvLedger>
 

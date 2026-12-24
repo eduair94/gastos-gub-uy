@@ -323,6 +323,7 @@ export default defineEventHandler(async () => {
     console.error('Error fetching filter data:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Failed to fetch filter options',
     })
   }

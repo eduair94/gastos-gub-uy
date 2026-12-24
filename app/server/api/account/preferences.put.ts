@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
   const updated = await UserModel.findOneAndUpdate(
     { uid: user.uid },
     { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
-    { new: true },
+    { returnDocument: 'after' },
   )
     .select('notificationPrefs newsletter locale')
     .lean()

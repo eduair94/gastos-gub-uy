@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * Public directory of contactable providers — for outreach / cold-email / B2B
  * marketing. Reads `supplier_contacts` (the enrichment collection) through
@@ -119,13 +120,6 @@ function moreContactChannels(row: ContactRow): ContactChannel[] {
 interface RubroFacet { classificationId: string, label: string, count: number }
 
 /** How each enrichment method is badged (label + css modifier). */
-const METHOD_BADGES: Record<string, { label: string, cls: string }> = {
-  dei: { label: 'DEI', cls: 'is-dei' },
-  rupe: { label: 'RUPE', cls: 'is-rupe' },
-  crawl4ai: { label: 'crawl4ai', cls: 'is-crawl' },
-  googleMaps: { label: 'Google Maps', cls: 'is-maps' },
-  impo: { label: 'IMPO', cls: 'is-impo' },
-}
 
 const FORMATS = [
   { fmt: 'csv', icon: 'mdi-file-delimited-outline' },
@@ -138,29 +132,30 @@ const FORMATS = [
 const EXPORT_CAP = 50_000
 
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
 const { track } = useAnalytics()
 
 // ---- Filter state lives in the URL (linkable / reloadable) ----
-const search = ref((route.query.search as string) ?? '')
-const page = ref(Number(route.query.page ?? 1))
-const rubro = ref((route.query.rubro as string) ?? '')
-const departamento = ref((route.query.departamento as string) ?? '')
-const tamano = ref((route.query.tamano as string) ?? '')
-const categoria = ref((route.query.categoria as string) ?? '')
-const rupeEstado = ref((route.query.rupeEstado as string) ?? '')
+const search = ref(queryText(route.query.search))
+const page = ref(pageFromQuery(route.query.page))
+const rubro = ref(queryText(route.query.rubro))
+const departamento = ref(queryText(route.query.departamento))
+const tamano = ref(queryText(route.query.tamano))
+const categoria = ref(queryText(route.query.categoria))
+const rupeEstado = ref(queryText(route.query.rupeEstado))
 const deiOnly = ref(route.query.dei === '1')
 const onlyDirect = ref(route.query.onlyDirect === '1')
 // Which population to include: todas (default) | con-email | sin-adjudicaciones.
-const origen = ref((route.query.origen as string) ?? 'todas')
+const origen = ref(queryText(route.query.origen, 'todas'))
 // Verified email is an opt-in global restriction. The API receives an explicit
 // 0/1 so the control has one unambiguous meaning across list, map and export.
 const verifiedOnly = ref(route.query.verified === '1')
 const hasPhone = ref(route.query.hasPhone === '1')
 const hasWebsite = ref(route.query.hasWebsite === '1')
-const sort = ref((route.query.sort as string) ?? 'priorityDesc')
+const sort = ref(queryText(route.query.sort, 'priorityDesc'))
 const locationDialogOpen = ref(false)
 const locationContact = shallowRef<ContactRow | null>(null)
 
@@ -266,11 +261,6 @@ function openLocation(row: ContactRow) {
   locationDialogOpen.value = true
 }
 
-/** Supplier ids carry a slash; encode each segment for the catch-all detail route. */
-function supplierPath(id: string) {
-  return localePath(`/suppliers/${id.split('/').map(encodeURIComponent).join('/')}`)
-}
-
 function hostname(url: string) {
   try {
     return new URL(url.startsWith('http') ? url : `https://${url}`).hostname.replace(/^www\./, '')
@@ -311,6 +301,7 @@ useSeo(() => ({
   title: t('seo.contacts.title'),
   description: t('seo.contacts.description', { total: formatNumber(directoryTotal.value) }),
   path: '/proveedores/contactos',
+  pages: pagination.value ? totalPages.value : null,
   // Public, but not a harvestable email list we ask crawlers to index.
   noindex: true,
   kicker: 'Proveedores',
@@ -359,7 +350,7 @@ useSeo(() => ({
         aria-live="polite"
       >
         <span>{{ t('contacts.resultsTitle') }}</span>
-        <strong>{{ t('contacts.resultsSummary', { count: formatNumber(filteredTotal) }) }}</strong>
+        <strong>{{ counted('contacts', filteredTotal) }}</strong>
       </div>
       <div class="results-toolbar__export">
         <span class="results-toolbar__export-label">{{ t('contacts.download.actionsLabel') }}</span>
@@ -430,7 +421,7 @@ useSeo(() => ({
               >{{ row.name }}</span>
               <NuxtLink
                 v-else
-                :to="supplierPath(row.supplierId)"
+                :to="localePath(supplierPath(row.supplierId))"
                 class="namecell__link"
               >
                 {{ row.name }}
@@ -445,18 +436,10 @@ useSeo(() => ({
               v-if="row.onlyDirectAward"
               :count="row.directAwardCount"
             />
-            <div
+            <SourceBadges
               v-if="row.methods && row.methods.length"
-              class="srcbadges"
-              :aria-label="t('contacts.table.sources')"
-            >
-              <span
-                v-for="m in row.methods"
-                :key="m"
-                class="srcbadge"
-                :class="METHOD_BADGES[m]?.cls"
-              >{{ METHOD_BADGES[m]?.label || m }}</span>
-            </div>
+              :methods="row.methods"
+            />
           </div>
         </template>
         <template #cell:rubro="{ row }">
@@ -473,12 +456,12 @@ useSeo(() => ({
           <button
             class="locationcell"
             type="button"
-            :aria-label="t('contacts.location.openFor', { name: row.name })"
             @click="openLocation(row)"
           >
             <span class="locationcell__summary">{{ row.locality || '—' }}</span>
             <span class="locationcell__action">
               {{ t('contacts.location.open') }}
+              <span class="u-visually-hidden">{{ t('contacts.location.openFor', { name: row.name }) }}</span>
               <v-icon size="15">mdi-map-marker-outline</v-icon>
             </span>
           </button>
@@ -542,14 +525,6 @@ useSeo(() => ({
 </template>
 
 <style scoped>
-.u-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-}
 
 .page { padding-block: var(--s-6) var(--s-8); }
 .page__head { margin-bottom: var(--s-5); }
@@ -714,22 +689,6 @@ useSeo(() => ({
 }
 .fieldsrc--link { text-decoration: underline; text-underline-offset: 2px; }
 
-/* Source/method badges (which enrichment produced the record). */
-.srcbadges { display: flex; flex-wrap: wrap; gap: 4px; }
-.srcbadge {
-  font-size: 0.72rem;
-  line-height: 1;
-  padding: 3px 6px;
-  border-radius: 999px;
-  border: 1px solid var(--stroke, var(--ink-rule-soft));
-  white-space: nowrap;
-  opacity: 0.92;
-}
-.srcbadge.is-dei { color: #7ee0a6; border-color: rgba(126, 224, 166, 0.4); }
-.srcbadge.is-rupe { color: #7ec8e0; border-color: rgba(126, 200, 224, 0.4); }
-.srcbadge.is-crawl { color: #e6c46a; border-color: rgba(230, 196, 106, 0.4); }
-.srcbadge.is-maps { color: #d59bd5; border-color: rgba(213, 155, 213, 0.4); }
-.srcbadge.is-impo { color: #b7b7c9; border-color: rgba(183, 183, 201, 0.4); }
 .link:hover { text-decoration: underline; }
 
 /* ---- States ---- */
@@ -740,6 +699,9 @@ useSeo(() => ({
   padding-top: var(--s-5);
   border-top: 1px solid var(--rule);
 }
+
+/* Dentro de una frase el color solo no alcanza para reconocer un enlace. */
+.notice .link { text-decoration: underline; text-underline-offset: 2px; }
 
 .notice__src, .notice__opt {
   margin: 0 0 var(--s-2);

@@ -8,9 +8,12 @@ import { connectToDatabase, mongoose } from '../../utils/database'
  * publica. La transcripción nunca sale por acá — pesa 190 KB por sesión y la
  * lista no la necesita.
  *
- * `?chamber=senadores|representantes` filtra por cámara. `?limit` corta.
+ * `?chamber=senadores|representantes` filtra por cámara. `?page` y `?limit` paginan esa lista.
+ * `total`, `byChamber` y `totalSeconds` cuentan TODAS las sesiones, no la página: la portada los
+ * publica como el total del archivo.
  */
 const MAX_LIMIT = 60
+const MAX_PAGE = 10_000
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -18,6 +21,7 @@ export default defineEventHandler(async (event) => {
     ? query.chamber
     : null
   const limit = Math.min(MAX_LIMIT, Math.max(1, Number.parseInt(String(query.limit ?? '30'), 10) || 30))
+  const page = Math.min(MAX_PAGE, Math.max(1, Number.parseInt(String(query.page ?? '1'), 10) || 1))
 
   await connectToDatabase()
   if (mongoose.connection.readyState !== 1) {
@@ -46,14 +50,19 @@ export default defineEventHandler(async (event) => {
           summarizedAt: 1,
         },
       })
-      .sort({ sessionDate: -1 })
+      // Senado y Diputados sesionan el mismo día: sin el segundo criterio, una fila salta de página.
+      .sort({ sessionDate: -1, videoId: 1 })
+      .skip((page - 1) * limit)
       .limit(limit)
       .toArray(),
     col.aggregate([
       { $match: { summarizedAt: { $ne: null } } },
-      { $group: { _id: '$chamber', n: { $sum: 1 } } },
+      { $group: { _id: '$chamber', n: { $sum: 1 }, seconds: { $sum: '$durationSeconds' } } },
     ]).toArray(),
   ])
+
+  const total = counts.reduce((a: number, c: any) => a + c.n, 0)
+  const matched = chamber ? (counts.find((c: any) => c._id === chamber)?.n ?? 0) : total
 
   return {
     success: true,
@@ -76,7 +85,9 @@ export default defineEventHandler(async (event) => {
         }
       }),
       byChamber: Object.fromEntries(counts.map((c: any) => [c._id, c.n])),
-      total: counts.reduce((a: number, c: any) => a + c.n, 0),
+      total,
+      totalSeconds: counts.reduce((a: number, c: any) => a + (c.seconds ?? 0), 0),
+      pagination: { page, limit, total: matched, pages: Math.max(1, Math.ceil(matched / limit)) },
     },
   }
 })

@@ -131,7 +131,7 @@ const lastComplete = computed(() => {
   const complete = years.value.filter(y => !y.partial)
   return complete[complete.length - 1]?.year ?? years.value[years.value.length - 1]?.year ?? null
 })
-const yearParam = ref<string>((route.query.year as string) ?? '')
+const yearParam = ref<string>(queryText(route.query.year))
 const selectedYear = computed<number | null>(() => {
   const y = yearParam.value ? Number(yearParam.value) : lastComplete.value
   return Number.isFinite(y) ? (y as number) : null
@@ -252,7 +252,7 @@ const exclusionColumns = computed(() => [
 ])
 
 const fmtPct = (v: number | null | undefined, digits = 1) =>
-  v === null || v === undefined || !Number.isFinite(v) ? '—' : `${(v * 100).toFixed(digits).replace('.', ',')}%`
+  v === null || v === undefined || !Number.isFinite(v) ? '—' : `${formatDecimal(v * 100, digits)}%`
 
 const orgLd = useOrgLd()
 useSeo(() => ({
@@ -381,7 +381,7 @@ useSeo(() => ({
               {{ t('evolucion.kpi.longRun', { from: longRun.from, to: longRun.to }) }}
             </p>
             <p class="kpi__v">
-              ×{{ longRun.multiple.toFixed(1).replace('.', ',') }}
+              ×{{ formatDecimal(longRun.multiple) }}
             </p>
             <p class="kpi__s">
               {{ t('evolucion.kpi.longRunSub', { cagr: fmtPct(longRun.cagr) }) }}
@@ -691,11 +691,12 @@ useSeo(() => ({
             :columns="exclusionColumns"
             :rows="exclusionRows"
             :row-key="(r) => r.releaseId"
-            :row-to="(r) => localePath(`/contracts/${r.releaseId}`)"
             min-width="720px"
           >
             <template #cell:title="{ row }">
-              {{ row.title || t('evolucion.events.untitled') }}
+              <CellLink :to="localePath(`/contracts/${row.releaseId}`)">
+                {{ row.title || t('evolucion.events.untitled') }}
+              </CellLink>
             </template>
             <template #cell:nominalUyu="{ row }">
               <MoneyAmount
@@ -745,7 +746,7 @@ useSeo(() => ({
             v-if="calculatedAt"
             class="ev-method__stamp"
           >
-            {{ t('evolucion.method.updated', { date: new Date(calculatedAt).toLocaleDateString(locale) }) }}
+            {{ t('evolucion.method.updated', { date: formatDate(calculatedAt) }) }}
           </p>
         </section>
       </template>

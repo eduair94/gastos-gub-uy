@@ -2,6 +2,7 @@ import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { BuyerPatternModel, ReleaseModel, SupplierPatternModel } from '../../utils/models'
 import { safeRegex, sanitizeSearch, sourceUrl, toInt } from '../../utils/query'
+import { searchContracts } from '../../utils/search-contracts'
 
 /** Below this length a regex scan matches most of the collection for no
  *  user benefit, so short queries return empty rather than erroring. */
@@ -47,53 +48,45 @@ export default defineEventHandler(async (event) => {
     const searchRegex = { $regex: safeRegex(q) }
     const limit = toInt(query.limit, DEFAULT_LIMIT, 1, MAX_LIMIT)
 
-    // Search contracts
-    if (type === 'all' || type === 'contracts') {
-      const contracts = await ReleaseModel.find({
-        $or: [
-          { 'tender.title': searchRegex },
-          { 'tender.description': searchRegex },
-          { 'buyer.name': searchRegex },
-          { ocid: searchRegex },
-        ],
-      })
-        .limit(limit)
-        .select('id ocid tender.title buyer.name date')
-        .maxTimeMS(MAX_TIME_MS)
-        .lean()
+    const wants = (group: string) => type === 'all' || type === group
 
-      results.contracts = contracts.map(doc => ({
+    // The three groups are independent, so they run together: the answer takes as long as the
+    // slowest one, not as long as the sum.
+    const [contracts, suppliers, buyers] = await Promise.all([
+      wants('contracts')
+        ? searchContracts(q, (filter, maxTimeMs) =>
+            ReleaseModel.find(filter)
+              .limit(limit)
+              .select('id ocid tender.title buyer.name date')
+              .maxTimeMS(maxTimeMs)
+              .lean())
+        : null,
+      wants('suppliers')
+        ? SupplierPatternModel.find({ name: searchRegex })
+            .limit(limit)
+            .select('supplierId name totalContracts totalValue')
+            .maxTimeMS(MAX_TIME_MS)
+            .lean()
+        : null,
+      wants('buyers')
+        ? BuyerPatternModel.find({ name: searchRegex })
+            .limit(limit)
+            .select('buyerId name totalContracts totalSpending')
+            .maxTimeMS(MAX_TIME_MS)
+            .lean()
+        : null,
+    ])
+
+    if (contracts) {
+      results.contracts = contracts.hits.map(doc => ({
         ...doc,
         // ocid, not id — see utils/query.ts#sourceUrl.
         sourceUrl: sourceUrl(doc.ocid),
       }))
+      results.contractsMatch = contracts.match
     }
-
-    // Search suppliers
-    if (type === 'all' || type === 'suppliers') {
-      const suppliers = await SupplierPatternModel.find({
-        name: searchRegex,
-      })
-        .limit(limit)
-        .select('supplierId name totalContracts totalValue')
-        .maxTimeMS(MAX_TIME_MS)
-        .lean()
-
-      results.suppliers = suppliers
-    }
-
-    // Search buyers
-    if (type === 'all' || type === 'buyers') {
-      const buyers = await BuyerPatternModel.find({
-        name: searchRegex,
-      })
-        .limit(limit)
-        .select('buyerId name totalContracts totalSpending')
-        .maxTimeMS(MAX_TIME_MS)
-        .lean()
-
-      results.buyers = buyers
-    }
+    if (suppliers) results.suppliers = suppliers
+    if (buyers) results.buyers = buyers
 
     return {
       success: true,
@@ -109,6 +102,7 @@ export default defineEventHandler(async (event) => {
     console.error('Error performing search:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Search failed',
     })
   }

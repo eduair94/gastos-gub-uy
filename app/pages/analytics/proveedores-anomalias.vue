@@ -14,17 +14,18 @@
  * has no chart primitives and gold-is-money is the site signature.
  */
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
 
 // Ordering: most flags first (the point — who repeats), then biggest overprice, then worst divergence.
-const sort = ref((route.query.sort as string) ?? 'flags')
+const sort = ref(queryText(route.query.sort, 'flags'))
 const minFlags = ref(Number(route.query.minFlags) || 0)
-const rubro = ref((route.query.rubro as string) ?? '')
-const currency = ref((route.query.currency as string) ?? '')
+const rubro = ref(queryText(route.query.rubro))
+const currency = ref(queryText(route.query.currency))
 const captive = ref(route.query.captive === 'true')
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 const ITEMS_PER_PAGE = 20
 
 const SORTS: Record<string, { sortBy: string, sortOrder: string }> = {
@@ -235,7 +236,7 @@ const provBars = computed(() =>
   })))
 const buyerBars = computed(() =>
   (summary.value?.topBuyers ?? []).slice(0, 10).map((b: any) => ({
-    label: b.buyerName, value: b.count, color: 'celeste', sub: t('provAnom.buyerSub', { n: b.providerCount }),
+    label: b.buyerName, value: b.count, color: 'celeste', sub: counted('suppliers', b.providerCount),
   })))
 const rubroBars = computed(() =>
   (summary.value?.rubroTotals ?? []).slice(0, 6).map((r: any) => ({
@@ -275,6 +276,7 @@ useSeo(() => ({
   title: t('seo.providerAnomalies.title'),
   description: t('seo.providerAnomalies.description'),
   path: '/analytics/proveedores-anomalias',
+  pages: total.value ? pageCount.value : null,
   kicker: 'Proveedores',
   jsonLd: [
     {
@@ -626,6 +628,9 @@ useSeo(() => ({
             density="comfortable"
             @update:sort-by="onSortBy"
           >
+            <template #[`header.actions`]>
+              <span class="u-visually-hidden">{{ t('common.actions') }}</span>
+            </template>
             <template #[`item.index`]="{ index }">
               <span class="u-mono t-muted">{{ (page - 1) * ITEMS_PER_PAGE + index + 1 }}</span>
             </template>
@@ -870,6 +875,9 @@ useSeo(() => ({
                 {{ t('provAnom.panel.pairsSub') }}
               </p>
               <v-list
+                tag="nav"
+                role="navigation"
+                :aria-label="t('provAnom.panel.pairs')"
                 class="pairs"
                 density="compact"
                 bg-color="transparent"

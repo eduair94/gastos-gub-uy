@@ -62,7 +62,7 @@ const defaultYear = computed<number | null>(() => {
 })
 
 // '' means "use the default"; 'all' is the cumulative view; otherwise a year string.
-const yearParam = ref<string>((route.query.year as string) ?? '')
+const yearParam = ref<string>(queryText(route.query.year))
 const selYear = computed<string>(() =>
   yearParam.value === '' ? (defaultYear.value != null ? String(defaultYear.value) : ALL) : yearParam.value)
 const isAll = computed(() => selYear.value === ALL)
@@ -154,6 +154,12 @@ const rows = computed<Row[]>(() =>
 // Departments that actually have spend in the active view.
 const activeRows = computed(() => rows.value.filter(r => r.total > 0))
 
+/** Los departamentos sin compras con precio en la vista. Sin nombrarlos, faltar se lee como no gastar. */
+const missingDepartments = computed(() => {
+  const present = new Set(activeRows.value.map(r => r.buyerId))
+  return Object.values(DEPARTMENT_POPULATION).filter(d => !present.has(d.buyerId)).map(d => d.department).join(', ')
+})
+
 const nationalTotal = computed(() => activeRows.value.reduce((s, r) => s + r.total, 0))
 // Over ALL rows, not activeRows: a department that spent last year but nothing this
 // year (total_Y = 0, prevTotal > 0) must stay in the prior-year baseline, or the YoY
@@ -182,7 +188,7 @@ const sortedRows = computed<Row[]>(() => {
 const tableRows = computed(() => sortedRows.value.map((r, i) => ({
   ...r,
   rank: i + 1,
-  share: nationalTotal.value ? `${((r.total / nationalTotal.value) * 100).toFixed(1)}%` : '—',
+  share: nationalTotal.value ? `${formatDecimal((r.total / nationalTotal.value) * 100)}%` : '—',
   years: r.minYear === r.maxYear ? String(r.minYear) : `${r.minYear}–${r.maxYear}`,
 })))
 
@@ -236,7 +242,7 @@ const belowLine = computed(() => withPC.value.filter(r => (r.perCapita as number
   .sort((a, b) => (a.perCapita as number) - (b.perCapita as number)).slice(0, 6))
 function ratioText(r: Row): string {
   if (r.perCapita == null || !nationalPerCapita.value) return '—'
-  return t('intend.ratio', { x: (r.perCapita / nationalPerCapita.value).toFixed(1).replace('.', ',') })
+  return t('intend.ratio', { x: formatDecimal(r.perCapita / nationalPerCapita.value) })
 }
 
 // Interannual (year view): biggest risers and fallers vs the previous year.
@@ -249,7 +255,7 @@ function pctLabel(v: number | null): string {
   const s = v * 100
   const decimals = Math.abs(s) < 10 ? 1 : 0
   const sign = s > 0 ? '+' : ''
-  return `${sign}${s.toFixed(decimals).replace('.', ',')} %`
+  return `${sign}${formatDecimal(s, decimals)} %`
 }
 
 /** Each row → that Intendencia's contracts, filtered to the active year. */
@@ -333,13 +339,16 @@ useSeo(() => ({
           {{ t('intend.method.percapita', { source: POPULATION_SOURCE, year: POPULATION_CENSUS_YEAR }) }}
         </p>
         <p
-          v-if="national"
+          v-if="national?.excludedRecords"
           class="method__n"
         >
-          {{ t('intend.method.cap', { n: national.excludedRecords }) }}
+          {{ t('intend.method.cap', { n: national.excludedRecords }, national.excludedRecords) }}
         </p>
         <p class="method__n">
           {{ t('intend.method.coverage') }}
+          <template v-if="missingDepartments">
+            {{ isAll ? t('intend.method.missing', { list: missingDepartments }) : t('intend.method.missingYear', { year: yr, list: missingDepartments }) }}
+          </template>
         </p>
       </v-card>
 
@@ -498,6 +507,9 @@ useSeo(() => ({
             density="comfortable"
             hide-default-footer
           >
+            <template #[`header.actions`]>
+              <span class="u-visually-hidden">{{ t('common.actions') }}</span>
+            </template>
             <template #[`item.department`]="{ item }">
               <NuxtLink
                 :to="profileLink(item)"

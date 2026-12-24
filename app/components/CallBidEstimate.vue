@@ -34,6 +34,7 @@ interface Estimate {
 
 const props = defineProps<{ estimate: Estimate | null, compraId?: string }>()
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
 const hasEstimate = computed(() => (props.estimate?.totals?.length ?? 0) > 0)
@@ -43,11 +44,6 @@ const matchedItems = computed(() => props.estimate?.items.filter(i => i.matched)
 const uncovered = computed(() => props.estimate?.coverage?.noBaseline ?? 0)
 
 const qtyLabel = (it: EstItem) => [it.quantity != null ? formatNumber(it.quantity) : null, it.unitName].filter(Boolean).join(' ')
-
-// A rubro priced off a single historical award is common, and "1 compras" reads
-// like a bug to a Spanish speaker — which is what it looked like in review.
-const samplesLabel = (n: number) =>
-  n === 1 ? t('llamados.estimateSamplesOne', { n: 1 }) : t('llamados.estimateSamples', { n: formatNumber(n) })
 
 // Free CSV of exactly what the table shows. Built in the browser from data the
 // page already holds — no endpoint, no job, no download gate. A paying tier for
@@ -145,7 +141,7 @@ function downloadCsv() {
       v-if="coverage"
       class="est__coverage u-muted"
     >
-      {{ t('llamados.estimateCoverage', { estimated: coverage.estimated, total: coverage.total }) }}
+      {{ t('llamados.estimateCoverage', { estimated: coverage.estimated, total: coverage.total }, coverage.total) }}
       <span v-if="uncovered"> · {{ t('llamados.estimateUncovered', { n: uncovered }) }}</span>
     </p>
 
@@ -255,7 +251,7 @@ function downloadCsv() {
                 <NuxtLink
                   v-if="it.classificationId"
                   :to="localePath(`/products/${it.classificationId}`)"
-                >{{ samplesLabel(it.n ?? 0) }}</NuxtLink>
+                >{{ counted('purchases', it.n ?? 0) }}</NuxtLink>
                 <span v-else>—</span>
               </td>
             </tr>

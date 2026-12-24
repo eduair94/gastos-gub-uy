@@ -11,8 +11,9 @@
  * ítem, así que sólo se sabe qué está hoy guardado, no qué es nuevo. Devolvemos las notas más
  * recientes POR FECHA DE PUBLICACIÓN DEL MEDIO, que es otra cosa y la página lo dice.
  *
- * EL DÍA SE LLENA DURANTE EL DÍA. Medido el 14/08/2026: los días hábiles cierran entre 266 y 371
- * adjudicaciones, y a las 9 de la mañana ese mismo día había 6. Los fines de semana quedan en 0 a 7.
+ * EL DÍA SE LLENA DURANTE EL DÍA. Un día hábil cierra con cientos de adjudicaciones y a las 9 de la
+ * mañana tiene unas pocas. La página publica el rango que mide `summariseRegistryDays`, nunca uno
+ * escrito a mano: el de agosto de 2026 contradecía al gráfico en diciembre.
  * Por eso se devuelve la serie de los últimos catorce días junto al día en curso: un número solo,
  * sin la serie al lado, se lee como una caída cuando es la hora.
  */
@@ -20,6 +21,8 @@ import { defineEventHandler } from 'h3'
 import { classifyNewsSource } from '../../../../shared/news-source-type'
 // `shared/models/index.ts` no reexporta el número semanal; se importa por ruta como en /api/blog.
 import { NewsletterIssueModel } from '../../../../shared/models/newsletter_issue'
+import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-amount'
+import { registrySince, summariseRegistryDays } from '../../../../shared/utils/registry-days'
 import { connectToDatabase } from '../../utils/database'
 import { ExchangeRateModel, OrganismNewsModel, ReleaseModel } from '../../utils/models'
 
@@ -30,13 +33,14 @@ const LATEST = 8
 /** Notas de prensa que se muestran. El estado normal de esta sección es tener poco. */
 const NEWS = 10
 /** Artefactos de monto: el mismo techo que usa el resto del sitio. */
-const AMOUNT_GUARD = { $gt: 0, $lt: 50e9 }
+const AMOUNT_GUARD = { $gt: 0, $lt: MAX_PLAUSIBLE_RELEASE_UYU }
 
 export default defineEventHandler(async () => {
   await connectToDatabase()
-  const since = new Date(Date.now() - DAYS * 864e5)
+  const now = new Date()
+  const since = registrySince(DAYS, now)
 
-  const [daily, latest, fx, press, issues] = await Promise.all([
+  const [daily, latest, fx, press, pressCount, issues] = await Promise.all([
     // Serie diaria. `date` es el momento en que el registro entró al feed, no la fecha de la firma.
     ReleaseModel.aggregate([
       { $match: { tag: 'award', date: { $gte: since } } },
@@ -78,6 +82,17 @@ export default defineEventHandler(async () => {
       },
     ]).option({ maxTimeMS: 20_000 }),
 
+    OrganismNewsModel.aggregate([
+      { $unwind: '$items' },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          week: { $sum: { $cond: [{ $gte: ['$items.publishedAt', new Date(now.getTime() - 7 * 864e5)] }, 1, 0] } },
+        },
+      },
+    ]).option({ maxTimeMS: 20_000 }),
+
     NewsletterIssueModel.find({ status: 'published' })
       .select('weekKey slug title periodStart periodEnd publishedAt eligibleExpenseCount')
       .sort({ periodStart: -1 })
@@ -85,24 +100,17 @@ export default defineEventHandler(async () => {
       .lean(),
   ])
 
-  const series = (daily as { _id: string, count: number, uyu: number }[])
-    .map(d => ({ day: d._id, count: d.count, uyu: d.uyu }))
-
-  const today = series[0] ?? null
-  const weekdays = series.filter(d => d.count >= 50)
-  const weekdayAverage = weekdays.length
-    ? Math.round(weekdays.reduce((a, b) => a + b.count, 0) / weekdays.length)
-    : null
+  const registryDays = summariseRegistryDays(
+    (daily as { _id: string, count: number, uyu: number }[]).map(d => ({ day: d._id, count: d.count, uyu: d.uyu })),
+    DAYS,
+    now,
+  )
 
   return {
     success: true,
     data: {
       registry: {
-        today,
-        series,
-        weekdayAverage,
-        /** Cuántos de los días de la serie tuvieron carga de día hábil. Contexto para el promedio. */
-        weekdayCount: weekdays.length,
+        ...registryDays,
         latest: (latest as any[]).map(r => ({
           id: r.id,
           ocid: r.ocid,
@@ -120,6 +128,7 @@ export default defineEventHandler(async () => {
         ...n,
         sourceType: classifyNewsSource(n.source),
       })),
+      pressCount: { total: pressCount[0]?.total ?? 0, week: pressCount[0]?.week ?? 0 },
       issues,
     },
   }

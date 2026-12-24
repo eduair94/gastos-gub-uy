@@ -24,6 +24,7 @@ const props = defineProps<{ modelValue?: WatchDoc | null }>()
 const emit = defineEmits<{ saved: [], cancel: [] }>()
 
 const { t } = useI18n()
+const { counted } = useCounted()
 const api = useMonitorApi()
 const { track } = useAnalytics()
 
@@ -287,7 +288,7 @@ async function save() {
             >
               <v-list-item-title>{{ it.label }}</v-list-item-title>
               <v-list-item-subtitle v-if="it.articleCount">
-                {{ t('alerts.articleCount', { n: it.articleCount }) }}
+                {{ counted('items', it.articleCount) }}
               </v-list-item-subtitle>
               <template #append>
                 <v-btn
@@ -409,7 +410,7 @@ async function save() {
       data-tour="alert-preview"
     >
       <p class="wform__previewcount">
-        {{ preview.total > 0 ? t('alerts.preview', { n: preview.total }) : t('alerts.previewNone') }}
+        {{ preview.total > 0 ? t('alerts.preview', { n: formatNumber(preview.total) }, preview.total) : t('alerts.previewNone') }}
       </p>
       <ul
         v-if="preview.sample.length"

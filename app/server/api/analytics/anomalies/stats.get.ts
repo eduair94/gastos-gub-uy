@@ -195,6 +195,7 @@ export default defineEventHandler(async (_event) => {
     console.error('Error fetching anomaly statistics:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Failed to fetch anomaly statistics',
     })
   }

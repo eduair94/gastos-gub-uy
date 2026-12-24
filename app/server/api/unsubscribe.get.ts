@@ -1,14 +1,8 @@
-import { defineEventHandler, getQuery } from 'h3'
-import { connectToDatabase } from '../utils/database'
-import { UserModel } from '../../../shared/models/user'
+import { defineEventHandler, sendRedirect } from 'h3'
+import { unsubscribePageUrl } from '../utils/email-link'
 
-// GET variant of the token opt-out (some mail clients follow the link with GET).
-export default defineEventHandler(async (event) => {
-  const token = typeof getQuery(event).token === 'string' ? (getQuery(event).token as string) : ''
-  if (!token) {
-    return { success: false, message: 'Falta token' }
-  }
-  await connectToDatabase()
-  const res = await UserModel.updateOne({ unsubscribeToken: token }, { $set: { 'notificationPrefs.enabled': false } })
-  return { success: res.matchedCount > 0 }
-})
+/**
+ * La URL de `List-Unsubscribe` abierta como enlace. Sólo lleva a la página que pide confirmar.
+ * La baja la hace el `POST` de un clic (unsubscribe.post.ts). Ver ../utils/email-link.ts.
+ */
+export default defineEventHandler(event => sendRedirect(event, unsubscribePageUrl(event, '/unsubscribe'), 302))

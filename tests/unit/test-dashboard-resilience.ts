@@ -35,6 +35,9 @@ assert.match(
   'a failed rolling reload must not fall through to a blind restart',
 )
 assert.match(deploy, /mergePreviousBuildFallbacks\(\)/, 'deploy must preserve old hashed chunks during overlap')
+// cpSync con force:false igual lanza ERR_FS_CP_SYMLINK_TO_SUBDIRECTORY si los dos builds tienen el
+// mismo symlink de Nitro. El merge tiene que saltar el symlink que ya existe (run 50167383100).
+assert.match(deploy, /filter: keepStagedSymlink/, 'the chunk merge must skip a symlink the new build already has')
 assert.match(deploy, /__deploy_health=/, 'deploy health probes must bypass old Redis entries')
 
 const nuxt = readFileSync(join(root, 'app/nuxt.config.ts'), 'utf8')

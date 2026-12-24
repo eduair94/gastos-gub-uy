@@ -17,18 +17,6 @@ const telHref = computed(() => {
   const digits = raw.replace(/[^\d+]/g, '')
   return digits ? `tel:${digits}` : ''
 })
-
-const copied = ref('')
-async function copy(value: string) {
-  try {
-    await navigator.clipboard.writeText(value)
-    copied.value = value
-    setTimeout(() => {
-      if (copied.value === value) copied.value = ''
-    }, 1500)
-  }
-  catch { /* clipboard unavailable — no-op */ }
-}
 </script>
 
 <template>
@@ -79,16 +67,11 @@ async function copy(value: string) {
           :href="`mailto:${contact.email}`"
           :aria-label="t('contactPanel.srEmail', { v: contact.email })"
         >{{ contact.email }}</a>
-        <button
-          type="button"
+        <CopyButton
           class="cc__copy"
-          :title="t('contactPanel.copy')"
-          @click="copy(contact.email!)"
-        >
-          <v-icon size="14">
-            {{ copied === contact.email ? 'mdi-check' : 'mdi-content-copy' }}
-          </v-icon>
-        </button>
+          :value="contact.email"
+          :label="t('contactPanel.copyEmail')"
+        />
       </li>
       <li
         v-if="contact?.telephone"
@@ -110,16 +93,11 @@ async function copy(value: string) {
           v-else
           class="cc__val u-truncate"
         >{{ contact.telephone }}</span>
-        <button
-          type="button"
+        <CopyButton
           class="cc__copy"
-          :title="t('contactPanel.copy')"
-          @click="copy(contact.telephone!)"
-        >
-          <v-icon size="14">
-            {{ copied === contact.telephone ? 'mdi-check' : 'mdi-content-copy' }}
-          </v-icon>
-        </button>
+          :value="contact.telephone"
+          :label="t('contactPanel.copyPhone')"
+        />
       </li>
     </ul>
     <p class="cc__note">
@@ -145,7 +123,6 @@ async function copy(value: string) {
 .cc__val { min-width: 0; }
 .cc__link { color: var(--celeste-deep); text-decoration: none; }
 .cc__link:hover { text-decoration: underline; }
-.cc__copy { margin-left: auto; flex: none; display: inline-flex; align-items: center; padding: 2px 6px; border: 1px solid var(--rule); border-radius: var(--r-sm); background: transparent; color: var(--text-muted); cursor: pointer; }
-.cc__copy:hover { background: var(--surface-sunken); color: var(--text); }
+.cc__copy { margin-left: auto; }
 .cc__note { margin: var(--s-2) 0 0; font-size: var(--t-xs); color: var(--text-muted); }
 </style>

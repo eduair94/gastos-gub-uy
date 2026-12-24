@@ -55,9 +55,15 @@ const ENTITIES: Record<string, string> = {
   aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ',
   Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ',
   uuml: 'ü', Uuml: 'Ü', ordm: 'º', ordf: 'ª', deg: '°', laquo: '«', raquo: '»',
+  // Medidas en el archivo el 24-12-2026: 6.714 resoluciones mostraban «&ldquo;» como texto.
+  ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', ndash: '–', mdash: '—', hellip: '…', middot: '·', bull: '•',
+  shy: '', acute: '´', uml: '¨', frac12: '½', frac14: '¼', frac34: '¾', sup2: '²', sup3: '³', iquest: '¿', iexcl: '¡',
+  agrave: 'à', egrave: 'è', igrave: 'ì', ograve: 'ò', ugrave: 'ù', Agrave: 'À', Egrave: 'È', Igrave: 'Ì', Ograve: 'Ò', Ugrave: 'Ù',
+  ccedil: 'ç', Ccedil: 'Ç', ucirc: 'û', acirc: 'â', ecirc: 'ê', ocirc: 'ô', sigmaf: 'ς', euro: '€',
 }
 
-function decodeEntities(s: string): string {
+/** Entidades HTML a texto. Una entidad desconocida queda como vino. */
+export function decodeEntities(s: string): string {
   return s
     .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
     .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))

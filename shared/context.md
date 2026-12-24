@@ -15,6 +15,7 @@ webhook HMAC+SSRF, alert-card renderer), and three curated static tables that ar
 ### Connection & config
 | Path | Purpose |
 |---|---|
+| [utils/repo-env.ts](utils/repo-env.ts) | `loadRepoEnvKeys(keys)`: copia claves sueltas del `.env` de la raíz cuando pm2 corre el dashboard desde `app/` (la IA del pliego, Resend del buzón). Una variable del proceso gana. |
 | [config.ts](config.ts) | 9 lines. Runs `dotenv config({ override: true })`, then exports `mongoUri` / `mongoDatabase`. See [Gotchas](#gotchas) for the override trap. |
 | [connection/database.ts](connection/database.ts) | THE connection. `connectToDatabase()` / `ensureConnection()` / `disconnectFromDatabase()` / `maskMongoUri()`. Re-exports the `mongoose` singleton (:218). Sets pool opts, `autoIndex:false` (:103), `bufferCommands:false` (:93). No boot-time nitro plugin — see [Gotchas](#gotchas). |
 | [connection/mongodb-client.ts](connection/mongodb-client.ts) | **LEGACY. Do not extend.** Raw `MongoClient`, used only by `src/factories/scraper-factory.ts` → `src/extract.ts`/`src/analyzer.ts`. Options (:24-33) are driver-v3 era and mean nothing under the installed v6. `createRecommendedIndexes()` conflicts with `scripts/ensure-indexes.ts`. |
@@ -28,6 +29,7 @@ Barrel: [models/index.ts](models/index.ts) exports 32 of 39 models. Import the o
 |---|---|---|
 | [release.ts](models/release.ts) | `releases` | The ONLY raw ingested collection (~2.2M OCDS docs). `strict:false`. `date` is absent from the schema, but present in the DB and indexed. One weighted text index, `comprehensive_text_search_exact`. Only `correct-lumpsum-artifacts` writes `amount.verifiedOverride` (Mixed). |
 | [anomaly.ts](models/anomaly.ts) | `anomalies` | Detector output. `severityRank` is the numeric mirror of `severity`. `detectedAt`=last confirmed, `firstDetectedAt`=$setOnInsert. `score-anomalies-ai` writes `aiVerdict.*`. |
+| [site_feedback.ts](models/site_feedback.ts) | `site_feedback` | El buzón del sitio (sugerencias y errores del sitio). Unique `{ticketId}` (`SUG-XXXXX`/`BUG-XXXXX`), `{status,createdAt}`. Sin IP. Cerrar = `status:"closed"` + `closedAt`. Validación pura en [feedback/site-feedback.ts](feedback/site-feedback.ts). Not in the barrel. |
 | [anomaly_feedback.ts](models/anomaly_feedback.ts) | `anomaly_feedback` | One vote per user per anomaly. Unique `{userId,anomalyId}`. `{anomalyId,vote}` serves the count aggregate from the index. |
 | [api_key.ts](models/api_key.ts) | `api_keys` | `gk_live_` creds. Stores only the sha256 `hash` + the public unique `prefix`. Exports `API_KEY_CAP` (default 10). |
 | [buyer_pattern.ts](models/buyer_pattern.ts) | `buyer_patterns` | PRECOMPUTED per-buyer rollup. `suppliers[]` @deprecated + actively `$unset` (one buyer had 1,833 ids). |
@@ -38,6 +40,7 @@ Barrel: [models/index.ts](models/index.ts) exports 32 of 39 models. Import the o
 | [dept_indicators.ts](models/dept_indicators.ts) | `dept_indicators` | PRECOMPUTED per `{buyerId,year}` for /analytics/partidos. Monthly `refresh-dept-indicators`. |
 | [email_campaign.ts](models/email_campaign.ts) | `email_campaigns` | Cold-email campaign definition. |
 | [email_suppression.ts](models/email_suppression.ts) | `email_suppressions` | Ley 18.331 opt-out store, unique email. |
+| [official_total_check.ts](models/official_total_check.ts) | `official_total_checks` | One doc per award already compared with the official page. Makes `correct-lumpsum-artifacts` incremental. `_id` = release id. |
 | [exchange_rate.ts](models/exchange_rate.ts) | `exchange_rates` | One doc per YYYY-MM (unique). BCU monthly-avg usd/eur/ui. `ui` feeds `utils/real-value`. |
 | [expense_insight.ts](models/expense_insight.ts) | `expense_insights` | PRECOMPUTED. Only writer `src/populate-analytics.ts`, only reader the LEGACY Express API. Dormant for Nuxt. |
 | [filter_data.ts](models/filter_data.ts) | `filter_data` | PRECOMPUTED dropdown options, one doc per `type` (unique). Written only by `populate-filters`. |
@@ -91,6 +94,8 @@ Barrel: [models/index.ts](models/index.ts) exports 32 of 39 models. Import the o
 | [models/udeco_sanction.ts](models/udeco_sanction.ts) · [models/udeco_supplier_stats.ts](models/udeco_supplier_stats.ts) | UDECO sanctions and their cross-reference with state suppliers. A sanction judges the firm's conduct toward CONSUMERS, never a public contract. Every row carries `sanctionedFirmsTotal`, so nobody can quote the headline without its denominator. |
 | [jutep-incisos.ts](jutep-incisos.ts) | **Pure.** JUTEP inciso label → `buyer.id` inciso prefix, plus `normalizeIncisoName` and `maskDocument`. Handles the published typos (DURANO, TACUAREMBOÓ, ECONOMIA/ECONOMÍA). An unknown label returns null and **never** a fuzzy match, because a wrong join attributes one organism’s omisos to another. |
 | [timbre-values.ts](timbre-values.ts) | Official DGI timbre-profesional schedule, 2005-2026 × 2 semesters × 9 grupos, + `officialTimbrePrices(date)` (window −2/+1 semesters). Scope is classification `10233` ONLY — every other "timbre" code is a doorbell. Returns `null` for an uncovered year and NEVER extrapolates. [tests/unit/test-timbre-values.ts](../tests/unit/test-timbre-values.ts) catches a stale table. |
+| [public-accounts.ts](public-accounts.ts) | **Pure.** Cuentas del sector público del MEF: tipos, `summarizeSpending` y `coverageOf` (cuánto del gasto comprable aparece en el corpus). |
+| [info-request.ts](info-request.ts) | **Pure.** Pedido de acceso a la información (Ley 18.381) sobre una compra. Mapea organismo → formulario de quesabes.uy. El sitio nunca envía el pedido: el art. 13 exige la identidad de quien pide. |
 | [procurement-method.ts](procurement-method.ts) | `methodClass(details)` → direct\|tender\|other\|unknown. **% compra directa computed over direct+tender+other, never total** (~69% declare no method). |
 | [types/database.ts](types/database.ts) | OCDS document types + rollup interfaces. `IRelease.date` is declared although the schema omits it. |
 | [types/monitor.ts](types/monitor.ts) | Auth + Monitor-de-Llamados interfaces. |

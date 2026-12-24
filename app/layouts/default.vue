@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useTheme } from 'vuetify'
 import type { NavLeaf, NavNode } from '~/utils/nav'
+import { kindFromHash } from '#shared/feedback/site-feedback'
 
 // `<component :is="'NuxtLink'">` does NOT resolve a string to a globally
 // registered component — it emits a literal <nuxtlink> element with no
@@ -72,8 +73,9 @@ function showSectionHeads(n: NavNode): boolean {
   return (n.sections?.length ?? 0) > 1
 }
 
-// Theme is a preference, so it survives reloads. First visit follows the
-// OS rather than assuming light.
+// Theme is a preference, so it survives reloads. Until the reader chooses,
+// the page follows the OS. The head script in utils/theme.ts paints the same
+// answer before mount; this only brings Vuetify's theme in line with it.
 const isDark = ref(false)
 
 function applyTheme(dark: boolean) {
@@ -81,19 +83,16 @@ function applyTheme(dark: boolean) {
   theme.change(dark ? 'contribuyenteDark' : 'contribuyente')
   if (import.meta.client) {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-    localStorage.setItem('cltc-theme', dark ? 'dark' : 'light')
   }
 }
 
-onMounted(() => {
-  const saved = localStorage.getItem('cltc-theme')
-  applyTheme(saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches)
-})
+onMounted(() => applyTheme(prefersDark()))
 
 const { track } = useAnalytics()
 
 function toggleTheme() {
   applyTheme(!isDark.value)
+  writeStored(THEME_STORAGE_KEY, isDark.value ? 'dark' : 'light')
   // applyTheme has flipped isDark to the new value already.
   track('theme_toggle', { theme: isDark.value ? 'dark' : 'light' })
 }
@@ -133,6 +132,31 @@ async function onLogout() {
 watch(() => route.fullPath, () => {
   drawer.value = false
   overflowMenuOpen.value = false
+})
+
+// El cajón tapa la página: el foco entra al abrirlo y vuelve al botón al cerrarlo. `retain-focus`
+// lo mantiene adentro mientras tanto, y el `inert` de Vuetify lo saca del recorrido al cerrarse.
+const drawerTrigger = useTemplateRef<HTMLButtonElement>('drawerTrigger')
+const drawerClose = useTemplateRef<HTMLButtonElement>('drawerClose')
+watch(drawer, async (open) => {
+  await nextTick()
+  const target = open ? drawerClose.value : drawerTrigger.value
+  target?.focus({ preventScroll: true })
+})
+
+// El buzón del sitio. `#sugerencia` o `#reportar-error` en cualquier página abre el formulario con
+// ese tipo, así un correo o una página de ayuda pueden enlazarlo. El diálogo se monta recién en la
+// primera apertura (LazyFeedbackDialog).
+const feedbackDialog = useFeedbackDialog()
+function openFeedbackFromHash() {
+  const kind = kindFromHash(route.hash)
+  if (kind && !feedbackDialog.state.value.open) feedbackDialog.open(kind, 'deeplink')
+}
+onMounted(openFeedbackFromHash)
+watch(() => route.hash, openFeedbackFromHash)
+// Al cerrar, el hash se va: el mismo enlace vuelve a abrir el formulario.
+watch(() => feedbackDialog.state.value.open, (isOpen) => {
+  if (!isOpen && kindFromHash(route.hash)) router.replace({ path: route.path, query: route.query, hash: '' })
 })
 
 // ---- Priority overflow nav ----
@@ -268,7 +292,9 @@ const exploreLinks = computed<NavLeaf[]>(() => {
              left, so its trigger belongs on the left. Hidden ≥900px,
              where the horizontal nav takes over. -->
         <button
+          ref="drawerTrigger"
           class="iconbtn iconbtn--menu"
+          type="button"
           :aria-label="t('nav.menu')"
           :aria-expanded="drawer"
           aria-controls="mobile-drawer"
@@ -282,7 +308,6 @@ const exploreLinks = computed<NavLeaf[]>(() => {
         <NuxtLink
           :to="localePath('/')"
           class="brand"
-          :aria-label="t('brand.name')"
         >
           <BrandMark :size="30" />
           <span class="brand__text">
@@ -483,10 +508,11 @@ const exploreLinks = computed<NavLeaf[]>(() => {
           <form
             class="topsearch"
             role="search"
+            :aria-label="t('common.searchSite')"
             @submit.prevent="submitSearch"
           >
             <label
-              class="u-sr-only"
+              class="u-visually-hidden"
               for="topsearch"
             >{{ t('common.search') }}</label>
             <v-icon
@@ -509,7 +535,7 @@ const exploreLinks = computed<NavLeaf[]>(() => {
               <button
                 v-bind="props"
                 class="iconbtn"
-                :aria-label="t('nav.language')"
+                :aria-label="`${locale.toUpperCase()}, ${t('nav.language')}`"
               >
                 <span class="iconbtn__label">{{ locale.toUpperCase() }}</span>
               </button>
@@ -619,12 +645,16 @@ const exploreLinks = computed<NavLeaf[]>(() => {
          It sits outside <header> so the sticky bar's stacking context
          cannot trap the overlay behind the page. -->
     <v-navigation-drawer
+      id="mobile-drawer"
       v-model="drawer"
+      :aria-label="t('nav.menu')"
       temporary
+      retain-focus
       location="left"
       width="288"
       class="drawer"
       :scrim="true"
+      @keydown.esc="drawer = false"
     >
       <div class="drawer__head">
         <NuxtLink
@@ -636,6 +666,7 @@ const exploreLinks = computed<NavLeaf[]>(() => {
           <span class="drawer__name">{{ t('brand.name') }}</span>
         </NuxtLink>
         <button
+          ref="drawerClose"
           class="drawer__x"
           type="button"
           :aria-label="t('nav.close')"
@@ -667,7 +698,7 @@ const exploreLinks = computed<NavLeaf[]>(() => {
         @submit.prevent="submitSearch('drawer')"
       >
         <label
-          class="u-sr-only"
+          class="u-visually-hidden"
           for="drawersearch"
         >{{ t('common.search') }}</label>
         <v-icon
@@ -784,6 +815,10 @@ const exploreLinks = computed<NavLeaf[]>(() => {
       </nav>
 
       <div class="drawer__foot">
+        <FeedbackEntries
+          variant="drawer"
+          @activate="drawer = false"
+        />
         <NuxtLink
           :to="localePath('/about')"
           class="drawer__sub"
@@ -914,6 +949,10 @@ const exploreLinks = computed<NavLeaf[]>(() => {
               <span class="foot__tag">{{ t('brand.tagline') }}</span>
             </span>
           </NuxtLink>
+          <FeedbackEntries
+            variant="footer"
+            class="foot__feedback"
+          />
         </div>
 
         <nav
@@ -1061,21 +1100,11 @@ const exploreLinks = computed<NavLeaf[]>(() => {
          self-contained, persists its own minimized state. -->
     <DonationCard />
     <TourHost />
+    <LazyFeedbackDialog v-if="feedbackDialog.state.value.mounted" />
   </v-app>
 </template>
 
 <style scoped>
-.u-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
 
 /* ---- Top bar ---- */
 .topbar {
@@ -1528,6 +1557,9 @@ const exploreLinks = computed<NavLeaf[]>(() => {
   /* A measure for the identity block, not for the page. */
   max-width: 24rem;
 }
+
+/* El buzón del sitio va debajo de la marca: está en todas las páginas sin sumar una columna. */
+.foot__feedback { margin-top: var(--s-2); }
 
 .foot__explore { grid-area: explore; }
 .foot__site { grid-area: site; }

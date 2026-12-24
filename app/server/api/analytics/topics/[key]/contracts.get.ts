@@ -1,4 +1,5 @@
-import type { FilterQuery } from 'mongoose'
+import { ownValue } from '../../../../utils/query'
+import type { QueryFilter } from 'mongoose'
 import { createError, defineEventHandler, getQuery, getRouterParam } from 'h3'
 import type { ITopicContract } from '../../../../../../shared/models'
 import { getTopic } from '../../../../../../shared/spending-topics'
@@ -34,10 +35,10 @@ export default defineEventHandler(async (event) => {
   const q = getQuery(event)
   const page = Math.max(1, Number(q.page) || 1)
   const limit = Math.min(MAX_LIMIT, Math.max(1, Number(q.limit) || 25))
-  const sortKey = (String(q.sort || 'amount') in SORTS ? String(q.sort) : 'amount') as keyof typeof SORTS
+  const sortKey = (ownValue(SORTS, q.sort) ? String(q.sort) : 'amount') as keyof typeof SORTS
   const rejected = q.rejected === '1' || q.rejected === 'true'
 
-  const filter: FilterQuery<ITopicContract> = {
+  const filter: QueryFilter<ITopicContract> = {
     topicKey: topic.key,
     inTopic: !rejected,
   }
@@ -95,6 +96,6 @@ export default defineEventHandler(async (event) => {
   catch (error: any) {
     if (error?.statusCode) throw error
     console.error('Error listing topic contracts:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to list topic contracts' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to list topic contracts' })
   }
 })

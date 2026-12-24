@@ -250,7 +250,8 @@
 .inv-howitem .n { font-family: var(--font-mono); font-size: 0.72rem; color: var(--celeste-deep); font-weight: 600; }
 .inv-howitem h3 { font-family: var(--font-display); font-size: 1.08rem; font-weight: 700; margin: var(--s-2) 0 var(--s-3); }
 .inv-howitem p { font-size: 0.94rem; color: var(--text-muted); margin: 0; }
-.inv-soon { opacity: 0.64; }
+// Sin `opacity`: apagaba también el texto y lo dejaba en 2,46 de contraste.
+.inv-soon { box-shadow: none; }
 .inv-soon .inv-icard__top { background: var(--surface-sunken); color: var(--text-muted); }
 .inv-soon .inv-icard__title { color: var(--text); }
 .inv-soon .inv-icard__eyebrow { color: var(--text-muted); }

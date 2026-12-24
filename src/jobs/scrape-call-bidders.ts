@@ -30,8 +30,8 @@
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { CallBiddersModel, ReleaseModel } from "../../shared/models";
 import { parseCallBidders } from "../../shared/call-bidders";
+import { createSiteReader } from "./lib/comprasestatales-reader";
 
-const UA = "gastos-gub bidder reader (+https://github.com/eduair94/gastos-gub-uy)";
 const DELAY_MS = 900;
 const DEFAULT_LIMIT = 200;
 const FETCH_TIMEOUT_MS = 45_000;
@@ -72,21 +72,6 @@ function parseArgs(argv: string[]): Options {
  *  no alcanza con `.pop()`. */
 const compraIdFromOcid = (ocid: string): string => ocid.split("-").slice(2).join("-");
 const detailUrl = (compraId: string): string => `https://www.comprasestatales.gub.uy/consultas/detalle/id/${compraId}`;
-
-async function fetchDetail(url: string): Promise<string | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { headers: { "User-Agent": UA }, signal: controller.signal, redirect: "follow" });
-    if (!res.ok) return null;
-    // La página se sirve UTF-8 (verificado: "Genérico" viaja como C3 A9).
-    return await res.text();
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 async function run(options: Options): Promise<void> {
   const started = Date.now();
@@ -161,22 +146,25 @@ async function run(options: Options): Promise<void> {
   let sole = 0;
   let totalBidders = 0;
 
+  const read = createSiteReader({ timeoutMs: FETCH_TIMEOUT_MS });
+
   for (const row of candidates) {
     const ocid = row._id;
     const compraId = compraIdFromOcid(ocid);
     if (!compraId) continue;
     const url = detailUrl(compraId);
 
-    const html = await fetchDetail(url);
+    const page = await read(url);
     await new Promise((r) => setTimeout(r, DELAY_MS));
 
-    if (html === null) {
+    if (page === null) {
       missing++;
       continue;
     }
     fetched++;
 
-    const parsed = parseCallBidders(html);
+    // La página se sirve UTF-8 (verificado: "Genérico" viaja como C3 A9).
+    const parsed = parseCallBidders(page.toString("utf8"));
     if (parsed.found) {
       withBidders++;
       totalBidders += parsed.bidders.length;

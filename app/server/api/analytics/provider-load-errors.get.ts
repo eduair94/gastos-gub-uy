@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { ProviderLoadErrorStatsModel, ProviderLoadErrorSummaryModel } from '../../utils/models'
+import { ownValue } from '../../utils/query'
 
 /**
  * Provider × data-load-error cross-reference — the read side.
@@ -70,7 +71,7 @@ export default defineEventHandler(async (event) => {
       worstZ: 'worstZ',
       divergence: 'worstZ',
     }
-    const sortField = SORT_FIELDS[sortBy as string] ?? 'flagCount'
+    const sortField = ownValue(SORT_FIELDS, sortBy) ?? 'flagCount'
     const sortDirection = sortOrder === 'asc' ? 1 : -1
     const sortOptions: Record<string, 1 | -1> = { [sortField]: sortDirection as 1 | -1 }
     // Deterministic tie-break so pagination cannot repeat or skip a provider.
@@ -104,6 +105,6 @@ export default defineEventHandler(async (event) => {
   catch (error: any) {
     if (error?.statusCode) throw error
     console.error('Error fetching provider load errors:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to fetch provider load errors' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch provider load errors' })
   }
 })

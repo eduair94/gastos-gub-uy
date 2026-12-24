@@ -120,7 +120,7 @@ const buyerHref = computed(() => {
     <v-card-text class="atc__body">
       <p class="atc__eyebrow u-mono">
         <v-icon
-          icon="mdi-crystal-ball-outline"
+          icon="mdi-crystal-ball"
           size="14"
           class="atc__eyeicon"
         />{{ t('anticipacion.card.title') }}

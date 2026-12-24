@@ -15,6 +15,7 @@ import type { CatalogLookupEntry, OpenCallProjection, ReleaseLike } from "./proj
 import { attachProbedPliegos } from "./pliego-probe";
 import type { ProbeBudget } from "./pliego-probe";
 import { pliegoDocsSignature } from "../../../shared/pliego/docs-signature";
+import { sourceClock } from "../../../shared/utils/deadline";
 
 const TENDER_ID_REGEX = /^(llamado|aclar_llamado|ajuste_llamado)-/;
 const LLAMADO_ID_REGEX = /^llamado-/;
@@ -71,10 +72,10 @@ export async function syncOpenCalls(options: SyncOptions = {}): Promise<SyncResu
 
   // Candidate contracting processes to (re)project.
   const filter = options.suppressAlerts
-    ? { id: LLAMADO_ID_REGEX, "tender.tenderPeriod.endDate": { $gte: now } }
+    ? { id: LLAMADO_ID_REGEX, "tender.tenderPeriod.endDate": { $gte: sourceClock(now) } }
     : {
         id: TENDER_ID_REGEX,
-        $or: [{ date: { $gte: since } }, { "tender.tenderPeriod.endDate": { $gte: now } }],
+        $or: [{ date: { $gte: since } }, { "tender.tenderPeriod.endDate": { $gte: sourceClock(now) } }],
       };
 
   const candidateOcids: string[] = await ReleaseModel.distinct("ocid", filter);

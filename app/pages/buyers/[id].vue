@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * The agency profile.
  *
@@ -41,6 +42,7 @@
  * Outliers are NOT filtered out of any of this: per DESIGN.md the source's
  * number is the source's number, and every row links to the official record.
  */
+import { organismAliases } from '#shared/news-search'
 import { toQueryListParam } from '#shared/utils/query-list'
 
 interface BuyerDetail {
@@ -55,8 +57,18 @@ interface BuyerDetail {
   lastUpdated?: string
 }
 
+interface OpenCallsResponse {
+  data: {
+    calls: Array<{ compraId: string, title: string, subject?: string }>
+    pagination: { total: number | null }
+  }
+}
+
+const OPEN_CALLS_SHOWN = 6
+
 const route = useRoute()
 const { t } = useI18n()
+const { counted, countedPeriod } = useCounted()
 const localePath = useLocalePath()
 const config = useRuntimeConfig()
 
@@ -82,6 +94,7 @@ const [
   { data: buyer, error },
   { data: statsRes },
   { data: contractsRes },
+  { data: openCallsRes },
 ] = await Promise.all([
   useFetch<BuyerDetail>(() => `/api/buyers/${encodeURIComponent(buyerId.value)}`),
 
@@ -112,8 +125,16 @@ const [
     })),
     immediate: Boolean(buyerId.value),
   }),
+
+  // Los llamados que cierran antes. Con un fallo la página sigue y el bloque no aparece.
+  useFetch<OpenCallsResponse>('/api/open-calls', {
+    query: computed(() => ({ buyer: buyerId.value, limit: OPEN_CALLS_SHOWN })),
+    immediate: Boolean(buyerId.value),
+  }),
 ])
 
+// Un 5xx no es un 404: un fallo transitorio corta con su propio código. Ver app/utils/fetch-error.ts.
+throwIfTransientFetchError(error.value)
 const notFound = computed(() => !buyer.value || (error.value as any)?.statusCode === 404)
 
 // A missing agency is a 404 for a crawler too, not a 200 with an apology.
@@ -122,6 +143,14 @@ if (notFound.value) {
 }
 
 const name = computed(() => buyer.value?.name ?? '')
+
+/** «UTE», «OSE»: el nombre que la gente busca. El registro oficial trae el nombre completo. */
+const acronym = computed(() => organismAliases(name.value)[0] ?? null)
+const shortName = computed(() => acronym.value ?? name.value)
+const fullName = computed(() => (acronym.value ? `${name.value} (${acronym.value})` : name.value))
+
+const openCalls = computed(() => openCallsRes.value?.data?.calls ?? [])
+const openCallsTotal = computed(() => openCallsRes.value?.data?.pagination?.total ?? openCalls.value.length)
 
 /** The explorer reads `buyers` as an exact name match. `toQueryListParam` escapes
  *  the comma half these names carry ("… de Combustible, Alcohol y Portland"),
@@ -204,24 +233,6 @@ const categories = computed(() => {
 })
 
 /**
- * Linking a supplier to its profile takes two corrections.
- *
- * 1. The collections spell the id differently: a release stores
- *    `awards[].suppliers[].id` as `R213977190018`, while `supplier_patterns` —
- *    the collection behind /suppliers/{id} — keys on `R/213977190018`. Only the
- *    slash differs, and no sampled award id carries it, so the raw value 404s
- *    on a supplier that does exist.
- * 2. That slash cannot travel in a path string: Vue Router decodes `%2F` back
- *    to `/` while parsing, and `/suppliers/R/210002980010` matches no route. A
- *    named-route location keeps it inside the single `id` param — the same
- *    approach `pages/suppliers/index.vue` takes.
- */
-function supplierRoute(id: string) {
-  const key = /^[A-Za-z]\d+$/.test(id) ? id.replace(/^([A-Za-z])/, '$1/') : id
-  return localePath({ name: 'suppliers-id', params: { id: key } })
-}
-
-/**
  * `stats.topSuppliers` groups by supplier NAME — the facet carries no id — so
  * the id comes from the contracts already fetched above. A supplier big enough
  * to rank usually appears among the agency's largest contracts; when it does
@@ -241,13 +252,13 @@ const supplierIdByName = computed(() => {
 function supplierTo(supplierName: string) {
   const id = supplierIdByName.value.get(supplierName)
   return id
-    ? supplierRoute(id)
+    ? localePath(supplierPath(id))
     : localePath(`/contracts?suppliers=${toQueryListParam(supplierName)}`)
 }
 
 function contractSupplierTo(s: { id?: string, name: string }) {
   return s.id
-    ? supplierRoute(s.id)
+    ? localePath(supplierPath(s.id))
     : localePath(`/contracts?suppliers=${toQueryListParam(s.name)}`)
 }
 
@@ -265,18 +276,25 @@ const breadcrumbLd = useBreadcrumbLd([
   { name: name.value },
 ])
 
+// See the note on the product page: the noun is pluralised by its own key
+// because two independent counts share this sentence.
+// El título y la descripción sólo prometen llamados cuando la ficha los lista.
+const seoDescription = computed(() => t(openCalls.value.length ? 'seo.buyerDetail.descriptionCalls' : 'seo.buyerDetail.description', {
+  name: fullName.value,
+  amount: formatMoney(buyer.value?.totalSpending, 'UYU', { compact: true }),
+  contracts: formatNumber(buyer.value?.totalContracts),
+  contractWord: t('seo.units.contrato', buyer.value?.totalContracts ?? 0),
+  suppliers: formatNumber(buyer.value?.supplierCount),
+  supplierWord: t('seo.units.proveedor', buyer.value?.supplierCount ?? 0),
+}))
+
 useSeo(() => ({
-  title: t('seo.buyerDetail.title', { name: name.value }),
-  // See the note on the product page: the noun is pluralised by its own key
-  // because two independent counts share this sentence.
-  description: t('seo.buyerDetail.description', {
-    name: name.value,
-    amount: formatMoney(buyer.value?.totalSpending, 'UYU', { compact: true }),
-    contracts: formatNumber(buyer.value?.totalContracts),
-    contractWord: t('seo.units.contrato', buyer.value?.totalContracts ?? 0),
-    suppliers: formatNumber(buyer.value?.supplierCount),
-    supplierWord: t('seo.units.proveedor', buyer.value?.supplierCount ?? 0),
-  }),
+  title: notFound.value
+    ? t('buyers.detail.notFound.title')
+    : openCalls.value.length
+      ? t('seo.buyerDetail.titleCalls', { name: shortName.value })
+      : t('seo.buyerDetail.title', { name: fullName.value }),
+  description: notFound.value ? t('buyers.detail.notFound.body') : seoDescription.value,
   path: `/buyers/${encodeURIComponent(buyerId.value)}`,
   noindex: notFound.value,
   kicker: 'Organismo',
@@ -292,14 +310,15 @@ useSeo(() => ({
           '@context': 'https://schema.org',
           '@type': 'GovernmentOrganization',
           'name': name.value,
+          ...(acronym.value ? { alternateName: acronym.value } : {}),
           'identifier': buyer.value?.buyerId,
           'url': `${config.public.siteUrl}/buyers/${encodeURIComponent(buyerId.value)}`,
           'areaServed': { '@type': 'Country', 'name': 'Uruguay' },
-          'subjectOf': {
-            '@type': 'Dataset',
-            'name': t('seo.buyerDetail.title', { name: name.value }),
-            'creator': orgLd,
-          },
+          'subjectOf': datasetLd({
+            name: t('seo.buyerDetail.title', { name: fullName.value }),
+            description: datasetDescription(seoDescription.value),
+            creator: orgLd,
+          }),
         },
         breadcrumbLd,
       ],
@@ -326,7 +345,7 @@ useSeo(() => ({
             {{ t('buyers.detail.eyebrow') }}
           </p>
           <h1 class="head__name">
-            {{ name }}
+            {{ fullName }}
           </h1>
           <p class="head__code u-mono">
             {{ buyer?.buyerId }}
@@ -372,7 +391,7 @@ useSeo(() => ({
           <span
             v-if="firstYear && lastYear"
             class="stat__sub u-mono"
-          >{{ firstYear }}–{{ lastYear }}</span>
+          >{{ firstYear === lastYear ? lastYear : `${firstYear}–${lastYear}` }}</span>
         </div>
       </section>
 
@@ -388,10 +407,9 @@ useSeo(() => ({
       >
         {{ t('buyers.detail.summary', {
           name,
-          contracts: formatNumber(buyer?.totalContracts),
-          suppliers: formatNumber(buyer?.supplierCount),
-          first: firstYear,
-          last: lastYear,
+          awards: counted('awards', buyer?.totalContracts),
+          suppliers: counted('suppliers', buyer?.supplierCount),
+          period: countedPeriod(firstYear, lastYear),
         }) }}
         <template v-if="concentration !== null && suppliers[0]">
           {{ t('buyers.detail.summaryTop', {
@@ -400,6 +418,32 @@ useSeo(() => ({
           }) }}
         </template>
       </p>
+
+      <!-- ===== Open calls ===== -->
+      <section
+        v-if="openCalls.length"
+        class="block"
+      >
+        <div class="block__head">
+          <h2>{{ t('buyers.detail.openCallsTitle', { name: shortName }) }}</h2>
+          <NuxtLink
+            :to="localePath({ path: '/llamados', query: { buyer: buyerId } })"
+            class="block__all"
+          >
+            {{ t('buyers.detail.openCallsAll', openCallsTotal) }}
+          </NuxtLink>
+        </div>
+        <p class="block__help">
+          {{ t('buyers.detail.openCallsHelp') }}
+        </p>
+        <div class="calls">
+          <OpenCallCard
+            v-for="c in openCalls"
+            :key="c.compraId"
+            :call="c"
+          />
+        </div>
+      </section>
 
       <!-- ===== What the live record covers ===== -->
       <p
@@ -475,7 +519,7 @@ useSeo(() => ({
                 class="rank__link"
               >
                 <span class="rank__name u-truncate">{{ s.name }}</span>
-                <span class="rank__meta">{{ formatNumber(s.count) }} {{ t('common.contracts').toLowerCase() }}</span>
+                <span class="rank__meta">{{ counted('contracts', s.count) }}</span>
                 <MoneyAmount
                   :amount="s.value"
                   compact
@@ -545,7 +589,7 @@ useSeo(() => ({
               class="rank__link"
             >
               <span class="rank__name u-truncate">{{ c.name }}</span>
-              <span class="rank__meta">{{ formatNumber(c.count) }} {{ t('common.items').toLowerCase() }}</span>
+              <span class="rank__meta">{{ counted('items', c.count) }}</span>
               <MoneyAmount
                 :amount="c.value"
                 compact
@@ -713,6 +757,13 @@ useSeo(() => ({
   margin: 0;
   font-size: var(--t-sm);
   color: var(--text-muted);
+}
+
+/* ---- Llamados abiertos ---- */
+.calls {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: var(--s-3);
 }
 
 /* ---- Stats ---- */
@@ -974,6 +1025,8 @@ useSeo(() => ({
 
 .ctable__sup {
   display: block;
+  min-height: 24px;
+  padding-block: 2px;
   color: var(--text-muted);
   text-decoration: none;
 }

@@ -280,7 +280,7 @@ const leakFacts = computed(() => [
         </p>
       </div>
       <p class="inv-note">
-        <NuxtLink :to="localePath('/encuestas')">
+        <NuxtLink :to="localePath('/analytics/encuestas')">
           {{ cx.encuestasLink }}
         </NuxtLink>
       </p>

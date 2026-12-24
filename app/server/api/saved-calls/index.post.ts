@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
   const saved = await SavedCallModel.findOneAndUpdate(
     { userId: user.uid, compraId },
     { $set: set, $setOnInsert: { userId: user.uid, compraId } },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: 'after' },
   ).lean()
 
   return { success: true, data: saved }

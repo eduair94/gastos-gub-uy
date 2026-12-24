@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * Gastos del Estado — "a dónde va tu plata". A single scrollable read that
  * groups public spending the way a citizen would interrogate it: who gets
@@ -10,6 +11,7 @@
  * Server-rendered so the numbers land in the crawlable HTML.
  */
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
 // Opacity figures verified against the live DB (jul 2026): of 2.172.678
@@ -217,14 +219,14 @@ useSeo(() => ({
             class="rank__row"
           >
             <NuxtLink
-              :to="localePath(`/suppliers/${encodeURIComponent(s.id)}`)"
+              :to="localePath(supplierPath(s.id))"
               class="rank__link"
             >
               <span class="rank__idcell">
                 <span class="rank__name u-truncate">{{ s.name }}</span>
                 <SupplierChip :category="s.category" />
               </span>
-              <span class="rank__meta">{{ t('gastos.suppliers.meta', { n: formatNumber(s.totalContracts) }) }}</span>
+              <span class="rank__meta">{{ counted('contracts', s.totalContracts) }}</span>
               <MoneyAmount
                 :amount="s.totalAmount"
                 compact
@@ -259,7 +261,7 @@ useSeo(() => ({
               class="rank__link"
             >
               <span class="rank__name u-truncate">{{ b.name }}</span>
-              <span class="rank__meta">{{ t('gastos.buyers.meta', { n: formatNumber(b.totalContracts) }) }}</span>
+              <span class="rank__meta">{{ counted('contracts', b.totalContracts) }}</span>
               <MoneyAmount
                 :amount="b.totalAmount"
                 compact
@@ -367,7 +369,7 @@ useSeo(() => ({
             class="rank__link"
           >
             <span class="rank__name u-truncate">{{ c.description || c.category }}</span>
-            <span class="rank__meta">{{ t('gastos.categories.share', { pct: `${c.percentage?.toFixed(1)}%` }) }}</span>
+            <span class="rank__meta">{{ t('gastos.categories.share', { pct: `${formatDecimal(c.percentage ?? 0)}%` }) }}</span>
             <MoneyAmount
               :amount="c.totalAmount"
               compact
@@ -445,11 +447,11 @@ useSeo(() => ({
       </p>
       <div class="opac">
         <div class="opac__cell">
-          <span class="opac__n u-mono">{{ NULL_STATUS_PCT.toLocaleString('es-UY') }}%</span>
+          <span class="opac__n u-mono">{{ formatDecimal(NULL_STATUS_PCT) }}%</span>
           <span class="opac__l">{{ t('gastos.opacity.noStatus') }}</span>
         </div>
         <div class="opac__cell">
-          <span class="opac__n u-mono">{{ NULL_METHOD_PCT.toLocaleString('es-UY') }}%</span>
+          <span class="opac__n u-mono">{{ formatDecimal(NULL_METHOD_PCT) }}%</span>
           <span class="opac__l">{{ t('gastos.opacity.noMethod') }}</span>
         </div>
       </div>

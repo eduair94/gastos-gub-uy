@@ -25,8 +25,9 @@ const hourLines = computed(() =>
 </script>
 
 <template>
-  <v-dialog
+  <SiteDialog
     v-model="open"
+    :label="t('contacts.location.title', { name: contact?.name ?? '' })"
     max-width="720"
     scrollable
   >
@@ -114,7 +115,7 @@ const hourLines = computed(() =>
         </dl>
       </div>
     </section>
-  </v-dialog>
+  </SiteDialog>
 </template>
 
 <style scoped>

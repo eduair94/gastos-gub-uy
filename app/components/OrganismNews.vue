@@ -22,7 +22,7 @@ interface NewsItem {
 }
 
 const props = defineProps<{ buyerId: string }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 const { data } = await useLazyFetch<{ data: { items: NewsItem[], fetchedAt: string | null } }>(
   () => `/api/buyers/${encodeURIComponent(props.buyerId)}/news`,
@@ -32,9 +32,7 @@ const show = computed(() => items.value.length > 0)
 
 function when(iso: string | null): string {
   if (!iso) return ''
-  return new Date(iso).toLocaleDateString(locale.value === 'en' ? 'en-GB' : 'es-UY', {
-    day: '2-digit', month: 'short', year: 'numeric',
-  })
+  return formatDate(iso)
 }
 </script>
 

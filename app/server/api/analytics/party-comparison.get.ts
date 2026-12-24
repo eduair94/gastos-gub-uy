@@ -73,6 +73,6 @@ export default defineEventHandler(async () => {
   catch (error: any) {
     if (error?.statusCode) throw error
     console.error('Error building party comparison:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to build party comparison' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to build party comparison' })
   }
 })

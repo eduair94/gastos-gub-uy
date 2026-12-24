@@ -14,6 +14,7 @@
  *     va por id descendente. El rango de fechas cubierto se muestra arriba.
  */
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
 const page = ref(1)
@@ -178,7 +179,7 @@ useSeo(() => ({
           v-if="pagination"
           class="tcr__count u-muted"
         >
-          {{ t('tcr.countLabel', { n: formatNumber(pagination.total) }) }}
+          {{ counted('rulings', pagination.total) }}
         </p>
 
         <article

@@ -71,6 +71,51 @@ const AWARD_HISTORY_MATCH: Record<string, unknown> = {
   'awards.suppliers.id': { $exists: true, $ne: null },
 }
 
+/** Una categoría del ranking, con el total de TODAS las categorías del mismo alcance. */
+export interface RankedCategory {
+  _id: string | null
+  totalAmount: number
+  contractCount: number
+  scopeTotal: number
+}
+
+/**
+ * Categorías por monto. `scopeTotal` se calcula ANTES del `$limit`: el porcentaje se publica como
+ * «del gasto informado», y sumar sólo las filas del ranking casi lo duplicaba (14 % contra 7,7 %).
+ */
+export function categoryStages(match: Record<string, unknown>, limit: number): PipelineStage[] {
+  return [
+    { $match: match },
+    { $addFields: { _fx: FX_SCALE } },
+    { $unwind: { path: '$awards', preserveNullAndEmptyArrays: false } },
+    { $unwind: { path: '$awards.items', preserveNullAndEmptyArrays: false } },
+    {
+      $group: {
+        _id: '$awards.items.classification.description',
+        totalAmount: { $sum: UNWOUND_ITEM_UYU },
+        contractCount: { $sum: 1 },
+      },
+    },
+    {
+      $setWindowFields: {
+        output: { scopeTotal: { $sum: '$totalAmount', window: { documents: ['unbounded', 'unbounded'] } } },
+      },
+    },
+    { $sort: { totalAmount: -1 } },
+    { $limit: limit },
+  ]
+}
+
+export function categoryShares(ranked: RankedCategory[]) {
+  return ranked.map((c, i) => ({
+    category: c._id || 'Unknown',
+    totalAmount: c.totalAmount,
+    contractCount: c.contractCount,
+    percentage: c.scopeTotal > 0 ? (c.totalAmount / c.scopeTotal) * 100 : 0,
+    rank: i + 1,
+  }))
+}
+
 interface SupplierRow {
   _id: string
   name: string
@@ -78,6 +123,7 @@ interface SupplierRow {
   totalContracts: number
   years: number[]
   buyers: string[]
+  lastAwardAt: Date | null
 }
 
 export interface SupplierMethodRow {
@@ -116,6 +162,7 @@ interface BuyerRow {
   totalSpending: number
   totalContracts: number
   years: number[]
+  lastAwardAt: Date | null
 }
 
 export class AnalyticsRefresher {
@@ -145,6 +192,7 @@ export class AnalyticsRefresher {
             value: { $sum: UNWOUND_ITEM_UYU },
             year: { $first: '$sourceYear' },
             buyer: { $first: '$buyer.id' },
+            date: { $first: '$date' },
           },
         },
         { $match: { '_id.supplier': { $ne: null } } },
@@ -156,6 +204,7 @@ export class AnalyticsRefresher {
             totalContracts: { $sum: 1 },
             years: { $addToSet: '$year' },
             buyers: { $addToSet: '$buyer' },
+            lastAwardAt: { $max: '$date' },
           },
         },
         { $sort: { totalValue: -1 } },
@@ -254,6 +303,7 @@ export class AnalyticsRefresher {
         set: {
           supplierId: s._id,
           name: s.name ?? 'Unknown',
+          lastAwardAt: s.lastAwardAt,
           totalContracts: s.totalContracts,
           totalValue: s.totalValue,
           avgContractValue: s.totalContracts > 0 ? s.totalValue / s.totalContracts : 0,
@@ -296,6 +346,7 @@ export class AnalyticsRefresher {
             totalSpending: { $sum: '$amount.primaryAmount' },
             totalContracts: { $sum: 1 },
             years: { $addToSet: '$sourceYear' },
+            lastAwardAt: { $max: '$date' },
           },
         },
         { $sort: { totalSpending: -1 } },
@@ -330,6 +381,7 @@ export class AnalyticsRefresher {
         set: {
           buyerId: b._id,
           name: b.name ?? 'Unknown',
+          lastAwardAt: b.lastAwardAt,
           totalContracts: b.totalContracts,
           totalSpending: b.totalSpending,
           avgContractValue: b.totalContracts > 0 ? b.totalSpending / b.totalContracts : 0,
@@ -639,57 +691,16 @@ export class AnalyticsRefresher {
     const calculatedAt = new Date()
     const categories: ICategoryDistribution[] = []
 
-    const categoryStage = (match: Record<string, unknown>, limit: number): PipelineStage[] => [
-      { $match: match },
-      { $addFields: { _fx: FX_SCALE } },
-      { $unwind: { path: '$awards', preserveNullAndEmptyArrays: false } },
-      { $unwind: { path: '$awards.items', preserveNullAndEmptyArrays: false } },
-      {
-        $group: {
-          _id: '$awards.items.classification.description',
-          totalAmount: { $sum: UNWOUND_ITEM_UYU },
-          contractCount: { $sum: 1 },
-        },
-      },
-      { $sort: { totalAmount: -1 } },
-      { $limit: limit },
-    ]
+    const scope = async (match: Record<string, unknown>, limit: number, year?: number): Promise<void> => {
+      const ranked = await ReleaseModel.aggregate<RankedCategory>(categoryStages(match, limit), AGG)
+      for (const row of categoryShares(ranked)) {
+        categories.push({ ...row, ...(year === undefined ? {} : { year }), calculatedAt, dataVersion: this.dataVersion })
+      }
+    }
 
-    const overall = await ReleaseModel.aggregate(
-      categoryStage({ ...AWARD_MATCH }, TOP_N_CATEGORIES_OVERALL),
-      AGG,
-    )
-    const overallTotal = overall.reduce((sum, c) => sum + c.totalAmount, 0)
-    overall.forEach((c: any, i: number) => {
-      categories.push({
-        category: c._id || 'Unknown',
-        totalAmount: c.totalAmount,
-        contractCount: c.contractCount,
-        percentage: overallTotal > 0 ? (c.totalAmount / overallTotal) * 100 : 0,
-        rank: i + 1,
-        calculatedAt,
-        dataVersion: this.dataVersion,
-      })
-    })
-
+    await scope({ ...AWARD_MATCH }, TOP_N_CATEGORIES_OVERALL)
     for (const year of years) {
-      const yearly = await ReleaseModel.aggregate(
-        categoryStage({ ...AWARD_MATCH, sourceYear: year }, TOP_N_CATEGORIES_PER_YEAR),
-        AGG,
-      )
-      const yearTotal = yearly.reduce((sum, c) => sum + c.totalAmount, 0)
-      yearly.forEach((c: any, i: number) => {
-        categories.push({
-          category: c._id || 'Unknown',
-          totalAmount: c.totalAmount,
-          contractCount: c.contractCount,
-          percentage: yearTotal > 0 ? (c.totalAmount / yearTotal) * 100 : 0,
-          rank: i + 1,
-          year,
-          calculatedAt,
-          dataVersion: this.dataVersion,
-        })
-      })
+      await scope({ ...AWARD_MATCH, sourceYear: year }, TOP_N_CATEGORIES_PER_YEAR, year)
     }
 
     this.logger.info(`Category distribution: ${categories.length} rows`)

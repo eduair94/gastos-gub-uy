@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -8,39 +9,66 @@ const router = useRouter()
 const authEnabled = useAuthEnabled()
 const { track } = useAnalytics()
 
+const PAGE_SIZE = 24
+const DEFAULT_SORT = 'deadline'
+
 const q = ref(typeof route.query.q === 'string' ? route.query.q : '')
-const sort = ref(typeof route.query.sort === 'string' ? route.query.sort : 'deadline')
-const page = ref(Number(route.query.page) || 1)
+const sort = ref(typeof route.query.sort === 'string' ? route.query.sort : DEFAULT_SORT)
+const page = ref(pageFromQuery(route.query.page))
+/** `?buyer=<id>` llega desde la ficha del organismo. */
+const buyer = ref(typeof route.query.buyer === 'string' ? route.query.buyer : '')
 // Off by default: the list hides calls whose reception deadline already passed
 // (a still-'open' status lags the sync). Toggle on to also see expired ones.
 const includeExpired = ref(route.query.includeExpired === '1')
 
 const query = computed(() => ({
   q: q.value || undefined,
+  buyer: buyer.value || undefined,
   sort: sort.value,
   page: page.value,
-  limit: 24,
+  limit: PAGE_SIZE,
   includeExpired: includeExpired.value ? '1' : undefined,
 }))
 
-const { data, pending } = await useFetch<{ data: { calls: Array<Record<string, unknown>>, pagination: { total: number | null, hasMore: boolean } } }>(
+const { data, pending, error, refresh } = await useFetch<{ data: { calls: Array<Record<string, unknown> & { buyer?: { name?: string } }>, pagination: { total: number | null, hasMore: boolean } } }>(
   '/api/open-calls',
   { query },
 )
 
 const calls = computed(() => data.value?.data?.calls ?? [])
 const pagination = computed(() => data.value?.data?.pagination)
+/** Sin total queda una página más mientras la API diga que hay. */
+const totalPages = computed(() => {
+  const p = pagination.value
+  if (!p) return page.value
+  return p.total != null ? Math.max(1, Math.ceil(p.total / PAGE_SIZE)) : page.value + (p.hasMore ? 1 : 0)
+})
+/** Una búsqueda, un organismo o los vencidos: la vista repite llamados que la lista limpia ya tiene. */
+const isFiltered = computed(() => Boolean(q.value || buyer.value || includeExpired.value || sort.value !== DEFAULT_SORT))
 
-watch([q, sort, page, includeExpired], () => {
+/** El nombre sale de los llamados. Sin resultados queda el código. */
+const buyerName = computed(() => calls.value[0]?.buyer?.name ?? buyer.value)
+
+function clearBuyer() {
+  buyer.value = ''
+  page.value = 1
+  track('filter_clear', { surface: 'llamados' })
+}
+
+watch([q, sort, page, includeExpired, buyer], () => {
   router.replace({ query: {
     q: q.value || undefined,
-    sort: sort.value,
+    buyer: buyer.value || undefined,
+    sort: sort.value === DEFAULT_SORT ? undefined : sort.value,
     page: page.value > 1 ? page.value : undefined,
     includeExpired: includeExpired.value ? '1' : undefined,
   } })
 })
-watch(includeExpired, (v) => {
+// Otra lista empieza en su primera página: la 5 de antes puede no existir.
+watch([q, sort, includeExpired, buyer], () => {
   page.value = 1
+})
+watch(includeExpired, (v) => {
   track('filter_change', { surface: 'llamados', filter: 'includeExpired', value: v })
 })
 
@@ -67,6 +95,8 @@ useSeo(() => ({
   title: t('llamados.title'),
   description: t('llamados.lead'),
   path: '/llamados',
+  pages: pagination.value ? totalPages.value : null,
+  noindex: isFiltered.value,
   kicker: 'Llamados',
   jsonLd: [
     {
@@ -82,8 +112,8 @@ useSeo(() => ({
       // capped well below the fetch's limit=24 to keep the node small.
       'itemListElement': calls.value.slice(0, 20).map((c, i) => ({
         '@type': 'ListItem',
-        'position': i + 1,
-        'name': c.title as string,
+        'position': (page.value - 1) * PAGE_SIZE + i + 1,
+        'name': (c.subject || c.title) as string,
         'url': `${siteUrl}/llamados/${c.compraId as string}`,
       })),
     },
@@ -151,63 +181,69 @@ useSeo(() => ({
       </NuxtLink>
     </div>
 
+    <p
+      v-if="buyer"
+      class="llamados__buyer"
+    >
+      <span>{{ t('llamados.filterBuyer') }}: <strong>{{ buyerName }}</strong></span>
+      <button
+        type="button"
+        class="llamados__clear"
+        @click="clearBuyer"
+      >
+        {{ t('llamados.clearBuyer') }}
+      </button>
+    </p>
+
     <AudienceHook variant="band" />
 
     <p
       v-if="pagination?.total != null"
       class="llamados__count u-mono u-muted"
     >
-      {{ t('llamados.resultsCount', { n: pagination.total }) }}
+      {{ counted('calls', pagination.total) }}
     </p>
 
-    <div
-      v-if="pending"
-      class="llamados__grid"
+    <PaginatedList
+      v-model:page="page"
+      :total-pages="totalPages"
+      :nofollow="isFiltered"
     >
+      <StatePanel
+        v-if="error"
+        :title="t('errors.generic.title')"
+        :body="t('errors.generic.body')"
+        :action-label="t('errors.generic.action')"
+        @action="() => refresh()"
+      />
       <div
-        v-for="i in 6"
-        :key="i"
-        class="occard panel llamados__skel"
-      />
-    </div>
-    <div
-      v-else-if="calls.length"
-      class="llamados__grid"
-      data-tour="llamados-grid"
-    >
-      <OpenCallCard
-        v-for="c in calls"
-        :key="(c.compraId as string)"
-        :call="(c as any)"
-      />
-    </div>
-    <div
-      v-else
-      class="llamados__empty panel"
-    >
-      {{ t('llamados.empty') }}
-    </div>
-
-    <div
-      v-if="pagination && (page > 1 || pagination.hasMore)"
-      class="llamados__pager"
-    >
-      <v-btn
-        variant="outlined"
-        :disabled="page <= 1"
-        @click="page = Math.max(1, page - 1)"
+        v-else-if="pending"
+        class="llamados__grid"
       >
-        <v-icon>mdi-chevron-left</v-icon>
-      </v-btn>
-      <span class="u-mono">{{ page }}</span>
-      <v-btn
-        variant="outlined"
-        :disabled="!pagination.hasMore"
-        @click="page = page + 1"
+        <div
+          v-for="i in 6"
+          :key="i"
+          class="occard panel llamados__skel"
+        />
+      </div>
+      <div
+        v-else-if="calls.length"
+        class="llamados__grid"
+        data-tour="llamados-grid"
       >
-        <v-icon>mdi-chevron-right</v-icon>
-      </v-btn>
-    </div>
+        <OpenCallCard
+          v-for="c in calls"
+          :key="(c.compraId as string)"
+          :call="(c as any)"
+        />
+      </div>
+      <div
+        v-else
+        class="llamados__empty panel"
+      >
+        {{ t('llamados.empty') }}
+      </div>
+    </PaginatedList>
   </div>
 </template>
 
@@ -238,6 +274,25 @@ useSeo(() => ({
   white-space: nowrap;
 }
 .llamados__cta:hover { filter: brightness(1.05); }
+.llamados__buyer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  margin: 0 0 var(--s-4);
+  font-size: var(--t-sm);
+}
+.llamados__clear {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--celeste-deep);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.llamados__clear:hover { text-decoration: underline; }
 .llamados__count { margin: 0 0 var(--s-3); }
 .llamados__grid {
   display: grid;
@@ -246,11 +301,4 @@ useSeo(() => ({
 }
 .llamados__skel { min-height: 150px; opacity: 0.5; }
 .llamados__empty { padding: var(--s-6); text-align: center; color: var(--text-muted); }
-.llamados__pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s-4);
-  margin-top: var(--s-6);
-}
 </style>

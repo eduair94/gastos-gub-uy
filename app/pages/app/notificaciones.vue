@@ -52,18 +52,10 @@ await useAsyncData('inbox-first', () => load(true))
 
 function fmtBudget(v?: number, currency?: string): string | null {
   if (v == null || !Number.isFinite(v)) return null
-  const cur = (currency ?? 'UYU').toUpperCase()
-  const sym = cur === 'USD' ? 'US$' : '$'
-  return `${sym} ${new Intl.NumberFormat('es-UY', { maximumFractionDigits: 0 }).format(Math.round(v))}`
+  return formatMoney(v, (currency ?? 'UYU').toUpperCase())
 }
 
-function closesIn(end?: string): string | null {
-  if (!end) return null
-  const d = Math.ceil((new Date(end).getTime() - Date.now()) / 86_400_000)
-  if (Number.isNaN(d) || d < 0) return null
-  if (d === 0) return `${t('inbox.closes')} hoy`
-  return `${t('inbox.closes')} ${d}d`
-}
+const closesIn = useDeadlineLabel()
 
 function chips(item: InboxItem): string[] {
   const m = item.matchedOn
@@ -158,7 +150,7 @@ async function markAll() {
             :class="{ 'inboxcard__dot--on': !item.readAt }"
           />
           <span class="inboxcard__body">
-            <span class="inboxcard__title">{{ item.call?.title || item.compraId }}</span>
+            <span class="inboxcard__title">{{ item.call?.subject || item.compraId }}</span>
             <span class="inboxcard__meta">
               <template v-if="item.call?.buyer?.name">{{ item.call.buyer.name }}</template>
               <template v-if="item.call?.procurementMethodDetails"> · {{ item.call.procurementMethodDetails }}</template>

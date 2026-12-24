@@ -64,8 +64,8 @@ function usedIconNames() {
   for (const d of SCAN_DIRS) for (const f of walk(join(APP, d))) add(readFileSync(f, 'utf8'))
   // Vuetify's internal aliases ($expand, $sort, $checkboxOn, …).
   add(readFileSync(VUETIFY_MDI, 'utf8'))
-  // Class-name helpers in the base stylesheet are not icons.
-  for (const helper of ['mdi-set', 'mdi-spin', 'mdi-flip-h', 'mdi-flip-v', 'mdi-light', 'mdi-dark', 'mdi-inactive']) names.delete(helper)
+  // Class-name helpers in the base stylesheet, and this subset's own file name, are not icons.
+  for (const helper of ['mdi-subset', 'mdi-set', 'mdi-spin', 'mdi-flip-h', 'mdi-flip-v', 'mdi-light', 'mdi-dark', 'mdi-inactive']) names.delete(helper)
   for (const n of [...names]) if (/^mdi-(?:\d+px|rotate-\d+)$/.test(n)) names.delete(n)
   return names
 }
@@ -88,9 +88,10 @@ const missing = wanted.filter(n => !rules.has(n))
 const known = wanted.filter(n => rules.has(n))
 
 if (missing.length) {
-  // A literal that looks like an icon but is not one (a CSS class of our own,
-  // a truncated name) is a warning, not a failure — it just cannot be subset.
-  console.warn(`[mdi-subset] ${missing.length} mdi-* token(s) are not icons in @mdi/font: ${missing.slice(0, 12).join(', ')}${missing.length > 12 ? '…' : ''}`)
+  // El navegador dibuja un hueco para un nombre que no existe. Era un aviso y tres huecos
+  // llegaron a producción.
+  console.error(`[mdi-subset] ${missing.length} mdi-* name(s) do not exist in @mdi/font: ${missing.join(', ')}`)
+  process.exit(1)
 }
 
 // ------------------------------------------------------------------- check

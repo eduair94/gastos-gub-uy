@@ -21,6 +21,7 @@ import { cadenceUnit } from '#shared/forecast/cadence-label'
 import type { CheckboxMultiSelectOption } from '~/components/CheckboxMultiSelect.vue'
 
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
 // ---- Filters (server-side, over the WHOLE eligible set — not just the
@@ -55,9 +56,24 @@ function clearFilters() {
   selectedRubros.value = []
 }
 
+// La página vive en la URL. Antes se pedían 200 filas de una vez: la página pesaba 970 KB y las
+// filas de la 201 en adelante no se podían ver.
+const PAGE_SIZE = 50
+const route = useRoute()
+const router = useRouter()
+const page = ref(pageFromQuery(route.query.page))
+watch(page, (n) => {
+  router.replace({ query: { ...route.query, page: n > 1 ? n : undefined } })
+})
+// Otro filtro es otra lista: empieza en su primera página.
+watch([selectedBuyers, selectedRubros], () => {
+  page.value = 1
+})
+
 const { data: res, pending, error } = await useFetch<any>('/api/analytics/anticipacion', {
   query: computed(() => ({
-    limit: 200,
+    limit: PAGE_SIZE,
+    skip: (page.value - 1) * PAGE_SIZE,
     ...(selectedBuyers.value.length ? { buyer: selectedBuyers.value.join(',') } : {}),
     ...(selectedRubros.value.length ? { rubro: selectedRubros.value.join(',') } : {}),
   })),
@@ -65,6 +81,7 @@ const { data: res, pending, error } = await useFetch<any>('/api/analytics/antici
 
 const rows = computed<any[]>(() => res.value?.data?.rows ?? [])
 const total = computed<number>(() => res.value?.data?.total ?? 0)
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
 const calculatedAt = computed(() => res.value?.data?.calculatedAt ?? null)
 
 const forecastColumns = computed(() => [
@@ -153,6 +170,7 @@ useSeo(() => ({
   title: t('seo.anticipacion.title'),
   description: t('seo.anticipacion.description'),
   path: '/analytics/anticipacion',
+  pages: res.value?.data ? totalPages.value : null,
 }))
 </script>
 
@@ -182,7 +200,7 @@ useSeo(() => ({
         type="warning"
         variant="tonal"
         border="start"
-        icon="mdi-crystal-ball-outline"
+        icon="mdi-crystal-ball"
         class="disclaimer"
       >
         <p class="disclaimer__t">
@@ -205,7 +223,7 @@ useSeo(() => ({
         type="table"
       />
 
-      <template v-else-if="rows.length || hasActiveFilters()">
+      <template v-else-if="total || hasActiveFilters()">
         <!-- Filters — always visible once past the initial load, even when
              the current search matches nothing, so a citizen can see and
              correct/clear the search rather than land on a dead end. -->
@@ -232,100 +250,96 @@ useSeo(() => ({
 
         <template v-if="rows.length">
           <p class="count u-mono">
-            {{ t('anticipacion.resultsCount', { n: rows.length }) }}
-          </p>
-          <!-- The endpoint always returns a soonest-first page capped at
-               `limit`; when the full eligible set is bigger than what's
-               shown, say so plainly rather than let the list read as
-               exhaustive. -->
-          <p
-            v-if="total > rows.length"
-            class="caveat u-mono"
-          >
-            {{ t('anticipacion.showingCaveat', { n: rows.length, total }) }}
+            {{ counted('expectedCalls', total) }}
           </p>
 
-          <v-card
-            border
-            class="tablecard"
+          <PaginatedList
+            v-model:page="page"
+            :total-pages="totalPages"
+            :page-query-key="hasActiveFilters() ? null : 'page'"
           >
-            <DataTable
-              :columns="forecastColumns"
-              :rows="rows"
-              :row-key="row => row._id"
-              min-width="900px"
-              :framed="false"
+            <v-card
+              border
+              class="tablecard"
             >
-              <template #cell:buyer="{ row }">
-                <NuxtLink
-                  v-if="row.buyerId"
-                  :to="localePath(`/buyers/${row.buyerId}`)"
-                  class="dt__link"
-                >
-                  {{ row.buyerName || row.buyerId }}
-                </NuxtLink>
-                <span v-else>{{ row.buyerName || '—' }}</span>
-              </template>
-              <template #cell:rubro="{ row }">
-                <span :title="evidenceTitle(row)">{{ row.rubroLabel }}</span>
-              </template>
-              <template #cell:window="{ row }">
-                <v-chip
-                  v-if="isOverdue(row)"
-                  size="x-small"
-                  color="error"
-                  variant="tonal"
-                  class="overdue-chip"
-                  :title="t('anticipacion.overdueHelp')"
-                >
-                  {{ t('anticipacion.overdue') }}
-                </v-chip>
-                {{ windowLabel(row) }}
-              </template>
-              <template #cell:cadence="{ row }">
-                {{ cadenceLabel(row) }}
-                <span class="cell-sub u-mono">{{ t('anticipacion.events', { n: row.cadence.eventCount }) }}</span>
-              </template>
-              <template #cell:confidence="{ row }">
-                <v-chip
-                  size="small"
-                  :color="BAND_COLOR[confidenceBand(row.confidence)]"
-                  variant="tonal"
-                  :title="t('anticipacion.confidenceHelp')"
-                >
-                  {{ t(`anticipacion.confidence.${confidenceBand(row.confidence)}`) }}
-                </v-chip>
-              </template>
-              <template #cell:incumbent="{ row }">
-                {{ row.incumbentSupplier?.name || '—' }}
-              </template>
-              <template #cell:amount="{ row }">
-                <span
-                  v-if="row.expectedAmount"
-                  class="amt"
-                >
-                  <span class="amt__approx">≈</span>
-                  <MoneyAmount
-                    :amount="row.expectedAmount.p50"
-                    :currency="row.expectedAmount.currency"
-                    :rule="false"
-                    align="start"
-                  />
-                  <span class="amt__unit">{{ t('anticipacion.perUnit', { unit: row.expectedAmount.unitName || t('anticipacion.unitGeneric') }) }}</span>
-                </span>
-                <span
-                  v-else
-                  class="amt amt--none"
-                >{{ t('anticipacion.noAmount') }}</span>
-              </template>
-            </DataTable>
-            <p
-              v-if="calculatedAt"
-              class="tablecard__foot u-mono"
-            >
-              {{ t('anticipacion.updated', { date: formatDate(calculatedAt) }) }}
-            </p>
-          </v-card>
+              <DataTable
+                :columns="forecastColumns"
+                :rows="rows"
+                :row-key="row => row._id"
+                min-width="900px"
+                :framed="false"
+              >
+                <template #cell:buyer="{ row }">
+                  <NuxtLink
+                    v-if="row.buyerId"
+                    :to="localePath(`/buyers/${row.buyerId}`)"
+                    class="dt__link"
+                  >
+                    {{ row.buyerName || row.buyerId }}
+                  </NuxtLink>
+                  <span v-else>{{ row.buyerName || '—' }}</span>
+                </template>
+                <template #cell:rubro="{ row }">
+                  <span :title="evidenceTitle(row)">{{ row.rubroLabel }}</span>
+                </template>
+                <template #cell:window="{ row }">
+                  <v-chip
+                    v-if="isOverdue(row)"
+                    size="x-small"
+                    color="error"
+                    variant="tonal"
+                    class="overdue-chip"
+                    :title="t('anticipacion.overdueHelp')"
+                  >
+                    {{ t('anticipacion.overdue') }}
+                  </v-chip>
+                  {{ windowLabel(row) }}
+                </template>
+                <template #cell:cadence="{ row }">
+                  {{ cadenceLabel(row) }}
+                  <span class="cell-sub u-mono">{{ counted('pastCalls', row.cadence.eventCount) }}</span>
+                </template>
+                <template #cell:confidence="{ row }">
+                  <v-chip
+                    size="small"
+                    :color="BAND_COLOR[confidenceBand(row.confidence)]"
+                    variant="tonal"
+                    :title="t('anticipacion.confidenceHelp')"
+                  >
+                    {{ t(`anticipacion.confidence.${confidenceBand(row.confidence)}`) }}
+                  </v-chip>
+                </template>
+                <template #cell:incumbent="{ row }">
+                  {{ row.incumbentSupplier?.name || '—' }}
+                </template>
+                <template #cell:amount="{ row }">
+                  <span
+                    v-if="row.expectedAmount"
+                    class="amt"
+                  >
+                    <span class="amt__approx">≈</span>
+                    <MoneyAmount
+                      :amount="row.expectedAmount.p50"
+                      :currency="row.expectedAmount.currency"
+                      :rule="false"
+                      align="start"
+                    />
+                    <span class="amt__unit">{{ t('anticipacion.perUnit', { unit: row.expectedAmount.unitName || t('anticipacion.unitGeneric') }) }}</span>
+                  </span>
+                  <span
+                    v-else
+                    class="amt amt--none"
+                  >{{ t('anticipacion.noAmount') }}</span>
+                </template>
+              </DataTable>
+              <p
+                v-if="calculatedAt"
+                class="tablecard__foot u-mono"
+              >
+                {{ t('anticipacion.updated', { date: formatDate(calculatedAt) }) }}
+              </p>
+            </v-card>
+          </PaginatedList>
 
           <p class="coverage">
             {{ t('anticipacion.coverage') }}
@@ -378,7 +392,6 @@ useSeo(() => ({
 .controls__field { flex: 0 1 260px; min-width: 200px; }
 
 .count { margin: 0 0 var(--s-2); font-size: var(--t-xs); color: var(--text-muted); }
-.caveat { margin: 0 0 var(--s-3); font-size: var(--t-xs); color: var(--text-muted); }
 
 .tablecard { overflow: hidden; }
 .dt__link { font-weight: 600; color: var(--text); text-decoration: none; }

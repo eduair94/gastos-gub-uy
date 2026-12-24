@@ -29,6 +29,9 @@ export type AnalyticsEvent =
   | 'view_item' //          { item_type, item_id }
   | 'items_preview_open' // { source }
   | 'raw_json_view'
+  | 'content_copy' //       { field }
+  | 'info_request_open' //  reader opened the Ley 18.381 request writer
+  | 'info_request_send' //  went to quesabes.uy with the request prefilled
 
   // ── Account ────────────────────────────────────────────────────────────
   | 'login' //              { method }
@@ -88,6 +91,8 @@ export type AnalyticsEvent =
   | 'anomaly_vote' //        { verdict }
   | 'report_error_open'
   | 'report_error_copy'
+  | 'feedback_open' //       { kind: 'suggestion' | 'bug', source } — buzón del sitio
+  | 'feedback_sent' //       { kind, has_email }. Nunca el texto ni el correo.
   | 'tour_start' //          { tour }
   | 'tour_step' //           { tour, step }
   | 'tour_complete' //       { tour }

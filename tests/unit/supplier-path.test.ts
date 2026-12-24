@@ -5,6 +5,8 @@
 // the same supplier, and the page's own canonical then points away from every
 // row the sitemap submitted.
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { supplierPath } from '../../shared/utils/supplier-path'
 
 // The four id shapes the corpus actually carries.
@@ -35,6 +37,21 @@ const pageExpression = (id: string) =>
   `/suppliers/${id.split('/').map(encodeURIComponent).join('/')}`
 for (const id of ['R/210002980010', 'C/1.018.225-6', 'X/CHECHE-103.194.266', 'A/B/C', 'plain']) {
   assert.equal(supplierPath(id), pageExpression(id), `drift on ${id}`)
+}
+
+// Ningún enlace arma la URL a mano. El 24-12-2026 la portada, /gastos, las fichas de organismo y las
+// 47.068 de producto enlazaban a `/suppliers/R%2F…`: la ruta con nombre codifica la barra.
+const APP = resolve(__dirname, '../../app')
+const vueFiles = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+  const p = join(dir, e.name)
+  return e.isDirectory() ? vueFiles(p) : e.name.endsWith('.vue') ? [p] : []
+})
+const files = [...vueFiles(join(APP, 'pages')), ...vueFiles(join(APP, 'components'))]
+assert.ok(files.length > 100, `sólo ${files.length} archivos: el escaneo dejó de encontrarlos`)
+for (const file of files) {
+  const code = readFileSync(file, 'utf8')
+  assert.ok(!/[`}]\/suppliers\/\$\{/.test(code), `${file}: usá supplierPath()`)
+  assert.ok(!code.includes("'suppliers-id'"), `${file}: la ruta con nombre codifica la barra; usá supplierPath()`)
 }
 
 console.log('supplier path encoding: OK')

@@ -3,7 +3,7 @@ import { config } from 'dotenv'
 import path from 'path'
 
 // Load environment variables
-config({ path: path.resolve(process.cwd(), '.env') })
+config({ path: path.resolve(process.cwd(), '.env'), quiet: true })
 
 // Import models
 import { CategoryDistributionModel, DashboardMetricsModel, ReleaseModel, SpendingTrendsModel, TopEntitiesModel } from '../app/server/utils/models'

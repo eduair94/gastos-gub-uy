@@ -64,7 +64,7 @@ withDefaults(defineProps<{ size?: number }>(), { size: 28 })
 
 /* On ink surfaces the field would vanish; invert it to paper. */
 :global([data-theme="dark"]) .brandmark__field,
-:global(.v-theme--contribuyenteDark) .brandmark__field {
+:global([data-theme="dark"]) .brandmark__field {
   fill: #071019;
 }
 </style>

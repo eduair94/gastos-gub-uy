@@ -12,7 +12,7 @@
  *
  * Corré: npx tsx tests/unit/test-date-formatters.ts
  */
-import { formatDate, formatDateLong, formatDateTime, hasTimeOfDay } from '../../app/utils/contract'
+import { contractYear, formatDate, formatDateLong, formatDateTime, hasTimeOfDay } from '../../app/utils/contract'
 
 // ---------------------------------------------------------------- referencia
 // Copia literal de la implementación anterior al 05-09-2026.
@@ -112,6 +112,13 @@ if (!closing.includes('15:00')) {
   failures += 1
 }
 else { console.log(`  ok  ${closing}`) }
+checks += 1
+
+// Un contrato del 1.º de enero a medianoche UTC es de ese año, no del anterior.
+if (contractYear({ date: '2026-01-01T00:00:00.000Z' }) !== 2026) {
+  console.error('  FALLA  contractYear depende de la zona horaria de la máquina')
+  failures += 1
+}
 checks += 1
 
 // -------------------------------------------------------------- rendimiento

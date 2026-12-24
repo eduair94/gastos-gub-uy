@@ -69,16 +69,16 @@ export function useTour() {
   // ---- persistence ----------------------------------------
   function persist() {
     if (import.meta.client && state.value.tourId) {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(state.value))
+      writeStored(SESSION_KEY, JSON.stringify(state.value), 'sessionStorage')
     }
   }
   function markSeen() {
-    if (import.meta.client) localStorage.setItem(SEEN_KEY, '1')
+    if (import.meta.client) writeStored(SEEN_KEY, '1')
   }
   /** Rehydrate an in-progress tour after a full page reload. */
   function rehydrate() {
     if (!import.meta.client || state.value.tourId) return
-    const raw = sessionStorage.getItem(SESSION_KEY)
+    const raw = readStored(SESSION_KEY, 'sessionStorage')
     if (!raw) return
     try {
       const parsed = JSON.parse(raw) as TourState
@@ -92,7 +92,7 @@ export function useTour() {
     activeDriver = null
     state.value = { tourId: null, stepIndex: 0 }
     if (import.meta.client) {
-      sessionStorage.removeItem(SESSION_KEY)
+      writeStored(SESSION_KEY, null, 'sessionStorage')
       if (seen) markSeen()
     }
   }

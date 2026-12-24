@@ -18,7 +18,7 @@ const route = useRoute()
 const router = useRouter()
 const { track } = useAnalytics()
 
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 watch(page, () => {
   router.replace({ query: page.value > 1 ? { page: String(page.value) } : {} })
 })
@@ -160,6 +160,7 @@ useSeo(() => ({
   title: t('seo.erroresCarga.title'),
   description: t('seo.erroresCarga.description'),
   path: '/analytics/errores-carga',
+  pages: pagination.value?.totalPages ?? null,
   kicker: 'Errores de carga',
   jsonLd: [
     {
@@ -588,6 +589,9 @@ useSeo(() => ({
   grid-template-columns: 1.4fr 1fr 0.9fr;
   gap: var(--s-5) var(--s-6);
 }
+
+/* Sin esto la columna toma el ancho del nombre más largo y empuja la página en el teléfono. */
+.conc__col { min-width: 0; }
 
 .conc__ct {
   margin: 0 0 var(--s-3);

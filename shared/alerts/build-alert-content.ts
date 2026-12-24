@@ -1,4 +1,6 @@
 import type { IOpenCall } from "../types/monitor";
+import { callSubject } from "../utils/call-subject";
+import { daysUntilDeadline } from "../utils/deadline";
 
 // ONE rich content model for a matched llamado, rendered per channel (email,
 // telegram, push, in-app inbox). Everything a company needs to decide whether to
@@ -19,7 +21,7 @@ export interface AlertCardMoney {
 
 export interface AlertCardDeadline {
   date: Date | null;
-  /** Whole days until close (ceil), or null if no deadline / already past. */
+  /** Calendar days until close (0 = today), or null if no deadline / already past. */
   closesInDays: number | null;
 }
 
@@ -42,6 +44,7 @@ type CallInput = Pick<
   IOpenCall,
   | "compraId"
   | "title"
+  | "description"
   | "buyer"
   | "procurementMethodDetails"
   | "tenderPeriod"
@@ -70,13 +73,6 @@ export function formatMoney(value: number | null | undefined, currency: string |
   const symbol = cur === "USD" ? "US$" : cur === "UYU" || cur === "$U" ? "$" : cur + " ";
   const n = new Intl.NumberFormat("es-UY", { maximumFractionDigits: 0 }).format(Math.round(value));
   return { value, currency: cur, formatted: `${symbol} ${n}` };
-}
-
-function daysUntil(date: Date | null | undefined, now: Date): number | null {
-  if (!date) return null;
-  const ms = date.getTime() - now.getTime();
-  if (Number.isNaN(ms) || ms < 0) return null;
-  return Math.ceil(ms / 86_400_000);
 }
 
 /** Human rubro labels from item classification labels, de-duped, capped. */
@@ -120,10 +116,10 @@ export function buildAlertCard(call: CallInput, opts: BuildAlertCardOptions): Al
 
   return {
     compraId: call.compraId,
-    objeto: call.title,
+    objeto: callSubject(call),
     organismo: call.buyer?.name ?? null,
     presupuesto: formatMoney(call.estimatedValue, call.currency),
-    deadline: { date: endDate, closesInDays: daysUntil(endDate, now) },
+    deadline: { date: endDate, closesInDays: daysUntilDeadline(endDate, now) },
     rubros: rubrosFrom(call, opts.maxRubros ?? 4),
     modalidad: call.procurementMethodDetails ?? null,
     pliegoUrl: pliegoUrlFrom(call),

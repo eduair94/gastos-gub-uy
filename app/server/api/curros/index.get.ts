@@ -3,6 +3,7 @@ import { ReleaseModel } from '../../../../shared/models/release'
 import { curroToQueryParams, listCurroDefs } from '../../utils/curros'
 import { connectToDatabase, mongoose } from '../../utils/database'
 import { buildContractFilters, toMatchDocument } from '../contracts/index.get'
+import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-amount'
 
 /**
  * The curros index: one card per documented case with its live cross-referenced
@@ -15,7 +16,6 @@ import { buildContractFilters, toMatchDocument } from '../contracts/index.get'
  * cross-reference, not a measure of wrongdoing. The detail endpoint spells that
  * out per case (`caveat`).
  */
-const IMPLAUSIBLE_UYU = 1e11
 const TTL_MS = 60 * 60 * 1000
 
 let cache: { data: unknown, at: number } | null = null
@@ -30,7 +30,7 @@ async function summarize(def: ReturnType<typeof listCurroDefs>[number]) {
       $group: {
         _id: null,
         count: { $sum: 1 },
-        total: { $sum: { $cond: [{ $lt: ['$amount.primaryAmount', IMPLAUSIBLE_UYU] }, { $ifNull: ['$amount.primaryAmount', 0] }, 0] } },
+        total: { $sum: { $cond: [{ $lt: ['$amount.primaryAmount', MAX_PLAUSIBLE_RELEASE_UYU] }, { $ifNull: ['$amount.primaryAmount', 0] }, 0] } },
       },
     },
   ], { maxTimeMS: 8000, allowDiskUse: false }).catch(() => [])

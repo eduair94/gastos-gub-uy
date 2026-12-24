@@ -4,7 +4,7 @@
  * verificó a mano: Casinos · Licitación Pública 5/2021 → ocid 890500.
  */
 import assert from 'node:assert/strict'
-import { extractProcurementRef, parseTcrResolution } from '../../shared/tcr-resolution'
+import { decodeEntities, extractProcurementRef, parseTcrResolution } from '../../shared/tcr-resolution'
 
 const REAL = `<div class="sub_titulo">Resultado Búsqueda Resoluciones </div>
 <div id="mostrar_div">
@@ -88,5 +88,9 @@ const RRHH = REAL
 const rr = parseTcrResolution(RRHH, 1)
 assert.equal(rr.procurement, null)
 assert.equal(rr.isProcurement, false, 'subject and prose both have to miss for this to be false')
+
+// Las comillas y los guiones del archivo llegan como entidades.
+assert.equal(decodeEntities('modalidad &ldquo;llave en mano&rdquo; &ndash; D.G.I.'), 'modalidad “llave en mano” – D.G.I.')
+assert.equal(decodeEntities('AT&T &desconocida;'), 'AT&T &desconocida;', 'lo desconocido queda como vino')
 
 console.log(`test-tcr-resolution: OK (${r.procurement.titleForm} · ${r.organism})`)

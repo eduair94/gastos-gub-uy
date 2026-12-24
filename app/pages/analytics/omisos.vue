@@ -18,9 +18,9 @@ const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
 
-const search = ref((route.query.search as string) ?? '')
-const organismo = ref((route.query.organismo as string) ?? '')
-const page = ref(Number(route.query.page ?? 1))
+const search = ref(queryText(route.query.search))
+const organismo = ref(queryText(route.query.organismo))
+const page = ref(pageFromQuery(route.query.page))
 const ITEMS_PER_PAGE = 50
 
 watch([search, organismo], () => {
@@ -74,6 +74,7 @@ useSeo(() => ({
   title: t('seo.omisos.title'),
   description: t('seo.omisos.description'),
   path: '/analytics/omisos',
+  pages: res.value?.data ? totalPages.value : null,
   kicker: 'Análisis',
 }))
 </script>

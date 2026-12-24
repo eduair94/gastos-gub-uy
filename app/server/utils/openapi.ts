@@ -15,6 +15,9 @@ spending analytics), sourced from [comprasestatales.gub.uy](https://www.comprase
 releases. **Read endpoints need no authentication**; a free API key raises your rate limit and unlocks
 your account features (alerts, saved calls) for Zapier / MCP integrations — see **Authentication** below.
 
+Every read endpoint sends \`Access-Control-Allow-Origin: *\`, so a web page or a notebook can call it directly from the
+browser. Writes do not: call them from a server, where your key stays private.
+
 Use it freely to build dashboards, run research, or check public spending. 💛
 
 ### Quick start
@@ -23,8 +26,8 @@ Use it freely to build dashboards, run research, or check public spending. 💛
 # Latest contracts (newest first)
 curl "https://conlatuya.checkleaked.cc/api/contracts?limit=5"
 
-# Summary statistics for a filter set
-curl "https://conlatuya.checkleaked.cc/api/contracts/stats?year=2024&procurementMethodDetails=Compra%20Directa"
+# Summary statistics for a filter set (count, total, exact median, top buyers)
+curl "https://conlatuya.checkleaked.cc/api/contracts/stats?year=2024&search=ambulancia"
 
 # Full-text search across contracts, suppliers and buyers
 curl "https://conlatuya.checkleaked.cc/api/search?q=relojes&type=all"
@@ -46,7 +49,7 @@ curl "https://conlatuya.checkleaked.cc/api/contracts/adjudicacion-496833"
 
 ### Data quality — please read before quoting totals
 
-This API republishes source data as-is. Three things matter if you plan to compute or cite figures:
+This API republishes source data as-is. Four things matter if you plan to compute or cite figures:
 
 - **A few records carry corrupt quantities.** 13 releases report \`amount.primaryAmount\` >= 1e11 UYU
   and between them account for ~93% of the entire sum; the top 3 alone are ~86%. These are
@@ -62,6 +65,12 @@ This API republishes source data as-is. Three things matter if you plan to compu
 - **\`tender.procurementMethod\` only carries the English OCDS enum** (\`open\`/\`direct\`/\`limited\`).
   The field with real, useful values is \`tender.procurementMethodDetails\` (\`Compra Directa\`,
   \`Licitación Abreviada\`, …). It is null on ~69.3% of releases.
+- **The procedure and the amount live on different releases.** \`procurementMethodDetails\` is on the
+  call (\`llamado-*\`) releases, which carry no award amount. The amount is on the award
+  (\`adjudicacion-*\`) releases, which in this feed carry no \`tender\` object. So a
+  \`procurementMethodDetails\` filter matches calls only: \`/api/contracts/stats\` returns their
+  \`count\` with \`totalValue\` 0 and \`meta.countWithAmount\` 0. Spend by procedure needs a join of
+  both releases on \`ocid\`, which this API does not do.
 
 ### Rate limits
 
@@ -251,12 +260,13 @@ export const openApiDocument = {
           + 'aggregates. `count`, `byYear` counts and `medianValue` are still returned.\n\n'
           + '**`medianValue` is the figure to quote.** It is the *exact* median (not a sample or an '
           + 'interpolation), obtained by counting the matched set and seeking to the midpoint in '
-          + '`amount.primaryAmount` index order. It **excludes amounts >= 1e11 UYU** '
+          + '`amount.primaryAmount` index order. It **excludes amounts >= 5e10 UYU** '
           + '(`meta.medianExcludesAbove`): a handful of source records carry corrupt quantities — one '
           + 'declares 1,200,007 units at 519,788.85 USD — and just 3 records hold ~86% of the total sum. '
-          + 'Mean and total are therefore **not robust** on this data; the median is what actually '
-          + 'describes a typical purchase. Those records are still counted in `count` and `totalValue`, '
-          + 'because a filtered total must show what the source published.\n\n'
+          + 'The median is what actually describes a typical purchase.\n\n'
+          + '**Sums leave the same records out.** `totalValue`, `avgValue`, `byYear` values and the top '
+          + 'lists do not add an amount >= 5e10 UYU. `count` still includes those records, and '
+          + '`excluded` reports how many there are and the amount left out.\n\n'
           + '**`avgValue` averages only contracts that have an amount** — it is not `totalValue / count`. '
           + 'Compare against `meta.countWithAmount`.\n\n'
           + '**`topSuppliers` values are an upper bound.** A release stores one amount, not one per '
@@ -275,7 +285,7 @@ export const openApiDocument = {
           { name: 'supplierIds', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'buyers', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'buyerIds', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
-          { name: 'procurementMethodDetails', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['Compra Directa'] },
+          { name: 'procurementMethodDetails', in: 'query', description: 'Matches call (`llamado-*`) releases only, which carry no amount: `totalValue` is 0 and `meta.countWithAmount` is 0. Use it to count calls by procedure, not to sum spend. See **Data quality** in the introduction.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['Compra Directa'] },
           { name: 'procurementMethod', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'currency', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'category', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
@@ -395,10 +405,13 @@ export const openApiDocument = {
           + 'A `q` shorter than **2 characters** (after trimming) returns **200** with empty result arrays '
           + 'rather than an error — the frontend types into this endpoint keystroke by keystroke and a 400 '
           + 'on the first character would be noise.\n\n'
-          + 'Omitting `q` entirely is an error. Be aware that it currently surfaces as **500** '
-          + '(`Search failed`) rather than the intended 400: the handler raises a 400 but its own catch-all '
-          + 're-wraps it. Treat a 500 from this endpoint as "check you sent `q`" before assuming an '
-          + 'outage.\n\n'
+          + 'Omitting `q` entirely returns **400** (`Search query is required`).\n\n'
+          + '`contractsMatch` says how the `contracts` group was found. `word`: through the text '
+          + 'index, on whole words, with the full phrase checked afterwards. `substring`: no whole word '
+          + 'matched, so the text was looked for anywhere in the title, description, buyer name or '
+          + 'ocid; an empty list with this value means nothing matches. `timeout`: that second pass hit '
+          + 'its time limit, so an empty `contracts` does not prove there is no match. `suppliers` and '
+          + '`buyers` are returned in every case.\n\n'
           + 'Only the response groups implied by `type` are present: `type=suppliers` returns just '
           + '`suppliers`, and so on. Results are capped per group by `limit` and are not ranked or '
           + 'paginated — this is a lookup, not the way to enumerate contracts. Use `/api/contracts` with '
@@ -419,15 +432,19 @@ export const openApiDocument = {
                     contracts: { type: 'array', items: { $ref: '#/components/schemas/SearchContractResult' } },
                     suppliers: { type: 'array', items: { $ref: '#/components/schemas/SupplierPattern' } },
                     buyers: { type: 'array', items: { $ref: '#/components/schemas/BuyerPattern' } },
+                    contractsMatch: { type: 'string', enum: ['word', 'substring', 'timeout'], description: 'Present with the `contracts` group. See the endpoint description.' },
                   },
                 }),
               },
             },
           },
+          400: {
+            description: '`q` is missing.',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+          },
           429: { $ref: '#/components/responses/RateLimited' },
           500: {
-            description: 'Search failed — **also what a missing `q` returns today** (the intended 400 is '
-              + 're-wrapped by the handler\'s catch-all).',
+            description: 'Search failed for a reason other than the server time limit.',
             content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
           },
         },
@@ -468,9 +485,9 @@ export const openApiDocument = {
       get: {
         tags: ['Suppliers'],
         summary: 'Get a supplier with recent contracts',
-        parameters: [{ name: 'id', in: 'path', required: true, description: 'Supplier id (RUT-based).', schema: { type: 'string' }, example: '217555220017' }],
+        parameters: [{ name: 'id', in: 'path', required: true, description: 'Supplier id (RUT-based), or the 12-digit RUT alone. Some RUTs have two records (`R/…` until 2025, `R…` since then): an exact id returns that record, a bare RUT returns the one with more contracts, and `otherRecords` lists the rest.', schema: { type: 'string' }, example: '213300470015' }],
         responses: {
-          200: { description: 'Supplier profile + up to 10 recent contracts.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { supplier: { $ref: '#/components/schemas/SupplierPattern' }, recentContracts: { type: 'array', items: { $ref: '#/components/schemas/Contract' } }, meta: { type: 'object' } } }) } } },
+          200: { description: 'Supplier profile + up to 10 recent contracts.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { supplier: { $ref: '#/components/schemas/SupplierPattern' }, otherRecords: { type: 'array', description: 'Other records of the same RUT. Their totals are not part of `supplier`.', items: { type: 'object', properties: { supplierId: { type: 'string' }, totalContracts: { type: 'integer' }, totalValue: { type: 'number' }, years: { type: 'array', items: { type: 'integer' } } } } }, recentContracts: { type: 'array', items: { $ref: '#/components/schemas/Contract' } }, meta: { type: 'object' } } }) } } },
           404: { $ref: '#/components/responses/NotFound' },
         },
       },
@@ -745,7 +762,7 @@ export const openApiDocument = {
       get: {
         tags: ['Analytics'],
         summary: 'One catalogue code with price baselines',
-        parameters: [{ name: 'code', in: 'path', required: true, schema: { type: 'string' }, example: '39121500' }],
+        parameters: [{ name: 'code', in: 'path', required: true, schema: { type: 'string' }, example: '10233' }],
         responses: { 200: { description: 'Product analytics + price baselines.', content: { 'application/json': { schema: okWrapper({ $ref: '#/components/schemas/ProductAnalytics' }) } } }, 404: { $ref: '#/components/responses/NotFound' } },
       },
     },
@@ -1218,7 +1235,7 @@ export const openApiDocument = {
           medianValue: {
             type: ['number', 'null'],
             description: 'Exact median of `amount.primaryAmount` (UYU) over matched contracts with an '
-              + 'amount > 0 and < 1e11, found by index seek. Returned even when unfiltered. `null` if no '
+              + 'amount > 0 and < 5e10, found by index seek. Returned even when unfiltered. `null` if no '
               + 'contract in the set has a usable amount. **This is the honest "typical contract" figure:** '
               + 'half of all matched purchases are smaller than this.\n\nFor scale: across the whole '
               + 'collection the median is ~17,000 UYU. For `year=2024` the median is ~41,113 UYU while '
@@ -1414,7 +1431,7 @@ export const openApiDocument = {
           description: { type: 'string' },
           totalAmount: { type: 'number' },
           contractCount: { type: 'integer' },
-          percentage: { type: 'number' },
+          percentage: { type: 'number', description: 'Share of ALL awarded spending in the same scope (the year, or all time). The rows returned do not add up to 100.' },
           rank: { type: 'integer' },
         },
       },
@@ -1510,8 +1527,9 @@ export const openApiDocument = {
         properties: {
           compraId: { type: 'string', example: '1352393' },
           ocid: { type: 'string', example: 'ocds-yfs5dr-1352393' },
-          title: { type: 'string' },
-          description: { type: 'string' },
+          title: { type: 'string', example: 'Licitación Abreviada 28/2026', description: 'Procedure type and file number, as the source publishes it.' },
+          subject: { type: 'string', example: 'Adquisición de hasta 5000 kilos de carne equina', description: 'What is being bought, in one line (≤140 chars). Taken from `description`.' },
+          description: { type: 'string', description: 'Full text. Only in the single-call response.' },
           buyer: { $ref: '#/components/schemas/Party' },
           procuringEntity: { $ref: '#/components/schemas/Party' },
           procurementMethod: { type: 'string' },

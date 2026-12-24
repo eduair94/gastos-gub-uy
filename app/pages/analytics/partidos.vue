@@ -54,7 +54,7 @@ const defaultYear = computed<number | null>(() => {
   const wellCovered = full.filter(y => (coverageByYear.value.get(y) ?? 0) >= 12)
   return (wellCovered[wellCovered.length - 1] ?? full[full.length - 1] ?? ys[ys.length - 1]) ?? null
 })
-const yearParam = ref<string>((route.query.year as string) ?? '')
+const yearParam = ref<string>(queryText(route.query.year))
 const year = computed<number | null>(() => {
   const y = yearParam.value ? Number(yearParam.value) : defaultYear.value
   return Number.isFinite(y) ? (y as number) : null
@@ -106,8 +106,8 @@ function fmtMetric(v: number | null, m: MetricKey = metric.value): string {
   if (v == null) return '—'
   const def = METRICS[m]
   if (def.format === 'money') return formatMoney(v, 'UYU', { compact: true })
-  if (def.format === 'pct') return `${(v * 100).toFixed(v * 100 < 10 ? 1 : 0).replace('.', ',')}%`
-  return v.toFixed(1).replace('.', ',') // per1000
+  if (def.format === 'pct') return `${formatDecimal(v * 100, v * 100 < 10 ? 1 : 0)}%`
+  return formatDecimal(v) // per1000
 }
 
 // ---- Color scales -------------------------------------------------------
@@ -377,7 +377,7 @@ useSeo(() => ({
                     :style="{ background: p.color }"
                   />
                   <span class="legend__lbl">{{ p.label }}</span>
-                  <span class="legend__n u-mono">{{ t('partidos.legend.nDepts', { n: p.n }) }}</span>
+                  <span class="legend__n u-mono">{{ t('partidos.legend.nDepts', p.n) }}</span>
                 </div>
               </template>
               <template v-else>
@@ -468,7 +468,7 @@ useSeo(() => ({
                   :style="{ background: p.partyColor }"
                 />
                 <span class="pcard__lbl">{{ p.partyLabel }}</span>
-                <span class="pcard__n u-mono">{{ t('partidos.legend.nDepts', { n: p.nDepts }) }}</span>
+                <span class="pcard__n u-mono">{{ t('partidos.legend.nDepts', p.nDepts) }}</span>
               </div>
               <div class="pcard__metric">
                 <span class="pcard__ml u-mono">{{ t('partidos.cmp.median') }}</span>

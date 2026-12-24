@@ -14,6 +14,7 @@
  */
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { OpenCallModel } from "../../shared/models/open_call";
+import { sourceClock } from "../../shared/utils/deadline";
 import { summarizeOpenCall, buildPliegoRotator } from "./pliego/summarize";
 
 function sleep(ms: number): Promise<void> {
@@ -25,13 +26,12 @@ async function runEager(log: (m: string) => void): Promise<void> {
   // Keep under the free 15 RPM per-model ceiling; also bounds tokens/min.
   const rpm = Number(process.env.PLIEGO_RPM ?? process.env.AI_TRIAGE_RPM ?? 10);
   const delayMs = Math.ceil(60_000 / Math.max(1, rpm));
-  const now = new Date();
 
   const calls = await OpenCallModel.find({
     status: { $in: ["open", "clarification", "amended"] },
     "documents.0": { $exists: true },
     // Only still-biddable calls — never spend the budget on already-closed ones.
-    "tenderPeriod.endDate": { $gte: now },
+    "tenderPeriod.endDate": { $gte: sourceClock() },
     $or: [
       // No summary yet.
       { aiSummary: { $exists: false } },

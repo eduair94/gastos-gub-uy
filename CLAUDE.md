@@ -19,8 +19,8 @@ It publishes a Nuxt dashboard, a public API, webhooks and an MCP server.
 | | Root package (`package.json`) | `app/` package (`app/package.json`) |
 |---|---|---|
 | Name | `gastos_gub-scraper` | `gastos_gub-dashboard` |
-| Role | Ingestion, batch jobs, cron server, ops | Nuxt 3 dashboard **and** the live API (Nitro) |
-| Runtime | `tsx`/`node`, CommonJS | Nuxt 3.21.11, ESM |
+| Role | Ingestion, batch jobs, cron server, ops | Nuxt 4 dashboard **and** the live API (Nitro) |
+| Runtime | `tsx`/`node`, CommonJS | Nuxt 4.7.1, ESM |
 | Runs on prod as | PM2 app `gastos-gub-cronserver` | PM2 app `gastos-gub-dashboard` (port 3600) |
 
 Both import [`shared/`](shared/) — the Mongo models + pure cross-layer helpers. `app/server` imports
@@ -56,7 +56,7 @@ OCDS feed ──► src/ (ingest) ──► MongoDB `releases` ──► src/job
 ```bash
 # Dashboard (dev, http://localhost:3600)
 npm --prefix app run dev
-npm --prefix app run build          # prebuild enforces Node 18/20/22 + asset subsets
+npm --prefix app run build          # prebuild enforces Node 22.22.3+/24.15+ + asset subsets
 
 # From a clean checkout with NO database (bash + docker; needs `just`)
 just run                            # local Mongo container + synthetic fixture + dev server
@@ -150,7 +150,7 @@ STE100 removes the padding around the voice, not the voice.
 
 - **Concurrent sessions share one working tree.** Branches switch under you. A broad `git add` sweeps
   another session's uncommitted files. Check the branch, stage explicit paths, never `git add -A`.
-- **Node 23+ breaks the Nuxt build** nondeterministically. Use 18/20/22 (`app/.nvmrc`);
+- **Nuxt 4 exige Node 22.22.3+, 24.15+ o 26** ([scripts/node-support.mjs](scripts/node-support.mjs)). Usá 22 (`app/.nvmrc`);
   [scripts/check-node.mjs](scripts/check-node.mjs) hard-fails otherwise.
 - **`.env` wins over shell env** — importing any model runs `dotenv config({ override: true })`. A
   stale shell var will not override `.env`; edit `.env`.

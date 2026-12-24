@@ -9,7 +9,7 @@ import { cleanContactText } from '../../../shared/utils/contact-text'
 import { safeSocialLabel } from '../../../shared/utils/social-label'
 import type { ISupplierContact } from './models'
 import { DeiCompanyModel, RupeRegistryModel, SupplierPatternModel } from './models'
-import { escapeRegex, sanitizeSearch } from './query'
+import { escapeRegex, ownValue, sanitizeSearch, searchPattern } from './query'
 import { fetchNamesByCategory, CATEGORIES } from './enrichment'
 
 /** The enrichment METHOD(s) that produced a record — shown as badges (never exported). */
@@ -129,7 +129,7 @@ export async function buildContactFilter(
   // User input → escaped literal + length cap before it reaches the regex engine
   // (ReDoS guard; the repo-wide rule, see app/server/context.md).
   const search = sanitizeSearch(query.search)
-  if (search) andConditions.push({ name: { $regex: escapeRegex(search), $options: 'i' } })
+  if (search) andConditions.push({ name: { $regex: searchPattern(search), $options: 'i' } })
 
   // Company TYPE (AI-classified enrichment category) → resolve matching names,
   // gated the same way the chip is (confidence >= 0.5). No names → no rows.
@@ -164,9 +164,9 @@ export async function buildContactFilter(
   const deiFilterActive = deiOnly || !!tamano || !!departamento
   if (deiFilterActive) {
     const deiQuery: Record<string, unknown> = {}
-    const rx = tamano ? TAMANO_RX[tamano] : undefined
+    const rx = ownValue(TAMANO_RX, tamano)
     if (rx) deiQuery.tamano = { $regex: rx }
-    if (departamento) deiQuery.departamento = { $regex: `^${departamento}$`, $options: 'i' }
+    if (departamento) deiQuery.departamento = { $regex: `^${escapeRegex(departamento)}$`, $options: 'i' }
 
     const ids = resolvers.resolveDeiSupplierIds
       ? await resolvers.resolveDeiSupplierIds(deiQuery)

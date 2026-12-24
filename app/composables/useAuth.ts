@@ -100,20 +100,19 @@ export function useAuth() {
   async function sendMagicLink(email: string, newsletterOptIn = false): Promise<void> {
     const url = `${window.location.origin}/auth/callback`
     await sendSignInLinkToEmail(auth(), email, { url, handleCodeInApp: true })
-    window.localStorage.setItem(MAGIC_EMAIL_KEY, email)
-    if (newsletterOptIn) window.localStorage.setItem(MAGIC_NEWSLETTER_KEY, '1')
-    else window.localStorage.removeItem(MAGIC_NEWSLETTER_KEY)
+    writeStored(MAGIC_EMAIL_KEY, email)
+    writeStored(MAGIC_NEWSLETTER_KEY, newsletterOptIn ? '1' : null)
   }
 
   async function completeMagicLink(): Promise<boolean> {
     if (!isSignInWithEmailLink(auth(), window.location.href)) return false
-    let email = window.localStorage.getItem(MAGIC_EMAIL_KEY)
+    let email = readStored(MAGIC_EMAIL_KEY)
     if (!email) email = window.prompt('Confirmá el email al que enviamos el enlace') || ''
     if (!email) return false
     const cred = await signInWithEmailLink(auth(), email, window.location.href)
-    const newsletterOptIn = window.localStorage.getItem(MAGIC_NEWSLETTER_KEY) === '1'
-    window.localStorage.removeItem(MAGIC_EMAIL_KEY)
-    window.localStorage.removeItem(MAGIC_NEWSLETTER_KEY)
+    const newsletterOptIn = readStored(MAGIC_NEWSLETTER_KEY) === '1'
+    writeStored(MAGIC_EMAIL_KEY, null)
+    writeStored(MAGIC_NEWSLETTER_KEY, null)
     await exchange(cred.user, newsletterOptIn, 'login')
     track('login', { method: 'magic_link' })
     return true

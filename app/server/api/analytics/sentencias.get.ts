@@ -2,6 +2,7 @@ import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { JudicialSpendingModel, JudicialSpendingYearModel } from '../../utils/models'
 import { loadRateTable } from '../../utils/rates'
+import { ownValue } from '../../utils/query'
 
 /**
  * Lo que el Estado presupuesta y paga por perder juicios — el lado de lectura.
@@ -67,7 +68,7 @@ export default defineEventHandler(async (event) => {
 
     const pageNum = Math.max(1, Number(page) || 1)
     const limitNum = Math.min(200, Math.max(1, Number(limit) || 50))
-    const sort = SORT_FIELDS[sortBy as string] ?? SORT_FIELDS.vigente!
+    const sort = ownValue(SORT_FIELDS, sortBy) ?? SORT_FIELDS.vigente!
 
     /**
      * `view=rows` sirve SÓLO la tabla filtrada.
@@ -273,6 +274,6 @@ export default defineEventHandler(async (event) => {
   catch (error) {
     if ((error as { statusCode?: number }).statusCode) throw error
     console.error('Error fetching judicial spending:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to fetch judicial spending' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch judicial spending' })
   }
 })

@@ -40,7 +40,7 @@ interface BlogResponse {
   }
 }
 
-const page = computed(() => Math.max(1, Number(route.query.page) || 1))
+const page = computed(() => pageFromQuery(route.query.page))
 const { data: response, status } = await useFetch<BlogResponse>('/api/blog', {
   query: computed(() => ({ page: page.value, limit: 12 })),
   watch: [page],
@@ -60,7 +60,6 @@ function periodLabel(issue: BlogIssueCard): string {
 
 async function changePage(next: number): Promise<void> {
   await router.push({ query: next > 1 ? { page: String(next) } : {} })
-  if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 const siteUrl = useRuntimeConfig().public.siteUrl as string
@@ -68,6 +67,7 @@ useSeo(() => ({
   title: t('seo.blog.title'),
   description: t('seo.blog.description'),
   path: '/blog',
+  pages: response.value ? pages.value : null,
   jsonLd: [{
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -87,7 +87,7 @@ useSeo(() => ({
 </script>
 
 <template>
-  <main class="blog">
+  <div class="blog">
     <header class="bloghero">
       <div class="u-container bloghero__inner">
         <div>
@@ -107,94 +107,91 @@ useSeo(() => ({
     <div class="u-container blog__body">
       <NewsletterSubscription />
 
-      <div
-        v-if="status === 'pending'"
-        class="blog__loading"
-      >
-        <v-progress-circular indeterminate />
-      </div>
-      <section
-        v-else-if="issues.length"
-        class="issues"
-        :aria-label="t('newsletter.archiveTitle')"
-      >
-        <NuxtLink
-          v-for="issue in issues"
-          :key="issue.slug"
-          :to="localePath(`/blog/${issue.slug}`)"
-          class="issue"
-        >
-          <div class="issue__register">
-            <span class="u-mono">{{ issue.weekKey ?? issue.dayKey }}</span>
-            <span>{{ periodLabel(issue) }}</span>
-          </div>
-          <h2>{{ issue.title }}</h2>
-          <p class="issue__excerpt">
-            {{ issue.excerpt }}
-          </p>
-          <div class="issue__facts">
-            <div>
-              <MoneyAmount
-                :amount="issue.totalAmountUyu"
-                compact
-                size="md"
-              />
-              <span>{{ issue.kind === 'daily' ? t('newsletter.dayTotal') : t('newsletter.weekTotal') }}</span>
-            </div>
-            <dl>
-              <div>
-                <dt>{{ t('newsletter.awards') }}</dt>
-                <dd class="u-mono">
-                  {{ formatNumber(issue.eligibleExpenseCount) }}
-                </dd>
-              </div>
-              <!-- La edición diaria cuenta notas y señales del día; la semanal, su resumen. -->
-              <div v-if="issue.kind === 'daily'">
-                <dt>{{ t('newsletter.dayNotes') }}</dt>
-                <dd class="u-mono">
-                  {{ formatNumber(issue.noteCount ?? 0) }}
-                </dd>
-              </div>
-              <div>
-                <dt>{{ t('newsletter.anomalySignals') }}</dt>
-                <dd class="u-mono">
-                  {{ formatNumber(issue.anomalySummary?.total ?? issue.newAnomalies ?? 0) }}
-                </dd>
-              </div>
-              <div v-if="issue.anomalySummary">
-                <dt>{{ t('newsletter.unexplained') }}</dt>
-                <dd class="u-mono">
-                  {{ formatNumber(issue.anomalySummary.unexplained) }}
-                </dd>
-              </div>
-            </dl>
-          </div>
-          <span class="issue__read">
-            {{ t('newsletter.readIssue') }}
-            <v-icon size="16">mdi-arrow-right</v-icon>
-          </span>
-        </NuxtLink>
-      </section>
-      <section
-        v-else
-        class="panel blog__empty"
-      >
-        <h2>{{ t('newsletter.emptyTitle') }}</h2>
-        <p>{{ t('newsletter.emptyBody') }}</p>
-      </section>
-
-      <!-- `<DataPager>`, not `<v-pagination>`: a numbered pager needs 48px per
-           page button and pushes the whole page sideways on a phone once the
-           archive grows past a handful of issues. -->
-      <DataPager
-        v-if="pages > 1"
+      <!-- `<PaginatedList>` explica la página que no existe. Sin él, `?page=99` decía que
+           «la primera edición está en preparación» con trece páginas publicadas. -->
+      <PaginatedList
         :page="page"
         :total-pages="pages"
-        class="blog__pager"
         @update:page="changePage"
-      />
+      >
+        <div
+          v-if="status === 'pending'"
+          class="blog__loading"
+        >
+          <v-progress-circular indeterminate />
+        </div>
+        <section
+          v-else-if="issues.length"
+          class="issues"
+          :aria-label="t('newsletter.archiveTitle')"
+        >
+          <NuxtLink
+            v-for="issue in issues"
+            :key="issue.slug"
+            :to="localePath(`/blog/${issue.slug}`)"
+            class="issue"
+          >
+            <div class="issue__register">
+              <span class="u-mono">{{ issue.weekKey ?? issue.dayKey }}</span>
+              <span>{{ periodLabel(issue) }}</span>
+            </div>
+            <h2>{{ issue.title }}</h2>
+            <p class="issue__excerpt">
+              {{ issue.excerpt }}
+            </p>
+            <div class="issue__facts">
+              <div>
+                <MoneyAmount
+                  :amount="issue.totalAmountUyu"
+                  compact
+                  size="md"
+                />
+                <span>{{ issue.kind === 'daily' ? t('newsletter.dayTotal') : t('newsletter.weekTotal') }}</span>
+              </div>
+              <dl>
+                <div>
+                  <dt>{{ t('newsletter.awards') }}</dt>
+                  <dd class="u-mono">
+                    {{ formatNumber(issue.eligibleExpenseCount) }}
+                  </dd>
+                </div>
+                <!-- La edición diaria cuenta notas y señales del día; la semanal, su resumen. -->
+                <div v-if="issue.kind === 'daily'">
+                  <dt>{{ t('newsletter.dayNotes') }}</dt>
+                  <dd class="u-mono">
+                    {{ formatNumber(issue.noteCount ?? 0) }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ t('newsletter.anomalySignals') }}</dt>
+                  <dd class="u-mono">
+                    {{ formatNumber(issue.anomalySummary?.total ?? issue.newAnomalies ?? 0) }}
+                  </dd>
+                </div>
+                <div v-if="issue.anomalySummary">
+                  <dt>{{ t('newsletter.unexplained') }}</dt>
+                  <dd class="u-mono">
+                    {{ formatNumber(issue.anomalySummary.unexplained) }}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+            <span class="issue__read">
+              {{ t('newsletter.readIssue') }}
+              <v-icon size="16">mdi-arrow-right</v-icon>
+            </span>
+          </NuxtLink>
+        </section>
+        <section
+          v-else
+          class="panel blog__empty"
+        >
+          <h2>{{ t('newsletter.emptyTitle') }}</h2>
+          <p>{{ t('newsletter.emptyBody') }}</p>
+        </section>
+      </PaginatedList>
     </div>
-  </main>
+  </div>
 </template>
 
 <style scoped>
@@ -243,7 +240,6 @@ useSeo(() => ({
 .blog__empty { padding: var(--s-6); text-align: center; }
 .blog__empty h2 { margin-top: 0; }
 .blog__empty p { margin-bottom: 0; color: var(--text-muted); }
-.blog__pager { margin-top: var(--s-2); }
 @media (max-width: 900px) {
   .issues { grid-template-columns: 1fr; }
 }

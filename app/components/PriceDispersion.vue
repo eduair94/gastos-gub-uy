@@ -112,6 +112,7 @@ const options = computed(() => ({
       type="bar"
       :data="chartData"
       :options="options"
+      :aria-label="$t('common.priceChartLabel')"
     />
   </div>
 </template>

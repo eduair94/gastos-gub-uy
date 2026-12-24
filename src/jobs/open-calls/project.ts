@@ -11,6 +11,7 @@
  */
 import { normalizeText } from "../../../shared/utils/text";
 import { compraIdFromOcid } from "../../../shared/utils/ocid";
+import { sourceClock } from "../../../shared/utils/deadline";
 import { pickPartyContact } from "../../../shared/utils/contact-point";
 import type { IContactPoint } from "../../../shared/types/database";
 import type { IOpenCallDocument, IOpenCallItem, OpenCallStatus } from "../../../shared/types/monitor";
@@ -123,7 +124,7 @@ export interface DeriveStatusInput {
 export function deriveStatus(input: DeriveStatusInput, now: Date): OpenCallStatus {
   if (input.hasAward) return "awarded";
   if (input.tenderStatus === "cancelled" || input.hasCancellationTag) return "cancelled";
-  if (input.endDate && input.endDate.getTime() < now.getTime()) return "closed";
+  if (input.endDate && input.endDate < sourceClock(now)) return "closed";
   if (input.latestTenderKind === "ajuste_llamado") return "amended";
   if (input.latestTenderKind === "aclar_llamado") return "clarification";
   return "open";

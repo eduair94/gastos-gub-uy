@@ -49,7 +49,7 @@ const upcoming = computed(() => (calData.value?.data?.items ?? []).slice(0, 6))
           v-if="watches.length"
           class="dash__stat"
         >
-          {{ t('dashboard.activeAlerts', { n: activeCount }) }}
+          {{ t('dashboard.activeAlerts', activeCount) }}
         </p>
         <ul
           v-if="watches.length"

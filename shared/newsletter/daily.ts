@@ -55,7 +55,7 @@ export function renderDailyMail(
   const base = options.appBaseUrl.replace(/\/+$/, "");
   const issueUrl = `${base}/blog/${encodeURIComponent(issue.slug)}`;
   const unsubscribeUrl = `${base}/newsletter/unsubscribe?token=${encodeURIComponent(options.unsubscribeToken)}`;
-  const weeklyOnlyUrl = `${base}/api/newsletter/frequency?token=${encodeURIComponent(options.unsubscribeToken)}&to=weekly`;
+  const weeklyOnlyUrl = `${base}/newsletter/unsubscribe?token=${encodeURIComponent(options.unsubscribeToken)}&frequency=weekly`;
   const day = formatDate(issue.periodStart);
 
   const notesHtml = issue.notes.map(note => {

@@ -3,17 +3,20 @@ import { connectToDatabase } from '../../utils/database'
 import { PushSubscriptionModel } from '../../../../shared/models/push_subscription'
 import { UserModel } from '../../../../shared/models/user'
 import { requireWrite } from '../../utils/auth'
+import { bodyText } from '../../utils/body-text'
 
 // Remove a Web Push subscription (this browser unsubscribed). If it was the user's
 // last active device, also flip the `push` channel off so the matcher stops
 // enqueuing push rows it can't deliver.
 export default defineEventHandler(async (event) => {
   const user = requireWrite(event)
-  const body = await readBody<{ endpoint?: string }>(event)
+  const body = await readBody<{ endpoint?: unknown }>(event)
+
+  const endpoint = bodyText(body?.endpoint)
 
   await connectToDatabase()
-  if (body?.endpoint) {
-    await PushSubscriptionModel.deleteOne({ endpoint: body.endpoint, userId: user.uid })
+  if (endpoint) {
+    await PushSubscriptionModel.deleteOne({ endpoint, userId: user.uid })
   }
   else {
     // No endpoint → treat as "turn push off entirely for this account".

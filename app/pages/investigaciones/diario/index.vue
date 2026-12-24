@@ -14,8 +14,9 @@
 const { locale, t } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const localePath = useLocalePath()
 
-const page = computed(() => Math.max(1, Number.parseInt(String(route.query.page ?? '1'), 10) || 1))
+const page = computed(() => pageFromQuery(route.query.page))
 const lane = computed(() => (typeof route.query.carril === 'string' ? route.query.carril : ''))
 
 const { data: res } = await useFetch<any>('/api/investigaciones/diario', {
@@ -54,13 +55,14 @@ useSeo(() => ({
   title: title.value,
   description: dek.value.slice(0, 155),
   path: '/investigaciones/diario',
+  pages: res.value ? pagination.value.pages : null,
   kicker: 'Investigaciones',
   ...(lane.value || page.value > 1 ? { noindex: true } : {}),
 }))
 
 function setPage(p: number) {
   const merged: Record<string, unknown> = { ...route.query, page: p > 1 ? String(p) : undefined }
-  router.replace({ query: Object.fromEntries(Object.entries(merged).filter(([, v]) => v)) })
+  router.push({ query: Object.fromEntries(Object.entries(merged).filter(([, v]) => v)) })
 }
 
 const nf = computed(() => new Intl.NumberFormat(locale.value === 'en' ? 'en-US' : 'es-UY', { maximumFractionDigits: 0 }))
@@ -94,48 +96,47 @@ const nf = computed(() => new Intl.NumberFormat(locale.value === 'en' ? 'en-US' 
     </InvSection>
 
     <InvSection>
-      <p
-        v-if="!items.length"
-        class="dia-empty"
-      >
-        {{ locale === 'en' ? 'No findings published yet.' : 'Todavía no hay hallazgos publicados.' }}
-      </p>
-
-      <ul
-        v-else
-        class="dia-list"
-      >
-        <li
-          v-for="item in items"
-          :key="item.slug"
-          class="dia-item"
-        >
-          <div class="chip-row">
-            <span class="dia-lane">{{ laneLabel(item.lane) }}</span>
-            <span class="dia-day">{{ item.dayKey }}</span>
-          </div>
-          <NuxtLink
-            class="dia-title"
-            :to="`/investigaciones/diario/${item.slug}`"
-          >
-            {{ text(item).title }}
-          </NuxtLink>
-          <p class="dia-dek">
-            {{ text(item).dek }}
-          </p>
-          <p class="dia-meta">
-            {{ item.subjectLabel }}
-            <span v-if="item.amountUyu"> · <strong>$ {{ nf.format(item.amountUyu) }}</strong></span>
-          </p>
-        </li>
-      </ul>
-
-      <DataPager
-        v-if="pagination.pages > 1"
-        :page="pagination.page"
+      <PaginatedList
+        :page="page"
         :total-pages="pagination.pages"
         @update:page="setPage"
-      />
+      >
+        <p
+          v-if="!items.length"
+          class="dia-empty"
+        >
+          {{ locale === 'en' ? 'No findings published yet.' : 'Todavía no hay hallazgos publicados.' }}
+        </p>
+
+        <ul
+          v-else
+          class="dia-list"
+        >
+          <li
+            v-for="item in items"
+            :key="item.slug"
+            class="dia-item"
+          >
+            <div class="chip-row">
+              <span class="dia-lane">{{ laneLabel(item.lane) }}</span>
+              <span class="dia-day">{{ item.dayKey }}</span>
+            </div>
+            <NuxtLink
+              class="dia-title"
+              :to="localePath(`/investigaciones/diario/${item.slug}`)"
+            >
+              {{ text(item).title }}
+            </NuxtLink>
+            <p class="dia-dek">
+              {{ text(item).dek }}
+            </p>
+            <p class="dia-meta">
+              {{ item.subjectLabel }}
+              <span v-if="item.amountUyu"> · <strong>$ {{ nf.format(item.amountUyu) }}</strong></span>
+            </p>
+          </li>
+        </ul>
+      </PaginatedList>
     </InvSection>
   </div>
 </template>

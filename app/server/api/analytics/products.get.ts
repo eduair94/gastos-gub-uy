@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { ProductAnalyticsModel } from '../../utils/models'
-import { escapeRegex, toInt } from '../../utils/query'
+import { escapeRegex, safeRegex, sanitizeSearch, toInt, ownValue } from '../../utils/query'
 import { parseToken } from '../../../../shared/utils/rubro-tokens'
 
 /**
@@ -27,16 +27,16 @@ export default defineEventHandler(async (event) => {
     const query = getQuery(event)
     const limit = toInt(query.limit, 25, 1, 100)
     const page = toInt(query.page, 1, 1, 400)
-    const sortKey = typeof query.sort === 'string' && SORTS[query.sort] ? query.sort : 'spend'
+    const sortKey = typeof query.sort === 'string' && ownValue(SORTS, query.sort) ? query.sort : 'spend'
     const sort = SORTS[sortKey]!
 
     // Free-text narrowing on the code's description or the code itself. The
     // collection is small enough that a case-insensitive regex is fine; input
     // is escaped so a hostile pattern can't ReDoS an unauthenticated endpoint.
-    const search = typeof query.search === 'string' ? query.search.trim() : ''
+    const search = sanitizeSearch(query.search)
     const filter: Record<string, unknown> = {}
     if (search) {
-      const rx = new RegExp(escapeRegex(search), 'i')
+      const rx = safeRegex(search)
       filter.$or = [{ description: rx }, { canonicalName: rx }, { code: search }]
     }
 
@@ -103,6 +103,6 @@ export default defineEventHandler(async (event) => {
   }
   catch (error) {
     console.error('Error fetching product analytics:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to fetch product analytics' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch product analytics' })
   }
 })

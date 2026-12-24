@@ -45,8 +45,6 @@ const props = withDefaults(defineProps<{
   rows: T[]
   /** Stable key per row. */
   rowKey: (row: T, index: number) => string | number
-  /** Makes the whole row a link to this target. */
-  rowTo?: (row: T) => string | undefined
   /** Extra class per row (e.g. severity tint). */
   rowClass?: (row: T) => string | undefined
   /** Min desktop width before the table scrolls horizontally in its own box. */
@@ -67,14 +65,6 @@ const props = withDefaults(defineProps<{
 const primaryKey = computed(() => props.columns.find(c => c.primary)?.key ?? props.columns[0]?.key)
 const secondary = computed(() => props.columns.filter(c => c.key !== primaryKey.value))
 const primaryCol = computed(() => props.columns.find(c => c.key === primaryKey.value))
-
-// A row link is a NuxtLink for SPA navigation, resolved once — a string
-// `:is="'NuxtLink'"` renders a dead <nuxtlink> element with no href.
-const NuxtLinkC = resolveComponent('NuxtLink')
-
-function rowComponent(row: T) {
-  return props.rowTo?.(row) ? NuxtLinkC : 'tr'
-}
 </script>
 
 <template>
@@ -100,6 +90,10 @@ function rowComponent(row: T) {
               :style="col.width ? { width: col.width } : undefined"
             >
               {{ col.label }}
+              <span
+                v-if="!col.label"
+                class="u-visually-hidden"
+              >{{ $t('common.actions') }}</span>
             </th>
           </tr>
         </thead>
@@ -115,11 +109,11 @@ function rowComponent(row: T) {
               <slot name="empty" />
             </td>
           </tr>
-          <component
-            :is="rowComponent(row)"
+          <!-- La fila es siempre un <tr>. Un <a> como fila es HTML inválido: el navegador lo
+               saca de la tabla y la hidratación falla. Para enlazar, usá <CellLink> en la celda. -->
+          <tr
             v-for="(row, i) in rows"
             :key="rowKey(row, i)"
-            :to="rowTo?.(row)"
             class="dt__row"
             :class="rowClass?.(row)"
           >
@@ -160,7 +154,7 @@ function rowComponent(row: T) {
                 </slot>
               </span>
             </td>
-          </component>
+          </tr>
         </tbody>
         <tfoot
           v-if="$slots.foot"
@@ -216,11 +210,6 @@ function rowComponent(row: T) {
 .dt__row {
   color: inherit;
   text-decoration: none;
-}
-
-/* A whole-row link still lays out as a table row. */
-a.dt__row {
-  display: table-row;
 }
 
 .dt__td {
@@ -293,8 +282,7 @@ tbody .dt__row:hover .dt__td { background: var(--surface-sunken); }
     gap: var(--s-3);
   }
 
-  .dt__row,
-  a.dt__row {
+  .dt__row {
     display: block;
     padding: var(--s-4);
     background: var(--surface);
@@ -302,8 +290,6 @@ tbody .dt__row:hover .dt__td { background: var(--surface-sunken); }
     border-radius: var(--r-lg);
     box-shadow: var(--shadow-1);
   }
-
-  a.dt__row:active { border-color: var(--celeste); }
 
   .dt__td {
     display: block;

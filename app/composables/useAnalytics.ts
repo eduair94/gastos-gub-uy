@@ -18,6 +18,13 @@ const MAX_VALUE_LEN = 100
 const MAX_NAME_LEN = 40
 
 /**
+ * Campos de página con un tope de GA4 más largo: 1000 para page_location, 420 para page_referrer.
+ * Cortar una URL en 100 caracteres le manda a GA otra página. Una lista con tres filtros perdía el
+ * último.
+ */
+const LONG_VALUE_LEN: Record<string, number> = { page_location: 1000, page_referrer: 420 }
+
+/**
  * Parameter names that must never reach Google. Matched on whole
  * underscore-separated words so `supplier_id` survives but `id_token` does not.
  */
@@ -39,14 +46,14 @@ export function isAnalyticsReady() {
   return _gtag !== null
 }
 
-function sanitizeValue(value: unknown): Primitive | undefined {
+function sanitizeValue(value: unknown, maxLen = MAX_VALUE_LEN): Primitive | undefined {
   if (value === null || value === undefined) return undefined
   if (typeof value === 'boolean') return value
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined
   if (typeof value === 'string') {
     const cleaned = value.replace(EMAIL_IN_VALUE, '[email]').trim()
     if (!cleaned) return undefined
-    return cleaned.length > MAX_VALUE_LEN ? cleaned.slice(0, MAX_VALUE_LEN) : cleaned
+    return cleaned.length > maxLen ? cleaned.slice(0, maxLen) : cleaned
   }
   if (Array.isArray(value)) {
     // Arrays are not a GA4 param type; join short lists, count long ones.
@@ -65,7 +72,7 @@ export function sanitizeParams(params: EventParams = {}): Record<string, Primiti
     if (count >= MAX_PARAMS) break
     const key = rawKey.slice(0, MAX_NAME_LEN)
     if (BLOCKED_KEY.test(key)) continue
-    const value = sanitizeValue(rawValue)
+    const value = sanitizeValue(rawValue, LONG_VALUE_LEN[key])
     if (value === undefined) continue
     out[key] = value
     count++
@@ -90,7 +97,7 @@ export function trackEvent(name: AnalyticsEvent, params?: EventParams) {
  * Mirror the event name into Microsoft Clarity, so recordings can be filtered by
  * what the reader did (`donate_click`, `alert_create`...). Name only: Clarity
  * custom events carry no parameters. Clarity is absent until
- * plugins/clarity.client.ts loads it, and it never loads after a refusal, so
+ * plugins/clarity.client.ts loads it, and it only loads after acceptance, so
  * the consent rule stays in one place. page_view is skipped: Clarity counts
  * pages by itself.
  */

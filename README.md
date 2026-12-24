@@ -51,7 +51,7 @@ This repo turns that feed into a record a journalist, a supplier or a citizen ca
 | **Reconcile** | Folds award-amendment releases back into the base award. The government never rewrites the original, so uncorrected totals are wildly inflated. |
 | **Screen** | Compares every award line against a 36-month robust (log-median) price reference for the same catalogue article, currency and unit, and flags the outliers. A second-stage LLM triage then separates real overprice signals from data-loading errors. |
 | **Cross-reference** | Joins the SICE article catalogue, the MIEM industrial registry (DEI), governing-party mandates and documented corruption cases against the same contract IDs. |
-| **Publish** | A Nuxt 3 dashboard, a versioned public REST API with API keys and webhooks, and an MCP server, so an LLM can query it directly. |
+| **Publish** | A Nuxt 4 dashboard, a versioned public REST API with API keys and webhooks, and an MCP server, so an LLM can query it directly. |
 | **Alert** | Suppliers subscribe to open tenders by rubro or keyword. Alerts fan out over email, web push, Telegram and an in-app inbox. |
 
 Every figure comes from official open data and links back to its source record on
@@ -287,7 +287,7 @@ The repo holds two npm projects: the **root** package (ingestion, jobs, cron ser
 | [`src/`](src/) | Ingestion, scrapers, uploaders, services, the cron server | [src/context.md](src/context.md) |
 | [`src/jobs/`](src/jobs/) | Every analytical / enrichment job: anomalies, reconciliation, rollups, open-call sync, AI triage, alerts, webhooks | [src/jobs/context.md](src/jobs/context.md) |
 | [`shared/`](shared/) | Mongoose models, DB connection, alert channels, matching, cross-layer utils — imported by **both** projects | [shared/context.md](shared/context.md) |
-| [`app/`](app/) | Nuxt 3 + Vuetify dashboard: pages, components, composables, stores, i18n, PWA | [app/context.md](app/context.md) |
+| [`app/`](app/) | Nuxt 4 + Vuetify dashboard: pages, components, composables, stores, i18n, PWA | [app/context.md](app/context.md) |
 | [`app/server/`](app/server/) | Nitro API: internal `/api/*` routes and the public `/api/v1/*` surface | [app/server/context.md](app/server/context.md) |
 | [`packages/mcp/`](packages/mcp/) | `@gastos-gub/mcp` — MCP server over the public API | [packages/mcp/README.md](packages/mcp/README.md) |
 | [`scripts/`](scripts/) | Deploy, index management, build-time asset subsetting, one-off DB tools | [scripts/context.md](scripts/context.md) |
@@ -303,7 +303,7 @@ variable, documented inline.
 
 ## Quick start
 
-**Requirements:** use Node 18, 20 or 22, and a MongoDB instance. Node 23+ breaks the Nuxt 3.19 build
+**Requirements:** use Node 22 (22.22.3 or later) or 24 (24.15 or later), and a MongoDB instance. Any other version breaks the Nuxt 4 build
 nondeterministically; [scripts/check-node.mjs](scripts/check-node.mjs) hard-fails on it, and
 [`app/.nvmrc`](app/.nvmrc) pins the version.
 

@@ -64,6 +64,6 @@ export default defineEventHandler(async () => {
   }
   catch (error) {
     console.error('Error fetching load-error stats:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to fetch load-error stats' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch load-error stats' })
   }
 })

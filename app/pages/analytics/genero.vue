@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * Gasto en políticas de género y diversidad — the explorer.
  *
@@ -22,6 +23,7 @@
 import type { DataColumn } from '~/components/DataTable.vue'
 
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -35,7 +37,7 @@ const buyerId = ref(route.query.buyerId ? String(route.query.buyerId) : '')
 const party = ref(route.query.party ? String(route.query.party) : '')
 const sort = ref(route.query.sort ? String(route.query.sort) : 'amount')
 const rejected = ref(route.query.rejected === '1')
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 
 watch([year, category, buyerId, party, sort, rejected], () => {
   page.value = 1
@@ -92,7 +94,7 @@ const yearBars = computed(() =>
     .map((y: any) => ({
       label: String(y.year),
       value: y.total,
-      sub: t('genero.bars.yearSub', { n: y.contracts, m: y.withoutAmount }),
+      sub: t('genero.bars.yearSub', { contracts: counted('contracts', y.contracts), m: formatNumber(y.withoutAmount) }),
     })),
 )
 
@@ -106,7 +108,7 @@ const categoryBars = computed(() =>
   pricedCategories.value.map((c: any) => ({
     label: categoryLabel(c.category),
     value: c.total,
-    sub: t('genero.bars.catSub', { n: c.contracts }),
+    sub: counted('contracts', c.contracts),
   })),
 )
 
@@ -116,7 +118,7 @@ const categoryHelp = computed(() => {
   return `${base} ${t('genero.byCategoryUnpriced', {
     n: unpricedCategories.value.length,
     list: unpricedCategories.value.map((c: any) => categoryLabel(c.category)).join(', '),
-  })}`
+  }, unpricedCategories.value.length)}`
 })
 
 const years = computed<string[]>(() =>
@@ -126,7 +128,7 @@ const years = computed<string[]>(() =>
 /** A share this small reads better as "X de cada 10.000 pesos" than as a percentage. */
 function bp(value?: number | null): string {
   if (!value || !Number.isFinite(value)) return '—'
-  return t('genero.bpValue', { n: value.toFixed(1) })
+  return t('genero.bpValue', { n: formatDecimal(value) })
 }
 
 /** Never surface a raw ocid as a record's name: it is an internal handle. */
@@ -202,6 +204,7 @@ useSeo(() => ({
   title: t('seo.genero.title'),
   description: t('seo.genero.description'),
   path: '/analytics/genero',
+  pages: listRes.value?.data ? totalPages.value : null,
   kicker: 'Análisis',
 }))
 </script>
@@ -339,7 +342,7 @@ useSeo(() => ({
           {{ t('genero.recentTitle') }}
         </h2>
         <p class="block__note">
-          {{ t('genero.recentNote', { n: stats.recent.length }) }}
+          {{ t('genero.recentNote', stats.recent.length) }}
         </p>
         <ul class="recent">
           <li
@@ -450,7 +453,7 @@ useSeo(() => ({
           <template #cell:name="{ row }">
             <NuxtLink
               v-if="row.supplierId"
-              :to="localePath(`/suppliers/${encodeURIComponent(row.supplierId)}`)"
+              :to="localePath(supplierPath(row.supplierId))"
             >
               {{ row.name }}
             </NuxtLink>
@@ -496,7 +499,7 @@ useSeo(() => ({
             >
               <span class="parties__name">{{ p.partyLabel }}</span>
               <span class="parties__meta u-mono">
-                {{ t('genero.partyMeta', { orgs: p.organisms, contracts: p.contracts }) }}
+                {{ t('genero.partyMeta', { orgs: counted('buyers', p.organisms), contracts: counted('contracts', p.contracts) }) }}
               </span>
               <span class="parties__share u-mono">{{ bp(p.weightedShareBp) }}<small>{{ t('genero.per10k') }}</small></span>
             </button>
@@ -587,78 +590,75 @@ useSeo(() => ({
         </div>
 
         <p class="block__note u-mono">
-          {{ t('genero.resultCount', { n: totalRows }) }}
+          {{ counted('contracts', totalRows) }}
         </p>
 
-        <v-progress-linear
-          v-if="listPending"
-          indeterminate
-          color="accent"
-        />
-
-        <DataTable
-          v-else
-          :columns="contractCols"
-          :rows="contracts"
-          :row-key="(r: any) => r.ocid"
-        >
-          <template #cell:title="{ row }">
-            <NuxtLink
-              v-if="row.releaseId"
-              :to="localePath(`/contracts/${row.releaseId}`)"
-            >
-              {{ recordName(row) }}
-            </NuxtLink>
-            <span v-else>{{ recordName(row) }}</span>
-            <span
-              v-if="row.description && row.title"
-              class="rowsub"
-            >{{ row.description }}</span>
-            <span
-              v-if="row.hits?.length"
-              class="rowsub rowsub--terms u-mono"
-            >{{ row.hits.map((h: any) => h.term).join(' · ') }}</span>
-            <span
-              v-if="row.ai?.reason"
-              class="rowsub rowsub--why"
-            >{{ row.ai.reason }}</span>
-          </template>
-          <!-- Organism + governing administration. `.chip-row` is mandatory:
-               two sibling elements in a cell have NO space between them (Vue
-               condenses the newline), so the chip renders welded to the last
-               letter of the name. -->
-          <template #cell:buyerName="{ row }">
-            <span class="chip-row chip-row--baseline">
-              <span>{{ row.buyerName }}</span>
-              <MandateChip
-                :buyer-id="row.buyerId"
-                :year="row.sourceYear"
-                :show-holder="false"
-                size="x-small"
-              />
-            </span>
-          </template>
-          <template #cell:category="{ row }">
-            {{ categoryLabel(row.category) }}
-          </template>
-          <template #cell:year="{ row }">
-            {{ row.sourceYear ?? '—' }}
-          </template>
-          <template #cell:amount="{ row }">
-            <MoneyAmount
-              :amount="row.hasAmount ? row.amount : null"
-              size="sm"
-            />
-          </template>
-        </DataTable>
-
-        <DataPager
-          v-if="totalPages > 1"
+        <PaginatedList
           v-model:page="page"
           :total-pages="totalPages"
-          scroll-target-id="gen-records"
-          class="pager"
-        />
+        >
+          <v-progress-linear
+            v-if="listPending"
+            indeterminate
+            color="accent"
+          />
+
+          <DataTable
+            v-else
+            :columns="contractCols"
+            :rows="contracts"
+            :row-key="(r: any) => r.ocid"
+          >
+            <template #cell:title="{ row }">
+              <NuxtLink
+                v-if="row.releaseId"
+                :to="localePath(`/contracts/${row.releaseId}`)"
+              >
+                {{ recordName(row) }}
+              </NuxtLink>
+              <span v-else>{{ recordName(row) }}</span>
+              <span
+                v-if="row.description && row.title"
+                class="rowsub"
+              >{{ row.description }}</span>
+              <span
+                v-if="row.hits?.length"
+                class="rowsub rowsub--terms u-mono"
+              >{{ row.hits.map((h: any) => h.term).join(' · ') }}</span>
+              <span
+                v-if="row.ai?.reason"
+                class="rowsub rowsub--why"
+              >{{ row.ai.reason }}</span>
+            </template>
+            <!-- Organism + governing administration. `.chip-row` is mandatory:
+                 two sibling elements in a cell have NO space between them (Vue
+                 condenses the newline), so the chip renders welded to the last
+                 letter of the name. -->
+            <template #cell:buyerName="{ row }">
+              <span class="chip-row chip-row--baseline">
+                <span>{{ row.buyerName }}</span>
+                <MandateChip
+                  :buyer-id="row.buyerId"
+                  :year="row.sourceYear"
+                  :show-holder="false"
+                  size="x-small"
+                />
+              </span>
+            </template>
+            <template #cell:category="{ row }">
+              {{ categoryLabel(row.category) }}
+            </template>
+            <template #cell:year="{ row }">
+              {{ row.sourceYear ?? '—' }}
+            </template>
+            <template #cell:amount="{ row }">
+              <MoneyAmount
+                :amount="row.hasAmount ? row.amount : null"
+                size="sm"
+              />
+            </template>
+          </DataTable>
+        </PaginatedList>
       </section>
 
       <!-- Method. Published because a topic recovered from free text is only
@@ -1035,8 +1035,6 @@ useSeo(() => ({
 }
 
 :deep(.gen-nowrap) { white-space: nowrap; }
-
-.pager { margin-top: var(--s-6); }
 
 .source {
   margin-top: var(--s-6);

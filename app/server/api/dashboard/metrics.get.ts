@@ -42,6 +42,7 @@ export default defineEventHandler(async (_event) => {
     console.error('Error fetching dashboard metrics:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Failed to fetch dashboard metrics',
     })
   }

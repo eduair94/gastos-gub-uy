@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * A single catalogue code (classification.id): what it is, who buys it, from whom, over what
  * years, and — from the same baseline the anomaly detector uses — the usual price per unit.
@@ -11,6 +12,7 @@ import { toQueryListParam } from '#shared/utils/query-list'
 
 const route = useRoute()
 const { t } = useI18n()
+const { counted, countedPeriod } = useCounted()
 const localePath = useLocalePath()
 const config = useRuntimeConfig()
 const orgLd = useOrgLd()
@@ -31,9 +33,7 @@ const product = computed<any | null>(() => res.value?.data ?? null)
  * A 5xx / network error is *transient* — it must NOT become a 404 (that would noindex and
  * cache a real, existing product as gone). The two states render differently below.
  */
-const errStatus = computed<number>(() =>
-  (error.value as any)?.statusCode ?? (error.value as any)?.response?.status ?? 0,
-)
+const errStatus = computed<number>(() => fetchErrorStatus(error.value))
 const notFound = computed(() => errStatus.value === 404 || (!error.value && !product.value))
 const loadError = computed(() => !!error.value && errStatus.value !== 404)
 
@@ -74,20 +74,28 @@ const byYear = computed(() =>
 
 const topBuyers = computed(() => (product.value?.topBuyers ?? []).filter((b: any) => b.name))
 const topSuppliers = computed(() => (product.value?.topSuppliers ?? []).filter((s: any) => s.name))
-const priceUnits = computed(() => (product.value?.priceUnits ?? []).filter((u: any) => u.n >= 5))
+const priceUnits = computed<any[]>(() => usablePriceUnits(product.value?.priceUnits))
+
+/** Otros artículos de la misma subclase, y el filtro del directorio que los lista a todos. */
+const related = computed<Array<{ code: string, name: string, contractCount: number }>>(() => product.value?.related ?? [])
+const relatedRubro = computed(() => rubroChain.value.at(-1) ?? null)
+const relatedColumns = computed(() => [
+  { key: 'name', label: t('products.detail.eyebrow'), primary: true },
+  { key: 'contractCount', label: t('products.detail.contracts'), align: 'end' as const, mono: true },
+])
+
+/** El precio que resume al artículo, listo para una frase. `null` si ninguna mediana lo describe. */
+const headline = computed(() => {
+  const u = headlinePrice<any>(product.value)
+  return u ? { price: formatMoney(u.p50, u.currency), unit: u.unitName, n: formatNumber(u.n) } : null
+})
 
 /** The explorer, filtered to exactly this catalogue code (exact, index-backed). */
 const explorerLink = computed(() => `/contracts?categoryId=${encodeURIComponent(code.value)}`)
 
-/**
- * Supplier ids in the award data may or may not carry the `R/` slash that
- * `supplier_patterns` (behind /suppliers/{id}) keys on. Normalise, and keep the
- * slash inside a single named-route param so the router doesn't split the path.
- */
 function supplierTo(s: { id?: string, name: string }) {
   if (!s.id) return localePath(`/contracts?suppliers=${toQueryListParam(s.name)}`)
-  const key = /^[A-Za-z]\d+$/.test(s.id) ? s.id.replace(/^([A-Za-z])/, '$1/') : s.id
-  return localePath({ name: 'suppliers-id', params: { id: key } })
+  return localePath(supplierPath(s.id))
 }
 
 function buyerTo(b: { id?: string, name: string }) {
@@ -172,7 +180,9 @@ async function loadLazyVariants() {
   if (matched.length) lazyVariants.value = clientRollup(matched)
 }
 
-onMounted(() => { if (!variants.value) loadLazyVariants() })
+onMounted(() => {
+  if (!variants.value) loadLazyVariants()
+})
 
 function unitLabel(u: any): string {
   return [u.currency, u.unitName].filter(Boolean).join(' · ')
@@ -198,19 +208,26 @@ const breadcrumbLd = useBreadcrumbLd([
   { name: description.value },
 ])
 
+// The noun is pluralised by its own key, not hardcoded: two independent counts
+// share this sentence and vue-i18n allows one plural choice per key. The count
+// goes in twice — the raw number selects the branch, the formatted string is
+// what the reader sees. Hardcoding the plural shipped "1 contratos" to the SERP.
+const seoDescription = computed(() => t(headline.value ? 'seo.productDetail.descriptionPrice' : 'seo.productDetail.description', {
+  ...headline.value,
+  name: description.value,
+  contracts: formatNumber(product.value?.contractCount),
+  contractWord: t('seo.units.contrato', product.value?.contractCount ?? 0),
+  buyers: formatNumber(product.value?.buyerCount),
+  buyerWord: t('seo.units.organismoComprador', product.value?.buyerCount ?? 0),
+}))
+
+// Quien busca un artículo busca su precio. El título lo dice sólo si la tabla de precios existe.
+const seoTitle = computed(() =>
+  t(priceUnits.value.length ? 'seo.productDetail.titlePrice' : 'seo.productDetail.title', { name: description.value }))
+
 useSeo(() => ({
-  title: t('seo.productDetail.title', { name: description.value }),
-  // The noun is pluralised by its own key, not hardcoded: two independent counts
-  // share this sentence and vue-i18n allows one plural choice per key. The count
-  // goes in twice — the raw number selects the branch, the formatted string is
-  // what the reader sees. Hardcoding the plural shipped "1 contratos" to the SERP.
-  description: t('seo.productDetail.description', {
-    name: description.value,
-    contracts: formatNumber(product.value?.contractCount),
-    contractWord: t('seo.units.contrato', product.value?.contractCount ?? 0),
-    buyers: formatNumber(product.value?.buyerCount),
-    buyerWord: t('seo.units.organismoComprador', product.value?.buyerCount ?? 0),
-  }),
+  title: notFound.value ? t('products.detail.notFound.title') : seoTitle.value,
+  description: notFound.value ? t('products.detail.notFound.body') : seoDescription.value,
   path: `/products/${encodeURIComponent(code.value)}`,
   noindex: notFound.value,
   kicker: 'Producto',
@@ -218,17 +235,24 @@ useSeo(() => ({
   // text are identical in /en, so the English twin is a near-duplicate answering
   // no English query. Indexed in es only. See useSeo's defaultLocaleOnly.
   defaultLocaleOnly: true,
-  stat: product.value?.contractCount ? formatNumber(product.value.contractCount) : undefined,
+  // La imagen no tiene más texto que éste: la cifra lleva su unidad o no se entiende.
+  stat: headline.value
+    ? t('seo.productDetail.stat', headline.value)
+    : product.value?.contractCount
+      ? `${formatNumber(product.value.contractCount)} ${t('seo.units.contrato', product.value.contractCount)}`
+      : undefined,
   jsonLd: notFound.value
     ? undefined
     : [
         {
           '@context': 'https://schema.org',
-          '@type': 'Dataset',
-          'name': t('seo.productDetail.title', { name: description.value }),
-          'identifier': code.value,
-          'url': `${config.public.siteUrl}/products/${encodeURIComponent(code.value)}`,
-          'creator': orgLd,
+          ...datasetLd({
+            name: seoTitle.value,
+            description: datasetDescription(seoDescription.value),
+            creator: orgLd,
+            identifier: code.value,
+            url: `${config.public.siteUrl}/products/${encodeURIComponent(code.value)}`,
+          }),
         },
         breadcrumbLd,
       ],
@@ -329,7 +353,7 @@ useSeo(() => ({
           <span
             v-if="product.firstYear && product.lastYear"
             class="stat__sub u-mono"
-          >{{ product.firstYear }}–{{ product.lastYear }}</span>
+          >{{ product.firstYear === product.lastYear ? product.lastYear : `${product.firstYear}–${product.lastYear}` }}</span>
         </div>
       </section>
 
@@ -344,16 +368,18 @@ useSeo(() => ({
       >
         {{ t('products.detail.summary', {
           name: description,
-          contracts: formatNumber(product.contractCount),
-          buyers: formatNumber(product.buyerCount),
-          first: product.firstYear,
-          last: product.lastYear,
+          awards: counted('awards', product.contractCount),
+          period: countedPeriod(product.firstYear, product.lastYear),
+          buyersTookPart: counted('buyersTookPart', product.buyerCount),
         }) }}
         <template v-if="topBuyers[0] && topSuppliers[0]">
           {{ t('products.detail.summaryTop', {
             buyer: topBuyers[0].name,
             supplier: topSuppliers[0].name,
           }) }}
+        </template>
+        <template v-if="headline">
+          {{ t('products.detail.summaryPrice', headline) }}
         </template>
       </p>
 
@@ -391,7 +417,7 @@ useSeo(() => ({
         </div>
         <p class="block__help">
           {{ variantsData.varies ? t('products.detail.variesYes') : t('products.detail.variesNo') }}
-          <span v-if="variantsData.sampledContracts"> {{ t('products.detail.variesSample', { n: variantsData.sampledContracts }) }}</span>
+          <span v-if="variantsData.sampledContracts"> {{ t('products.detail.variesSample', { n: formatNumber(variantsData.sampledContracts) }, variantsData.sampledContracts) }}</span>
         </p>
         <div class="varies">
           <div
@@ -440,7 +466,7 @@ useSeo(() => ({
                 class="rank__link"
               >
                 <span class="rank__name u-truncate">{{ b.name }}</span>
-                <span class="rank__meta">{{ t('products.detail.nPurchases', { n: formatNumber(b.lines) }) }}</span>
+                <span class="rank__meta">{{ counted('purchases', b.lines) }}</span>
                 <MoneyAmount
                   :amount="b.spendUYU > 0 ? b.spendUYU : null"
                   compact
@@ -477,7 +503,7 @@ useSeo(() => ({
                 class="rank__link"
               >
                 <span class="rank__name u-truncate">{{ s.name }}</span>
-                <span class="rank__meta">{{ t('products.detail.nPurchases', { n: formatNumber(s.lines) }) }}</span>
+                <span class="rank__meta">{{ counted('purchases', s.lines) }}</span>
                 <MoneyAmount
                   :amount="s.spendUYU > 0 ? s.spendUYU : null"
                   compact
@@ -558,6 +584,34 @@ useSeo(() => ({
         </DataTable>
       </section>
 
+      <!-- ===== Same catalogue subclass ===== -->
+      <section
+        v-if="related.length"
+        class="block"
+      >
+        <div class="block__head">
+          <h2>{{ t('products.detail.relatedTitle') }}</h2>
+        </div>
+        <p
+          v-if="relatedRubro"
+          class="block__help"
+        >
+          {{ t('products.detail.relatedHelp', { rubro: relatedRubro.label }) }}
+        </p>
+        <DataTable
+          :columns="relatedColumns"
+          :rows="related"
+          :row-key="r => r.code"
+        >
+          <template #cell:name="{ row }">
+            <NuxtLink :to="localePath(`/products/${encodeURIComponent(row.code)}`)">{{ row.name }}</NuxtLink>
+          </template>
+          <template #cell:contractCount="{ row }">
+            {{ formatNumber(row.contractCount) }}
+          </template>
+        </DataTable>
+      </section>
+
       <!-- ===== All contracts of this product ===== -->
       <section class="block">
         <NuxtLink
@@ -608,6 +662,8 @@ useSeo(() => ({
 .head__sep { color: var(--text-muted); }
 
 .head__rubrolink {
+  /* 24 px de alto: el mínimo de WCAG 2.2 para un destino que se toca. */
+  padding-block: 0.25rem;
   color: var(--celeste-deep);
   text-decoration: none;
 }

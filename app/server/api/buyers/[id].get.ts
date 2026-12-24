@@ -1,7 +1,8 @@
 import { createError, defineEventHandler, getQuery, getRouterParam } from 'h3'
-import type { IBuyerPattern } from '../../../types'
+import type { IBuyerPattern } from '../../../../shared/types/database'
 import { connectToDatabase } from '../../utils/database'
 import { BuyerPatternModel } from '../../utils/models'
+import { toInt } from '../../utils/query'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -16,8 +17,8 @@ export default defineEventHandler(async (event) => {
     const query = getQuery(event)
 
     // Pagination parameters
-    const page = parseInt(query.page as string) || 1
-    const limit = parseInt(query.limit as string) || 20
+    const page = toInt(query.page, 1, 1, 1_000_000)
+    const limit = toInt(query.limit, 20, 1, 100)
 
     if (!buyerId) {
       throw createError({
@@ -78,6 +79,7 @@ export default defineEventHandler(async (event) => {
     console.error('Error fetching buyer details:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Internal server error',
     })
   }

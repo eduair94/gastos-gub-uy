@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * "Panel para postulantes" — the historical award context a company needs before
  * bidding on this call, one card per rubro (classification code):
@@ -34,6 +35,7 @@ interface Benchmark {
 
 defineProps<{ benchmarks: Benchmark[] }>()
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
 const productTo = (code: string) => localePath(`/products/${encodeURIComponent(code)}`)
@@ -44,15 +46,9 @@ const explorerTo = (code: string) => localePath(`/contracts?categoryId=${encodeU
 const sellerContractsTo = (code: string, name: string) => localePath(`/contracts?categoryId=${encodeURIComponent(code)}&suppliers=${toQueryListParam(name)}`)
 const buyerContractsTo = (code: string, name: string) => localePath(`/contracts?categoryId=${encodeURIComponent(code)}&buyers=${toQueryListParam(name)}`)
 
-/**
- * Supplier ids may or may not carry the `R/` slash that supplier profiles key on.
- * Normalise, keeping the slash inside a single named-route param so the router
- * doesn't split the path. Mirrors the helper on the product ficha.
- */
 function supplierTo(s: RankEntry) {
   if (!s.id) return localePath(`/contracts?suppliers=${toQueryListParam(s.name)}`)
-  const key = /^[A-Za-z]\d+$/.test(s.id) ? s.id.replace(/^([A-Za-z])/, '$1/') : s.id
-  return localePath({ name: 'suppliers-id', params: { id: key } })
+  return localePath(supplierPath(s.id))
 }
 const buyerTo = (b: RankEntry) => b.id
   ? localePath(`/buyers/${encodeURIComponent(b.id)}`)
@@ -95,18 +91,18 @@ const priceUnitLabel = (pb: PriceBaseline) => [pb.currency, pb.unitName].filter(
           class="rb__stats"
         >
           <span class="rb__stat">
-            <strong>{{ formatNumber(b.product.contractCount) }}</strong> {{ t('llamados.benchContracts') }}
+            <strong>{{ formatNumber(b.product.contractCount) }}</strong> {{ t('llamados.benchContracts', b.product.contractCount) }}
           </span>
           <span class="rb__stat">
-            <strong>{{ formatNumber(b.product.supplierCount) }}</strong> {{ t('llamados.benchSuppliers') }}
+            <strong>{{ formatNumber(b.product.supplierCount) }}</strong> {{ t('llamados.benchSuppliers', b.product.supplierCount) }}
           </span>
           <span class="rb__stat">
-            <strong>{{ formatNumber(b.product.buyerCount) }}</strong> {{ t('llamados.benchBuyers') }}
+            <strong>{{ formatNumber(b.product.buyerCount) }}</strong> {{ t('llamados.benchBuyers', b.product.buyerCount) }}
           </span>
           <span
             v-if="b.product.lastYear"
             class="rb__stat rb__years u-mono"
-          >{{ b.product.firstYear }}–{{ b.product.lastYear }}</span>
+          >{{ b.product.firstYear === b.product.lastYear ? b.product.lastYear : `${b.product.firstYear}–${b.product.lastYear}` }}</span>
         </div>
       </header>
 
@@ -150,7 +146,7 @@ const priceUnitLabel = (pb: PriceBaseline) => [pb.currency, pb.unitName].filter(
               />
             </span>
           </div>
-          <span class="rb__n u-mono">{{ t('llamados.benchComparables', { n: formatNumber(pb.n) }) }}</span>
+          <span class="rb__n u-mono">{{ counted('comparables', pb.n) }}</span>
         </div>
       </div>
 
@@ -177,7 +173,7 @@ const priceUnitLabel = (pb: PriceBaseline) => [pb.currency, pb.unitName].filter(
                 class="rb__ranklink"
               >
                 <span class="rb__rankname u-truncate">{{ s.name }}</span>
-                <span class="rb__rankmeta">{{ t('llamados.benchPurchases', { n: formatNumber(s.lines) }) }}</span>
+                <span class="rb__rankmeta">{{ counted('purchases', s.lines) }}</span>
                 <MoneyAmount
                   :amount="s.spendUYU > 0 ? s.spendUYU : null"
                   compact
@@ -213,7 +209,7 @@ const priceUnitLabel = (pb: PriceBaseline) => [pb.currency, pb.unitName].filter(
                 class="rb__ranklink"
               >
                 <span class="rb__rankname u-truncate">{{ by.name }}</span>
-                <span class="rb__rankmeta">{{ t('llamados.benchPurchases', { n: formatNumber(by.lines) }) }}</span>
+                <span class="rb__rankmeta">{{ counted('purchases', by.lines) }}</span>
                 <MoneyAmount
                   :amount="by.spendUYU > 0 ? by.spendUYU : null"
                   compact

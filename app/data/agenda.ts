@@ -8,8 +8,8 @@
  * arregla corriendo el job más seguido: de 5.496 resultados crudos del buscador quedaron 257 (4,7%
  * de paso) y la prensa uruguaya no escribe sobre compras públicas todos los días.
  *
- * LO QUE SÍ TIENE VOLUMEN DIARIO ES EL REGISTRO. Medido sobre los últimos catorce días: los días
- * hábiles cierran entre 266 y 371 adjudicaciones y los fines de semana quedan en 0 a 7. Ése es el
+ * LO QUE SÍ TIENE VOLUMEN DIARIO ES EL REGISTRO. Un día hábil cierra con cientos de
+ * adjudicaciones y un fin de semana con menos de diez (el rango lo mide el endpoint). Ése es el
  * plato principal de la página; la prensa es guarnición eventual y su estado vacío es el normal.
  *
  * POR QUÉ LOS INDICADORES SON UN ARCHIVO CURADO Y NO UN JOB. Porque medimos qué haría falta y no
@@ -30,7 +30,7 @@
 export type Locale = 'es' | 'en'
 export interface L { es: string, en: string }
 
-export const AGENDA_REVISED_ON = '2026-08-14'
+export const AGENDA_REVISED_ON = '2026-12-24'
 
 /* ------------------------------------------------------------------ */
 /* Indicadores oficiales                                               */
@@ -53,85 +53,98 @@ export const INDICATORS: Indicator[] = [
   {
     key: 'ipc-nivel',
     name: { es: 'IPC, índice general', en: 'CPI, general index' },
-    value: { es: '118,20 (base octubre 2022 = 100)', en: '118.20 (October 2022 = 100)' },
-    reference: { es: 'julio de 2026', en: 'July 2026' },
-    published: '2026-08-05',
+    value: { es: '120,19 (base octubre 2022 = 100)', en: '120.19 (October 2022 = 100)' },
+    reference: { es: 'noviembre de 2026', en: 'November 2026' },
+    published: '2026-12-03',
     body: 'INE',
-    url: 'https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/HTML/IPC/2026/IPC%20Julio%202026.html',
+    url: 'https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/HTML/IPC/2026/IPC%20Noviembre%202026.html',
   },
   {
     key: 'ipc-mes',
     name: { es: 'IPC, variación mensual', en: 'CPI, monthly change' },
-    value: { es: '0,07%', en: '0.07%' },
-    reference: { es: 'julio de 2026', en: 'July 2026' },
-    published: '2026-08-05',
+    value: { es: '0,30%', en: '0.30%' },
+    reference: { es: 'noviembre de 2026', en: 'November 2026' },
+    published: '2026-12-03',
     body: 'INE',
   },
   {
     key: 'ipc-12',
     name: { es: 'IPC, variación en 12 meses', en: 'CPI, 12-month change' },
-    value: { es: '4,27%', en: '4.27%' },
-    reference: { es: 'julio de 2026', en: 'July 2026' },
-    published: '2026-08-05',
+    value: { es: '5,04%', en: '5.04%' },
+    reference: { es: 'noviembre de 2026', en: 'November 2026' },
+    published: '2026-12-03',
     body: 'INE',
   },
   {
     key: 'ipc-acum',
     name: { es: 'IPC, acumulada en el año', en: 'CPI, year to date' },
-    value: { es: '3,40%', en: '3.40%' },
-    reference: { es: 'julio de 2026', en: 'July 2026' },
-    published: '2026-08-05',
+    value: { es: '5,14%', en: '5.14%' },
+    reference: { es: 'noviembre de 2026', en: 'November 2026' },
+    published: '2026-12-03',
     body: 'INE',
   },
   {
     key: 'desempleo',
     name: { es: 'Tasa de desempleo, total país', en: 'Unemployment rate, whole country' },
-    value: { es: '7,0%', en: '7.0%' },
-    reference: { es: 'junio de 2026', en: 'June 2026' },
-    published: '2026-07-29',
+    value: { es: '6,9%', en: '6.9%' },
+    reference: { es: 'noviembre de 2026', en: 'November 2026' },
+    published: '2026-12-21',
     body: 'INE (ECH)',
-    url: 'https://www.gub.uy/instituto-nacional-estadistica/tematica/actividad-empleo-desempleo',
+    url: 'https://www.gub.uy/instituto-nacional-estadistica/comunicacion/publicaciones/actividad-empleo-desempleo-ech-noviembre-2026',
     note: {
-      es: 'Montevideo 6,9% e interior 7,1%. Tasa de actividad 63,9% y de empleo 59,5%.',
-      en: 'Montevideo 6.9% and the interior 7.1%. Activity rate 63.9% and employment rate 59.5%.',
+      es: 'Montevideo 6,6% e interior 7,1%. Tasa de actividad 64,5% y de empleo 60,1%. En octubre el desempleo fue 6,5%.',
+      en: 'Montevideo 6.6% and the interior 7.1%. Activity rate 64.5% and employment rate 60.1%. In October unemployment was 6.5%.',
     },
   },
   {
     key: 'pib',
     name: { es: 'PIB, variación interanual', en: 'GDP, year-on-year change' },
-    value: { es: '+0,9%', en: '+0.9%' },
-    reference: { es: 'primer trimestre de 2026', en: 'first quarter of 2026' },
+    value: { es: '+1,5%', en: '+1.5%' },
+    reference: { es: 'tercer trimestre de 2026', en: 'third quarter of 2026' },
     published: null,
     body: 'BCU',
-    url: 'https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Paginas/Ultimo-informe-disponible.aspx',
+    url: 'https://ladiaria.com.uy/economia/articulo/2026/12/la-economia-se-recupero-en-el-tercer-trimestre/',
     note: {
-      es: 'La variación desestacionalizada contra el trimestre anterior es +0,8%: son dos medidas distintas del mismo trimestre, no una contradicción. El dato viene marcado como provisional y el BCU revisa trimestres anteriores.',
-      en: 'The seasonally adjusted change against the previous quarter is +0.8%: two different measures of the same quarter, not a contradiction. The figure is flagged provisional and the central bank revises earlier quarters.',
+      es: 'La variación desestacionalizada contra el trimestre anterior es +1,1%: son dos medidas distintas del mismo trimestre, no una contradicción. La cifra es del BCU y la leímos en la diaria: no pudimos abrir el informe del organismo. El BCU revisa trimestres anteriores.',
+      en: 'The seasonally adjusted change against the previous quarter is +1.1%: two different measures of the same quarter, not a contradiction. The figure is the central bank\'s and we read it in la diaria: we could not open the bank\'s own report. The central bank revises earlier quarters.',
     },
   },
   {
     key: 'ims',
-    name: { es: 'Índice medio de salarios, nominal', en: 'Average wage index, nominal' },
-    value: { es: '+5,16% en 12 meses', en: '+5.16% over 12 months' },
-    reference: { es: 'junio de 2026', en: 'June 2026' },
-    published: '2026-07-31',
+    name: { es: 'Índice medio de salarios', en: 'Average wage index' },
+    value: { es: '+5,94% en 12 meses', en: '+5.94% over 12 months' },
+    reference: { es: 'octubre de 2026', en: 'October 2026' },
+    published: '2026-11-30',
     body: 'INE',
-    url: 'https://www.gub.uy/instituto-nacional-estadistica/tematica/indice-medio-salarios',
+    url: 'https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/HTML/IMS/2026/IMS%20Octubre%202026.html',
     note: {
-      es: 'Variación mensual 0,04% y acumulada del año 3,87%. El salario REAL —el que descuenta la inflación— no lo publicamos: el informe del INE que lo trae se trunca al abrirlo y no pudimos leer el cuadro, así que la cifra que circula queda afuera hasta poder verificarla.',
-      en: 'Monthly change 0.04% and 3.87% year to date. We do not publish the REAL wage — the one net of inflation: the INE report carrying it truncates when opened and we could not read the table, so the figure in circulation stays out until we can verify it.',
+      es: 'Variación mensual 0,11% y acumulada del año 5,36%.',
+      en: 'Monthly change 0.11% and 5.36% year to date.',
+    },
+  },
+  {
+    key: 'ims-real',
+    name: { es: 'Salario real', en: 'Real wage' },
+    value: { es: '+1,02% en 12 meses', en: '+1.02% over 12 months' },
+    reference: { es: 'octubre de 2026', en: 'October 2026' },
+    published: '2026-11-30',
+    body: 'INE',
+    note: {
+      es: 'Es el índice medio de salarios descontada la inflación. En el mes bajó 0,48% y en el año acumula 0,51%.',
+      en: 'It is the average wage index net of inflation. It fell 0.48% in the month and is up 0.51% year to date.',
     },
   },
   {
     key: 'icc',
     name: { es: 'Índice de Confianza del Consumidor', en: 'Consumer Confidence Index' },
-    value: { es: '46,3 puntos', en: '46.3 points' },
-    reference: { es: 'junio de 2026', en: 'June 2026' },
-    published: '2026-08-01',
+    value: { es: '46,6 puntos', en: '46.6 points' },
+    reference: { es: 'octubre de 2026', en: 'October 2026' },
+    published: '2026-11-24',
     body: 'Equipos Consultores + UCU Business School',
+    url: 'https://www.elobservador.com.uy/economia-y-empresas/confianza-los-consumidores-volvio-caer-y-continua-zona-moderado-pesimismo-n6065005',
     note: {
-      es: 'Bimestral, no mensual: −1,6 puntos contra abril (47,9) y −13% interanual. La comparación es contra abril, no contra mayo, como repiten varios resúmenes automáticos: en mayo no hubo medición. La ficha del estudio —telefónica, 500 casos, ±4,8% con 95% de confianza, metodología del índice de la Universidad de Michigan— corresponde al diseño publicado en el informe de abril de 2026; ninguna ola publica sus fechas de campo.',
-      en: 'Bimonthly, not monthly: −1.6 points against April (47.9) and −13% year on year. The comparison is against April, not May, as several automated summaries repeat: there was no May wave. The study note — telephone, 500 cases, ±4.8% at 95% confidence, University of Michigan index methodology — belongs to the design published in the April 2026 report; no wave publishes its field dates.',
+      es: 'Bimestral, no mensual: −0,5 puntos contra agosto y −4,3 puntos contra octubre de 2025. La fecha es la de la nota de prensa donde lo leímos: no abrimos el informe original. La última ficha técnica que leímos es la de abril de 2026: telefónica, 500 casos, ±4,8% con 95% de confianza.',
+      en: 'Bimonthly, not monthly: −0.5 points against August and −4.3 points against October 2025. The date is that of the press piece where we read it: we did not open the original report. The last study note we read is from April 2026: telephone, 500 cases, ±4.8% at 95% confidence.',
     },
   },
 ]
@@ -153,16 +166,16 @@ export const EXPECTATIONS_PANELS = [
   {
     key: 'ine',
     source: { es: 'INE, Encuesta de Expectativas Empresariales', en: 'INE, Business Expectations Survey' },
-    published: '2026-08-07',
-    reference: { es: 'julio de 2026', en: 'July 2026' },
+    published: '2026-12-07',
+    reference: { es: 'noviembre de 2026', en: 'November 2026' },
     universe: {
       es: 'empresas privadas grandes; el INE no publica en la página de difusión la ficha con el tamaño de muestra y la tasa de respuesta, y el informe técnico completo no se pudo descargar',
       en: 'large private firms; the agency does not publish the note with sample size and response rate on the release page, and the full technical report could not be downloaded',
     },
     statistic: { es: 'media recortada al 90%', en: '90% trimmed mean' },
     values: {
-      es: 'Inflación esperada para 2026, 5,0%; para el año móvil cerrado en junio de 2027, 5,3%; para el cerrado en junio de 2028, 5,4%.',
-      en: 'Expected inflation for 2026, 5.0%; for the rolling year to June 2027, 5.3%; to June 2028, 5.4%.',
+      es: 'Inflación esperada para 2026, 5,1%; para el año móvil cerrado en octubre de 2027, 5,2%; para el cerrado en octubre de 2028, 5,4%.',
+      en: 'Expected inflation for 2026, 5.1%; for the rolling year to October 2027, 5.2%; to October 2028, 5.4%.',
     },
     url: 'https://www.gub.uy/instituto-nacional-estadistica/tematica/eee-encuesta-expectativas-empresariales',
   },
@@ -181,22 +194,22 @@ export interface CalendarEntry {
 }
 
 export const CALENDAR: CalendarEntry[] = [
-  { key: 'ippn-07', what: { es: 'IPPN de julio de 2026', en: 'Producer price index, July 2026' }, date: '2026-08-17' },
-  { key: 'ech-ing-2t', what: { es: 'ECH, ingresos del 2º trimestre de 2026', en: 'Household survey, Q2 2026 incomes' }, date: '2026-08-19' },
-  { key: 'ech-07', what: { es: 'Desempleo (ECH) de julio de 2026', en: 'Unemployment (household survey), July 2026' }, date: '2026-08-27' },
-  { key: 'ims-07', what: { es: 'IMS de julio de 2026', en: 'Average wage index, July 2026' }, date: '2026-08-31' },
-  { key: 'ipc-08', what: { es: 'IPC de agosto de 2026', en: 'CPI, August 2026' }, date: '2026-09-03' },
-  { key: 'ui-09', what: { es: 'Unidad Indexada de setiembre de 2026', en: 'Indexed Unit, September 2026' }, date: '2026-09-03' },
-  { key: 'eee-08', what: { es: 'Expectativas empresariales de agosto de 2026', en: 'Business expectations, August 2026' }, date: '2026-09-07' },
-  { key: 'ech-08', what: { es: 'Desempleo (ECH) de agosto de 2026', en: 'Unemployment (household survey), August 2026' }, date: '2026-09-24' },
-  { key: 'ipc-09', what: { es: 'IPC de setiembre de 2026', en: 'CPI, September 2026' }, date: '2026-10-05' },
+  { key: 'ech-area-11', what: { es: 'Mercado de trabajo por área geográfica (ECH), setiembre a noviembre de 2026', en: 'Labour market by area (household survey), September to November 2026' }, date: '2026-12-28' },
+  { key: 'ims-11', what: { es: 'Índice medio de salarios de noviembre de 2026', en: 'Average wage index, November 2026' }, date: '2026-12-30' },
+  { key: 'ipc-12', what: { es: 'IPC de diciembre de 2026', en: 'CPI, December 2026' }, date: '2027-01-05' },
+  { key: 'ui-01', what: { es: 'Unidad Indexada de enero de 2027', en: 'Indexed Unit, January 2027' }, date: '2027-01-05' },
+  { key: 'eee-12', what: { es: 'Expectativas empresariales de diciembre de 2026', en: 'Business expectations, December 2026' }, date: '2027-01-11' },
+  { key: 'ippn-12', what: { es: 'IPPN de diciembre de 2026', en: 'Producer price index, December 2026' }, date: '2027-01-15' },
+  { key: 'ims-12', what: { es: 'Índice medio de salarios de diciembre de 2026', en: 'Average wage index, December 2026' }, date: '2027-01-29' },
+  { key: 'ipc-02', what: { es: 'IPC de febrero de 2027', en: 'CPI, February 2027' }, date: '2027-03-03' },
+  { key: 'ipc-03', what: { es: 'IPC de marzo de 2027', en: 'CPI, March 2027' }, date: '2027-04-05' },
   {
-    key: 'pib-2t',
-    what: { es: 'PIB del 2º trimestre de 2026', en: 'GDP, Q2 2026' },
+    key: 'pib-4t',
+    what: { es: 'PIB del 4º trimestre de 2026', en: 'GDP, Q4 2026' },
     date: null,
     approx: {
-      es: 'setiembre de 2026 — el BCU no anticipa el día exacto; el patrón histórico es 1T en junio, 2T en setiembre, 3T en diciembre y 4T en marzo',
-      en: 'September 2026 — the central bank does not announce the exact day; the historical pattern is Q1 in June, Q2 in September, Q3 in December and Q4 in March',
+      es: 'marzo de 2027 — el BCU no anticipa el día exacto; el patrón histórico es 1T en junio, 2T en setiembre, 3T en diciembre y 4T en marzo',
+      en: 'March 2027 — the central bank does not announce the exact day; the historical pattern is Q1 in June, Q2 in September, Q3 in December and Q4 in March',
     },
   },
 ]
@@ -250,10 +263,10 @@ export const AGENDA_SOURCES = [
   {
     key: 'oficiales',
     items: [
-      { label: 'INE — IPC de julio de 2026', url: 'https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/HTML/IPC/2026/IPC%20Julio%202026.html' },
+      { label: 'INE — IPC de noviembre de 2026', url: 'https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/HTML/IPC/2026/IPC%20Noviembre%202026.html' },
       { label: 'INE — actividad, empleo y desempleo', url: 'https://www.gub.uy/instituto-nacional-estadistica/tematica/actividad-empleo-desempleo' },
-      { label: 'INE — índice medio de salarios de junio de 2026', url: 'https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/HTML/IMS/2026/IMS%20Junio%202026.html' },
-      { label: 'INE — Encuesta de Expectativas Empresariales de julio de 2026', url: 'https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/HTML/EEE/2026/IN-ECO-EEE-2026-M-07-V.1.0.html' },
+      { label: 'INE — índice medio de salarios de octubre de 2026', url: 'https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/HTML/IMS/2026/IMS%20Octubre%202026.html' },
+      { label: 'INE — Encuesta de Expectativas Empresariales de noviembre de 2026', url: 'https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/HTML/EEE/2026/IN-ECO-EEE-2026-M-11-V.1.0.html' },
       { label: 'INE — calendario de difusión', url: 'https://www.gub.uy/instituto-nacional-estadistica/comunicacion/calendario-actividades' },
       { label: 'BCU — último informe de cuentas nacionales', url: 'https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Paginas/Ultimo-informe-disponible.aspx' },
       { label: 'BCU — cotizaciones', url: 'https://www.bcu.gub.uy/Estadisticas-e-Indicadores/Paginas/Cotizaciones.aspx' },
@@ -297,9 +310,11 @@ const CONTENT = {
     todayTag: 'En vivo',
     todayTitle: 'Hoy en el registro',
     todayDek: 'Adjudicaciones que entraron al registro de compras públicas, por día de carga.',
+    // {min} y {max} los mide el endpoint sobre la misma serie que dibuja el gráfico.
+    todayRange: 'Esto sí tiene volumen todos los días hábiles: en los últimos catorce días, cada uno cerró con entre {min} y {max} adjudicaciones. Los fines de semana y los feriados casi no entra nada.',
+    todayRangeEmpty: 'Esto sí tiene volumen todos los días hábiles. Los fines de semana y los feriados casi no entra nada.',
     today: [
-      'Esto sí tiene volumen todos los días. En los últimos catorce días, los días hábiles cerraron entre 266 y 371 adjudicaciones y los fines de semana quedaron entre cero y siete.',
-      'El número de hoy se llena durante el día: a las nueve de la mañana suele haber unas pocas y al cierre unas trescientas. Por eso al lado va la serie de los últimos catorce días, sin la cual un número bajo se lee como una caída cuando en realidad es la hora.',
+      'El número de hoy se llena durante el día: a las nueve de la mañana suele haber unas pocas y al cierre, cientos. Por eso abajo va la serie de los últimos catorce días, sin la cual un número bajo se lee como una caída cuando en realidad es la hora.',
     ],
     tileToday: 'adjudicaciones cargadas hoy',
     tileTodaySub: 'el día todavía se está llenando',
@@ -308,7 +323,7 @@ const CONTENT = {
     tileAvg: 'promedio de un día hábil',
     tileAvgSub: 'medido sobre los últimos catorce días',
     tilePress: 'notas de prensa guardadas en total',
-    tilePressSub: 'de las cuales una es de los últimos siete días',
+    tilePressSub: '{n} de los últimos siete días',
     seriesTitle: 'Los últimos catorce días',
     latestTitle: 'Las últimas que entraron',
     emptyToday: 'Todavía no entró ninguna adjudicación hoy',
@@ -325,7 +340,7 @@ const CONTENT = {
     noDigestTitle: 'Por qué esto no es un resumen diario de prensa',
     noDigestDek: 'Medición nuestra sobre nuestro propio archivo, 14 de agosto de 2026.',
     noDigest: [
-      'Guardamos noticias por organismo: una búsqueda por cada uno de los 396 organismos que aparecen en el registro de compras. El archivo tiene hoy 257 notas.',
+      'Guardamos noticias por organismo: una búsqueda por cada uno de los 396 organismos que aparecen en el registro de compras. El día de la medición el archivo tenía 257 notas.',
       'De esas 257, ninguna se publicó en las últimas 24 horas. Ninguna en los últimos 3 días. Una en los últimos 7. Ocho en los últimos 30. La mediana de antigüedad es de 666 días; casi dos tercios tienen más de un año y la más vieja es de 2001.',
       'Correr la búsqueda más seguido no arregla eso. El cuello no es la cadencia: de 5.496 resultados que devolvió el buscador quedaron 257 después del filtro —un 4,7% de paso— y la prensa uruguaya no escribe sobre compras públicas todos los días. Barrer los 396 organismos a diario multiplicaría por cinco la carga sobre un servicio de terceros para conseguir, según lo medido, alrededor de una nota nueva por semana en todo el sitio.',
       'Así que la prensa acá es guarnición eventual, no plato principal. Y la sección está diseñada para que estar vacía sea su estado normal.',
@@ -338,7 +353,7 @@ const CONTENT = {
     ],
     cadenceTitle: 'La cadencia honesta de cada capa',
     cadence: [
-      { layer: 'El registro de compras', rate: 'diaria', why: 'El corpus tiene volumen diario: entre 266 y 371 adjudicaciones por día hábil.' },
+      { layer: 'El registro de compras', rate: 'diaria', why: 'Entran cientos de adjudicaciones por día hábil. El gráfico de arriba lo mide.' },
       { layer: 'Los indicadores oficiales', rate: 'cuando los publica el organismo', why: 'El IPC es mensual con tres a cinco días de rezago; el desempleo, mensual con unas cuatro semanas; el PIB, trimestral. Las fechas futuras están publicadas y las mostramos.' },
       { layer: 'La prensa', rate: 'eventual', why: 'Aparece cuando aparece. El estado vacío es el normal y la sección está diseñada para eso, no para mostrar un error.' },
       { layer: 'El resumen redactado', rate: 'semanal', why: 'Ya existe: los números semanales del blog, escritos por un modelo que sólo recibe hechos cerrados del corpus y nunca titulares de terceros. No lo duplicamos: lo enlazamos.' },
@@ -349,18 +364,19 @@ const CONTENT = {
     indTitle: 'Los números oficiales, con su fecha',
     indDek: 'Cada indicador con dos fechas distintas: la del período que mide y la del día en que se publicó.',
     ind: [
-      'Confundir la fecha de referencia con la de publicación es el error más común en la cobertura de estos números. El IPC de julio salió el 5 de agosto; el desempleo de junio, el 29 de julio. La tabla muestra siempre las dos.',
+      'Confundir la fecha de referencia con la de publicación es el error más común en la cobertura de estos números. El IPC de noviembre salió el 3 de diciembre; el desempleo de noviembre, el 21 de diciembre. La tabla muestra siempre las dos.',
       'Estos valores se leen a mano. El INE no tiene API —sus conjuntos de datos abiertos no incluyen IPC, IMS ni ECH— y sus informes llevan sufijo de versión en la URL, así que un job que apunte a una versión serviría el dato viejo indefinidamente sin fallar si el organismo corrige. Preferimos una tabla curada con su fecha de verificación antes que un automatismo que envejece en silencio.',
     ],
     indCols: { name: 'Indicador', value: 'Valor', reference: 'Período que mide', published: 'Publicado', body: 'Organismo' },
     indPendiente: 'no figura',
+    indStale: 'Ojo: pasó más de un mes y medio desde la última verificación. Es probable que cada organismo ya haya publicado un número más nuevo.',
 
     expTag: 'Expectativas de inflación',
     expTitle: 'Qué inflación esperan los que compran y venden',
     expDek: 'Las expectativas de las empresas, publicadas. Las de los analistas, no: no pudimos abrirlas en su fuente.',
     exp: [
       'Hay dos relevamientos de expectativas de inflación en Uruguay y miden universos distintos: el Banco Central pregunta a analistas y el INE pregunta a empresas. Acá va uno solo.',
-      'Las empresas esperan 5,0% para 2026, 5,3% para el año móvil que cierra en junio de 2027 y 5,4% para el siguiente. El INE resume con una media recortada al 90%, que descarta los extremos antes de promediar.',
+      'Las empresas esperan 5,1% para 2026, 5,2% para el año móvil que cierra en octubre de 2027 y 5,4% para el siguiente. El INE resume con una media recortada al 90%, que descarta los extremos antes de promediar.',
       'Del relevamiento de analistas del Banco Central habíamos anotado siete cifras. No las publicamos: el sitio del organismo se sirve con JavaScript y los archivos esperables devuelven error, así que una segunda verificación no consiguió reabrir ni una sola. Publicar números que no se pueden volver a mirar es exactamente lo que esta página le reprocha a la cobertura apurada.',
       'Cuando el Banco Central publique de una forma que se pueda leer y verificar, las dos van a estar acá una al lado de la otra —rotuladas, no promediadas—, que es lo mismo que hacemos con las encuestas de opinión.',
     ],
@@ -385,7 +401,7 @@ const CONTENT = {
     pressDek: 'Titular, medio, fecha y enlace. Cada ítem enlaza también a la ficha del organismo en este sitio.',
     press: [
       'Esto es una búsqueda, no una curaduría: consultamos por el nombre de cada organismo del registro y guardamos lo que devuelve. Que una nota mencione a un organismo no significa que hable de una compra, y que no aparezca no significa que no exista.',
-      'Cada ítem lleva una etiqueta de qué tipo de fuente es, porque un quinto de lo que devuelve la búsqueda no es prensa: sobre las 257 notas guardadas, 53 vienen de portales del propio Estado o de un partido. En un panel de ocho ítems eso pasa desapercibido; en una lista ordenada por fecha, un comunicado aparecería arriba junto a periodismo, sin distinción.',
+      'Cada ítem lleva una etiqueta de qué tipo de fuente es, porque un quinto de lo que devuelve la búsqueda no es prensa: en la medición de agosto, 53 de las 257 notas guardadas venían de portales del propio Estado o de un partido. En un panel de ocho ítems eso pasa desapercibido; en una lista ordenada por fecha, un comunicado aparecería arriba junto a periodismo, sin distinción.',
       'Y cada ítem enlaza al organismo en nuestro registro. Si no cruza con un registro nuestro, no entra: para leer noticias sueltas hay lugares mejores que éste.',
     ],
     pressEmpty: 'No hay notas guardadas',
@@ -452,9 +468,10 @@ const CONTENT = {
     todayTag: 'Live',
     todayTitle: 'Today in the record',
     todayDek: 'Awards that entered the public-procurement record, by day of loading.',
+    todayRange: 'This does have volume every working day: over the last fourteen days, each one closed with between {min} and {max} awards. At weekends and on holidays almost nothing comes in.',
+    todayRangeEmpty: 'This does have volume every working day. At weekends and on holidays almost nothing comes in.',
     today: [
-      'This does have daily volume. Over the last fourteen days, working days closed between 266 and 371 awards and weekends stayed between zero and seven.',
-      'Today\'s figure fills up over the course of the day: at nine in the morning there are usually a handful and by close around three hundred. That is why the fourteen-day series sits next to it — without it, a low number reads as a collapse when it is really just the hour.',
+      'Today\'s figure fills up over the course of the day: at nine in the morning there are usually a handful and by close, hundreds. That is why the fourteen-day series sits below — without it, a low number reads as a collapse when it is really just the hour.',
     ],
     tileToday: 'awards loaded today',
     tileTodaySub: 'the day is still filling up',
@@ -463,7 +480,7 @@ const CONTENT = {
     tileAvg: 'average for a working day',
     tileAvgSub: 'measured over the last fourteen days',
     tilePress: 'press items stored in total',
-    tilePressSub: 'of which one is from the last seven days',
+    tilePressSub: '{n} from the last seven days',
     seriesTitle: 'The last fourteen days',
     latestTitle: 'The most recent to arrive',
     emptyToday: 'No award has entered today yet',
@@ -480,7 +497,7 @@ const CONTENT = {
     noDigestTitle: 'Why this is not a daily press digest',
     noDigestDek: 'Our own measurement of our own archive, 14 August 2026.',
     noDigest: [
-      'We store press items by agency: one search for each of the 396 agencies that appear in the procurement record. The archive today holds 257 items.',
+      'We store press items by agency: one search for each of the 396 agencies that appear in the procurement record. On the day of the measurement the archive held 257 items.',
       'Of those 257, none was published in the last 24 hours. None in the last 3 days. One in the last 7. Eight in the last 30. The median age is 666 days; almost two thirds are more than a year old and the oldest is from 2001.',
       'Running the search more often does not fix that. The bottleneck is not the cadence: of 5,496 raw results the search returned, 257 survived the filter — a 4.7% pass rate — and the Uruguayan press simply does not write about public procurement every day. Sweeping all 396 agencies daily would multiply the load on a third-party service fivefold to obtain, as measured, roughly one new item a week across the whole site.',
       'So press here is an occasional side dish, not the main course. And the section is designed so that being empty is its normal state.',
@@ -493,7 +510,7 @@ const CONTENT = {
     ],
     cadenceTitle: 'The honest cadence of each layer',
     cadence: [
-      { layer: 'The procurement record', rate: 'daily', why: 'The corpus has daily volume: between 266 and 371 awards per working day.' },
+      { layer: 'The procurement record', rate: 'daily', why: 'Hundreds of awards come in every working day. The chart above measures it.' },
       { layer: 'The official indicators', rate: 'when the agency publishes them', why: 'The CPI is monthly with three to five days of lag; unemployment, monthly with about four weeks; GDP, quarterly. The future dates are published and we show them.' },
       { layer: 'The press', rate: 'occasional', why: 'It turns up when it turns up. The empty state is the normal one and the section is designed for that, not to show an error.' },
       { layer: 'The written summary', rate: 'weekly', why: 'It already exists: the weekly issues on the blog, written by a model that receives only closed facts from the corpus and never third-party headlines. We do not duplicate it: we link to it.' },
@@ -504,18 +521,19 @@ const CONTENT = {
     indTitle: 'The official numbers, with their dates',
     indDek: 'Each indicator with two different dates: the period it measures and the day it was published.',
     ind: [
-      'Confusing the reference date with the publication date is the commonest error in the coverage of these numbers. July\'s CPI came out on 5 August; June\'s unemployment, on 29 July. The table always shows both.',
+      'Confusing the reference date with the publication date is the commonest error in the coverage of these numbers. November\'s CPI came out on 3 December; November\'s unemployment, on 21 December. The table always shows both.',
       'These values are read by hand. The statistics institute has no API — its open datasets include neither CPI nor wage index nor household survey — and its reports carry a version suffix in the URL, so a job pointing at one version would serve the old figure indefinitely without failing if the agency issues a correction. We prefer a curated table with its verification date to an automation that ages in silence.',
     ],
     indCols: { name: 'Indicator', value: 'Value', reference: 'Period measured', published: 'Published', body: 'Agency' },
     indPendiente: 'not stated',
+    indStale: 'Note: more than six weeks have passed since the last check. Each agency has probably published a newer figure.',
 
     expTag: 'Inflation expectations',
     expTitle: 'What inflation those who buy and sell expect',
     expDek: 'Business expectations, published. Analyst expectations, not: we could not open them at source.',
     exp: [
       'There are two inflation-expectation surveys in Uruguay and they measure different universes: the central bank asks analysts and the statistics institute asks firms. Only one is here.',
-      'Firms expect 5.0% for 2026, 5.3% for the rolling year ending June 2027 and 5.4% for the next. The agency summarises with a 90% trimmed mean, which discards the extremes before averaging.',
+      'Firms expect 5.1% for 2026, 5.2% for the rolling year ending October 2027 and 5.4% for the next. The agency summarises with a 90% trimmed mean, which discards the extremes before averaging.',
       'From the central bank\'s analyst survey we had noted seven figures. We do not publish them: the site is served with JavaScript and the expected files return errors, so a second verification could not reopen a single one. Publishing numbers that cannot be looked at again is exactly what this page holds against hurried coverage.',
       'When the central bank publishes in a form that can be read and verified, both will sit here side by side — labelled, not averaged — which is what we do with opinion polls.',
     ],
@@ -540,7 +558,7 @@ const CONTENT = {
     pressDek: 'Headline, outlet, date and link. Each item also links to the agency\'s file on this site.',
     press: [
       'This is a search, not a curation: we query by the name of each agency in the record and store what comes back. That an item mentions an agency does not mean it is about a purchase, and that it does not appear does not mean it does not exist.',
-      'Each item carries a label for what kind of source it is, because a fifth of what the search returns is not press: of the 257 stored items, 53 come from portals of the state itself or of a party. Inside an eight-item panel that goes unnoticed; in a list ordered by date, a press release would sit at the top next to journalism, undistinguished.',
+      'Each item carries a label for what kind of source it is, because a fifth of what the search returns is not press: in the August measurement, 53 of the 257 stored items came from portals of the state itself or of a party. Inside an eight-item panel that goes unnoticed; in a list ordered by date, a press release would sit at the top next to journalism, undistinguished.',
       'And each item links to the agency in our record. If it does not cross with a record of ours, it does not enter: for loose news there are better places than this one.',
     ],
     pressEmpty: 'No stored items',

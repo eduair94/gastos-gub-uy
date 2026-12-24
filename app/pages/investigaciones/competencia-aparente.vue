@@ -61,7 +61,7 @@ useSeo(() => ({
 const titn = (s: string) => s.replace(/\s+/g, ' ').trim().split(' ').map(w => w.length > 2 ? w[0] + w.slice(1).toLowerCase() : w).join(' ')
 
 const nf = computed(() => new Intl.NumberFormat(locale.value === 'en' ? 'en-US' : 'es-UY'))
-const pct = (x: number) => `${(100 * x).toFixed(1).replace('.', locale.value === 'en' ? '.' : ',')} %`
+const pct = (x: number) => `${formatDecimal(100 * x)} %`
 
 /** Un renglón por par, con el vínculo que lo hizo entrar y su saldo de llamados. */
 const pairRows = computed(() => PAIRS.map(p => ({

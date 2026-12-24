@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { UdecoSanctionModel, UdecoSupplierStatsModel } from '../../utils/models'
-import { escapeRegex } from '../../utils/query'
+import { safeRegex, sanitizeSearch, ownValue } from '../../utils/query'
 
 /**
  * State suppliers sanctioned by the Unidad de Defensa del Consumidor — the read side.
@@ -47,12 +47,13 @@ export default defineEventHandler(async (event) => {
     if (typeof rut === 'string' && rut) filter.rut = rut.replace(/\D/g, '')
     if (typeof tipo === 'string' && tipo) filter.tipos = tipo
     if (onlyFines === 'true') filter.fines = { $gt: 0 }
-    if (typeof search === 'string' && search.trim().length >= 3) {
-      const rx = new RegExp(escapeRegex(search.trim()), 'i')
+    const searchText = sanitizeSearch(search)
+    if (searchText && searchText.length >= 3) {
+      const rx = safeRegex(searchText)
       filter.$or = [{ razonSocial: rx }, { nombreComercial: rx }, { supplierName: rx }]
     }
 
-    const sort = SORT_FIELDS[sortBy as string] ?? SORT_FIELDS.fines!
+    const sort = ownValue(SORT_FIELDS, sortBy) ?? SORT_FIELDS.fines!
     const pageNum = Math.max(1, Number(page) || 1)
     const limitNum = Math.min(100, Math.max(1, Number(limit) || 25))
 
@@ -84,9 +85,9 @@ export default defineEventHandler(async (event) => {
     const pageRuts = firms.map((f: any) => f.rut)
     const detail = pageRuts.length
       ? await UdecoSanctionModel.find(
-        { rut: { $in: pageRuts } },
-        { _id: 0, rut: 1, fechaResolucion: 1, tipo: 1, motivo: 1, montoUr: 1, departamento: 1 },
-      ).sort({ fechaResolucion: -1 }).lean()
+          { rut: { $in: pageRuts } },
+          { _id: 0, rut: 1, fechaResolucion: 1, tipo: 1, motivo: 1, montoUr: 1, departamento: 1 },
+        ).sort({ fechaResolucion: -1 }).lean()
       : []
 
     const byRut = new Map<string, any[]>()
@@ -138,6 +139,6 @@ export default defineEventHandler(async (event) => {
   catch (error) {
     if ((error as { statusCode?: number }).statusCode) throw error
     console.error('Error fetching UDECO sanctions:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to fetch sanctions' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch sanctions' })
   }
 })
