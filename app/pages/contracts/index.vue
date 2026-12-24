@@ -387,6 +387,12 @@ const excluded = computed(() => {
   return !statsPending.value && e?.count > 0 ? e : null
 })
 
+/** Registros con monto negativo: el organismo cobra, no gasta. El total no los resta. */
+const income = computed(() => {
+  const i = stats.value?.income
+  return !statsPending.value && i?.count > 0 ? i : null
+})
+
 const byYear = computed(() =>
   (stats.value?.byYear ?? [])
     .filter((d: any) => d.year && (byYearIsCount.value ? d.count > 0 : d.value > 0))
@@ -692,7 +698,7 @@ useSeo(() => ({
             </template>
 
             <p
-              v-else-if="!statsPending && !excluded && count !== 0"
+              v-else-if="!statsPending && !excluded && !income && count !== 0"
               class="strip__hint"
             >
               {{ byTenderData ? t('contracts.noticesHaveNoAmount') : t('contracts.needFilter') }}
@@ -718,6 +724,12 @@ useSeo(() => ({
             class="strip__hint strip__hint--wide"
           >
             {{ t('contracts.excluded', { n: formatNumber(excluded.count), amount: formatMoney(excluded.value, 'UYU', { compact: true }) }, excluded.count) }}
+          </p>
+          <p
+            v-if="income"
+            class="strip__hint strip__hint--wide"
+          >
+            {{ t('contracts.income', { n: formatNumber(income.count), amount: formatMoney(income.value, 'UYU', { compact: true }) }, income.count) }}
           </p>
         </div>
 

@@ -266,6 +266,8 @@ export const openApiDocument = {
           + '**Sums leave the same records out.** `totalValue`, `avgValue`, `byYear` values and the top '
           + 'lists do not add an amount >= 5e10 UYU. `count` still includes those records, and '
           + '`excluded` reports how many there are and the amount left out.\n\n'
+          + '**The sums do not subtract income.** A negative amount is money the agency receives, for '
+          + 'example for a concession. `income` reports how many there are and their total.\n\n'
           + '**`avgValue` averages only contracts that have an amount** — it is not `totalValue / count`. '
           + 'Compare against `meta.countWithAmount`.\n\n'
           + '**`topSuppliers` values are an upper bound.** A release stores one amount, not one per '
@@ -1223,14 +1225,25 @@ export const openApiDocument = {
           totalValue: {
             type: ['number', 'null'],
             description: 'Sum of `amount.primaryAmount` (UYU) over the matched set. **`null` when no '
-              + 'filters are applied.** Includes the corrupt outlier records, so it is not robust — a '
-              + 'handful of releases dominate any broad total.',
-            example: 609352628373,
+              + 'filters are applied.** Leaves out amounts >= 5e10 UYU (see `excluded`) and negative '
+              + 'amounts (see `income`).',
+            example: 216946306118,
           },
           avgValue: {
             type: ['number', 'null'],
             description: 'Mean over contracts that **have** an amount — not `totalValue / count`. `null` '
-              + 'when unfiltered. Skewed by the same outliers; prefer `medianValue`.',
+              + 'when unfiltered. A few large contracts pull it up; prefer `medianValue`.',
+          },
+          excluded: {
+            type: 'object',
+            description: 'Filtered only. Matched records with an impossible amount: in the list, not in the sums.',
+            properties: { count: { type: 'integer', example: 1 }, value: { type: 'number', example: 392369350000 } },
+          },
+          income: {
+            type: 'object',
+            description: 'Filtered only. Matched records where the agency gets paid (negative amount): in the '
+              + 'list, not in the sums. `value` is positive.',
+            properties: { count: { type: 'integer', example: 38 }, value: { type: 'number' } },
           },
           medianValue: {
             type: ['number', 'null'],
@@ -1239,7 +1252,7 @@ export const openApiDocument = {
               + 'contract in the set has a usable amount. **This is the honest "typical contract" figure:** '
               + 'half of all matched purchases are smaller than this.\n\nFor scale: across the whole '
               + 'collection the median is ~17,000 UYU. For `year=2024` the median is ~41,113 UYU while '
-              + '`avgValue` is ~4,681,926 — the mean is **114x** the median, which is what the outlier '
+              + '`avgValue` is ~1,666,907 — the mean is **41x** the median, which is what the outlier '
               + 'records do to it.',
             example: 41113.1,
           },

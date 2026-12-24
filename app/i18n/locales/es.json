@@ -517,6 +517,7 @@
     "histogramCount": "Contratos por año",
     "histogramValue": "Monto por año",
     "excluded": "El total no suma {n} registro con un monto imposible ({amount}): es un error de carga en la fuente. | El total no suma {n} registros con montos imposibles ({amount}): son errores de carga en la fuente.",
+    "income": "En {n} registro el organismo cobra en vez de pagar ({amount}), por ejemplo por una concesión. El total no lo resta. | En {n} registros el organismo cobra en vez de pagar ({amount}), por ejemplo por una concesión. El total no los resta.",
     "needFilter": "Agregá un filtro (año, organismo, proveedor o monto) para ver totales.",
     "everyWord": "Ninguna o casi ninguna compra dice «{search}» de corrido. Mostramos las que tienen todas esas palabras.",
     "noticesHaveNoAmount": "Los llamados no informan monto: el total está en las adjudicaciones.",

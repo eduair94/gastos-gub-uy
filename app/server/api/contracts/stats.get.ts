@@ -6,6 +6,7 @@ import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-am
 import { connectToDatabase, mongoose } from '../../utils/database'
 import { FilterDataModel } from '../../utils/models'
 import { createSharedCache } from '../../utils/shared-cache'
+import { IS_IMPOSSIBLE, IS_INCOME, SPENT_AMOUNT } from '../../utils/spent-amount'
 import { isTimeLimitError } from '../../utils/search-contracts'
 import { applySearchPlan, buildContractFilters, toMatchDocument, type ContractFilters } from './index.get'
 
@@ -70,10 +71,6 @@ interface NamedBucket { name: string, value: number, count: number }
  * está en la cantidad y viene de la fuente. Los jobs de enmiendas y de suma global ya corrigieron el
  * resto: en julio eran 13 registros y el 92,8 %.
  */
-const isExcluded = { $gte: ['$amount.primaryAmount', MAX_PLAUSIBLE_RELEASE_UYU] }
-/** El monto que sí se suma. `$sum` y `$avg` saltean el `null`. */
-const countedAmount = { $cond: [isExcluded, null, '$amount.primaryAmount'] }
-
 const PLAUSIBLE_AMOUNT = { $gt: 0, $lt: MAX_PLAUSIBLE_RELEASE_UYU }
 
 /**
@@ -383,10 +380,12 @@ export default defineEventHandler(async (event) => {
               $group: {
                 _id: null,
                 count: { $sum: 1 },
-                totalValue: { $sum: countedAmount },
-                avgValue: { $avg: countedAmount },
-                excludedCount: { $sum: { $cond: [isExcluded, 1, 0] } },
-                excludedValue: { $sum: { $cond: [isExcluded, '$amount.primaryAmount', 0] } },
+                totalValue: { $sum: SPENT_AMOUNT },
+                avgValue: { $avg: SPENT_AMOUNT },
+                excludedCount: { $sum: { $cond: [IS_IMPOSSIBLE, 1, 0] } },
+                excludedValue: { $sum: { $cond: [IS_IMPOSSIBLE, '$amount.primaryAmount', 0] } },
+                incomeCount: { $sum: { $cond: [IS_INCOME, 1, 0] } },
+                incomeValue: { $sum: { $cond: [IS_INCOME, '$amount.primaryAmount', 0] } },
                 countWithAmount: {
                   $sum: { $cond: [{ $gt: ['$amount.primaryAmount', null] }, 1, 0] },
                 },
@@ -394,7 +393,7 @@ export default defineEventHandler(async (event) => {
             },
           ],
           byYear: [
-            { $group: { _id: '$sourceYear', count: { $sum: 1 }, value: { $sum: countedAmount } } },
+            { $group: { _id: '$sourceYear', count: { $sum: 1 }, value: { $sum: SPENT_AMOUNT } } },
             { $sort: { _id: 1 } },
           ],
           currencies: [
@@ -404,7 +403,7 @@ export default defineEventHandler(async (event) => {
             { $limit: 20 },
           ],
           topBuyers: [
-            { $group: { _id: '$buyer.name', value: { $sum: countedAmount }, count: { $sum: 1 } } },
+            { $group: { _id: '$buyer.name', value: { $sum: SPENT_AMOUNT }, count: { $sum: 1 } } },
             { $sort: { value: -1 } },
             { $limit: 5 },
           ],
@@ -415,7 +414,7 @@ export default defineEventHandler(async (event) => {
           topSuppliers: [
             { $unwind: '$awards' },
             { $unwind: '$awards.suppliers' },
-            { $group: { _id: '$awards.suppliers.name', value: { $sum: countedAmount }, count: { $sum: 1 } } },
+            { $group: { _id: '$awards.suppliers.name', value: { $sum: SPENT_AMOUNT }, count: { $sum: 1 } } },
             { $sort: { value: -1 } },
             { $limit: 5 },
           ],
@@ -463,6 +462,8 @@ export default defineEventHandler(async (event) => {
         topSuppliers: toNamed(result?.topSuppliers),
         /** Registros con monto imposible: están en la lista y no están en las sumas. */
         excluded: { count: totals.excludedCount ?? 0, value: totals.excludedValue ?? 0 },
+        /** Registros en que el organismo cobra: están en la lista y no están en las sumas. Valor en positivo. */
+        income: { count: totals.incomeCount ?? 0, value: Math.abs(totals.incomeValue ?? 0) },
         meta: {
           unbounded: false,
           countWithAmount: totals.countWithAmount ?? 0,

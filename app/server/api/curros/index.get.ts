@@ -3,7 +3,7 @@ import { ReleaseModel } from '../../../../shared/models/release'
 import { curroToQueryParams, listCurroDefs } from '../../utils/curros'
 import { connectToDatabase, mongoose } from '../../utils/database'
 import { buildContractFilters, toMatchDocument } from '../contracts/index.get'
-import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-amount'
+import { SPENT_AMOUNT } from '../../utils/spent-amount'
 
 /**
  * The curros index: one card per documented case with its live cross-referenced
@@ -30,7 +30,7 @@ async function summarize(def: ReturnType<typeof listCurroDefs>[number]) {
       $group: {
         _id: null,
         count: { $sum: 1 },
-        total: { $sum: { $cond: [{ $lt: ['$amount.primaryAmount', MAX_PLAUSIBLE_RELEASE_UYU] }, { $ifNull: ['$amount.primaryAmount', 0] }, 0] } },
+        total: { $sum: SPENT_AMOUNT },
       },
     },
   ], { maxTimeMS: 8000, allowDiskUse: false }).catch(() => [])

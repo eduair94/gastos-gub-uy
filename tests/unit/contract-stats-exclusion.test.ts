@@ -6,8 +6,10 @@
  * registro". El explorador lo sumaba: el 24-12-2026 el total de 2024 era $ 609.315 M y un solo
  * registro ponía más de la mitad. Otras tres copias usaban un umbral del doble.
  */
+import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { IS_IMPOSSIBLE, IS_INCOME, SPENT_AMOUNT } from "../../app/server/utils/spent-amount";
 
 const SERVER = join(__dirname, "..", "..", "app", "server");
 let failed = 0;
@@ -19,6 +21,10 @@ function ok(name: string, cond: boolean, detail = ""): void {
 const stats = readFileSync(join(SERVER, "api", "contracts", "stats.get.ts"), "utf8");
 ok("ninguna suma del resumen toma el monto crudo", !/\$(sum|avg): '\$amount\.primaryAmount'/.test(stats));
 ok("la respuesta informa lo que dejó afuera", /excluded: \{ count: .*, value: /.test(stats));
+
+// Una concesión de $ 956 M que Montevideo cobra bajaba su «gasto» de 2025.
+assert.deepEqual(SPENT_AMOUNT, { $cond: [{ $or: [IS_IMPOSSIBLE, IS_INCOME] }, null, "$amount.primaryAmount"] });
+ok("la respuesta informa lo que el organismo cobra", /income: \{ count: .*, value: Math\.abs/.test(stats));
 
 // El 24-12-2026 el histograma sumaba 2.240.299 compras al lado de «1.448.499 contratos».
 const degraded = stats.slice(stats.indexOf("async function degradedStats"), stats.indexOf("function commonWordStats"));
@@ -34,5 +40,8 @@ const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
 });
 const copies = walk(SERVER).filter(f => /const \w+ = (1e11|5e10|50e9|100_000_000_000|50_000_000_000)\b/.test(readFileSync(f, "utf8")));
 ok("el umbral vive sólo en shared/utils/plausible-amount.ts", copies.length === 0, copies.join(", "));
+
+const ownRule = walk(SERVER).filter(f => /\$ifNull: \['\$amount\.primaryAmount', 0\]/.test(readFileSync(f, "utf8")));
+ok("la regla de qué es gasto vive sólo en spent-amount.ts", ownRule.length === 0, ownRule.join(", "));
 
 if (failed) process.exit(1);

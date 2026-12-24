@@ -4,6 +4,7 @@ import { ReleaseModel } from '../../../shared/models/release'
 import { buildContractFilters, toMatchDocument } from '../api/contracts/index.get'
 import { connectToDatabase, mongoose } from './database'
 import { sourceUrl } from './query'
+import { SPENT_AMOUNT } from './spent-amount'
 import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../shared/utils/plausible-amount'
 
 /**
@@ -14,7 +15,7 @@ import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../shared/utils/plausible-amoun
  * módulo arma el MISMO match que el explorador y devuelve totales, proveedores,
  * rubros, la serie por año y el libro de contratos.
  *
- * Los totales excluyen los artefactos de cantidad imposible (ver stats.get.ts).
+ * Los totales excluyen los montos imposibles y lo que el organismo cobra (ver spent-amount.ts).
  * Así un registro corrupto de la fuente no infla el total de una ficha.
  */
 const MAX_TIME_MS = 9000
@@ -25,10 +26,6 @@ export const CROSS_REFERENCE_META = {
   categoryValueBasis: 'item line total (quantity x unit price) in the contract currency',
   totalExcludesAbove: MAX_PLAUSIBLE_RELEASE_UYU,
 } as const
-
-const plausible = {
-  $cond: [{ $lt: ['$amount.primaryAmount', MAX_PLAUSIBLE_RELEASE_UYU] }, { $ifNull: ['$amount.primaryAmount', 0] }, 0],
-}
 
 interface LeanRelease {
   id?: string
@@ -98,10 +95,10 @@ export async function runCrossReference(
 
   const facets: Record<string, PipelineStage.FacetPipelineStage[]> = {
     totals: [
-      { $group: { _id: null, count: { $sum: 1 }, totalValue: { $sum: plausible } } },
+      { $group: { _id: null, count: { $sum: 1 }, totalValue: { $sum: SPENT_AMOUNT } } },
     ],
     byYear: [
-      { $group: { _id: '$sourceYear', count: { $sum: 1 }, value: { $sum: plausible } } },
+      { $group: { _id: '$sourceYear', count: { $sum: 1 }, value: { $sum: SPENT_AMOUNT } } },
       { $sort: { _id: 1 } },
     ],
     // El monto es por release, no por proveedor: una adjudicación con varios
@@ -109,7 +106,7 @@ export async function runCrossReference(
     suppliers: [
       { $unwind: '$awards' },
       { $unwind: '$awards.suppliers' },
-      { $group: { _id: '$awards.suppliers.name', value: { $sum: plausible }, count: { $sum: 1 } } },
+      { $group: { _id: '$awards.suppliers.name', value: { $sum: SPENT_AMOUNT }, count: { $sum: 1 } } },
       { $sort: { value: -1 } },
       { $limit: 10 },
     ],
@@ -139,7 +136,7 @@ export async function runCrossReference(
   }
   if (withBuyers) {
     facets.buyers = [
-      { $group: { _id: '$buyer.name', value: { $sum: plausible }, count: { $sum: 1 } } },
+      { $group: { _id: '$buyer.name', value: { $sum: SPENT_AMOUNT }, count: { $sum: 1 } } },
       { $sort: { value: -1 } },
       { $limit: 8 },
     ]
