@@ -34,7 +34,7 @@ export interface CookieRow {
   kind: 'necessary' | 'measure'
 }
 
-const UPDATED = { es: '20 de diciembre de 2026', en: 'December 20, 2026' }
+const UPDATED = { es: '24 de diciembre de 2026', en: 'December 24, 2026' }
 const CONTACT = 'shellixs750@gmail.com'
 
 // ── The real client-side storage inventory ─────────────────────────────────
@@ -107,6 +107,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
         heading: 'Con quién los compartimos',
         body: [
           'Google (Firebase Authentication) procesa tu correo y tu contraseña para autenticarte, y Google Analytics y Microsoft Clarity procesan la medición de uso. Esto implica una transferencia internacional de datos a servidores de Google y de Microsoft en Estados Unidos.',
+          'Sentry (Functional Software, Inc.) recibe los reportes de error del sitio, en servidores de Estados Unidos. La sección siguiente dice qué contiene cada reporte.',
           'Nuestro proveedor de correo transaccional envía los avisos de alertas y los correos de tu cuenta.',
           'Telegram recibe datos únicamente si vos vinculás tu cuenta con nuestro bot, y solo para poder enviarte los avisos por ese canal.',
           'El resto de tus datos se guarda en nuestra propia base de datos. No los cedemos a terceros salvo obligación legal.',
@@ -119,6 +120,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
           'Cuando tenés una cuenta y aceptaste la medición, enviamos a Analytics un hash SHA-256 de tu identificador de usuario, nunca el identificador en claro ni tu correo. Sirve para no contar dos veces a la misma persona entre dispositivos, sin entregarle a Google un dato que te identifique.',
           'También pedimos a Google que anonimice tu dirección IP.',
           'Usamos también Microsoft Clarity (proyecto zuati62y5e) para ver mapas de calor y grabaciones anónimas de cómo se navega el sitio: dónde se hace clic, hasta dónde se baja y dónde algo no funciona. Clarity oculta lo que escribís en los campos de texto sensibles, como el correo y la contraseña. Sigue tu misma decisión: hasta que decidís funciona sin cookies, con las cookies _clck y _clsk solo si aceptás, y si rechazás no se carga.',
+          'Cuando una página falla, enviamos a Sentry un reporte con el mensaje del error, la parte del código que falló, la ruta de la página y la versión del sitio. El reporte no lleva tu correo, tu cuenta, tus búsquedas ni cookies, y Sentry no guarda tu dirección IP. Si rechazás la medición, tu navegador no envía ningún reporte.',
         ],
       },
       {
@@ -181,6 +183,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
         heading: 'Who we share it with',
         body: [
           'Google (Firebase Authentication) processes your email and password to sign you in, and Google Analytics and Microsoft Clarity process usage measurement. This involves an international transfer of data to Google and Microsoft servers in the United States.',
+          'Sentry (Functional Software, Inc.) receives the site’s error reports, on servers in the United States. The next section says what each report contains.',
           'Our transactional email provider sends alert notices and your account emails.',
           'Telegram receives data only if you link your account to our bot, and only so we can deliver notices through that channel.',
           'The rest of your data is kept in our own database. We do not hand it to third parties except where legally required.',
@@ -193,6 +196,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
           'When you have an account and have accepted measurement, we send Analytics a SHA-256 hash of your user identifier, never the identifier in the clear and never your email. It lets us avoid counting the same person twice across devices without handing Google anything that identifies you.',
           'We also ask Google to anonymise your IP address.',
           'We also use Microsoft Clarity (project zuati62y5e) for heatmaps and anonymous recordings of how the site is used: where people click, how far they scroll and where something breaks. Clarity masks what you type into sensitive text fields, such as email and password. It follows your same choice: until you decide it runs without cookies, it writes the _clck and _clsk cookies only if you accept, and if you reject it does not load.',
+          'When a page fails, we send Sentry a report with the error message, the part of the code that failed, the page path and the site version. The report does not carry your email, your account, your searches or any cookie, and Sentry does not store your IP address. If you reject measurement, your browser sends no report.',
         ],
       },
       {

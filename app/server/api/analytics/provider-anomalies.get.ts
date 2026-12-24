@@ -102,6 +102,6 @@ export default defineEventHandler(async (event) => {
   catch (error: any) {
     if (error?.statusCode) throw error
     console.error('Error fetching provider anomalies:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to fetch provider anomalies' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch provider anomalies' })
   }
 })

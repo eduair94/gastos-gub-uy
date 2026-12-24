@@ -118,6 +118,6 @@ export default defineEventHandler(async (event) => {
   catch (error) {
     if ((error as { statusCode?: number }).statusCode) throw error
     console.error('Error fetching integrity signals:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to fetch integrity signals' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch integrity signals' })
   }
 })

@@ -39,6 +39,6 @@ export default defineEventHandler(async () => {
   catch (error: any) {
     if (error?.statusCode) throw error
     console.error('Error reading organism-group stats:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to read organism-group stats' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to read organism-group stats' })
   }
 })

@@ -78,6 +78,7 @@ export default defineEventHandler(async (event) => {
     console.error('Error fetching buyer details:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Internal server error',
     })
   }

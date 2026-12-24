@@ -273,6 +273,6 @@ export default defineEventHandler(async (event) => {
   catch (error) {
     if ((error as { statusCode?: number }).statusCode) throw error
     console.error('Error fetching judicial spending:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to fetch judicial spending' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch judicial spending' })
   }
 })

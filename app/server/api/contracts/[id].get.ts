@@ -304,6 +304,7 @@ export default defineEventHandler(async (event) => {
     console.error('Error fetching contract details:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Failed to fetch contract details',
     })
   }

@@ -107,6 +107,7 @@ export default defineEventHandler(async (event) => {
     console.error('Error performing search:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Search failed',
     })
   }

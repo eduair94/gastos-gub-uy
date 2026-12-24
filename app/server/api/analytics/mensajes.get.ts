@@ -202,6 +202,6 @@ export default defineEventHandler(async () => {
   catch (error: any) {
     if (error?.statusCode) throw error
     console.error('Error building message-spend analytics:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to build message-spend analytics' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to build message-spend analytics' })
   }
 })

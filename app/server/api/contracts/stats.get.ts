@@ -402,6 +402,7 @@ export default defineEventHandler(async (event) => {
     console.error('Error computing contract stats:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Failed to compute contract statistics',
     })
   }

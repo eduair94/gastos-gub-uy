@@ -138,6 +138,6 @@ export default defineEventHandler(async (event) => {
   catch (error) {
     if ((error as { statusCode?: number }).statusCode) throw error
     console.error('Error fetching UDECO sanctions:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to fetch sanctions' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch sanctions' })
   }
 })

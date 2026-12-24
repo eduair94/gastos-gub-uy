@@ -25,6 +25,6 @@ export default defineEventHandler(async () => {
   }
   catch (error) {
     console.error('Error fetching contact rubros:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to fetch rubros' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch rubros' })
   }
 })

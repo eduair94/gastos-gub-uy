@@ -288,6 +288,7 @@ export default defineEventHandler(async (event) => {
     console.error('Error fetching anomalies:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Failed to fetch anomalies',
     })
   }

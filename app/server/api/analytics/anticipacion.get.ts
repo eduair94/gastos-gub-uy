@@ -113,6 +113,6 @@ export default defineEventHandler(async (event) => {
   catch (error: any) {
     if (error?.statusCode) throw error
     console.error('Error reading tender forecasts:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to read tender forecasts' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to read tender forecasts' })
   }
 })

@@ -59,6 +59,7 @@ export default defineEventHandler(async (event) => {
     console.error('Error fetching supplier autocomplete:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Failed to fetch supplier suggestions',
     })
   }

@@ -147,7 +147,7 @@ export default defineEventHandler(async (event) => {
       if (!event.node.res.destroyed) event.node.res.destroy(error as Error)
       return
     }
-    throw createError({ statusCode: 500, statusMessage: 'Failed to export contacts' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to export contacts' })
   }
   finally {
     event.node.req.off('aborted', abort)

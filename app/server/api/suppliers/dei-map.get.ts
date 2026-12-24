@@ -80,6 +80,6 @@ export default defineEventHandler(async () => {
   }
   catch (error) {
     console.error('Error building DEI map:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to build DEI map' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to build DEI map' })
   }
 })

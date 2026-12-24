@@ -52,6 +52,6 @@ export default defineEventHandler(async (event) => {
   catch (error) {
     if ((error as { statusCode?: number }).statusCode) throw error
     console.error('Error fetching product detail:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to fetch product detail' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch product detail' })
   }
 })

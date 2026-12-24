@@ -95,6 +95,6 @@ export default defineEventHandler(async (event) => {
   catch (error: any) {
     if (error?.statusCode) throw error
     console.error('Error listing topic contracts:', error)
-    throw createError({ statusCode: 500, statusMessage: 'Failed to list topic contracts' })
+    throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to list topic contracts' })
   }
 })

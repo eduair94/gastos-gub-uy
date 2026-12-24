@@ -498,6 +498,12 @@ export default defineNuxtConfig({
       // Microsoft Clarity project (conlatuya.checkleaked.cc). Empty turns it off.
       // Loaded by plugins/clarity.client.ts under the same consent as GA4.
       clarityId: process.env.NUXT_PUBLIC_CLARITY_ID ?? 'zuati62y5e',
+      // DSN de Sentry (proyecto gastos-gub). Es público: sólo permite enviar
+      // eventos. Vacío apaga el reporte en el navegador y en Nitro.
+      sentryDsn: process.env.NUXT_PUBLIC_SENTRY_DSN
+        ?? 'https://13d732ed1672942eb797d5e1ae2ea4a6@o565953.ingest.us.sentry.io/4512654481096704',
+      // El commit del build, para ubicar cada error en su versión.
+      release: buildCommit,
     },
   },
 

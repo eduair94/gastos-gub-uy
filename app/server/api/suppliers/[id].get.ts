@@ -127,6 +127,7 @@ export default defineEventHandler(async (event) => {
     console.error('Error fetching supplier details:', error)
     throw createError({
       statusCode: 500,
+      cause: error,
       statusMessage: 'Failed to fetch supplier details',
     })
   }
