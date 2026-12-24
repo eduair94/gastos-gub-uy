@@ -182,7 +182,7 @@ useSeo(() => ({
         type="warning"
         variant="tonal"
         border="start"
-        icon="mdi-crystal-ball-outline"
+        icon="mdi-crystal-ball"
         class="disclaimer"
       >
         <p class="disclaimer__t">

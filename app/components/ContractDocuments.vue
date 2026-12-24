@@ -190,7 +190,7 @@ const getDocumentIcon = (documentType?: string): string => {
   const iconMap: Record<string, string> = {
     tenderNotice: 'mdi-file-document',
     awardNotice: 'mdi-trophy',
-    contractNotice: 'mdi-file-contract',
+    contractNotice: 'mdi-file-sign',
     cancellationNotice: 'mdi-file-cancel',
     clarification: 'mdi-help-circle',
     evaluationReports: 'mdi-file-chart',
