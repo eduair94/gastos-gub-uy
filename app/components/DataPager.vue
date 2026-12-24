@@ -104,10 +104,16 @@ function isModified(e: MouseEvent): boolean {
 function onNavigate(e: MouseEvent, target: number) {
   if (isModified(e)) return
   e.preventDefault()
-  go(target)
+  void go(target)
 }
 
-function go(to: number) {
+const { visit } = usePagerHistory({
+  page: () => props.page,
+  queryKey: () => props.pageQueryKey,
+  change: value => emit('update:page', value),
+})
+
+async function go(to: number) {
   const next = Math.min(props.totalPages, Math.max(1, to))
   if (next === props.page) return
   // Every paginated list on the site pages through here (PaginatedList renders
@@ -118,13 +124,13 @@ function go(to: number) {
     page: next,
     direction: next > props.page ? 'next' : 'prev',
   })
-  // Measure BEFORE the emit. Most pages swap the results block for a loading
-  // indicator on a page change, so the anchor is gone by the time the emit has
+  // Measure BEFORE the change. Most pages swap the results block for a loading
+  // indicator on a page change, so the anchor is gone by the time the change has
   // propagated: a lookup after it finds nothing and the reader is thrown to the
   // top of the DOCUMENT instead of the top of the list. A coordinate survives
   // the swap; an element reference does not.
   const y = anchorTop()
-  emit('update:page', next)
+  await visit(next, hrefFor(next))
   nextTick(() => land(y))
 }
 
