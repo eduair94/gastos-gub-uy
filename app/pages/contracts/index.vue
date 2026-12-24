@@ -304,6 +304,8 @@ const statsPending = computed(() => statsStatus.value === 'idle' || statsStatus.
 const contracts = computed<ContractLike[]>(() => listRes.value?.data?.contracts ?? [])
 const pagination = computed(() => listRes.value?.data?.pagination ?? null)
 const stats = computed(() => statsRes.value?.data ?? null)
+/** La API no encontró la frase corrida y buscó sus palabras por separado. */
+const searchEveryWord = computed(() => Boolean(listRes.value?.data?.meta?.searchEveryWord))
 const searchTimedOut = computed(() => Boolean(listRes.value?.data?.meta?.searchTimedOut))
 
 /** Cuántas compras hay: el total de las estadísticas y, si no lo pudieron contar, el de la lista. */
@@ -770,6 +772,14 @@ useSeo(() => ({
             </select>
           </label>
         </div>
+
+        <p
+          v-if="searchEveryWord && contracts.length"
+          class="u-muted"
+          role="status"
+        >
+          {{ t('contracts.everyWord', { search: filters.search }) }}
+        </p>
 
         <!-- ===== Results ===== -->
         <PaginatedList

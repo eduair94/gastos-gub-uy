@@ -2,8 +2,9 @@ import { createError, defineEventHandler, getQuery } from 'h3'
 import type { PipelineStage } from 'mongoose'
 import { ReleaseModel } from '../../../../shared/models/release'
 import { connectToDatabase, mongoose } from '../../utils/database'
-import { identifierClause, planSearch, searchWords, wordClause, COMMON_WORD_LIMIT } from '../../utils/contract-search'
+import { everyWordClause, identifierClause, phraseClause, planSearch, searchWords, wordClause, COMMON_WORD_LIMIT, type SearchPlan } from '../../utils/contract-search'
 import { isTimeLimitError } from '../../utils/search-contracts'
+import { createSharedCache } from '../../utils/shared-cache'
 import { excludesTenderStages } from '../../../../shared/utils/release-stages'
 import { isSupplierId } from '../../../../shared/utils/supplier-id'
 import { safeRegex, sanitizeSearch, searchPattern, sourceUrl, supplierIdsForRut, toArray, toInt, toNameCandidates, toNumberOrNull, ownValue } from '../../utils/query'
@@ -84,6 +85,8 @@ export interface ContractFilters {
   text: Record<string, unknown> | null
   /** Sanitised full search phrase, used for the regex refinement pass. */
   searchPhrase: string | null
+  /** The clause of `and` that re-checks the phrase. `applySearchPlan` may replace it. */
+  searchClause: Record<string, unknown> | null
   /** True when any filter at all narrows the collection. */
   hasFilters: boolean
 }
@@ -107,30 +110,17 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
   // default because it is usually the rarest; a request that can count first
   // replaces it through `applySearchPlan`.
   const searchPhrase = sanitizeSearch(query.search)
+  const searchClause = searchPhrase ? phraseClause(searchPhrase) : null
   let text: Record<string, unknown> | null = null
 
-  if (searchPhrase) {
+  if (searchPhrase && searchClause) {
     const longestWord = searchWords(searchPhrase)[0]
     // A phrase with no letter or digit («(((», an emoji) matches nothing.
     // Saying so costs nothing; scanning 2.2M documents to find out timed out.
     if (longestWord) text = wordClause(longestWord)
     else and.push({ _id: { $in: [] } })
 
-    const fullSearchRegex = safeRegex(searchPhrase)
-    const identifier = identifierClause(searchPhrase)
-    and.push({
-      $or: [
-        { 'tender.title': fullSearchRegex },
-        { 'tender.description': fullSearchRegex },
-        { 'awards.items.description': fullSearchRegex },
-        { 'awards.items.title': fullSearchRegex },
-        { 'awards.items.classification.description': fullSearchRegex },
-        { 'buyer.name': fullSearchRegex },
-        { 'awards.suppliers.name': fullSearchRegex },
-        // The purchase number or the RUT a reader copies from the government site.
-        ...(identifier ? [identifier] : []),
-      ],
-    })
+    and.push(searchClause)
   }
 
   // --- Year (indexed: sourceYear_1, sourceYear_1_date_-1) -------------------
@@ -286,6 +276,7 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
     and,
     text,
     searchPhrase,
+    searchClause,
     hasFilters: and.length > 0 || text !== null,
   }
 }
@@ -296,33 +287,72 @@ const WALK_MAX_TIME_MS = 2500
 /** Sort fields whose index can lead the read, so a common word needs no `$text`. */
 const WALKABLE_SORTS = new Set(['date', 'sourceYear', 'amount.primaryAmount', 'buyer.name'])
 
+/** Cuánto se busca la frase entera antes de aceptar las palabras separadas. */
+const PHRASE_PROBE_MS = 2000
+
+/** Una página. Una frase de palabras comunes que aparece menos veces no llena la lista a tiempo. */
+const ENOUGH_ROWS = 25
+
+/** La decisión vale para la lista, el resumen y todas las páginas: por eso se comparte. */
+const phraseIsRare = createSharedCache<boolean>({
+  prefix: 'search-phrase-is-rare:v1',
+  freshMs: 24 * 60 * 60 * 1000,
+  keepMs: 7 * 24 * 60 * 60 * 1000,
+  store: () => useStorage('apiCache'),
+})
+
+/**
+ * Si conviene buscar las palabras por separado.
+ *
+ * El 24-12-2026 «guantes maciel» daba 0 y «servicio limpieza» tardaba 9,7 s para no mostrar nada:
+ * ninguna compra dice esas palabras corridas. La frase sigue mandando cuando aparece, porque hay
+ * investigaciones que enlazan a una búsqueda y publican su cifra.
+ */
+async function needsEveryWord(phrase: string, clause: Record<string, unknown>, plan: Exclude<SearchPlan, { kind: 'none' }>): Promise<boolean> {
+  const enough = plan.kind === 'walk' ? ENOUGH_ROWS : 1
+  const { data } = await phraseIsRare(phrase.toLowerCase(), async () => {
+    const found = await ReleaseModel
+      .countDocuments({ ...wordClause(plan.word), $and: [clause] }, { limit: enough, maxTimeMS: PHRASE_PROBE_MS })
+      .then(n => n, (error: unknown) => {
+        if (!isTimeLimitError(error)) throw error
+        return 0
+      })
+    return found < enough
+  })
+  return data
+}
+
 /**
  * Replaces the default text clause with the plan that fits THIS phrase.
  *
- * Returns the word to fall back to when the search walks the sort index, and null when the text
- * index (or the identifier) leads. The regex already in `and` checks the phrase in both plans,
- * so the plan changes the time, never the result.
+ * Returns the word to fall back to when the search walks the sort index (null when the text index
+ * or the identifier leads), and whether the match now asks for every word instead of the phrase.
  */
-export async function applySearchPlan(filters: ContractFilters, sortField: string): Promise<string | null> {
-  if (!filters.text || !filters.searchPhrase) return null
+export async function applySearchPlan(filters: ContractFilters, sortField: string): Promise<{ walkWord: string | null, everyWord: boolean }> {
+  const asIs = { walkWord: null, everyWord: false }
+  if (!filters.text || !filters.searchPhrase || !filters.searchClause) return asIs
 
   // A purchase number or a RUT that exists IS the answer; its own index finds it in 2 ms.
   const identifier = identifierClause(filters.searchPhrase)
   if (identifier && await ReleaseModel.exists(identifier)) {
     filters.text = null
     filters.and.push(identifier)
-    return null
+    return asIs
   }
 
   const plan = await planSearch(filters.searchPhrase, word =>
     ReleaseModel
       .countDocuments(wordClause(word), { limit: COMMON_WORD_LIMIT + 1, maxTimeMS: 1500 })
       .then(n => n, () => null))
-  if (plan.kind === 'none') return null
+  if (plan.kind === 'none') return asIs
+
+  const relaxed = everyWordClause(filters.searchPhrase)
+  const everyWord = relaxed !== null && await needsEveryWord(filters.searchPhrase, filters.searchClause, plan)
+  if (everyWord) filters.and = filters.and.map(clause => clause === filters.searchClause ? relaxed : clause)
 
   const walk = plan.kind === 'walk' && WALKABLE_SORTS.has(sortField)
   filters.text = walk ? null : wordClause(plan.word)
-  return walk ? plan.word : null
+  return { walkWord: walk ? plan.word : null, everyWord }
 }
 
 /** Assembles the `$match` document (text clause first) for count/aggregate. */
@@ -427,7 +457,7 @@ export default defineEventHandler(async (event) => {
     const sortDirection = sortOrder === 'desc' ? -1 : 1
 
     // The score only exists on the text index, so relevance never walks.
-    const walkWord = await applySearchPlan(filters, sortByRelevance ? 'relevance' : sortField)
+    const { walkWord, everyWord } = await applySearchPlan(filters, sortByRelevance ? 'relevance' : sortField)
     const match = toMatchDocument(filters)
 
     const pipeline: PipelineStage[] = []
@@ -631,6 +661,8 @@ export default defineEventHandler(async (event) => {
         meta: {
           searchPerformed: filters.searchPhrase !== null,
           searchTimedOut,
+          /** La lista exige todas las palabras, juntas o no: la frase entera casi no aparece. */
+          searchEveryWord: everyWord,
           filtersApplied: filters.hasFilters,
           sortBy: sortByRelevance ? 'relevance' : sortBy,
           sortOrder,

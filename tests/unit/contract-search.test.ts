@@ -6,7 +6,7 @@
  * La prueba simula el conteo: no necesita Mongo.
  */
 import assert from 'node:assert/strict'
-import { COMMON_WORD_LIMIT, identifierClause, planSearch, purchaseOcid, searchWords, wordClause } from '../../app/server/utils/contract-search'
+import { COMMON_WORD_LIMIT, everyWordClause, identifierClause, phraseClause, planSearch, purchaseOcid, searchWords, wordClause } from '../../app/server/utils/contract-search'
 import { nameSearchFilter, safeRegex, sanitizeSearch, searchPattern } from '../../app/server/utils/query'
 
 const counts: Record<string, number> = { servicio: 520_000, limpieza: 48_916, de: 2_000_000, la: 900_000, paz: 1_611, tomógrafo: 40 }
@@ -53,6 +53,17 @@ async function main(): Promise<void> {
 
   // Un conteo que no terminó vale como palabra común. Nunca como «cero compras».
   assert.equal((await planSearch('servicio', async () => null)).kind, 'walk')
+
+  // Las palabras por separado: cada una en cualquier campo. Las muy cortas no cuentan.
+  type Clause = { $or: Record<string, RegExp>[] }
+  const every = everyWordClause('Guantes de látex Maciel') as { $and: Clause[] }
+  assert.equal(every.$and.length, 3)
+  const purchase: Record<string, string> = { 'awards.items.description': 'GUANTE DE LATEX / GUANTES', 'buyer.name': 'Hospital Maciel' }
+  const says = (clause: Clause) => clause.$or.some(field => Object.entries(field).some(([key, rx]) => rx.test(purchase[key] ?? '')))
+  assert.ok(every.$and.every(says), 'el artículo y el organismo están en campos distintos')
+  assert.equal(says(phraseClause('guantes maciel') as Clause), false)
+  assert.equal(everyWordClause('guantes'), null)
+  assert.equal(everyWordClause('la paz'), null, 'una sola palabra que cuente no relaja nada')
 
   // Las comillas que envuelven la frase no se buscan. Las de adentro son parte del texto.
   for (const typed of ['"tomografo"', '«tomografo»', '“tomografo”', "'tomografo'", '« tomografo »']) {

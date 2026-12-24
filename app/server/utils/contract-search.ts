@@ -16,7 +16,7 @@
  * en el peor caso, porque se detiene al llegar al tope.
  */
 
-import { rutFromSearch, supplierIdsForRut } from './query'
+import { rutFromSearch, safeRegex, supplierIdsForRut } from './query'
 
 /** Una palabra con más compras que este tope no sirve para acotar. */
 export const COMMON_WORD_LIMIT = 10_000
@@ -89,6 +89,31 @@ export async function planSearch(
   const missing = probed.find(p => p.count === 0)
   if (missing) return { kind: 'text', word: missing.word }
   return { kind: 'walk', word: best!.word }
+}
+
+const SEARCH_FIELDS = [
+  'tender.title', 'tender.description', 'awards.items.description', 'awards.items.title',
+  'awards.items.classification.description', 'buyer.name', 'awards.suppliers.name',
+] as const
+
+const anyField = (text: string) => SEARCH_FIELDS.map(field => ({ [field]: safeRegex(text) }))
+
+/** La frase tal cual en algún campo, o el número de compra o RUT que alguien copia del sitio oficial. */
+export function phraseClause(phrase: string): Record<string, unknown> {
+  const identifier = identifierClause(phrase)
+  return { $or: [...anyField(phrase), ...(identifier ? [identifier] : [])] }
+}
+
+/** Cuántas palabras se exigen como máximo: cada una es una regex más por compra. */
+const MAX_REQUIRED_WORDS = 6
+
+/**
+ * Todas las palabras de la frase, cada una en cualquier campo. Las de una o dos letras no cuentan:
+ * «de» está en todas las compras. Con una sola palabra que cuente devuelve null: relajar no aporta.
+ */
+export function everyWordClause(phrase: string): Record<string, unknown> | null {
+  const words = searchWords(phrase).filter(word => word.length > 2).slice(0, MAX_REQUIRED_WORDS)
+  return words.length > 1 ? { $and: words.map(word => ({ $or: anyField(word) })) } : null
 }
 
 /** El filtro `$text` de una palabra. Mongo lo exige en la primera etapa `$match`. */

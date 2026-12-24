@@ -356,7 +356,8 @@ export default defineEventHandler(async (event) => {
     }
 
     // El orden por fecha es el que recorre la lista de al lado: mismo plan, mismo conjunto.
-    if (await applySearchPlan(filters, 'date') && !narrowsBeyondSearch(query)) {
+    const { walkWord } = await applySearchPlan(filters, 'date')
+    if (walkWord && !narrowsBeyondSearch(query)) {
       const data = commonWordStats()
       return {
         success: true,

@@ -66,6 +66,15 @@ async function main(): Promise<void> {
   })
   assert.deepEqual(out, { hits: [{ id: 'c' }], match: 'substring' })
 
+  // La frase corrida no está en ninguna compra: valen sus palabras por separado. «tomografo asse» daba 0.
+  calls.length = 0
+  out = await searchContracts('guantes maciel', async (f, ms) => {
+    record(f, ms)
+    return '$and' in f ? [{ id: 'd' }] : []
+  })
+  assert.deepEqual(out, { hits: [{ id: 'd' }], match: 'word' })
+  assert.equal(calls.length, 2)
+
   // 6. Otro error sube tal cual: el handler lo convierte en 500.
   await assert.rejects(searchContracts('x y', async () => { throw new Error('connection refused') }), /connection refused/)
   await assert.rejects(searchContracts('x y', async (f) => {

@@ -1,16 +1,18 @@
 /**
- * Búsqueda de contratos para `/api/search`, en dos pasadas.
+ * Búsqueda de contratos para `/api/search`, por pasadas.
  *
  * La primera usa el índice de texto de `releases`, igual que `/api/contracts?search=`: el índice
  * acota los candidatos con la palabra más larga y la regex revisa la frase entera en los campos.
  * Medido en producción el 24-12-2026 con 2,2 M de releases: entre 1 y 14 ms.
  *
- * El índice compara palabras enteras, no fragmentos. Si no encuentra nada, la segunda pasada busca
+ * Si nadie dice la frase corrida, la misma pasada se repite con sus palabras por separado.
+ *
+ * El índice compara palabras enteras, no fragmentos. Si no encuentra nada, la última pasada busca
  * la frase en cualquier lugar con una regex sin ancla. Esa regex recorre toda la colección cuando
  * la frase no existe, y por eso tiene un tope corto. Hasta el 24-12-2026 iba primera: toda palabra
  * rara («pfizer») tardaba más de 5 s.
  */
-import { searchWords, wordClause } from './contract-search'
+import { everyWordClause, searchWords, wordClause } from './contract-search'
 import { safeRegex } from './query'
 
 /** Campos donde busca `/api/search`. La regex y el respaldo miran los mismos. */
@@ -89,6 +91,12 @@ export async function searchContracts<T>(
 ): Promise<{ hits: T[], match: ContractMatch }> {
   const byWord = await findWithinBudget(find, ocidFilter(phrase) ?? wordFilter(phrase), WORD_BUDGET_MS)
   if (byWord?.length) return { hits: byWord, match: 'word' }
+
+  const everyWord = everyWordClause(phrase)
+  if (everyWord) {
+    const separate = await findWithinBudget(find, { ...wordClause(searchWords(phrase)[0]!), ...everyWord }, WORD_BUDGET_MS)
+    if (separate?.length) return { hits: separate, match: 'word' }
+  }
 
   const bySubstring = await findWithinBudget(find, substringFilter(phrase), SUBSTRING_BUDGET_MS)
   if (bySubstring) return { hits: bySubstring, match: 'substring' }
