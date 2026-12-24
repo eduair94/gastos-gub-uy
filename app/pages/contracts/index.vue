@@ -421,6 +421,13 @@ const totalPages = computed(() => {
   return Math.min(MAX_PAGES, Math.max(1, Math.ceil(p.total / (p.limit ?? 25))))
 })
 
+/** Hasta qué fila se puede llegar paginando, si hay más resultados que ésos. */
+const reachable = computed(() => {
+  const p = pagination.value
+  const rows = MAX_PAGES * (p?.limit ?? 25)
+  return typeof p?.total === 'number' && p.total > rows ? rows : null
+})
+
 function clearAll() {
   track('filter_clear', { surface: 'explorer' })
   filters.value = {
@@ -738,10 +745,10 @@ useSeo(() => ({
         <div class="toolbar">
           <p class="toolbar__count">
             <span
-              v-if="pagination?.totalIsCapped"
+              v-if="reachable"
               class="u-muted"
             >
-              {{ t('contracts.tooMany', { shown: formatNumber(pagination.total) }) }}
+              {{ t('contracts.tooMany', { shown: formatNumber(reachable) }) }}
             </span>
           </p>
           <label class="toolbar__sort">
