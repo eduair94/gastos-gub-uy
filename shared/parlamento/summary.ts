@@ -332,11 +332,19 @@ export function youtubeAt(videoId: string, seconds: number): string {
  *
  *   «Cámara de Senadores| 18/08/2026 | República Oriental del Uruguay»
  *   «Cámara de Representantes. Sesión especial. Lunes 17 de agosto de 2026, hora 09:00»
+ *   «Martes 08 diciembre de 2026, hora 10:00»
+ *   «se reunirá en sesión extraordinaria, el día 9 de diciembre, a la hora 20:00»
+ *
+ * Sin año en el título, el año sale de la publicación. Un título de diciembre que se
+ * sube en enero es del año anterior: la sesión nunca es posterior al video.
  */
 const MONTHS: Record<string, number> = {
   enero: 0, febrero: 1, marzo: 2, abril: 3, mayo: 4, junio: 5,
   julio: 6, agosto: 7, setiembre: 8, septiembre: 8, octubre: 9, noviembre: 10, diciembre: 11,
 }
+
+const WRITTEN_DATE = new RegExp(`(\\d{1,2})\\s+(?:de\\s+)?(${Object.keys(MONTHS).join('|')})(?:\\s+(?:de\\s+)?(\\d{4}))?`)
+const DAY_MS = 24 * 60 * 60 * 1000
 
 export function sessionDateFromTitle(title: string, fallback: Date): Date {
   const numeric = title.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/)
@@ -345,13 +353,13 @@ export function sessionDateFromTitle(title: string, fallback: Date): Date {
     const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)))
     if (!Number.isNaN(date.getTime())) return date
   }
-  const written = title.toLowerCase().match(/(\d{1,2})\s+de\s+([a-záéíóú]+)\s+de\s+(\d{4})/)
+  const written = title.toLowerCase().match(WRITTEN_DATE)
   if (written) {
-    const month = MONTHS[written[2]!.normalize('NFD').replace(/[̀-ͯ]/g, '')]
-    if (month !== undefined) {
-      const date = new Date(Date.UTC(Number(written[3]), month, Number(written[1])))
-      if (!Number.isNaN(date.getTime())) return date
-    }
+    const month = MONTHS[written[2]!]!
+    const year = Number(written[3] ?? fallback.getUTCFullYear())
+    const date = new Date(Date.UTC(year, month, Number(written[1])))
+    if (!written[3] && date.getTime() > fallback.getTime() + DAY_MS) date.setUTCFullYear(year - 1)
+    if (!Number.isNaN(date.getTime())) return date
   }
   return fallback
 }

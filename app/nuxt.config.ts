@@ -293,6 +293,9 @@ export default defineNuxtConfig({
     // lista y cada ficha se pueden servir de caché por media hora.
     '/api/parlamento': apiCache(30 * 60),
     '/api/parlamento/**': apiCache(30 * 60),
+    // La transcripción no entra a Redis: pesa ~300 KB por sesión, se lee por el índice
+    // de `videoId` y la pide un programa una sola vez.
+    '/api/parlamento/*/transcripcion': { cache: false },
   },
 
   // Server source maps are disabled: on Windows a cold production build races the

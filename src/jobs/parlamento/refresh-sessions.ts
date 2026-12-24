@@ -821,6 +821,24 @@ async function extractFigures(
   return { figures: dropRepeatedFigures(figures), rejected };
 }
 
+/**
+ * Vuelve a leer la fecha del título en las sesiones guardadas y escribe sólo la que cambió.
+ *
+ * La fecha se fija al descubrir el video. Sin esta pasada, un título que
+ * `sessionDateFromTitle` aprende a leer después queda con la fecha vieja.
+ */
+async function fixSessionDates(): Promise<number> {
+  const sessions = await ParlSessionModel.find({}, { videoId: 1, videoTitle: 1, publishedAt: 1, sessionDate: 1 }).lean();
+  let fixed = 0;
+  for (const s of sessions) {
+    const sessionDate = sessionDateFromTitle(s.videoTitle, s.publishedAt);
+    if (sessionDate.getTime() === s.sessionDate.getTime()) continue;
+    await ParlSessionModel.updateOne({ videoId: s.videoId }, { $set: { sessionDate } });
+    fixed++;
+  }
+  return fixed;
+}
+
 // ─── Orquestación ────────────────────────────────────────────────────────────
 
 async function main() {
@@ -866,6 +884,7 @@ async function main() {
     }
   }
   console.log(`Sesiones nuevas: ${discovered}`);
+  if (!opts.dryRun) console.log(`Fechas corregidas: ${await fixSessionDates()}`);
 
   if (opts.discoverOnly || opts.dryRun) {
     await disconnectFromDatabase();

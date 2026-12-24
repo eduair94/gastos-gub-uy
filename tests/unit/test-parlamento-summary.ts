@@ -134,6 +134,19 @@ assert.equal(
   '2026-08-17',
 )
 assert.equal(sessionDateFromTitle('Sesión sin fecha en el título', fallback).toISOString(), fallback.toISOString())
+// Cuatro títulos reales de noviembre y diciembre de 2026 quedaban con la fecha del video, un día tarde.
+const dayOf = (title: string, published: string) => sessionDateFromTitle(title, new Date(published)).toISOString().slice(0, 10)
+assert.equal(
+  dayOf('La Asamblea General se reunirá en sesión extraordinaria, el día 9 de diciembre, a la hora 20:00', '2026-12-10T03:38:35Z'),
+  '2026-12-09',
+  'sin año, el año sale de la publicación',
+)
+assert.equal(
+  dayOf('Cámara de Representantes. Sesión extraordinaria. Martes 08 diciembre de 2026, hora 10:00. Parte 2/2', '2026-12-09T05:55:08Z'),
+  '2026-12-08',
+  'sin el primer «de»',
+)
+assert.equal(dayOf('Sesión del 30 de diciembre, hora 16:00', '2027-01-02T10:00:00Z'), '2026-12-30', 'la sesión no es posterior al video')
 
 // ─── La guarda de encoding ───────────────────────────────────────────────────
 
