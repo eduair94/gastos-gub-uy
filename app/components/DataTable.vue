@@ -100,6 +100,10 @@ function rowComponent(row: T) {
               :style="col.width ? { width: col.width } : undefined"
             >
               {{ col.label }}
+              <span
+                v-if="!col.label"
+                class="u-visually-hidden"
+              >{{ $t('common.actions') }}</span>
             </th>
           </tr>
         </thead>

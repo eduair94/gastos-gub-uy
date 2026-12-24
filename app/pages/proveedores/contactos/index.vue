@@ -119,13 +119,6 @@ function moreContactChannels(row: ContactRow): ContactChannel[] {
 interface RubroFacet { classificationId: string, label: string, count: number }
 
 /** How each enrichment method is badged (label + css modifier). */
-const METHOD_BADGES: Record<string, { label: string, cls: string }> = {
-  dei: { label: 'DEI', cls: 'is-dei' },
-  rupe: { label: 'RUPE', cls: 'is-rupe' },
-  crawl4ai: { label: 'crawl4ai', cls: 'is-crawl' },
-  googleMaps: { label: 'Google Maps', cls: 'is-maps' },
-  impo: { label: 'IMPO', cls: 'is-impo' },
-}
 
 const FORMATS = [
   { fmt: 'csv', icon: 'mdi-file-delimited-outline' },
@@ -445,18 +438,10 @@ useSeo(() => ({
               v-if="row.onlyDirectAward"
               :count="row.directAwardCount"
             />
-            <div
+            <SourceBadges
               v-if="row.methods && row.methods.length"
-              class="srcbadges"
-              :aria-label="t('contacts.table.sources')"
-            >
-              <span
-                v-for="m in row.methods"
-                :key="m"
-                class="srcbadge"
-                :class="METHOD_BADGES[m]?.cls"
-              >{{ METHOD_BADGES[m]?.label || m }}</span>
-            </div>
+              :methods="row.methods"
+            />
           </div>
         </template>
         <template #cell:rubro="{ row }">
@@ -473,12 +458,12 @@ useSeo(() => ({
           <button
             class="locationcell"
             type="button"
-            :aria-label="t('contacts.location.openFor', { name: row.name })"
             @click="openLocation(row)"
           >
             <span class="locationcell__summary">{{ row.locality || '—' }}</span>
             <span class="locationcell__action">
               {{ t('contacts.location.open') }}
+              <span class="u-visually-hidden">{{ t('contacts.location.openFor', { name: row.name }) }}</span>
               <v-icon size="15">mdi-map-marker-outline</v-icon>
             </span>
           </button>
@@ -714,22 +699,6 @@ useSeo(() => ({
 }
 .fieldsrc--link { text-decoration: underline; text-underline-offset: 2px; }
 
-/* Source/method badges (which enrichment produced the record). */
-.srcbadges { display: flex; flex-wrap: wrap; gap: 4px; }
-.srcbadge {
-  font-size: 0.72rem;
-  line-height: 1;
-  padding: 3px 6px;
-  border-radius: 999px;
-  border: 1px solid var(--stroke, var(--ink-rule-soft));
-  white-space: nowrap;
-  opacity: 0.92;
-}
-.srcbadge.is-dei { color: #7ee0a6; border-color: rgba(126, 224, 166, 0.4); }
-.srcbadge.is-rupe { color: #7ec8e0; border-color: rgba(126, 200, 224, 0.4); }
-.srcbadge.is-crawl { color: #e6c46a; border-color: rgba(230, 196, 106, 0.4); }
-.srcbadge.is-maps { color: #d59bd5; border-color: rgba(213, 155, 213, 0.4); }
-.srcbadge.is-impo { color: #b7b7c9; border-color: rgba(183, 183, 201, 0.4); }
 .link:hover { text-decoration: underline; }
 
 /* ---- States ---- */
@@ -740,6 +709,9 @@ useSeo(() => ({
   padding-top: var(--s-5);
   border-top: 1px solid var(--rule);
 }
+
+/* Dentro de una frase el color solo no alcanza para reconocer un enlace. */
+.notice .link { text-decoration: underline; text-underline-offset: 2px; }
 
 .notice__src, .notice__opt {
   margin: 0 0 var(--s-2);

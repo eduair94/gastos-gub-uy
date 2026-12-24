@@ -498,6 +498,9 @@ useSeo(() => ({
             density="comfortable"
             hide-default-footer
           >
+            <template #[`header.actions`]>
+              <span class="u-visually-hidden">{{ t('common.actions') }}</span>
+            </template>
             <template #[`item.department`]="{ item }">
               <NuxtLink
                 :to="profileLink(item)"

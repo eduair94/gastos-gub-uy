@@ -37,10 +37,19 @@ const props = withDefaults(defineProps<{
   unit?: 'money' | 'count'
 }>(), { height: 180, unit: 'money' })
 
+const { t } = useI18n()
+
+/** El canvas es una imagen para un lector de pantalla: necesita decir qué muestra. */
+const summary = computed(() => {
+  const first = props.data[0]
+  if (!first) return undefined
+  const top = props.data.reduce((a, b) => (b.value > a.value ? b : a), first)
+  return t('common.yearBarsLabel', { from: first.year, to: props.data.at(-1)!.year, year: top.year, value: fmt(top.value) })
+})
+
 const fmt = (v?: number | null) =>
   props.unit === 'count' ? formatCount(v) : formatMoney(v, 'UYU', { compact: true })
 
-const { t } = useI18n()
 const router = useRouter()
 
 // Read the live token values so the chart follows the theme (and the
@@ -188,6 +197,7 @@ const chartOptions = computed(() => ({
         ref="barRef"
         :data="chartData"
         :options="chartOptions"
+        :aria-label="summary"
       />
       <template #fallback>
         <div

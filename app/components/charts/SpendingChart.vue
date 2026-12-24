@@ -40,6 +40,7 @@
         :data="chartData"
         :options="chartOptions"
         :height="300"
+        :aria-label="$t('common.spendingChartLabel')"
       />
     </div>
     <div

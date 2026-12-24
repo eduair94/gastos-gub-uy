@@ -803,11 +803,28 @@ button.chip:disabled { cursor: default; }
   font-family: var(--font-body);
 }
 
+// Vuetify atenúa la etiqueta con `opacity` y sobre papel queda en 4,16 de contraste.
+.v-field-label { color: var(--text-muted); opacity: 1; }
+.v-field--error .v-field-label { color: var(--alerta); }
+
 .v-btn {
   font-family: var(--font-body);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
+}
+
+// CUIDADO: Vuetify no parte el texto de un botón. Un rótulo de 40 letras mide más que un
+// teléfono de 360 px y ensancha la página entera. En pantalla angosta el rótulo usa dos líneas.
+@media (max-width: 600px) {
+  .v-btn--density-default:where(:not(.v-btn--icon)) {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--v-btn-height);
+    padding-block: var(--s-1);
+  }
+
+  .v-btn--density-default:where(:not(.v-btn--icon)) > .v-btn__content { white-space: normal; }
 }
 
 // Table-cell action link ("Ver contratos →") — the canonical row-level

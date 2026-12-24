@@ -645,6 +645,9 @@ useSeo(() => ({
             density="comfortable"
             @update:sort-by="onSortBy"
           >
+            <template #[`header.actions`]>
+              <span class="u-visually-hidden">{{ t('common.actions') }}</span>
+            </template>
             <template #[`item.index`]="{ index }">
               <span class="u-mono t-muted">{{ (page - 1) * ITEMS_PER_PAGE + index + 1 }}</span>
             </template>

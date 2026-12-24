@@ -147,7 +147,7 @@ useSeo(() => ({
 </script>
 
 <template>
-  <main class="issuepage">
+  <div class="issuepage">
     <header class="issuehero">
       <div class="u-container issuehero__inner">
         <NuxtLink
@@ -473,7 +473,7 @@ useSeo(() => ({
 
       <NewsletterSubscription />
     </article>
-  </main>
+  </div>
 </template>
 
 <style scoped>

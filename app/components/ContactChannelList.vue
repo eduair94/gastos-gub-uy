@@ -93,6 +93,10 @@ const visibleEntries = computed(() =>
 }
 
 .channel-list__link {
+  /* 24 px es el mínimo de WCAG 2.5.8 para tocar un enlace sin tocar el de al lado. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   max-width: 100%;
   overflow-wrap: anywhere;
   color: var(--celeste-deep);

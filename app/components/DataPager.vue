@@ -199,7 +199,7 @@ function land(y: number | null) {
   <nav
     class="pager"
     :class="{ 'pager--sticky': sticky }"
-    :aria-label="t('common.page')"
+    :aria-label="sticky ? t('common.pagerTop') : t('common.pagerFoot')"
   >
     <a
       v-if="pageQueryKey && page > 1"
@@ -262,7 +262,8 @@ function land(y: number | null) {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--s-4);
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
 }
 
 .pager__b {
@@ -316,6 +317,10 @@ function land(y: number | null) {
 
 /* On a phone the labels crowd the bar; the chevrons carry the meaning. */
 @media (max-width: 560px) {
+  /* «Página 1.234 de 2.345» y los dos botones suman 363 px: no entran en un teléfono de 360. */
+  .pager { column-gap: var(--s-2); }
+  .pager__b { padding-inline: var(--s-3); }
+
   .pager--sticky .pager__bt {
     position: absolute;
     width: 1px;

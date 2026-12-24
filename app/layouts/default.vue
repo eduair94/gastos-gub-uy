@@ -296,7 +296,7 @@ const exploreLinks = computed<NavLeaf[]>(() => {
         <NuxtLink
           :to="localePath('/')"
           class="brand"
-          :aria-label="t('brand.name')"
+          :aria-label="`${t('brand.name')} ${t('brand.tagline')}`"
         >
           <BrandMark :size="30" />
           <span class="brand__text">
@@ -497,6 +497,7 @@ const exploreLinks = computed<NavLeaf[]>(() => {
           <form
             class="topsearch"
             role="search"
+            :aria-label="t('common.searchSite')"
             @submit.prevent="submitSearch"
           >
             <label
@@ -523,7 +524,7 @@ const exploreLinks = computed<NavLeaf[]>(() => {
               <button
                 v-bind="props"
                 class="iconbtn"
-                :aria-label="t('nav.language')"
+                :aria-label="`${locale.toUpperCase()}, ${t('nav.language')}`"
               >
                 <span class="iconbtn__label">{{ locale.toUpperCase() }}</span>
               </button>

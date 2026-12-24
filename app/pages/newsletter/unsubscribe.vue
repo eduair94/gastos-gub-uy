@@ -32,7 +32,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="u-container unsub">
+  <div class="u-container unsub">
     <section class="panel unsub__card">
       <p class="u-eyebrow">
         {{ t('newsletter.eyebrow') }}
@@ -46,7 +46,7 @@ onMounted(async () => {
         {{ t('newsletter.backToBlog') }}
       </v-btn>
     </section>
-  </main>
+  </div>
 </template>
 
 <style scoped>

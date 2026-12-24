@@ -67,12 +67,12 @@ const ctas = computed<Cta[]>(() => {
     class="hook"
     :class="`hook--${variant}`"
   >
-    <h3
+    <h2
       v-if="variant === 'band'"
       class="hook__title"
     >
       {{ t('hook.bandTitle') }}
-    </h3>
+    </h2>
     <p
       v-else
       class="hook__lead u-muted"

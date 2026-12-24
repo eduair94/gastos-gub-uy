@@ -154,6 +154,7 @@ const chartOptions = computed(() => ({
       <Scatter
         :data="chartData as any"
         :options="chartOptions as any"
+        :aria-label="t('common.scatterLabel', { n: points.length, median: formatMoney(median) })"
       />
       <template #fallback>
         <div

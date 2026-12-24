@@ -82,7 +82,10 @@ const integrations = computed(() => [
           {{ t('developers.step2Title') }}
         </h2>
         <p>{{ t('developers.step2Body') }}</p>
-        <pre class="dev__code"><code>{{ curlExample }}</code></pre>
+        <pre
+          class="dev__code"
+          tabindex="0"
+        ><code>{{ curlExample }}</code></pre>
       </div>
       <div class="panel dev__step">
         <h2 class="dev__stepTitle">

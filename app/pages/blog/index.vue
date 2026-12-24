@@ -87,7 +87,7 @@ useSeo(() => ({
 </script>
 
 <template>
-  <main class="blog">
+  <div class="blog">
     <header class="bloghero">
       <div class="u-container bloghero__inner">
         <div>
@@ -194,7 +194,7 @@ useSeo(() => ({
         @update:page="changePage"
       />
     </div>
-  </main>
+  </div>
 </template>
 
 <style scoped>

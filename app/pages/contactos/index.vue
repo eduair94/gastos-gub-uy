@@ -345,7 +345,8 @@ useSeo(() => {
 .dl__btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; border: 1px solid var(--rule); border-radius: 8px; color: var(--celeste-deep); text-decoration: none; font-size: var(--t-xs); }
 .dl__btn:hover { border-color: var(--celeste-deep); }
 .dl__ext { text-transform: uppercase; }
-.ctable__link { color: var(--celeste-deep); text-decoration: none; display: inline-block; max-width: 100%; }
+/* 24 px es el mínimo de WCAG 2.5.8 para tocar un enlace sin tocar el de al lado. */
+.ctable__link { color: var(--celeste-deep); text-decoration: none; display: inline-flex; align-items: center; min-height: 24px; max-width: 100%; }
 .ctable__link:hover { text-decoration: underline; }
 .emails { display: flex; flex-direction: column; gap: 2px; }
 .grouptag { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); white-space: nowrap; color: var(--text-muted); }
