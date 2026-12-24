@@ -5,6 +5,7 @@ import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-am
 import { connectToDatabase, mongoose } from '../../utils/database'
 import { FilterDataModel } from '../../utils/models'
 import { toArray } from '../../utils/query'
+import { createSharedCache } from '../../utils/shared-cache'
 import { applySearchPlan, buildContractFilters, toMatchDocument } from './index.get'
 
 /**
@@ -140,36 +141,17 @@ function narrowsBeyondSearch(query: Record<string, unknown>): boolean {
 /**
  * Cache for the broad/default summaries.
  *
- * The landing view sends ONE query shape (`tag=award`) for every
- * visitor, and counting 1.4M multikey index entries costs ~10s no matter
- * how well indexed it is. That is fine to pay once an hour and absurd to
- * pay per request. Stale-while-revalidate: the first caller after expiry
- * still gets the old numbers instantly while a single refresh runs
- * behind them.
+ * The landing view sends ONE query shape (`tag=award`) for every visitor, and
+ * counting 1.4M multikey index entries costs ~10s no matter how well indexed it
+ * is. The result is shared between workers and survives a deploy; see
+ * utils/shared-cache.ts.
  */
-const BROAD_TTL_MS = 60 * 60 * 1000
-const broadCache = new Map<string, { data: unknown, at: number }>()
-const broadInflight = new Set<string>()
-
-async function cachedBroadStats(query: Record<string, unknown>, key: string) {
-  const hit = broadCache.get(key)
-  const fresh = hit && Date.now() - hit.at < BROAD_TTL_MS
-
-  if (hit && !fresh && !broadInflight.has(key)) {
-    // Refresh behind the reader; never make them wait for it.
-    broadInflight.add(key)
-    degradedStats(query)
-      .then(data => broadCache.set(key, { data, at: Date.now() }))
-      .catch(() => {})
-      .finally(() => broadInflight.delete(key))
-  }
-
-  if (hit) return { ...(hit.data as Record<string, unknown>), meta: { ...(hit.data as any).meta, cached: true, cachedAt: hit.at } }
-
-  const data = await degradedStats(query)
-  broadCache.set(key, { data, at: Date.now() })
-  return data
-}
+const broadStats = createSharedCache<Awaited<ReturnType<typeof degradedStats>>>({
+  prefix: 'contract-stats-broad:v1',
+  freshMs: 60 * 60 * 1000,
+  keepMs: 7 * 24 * 60 * 60 * 1000,
+  store: () => useStorage('apiCache'),
+})
 
 /**
  * What we can still say truthfully when the facet ran out of time.
@@ -300,10 +282,13 @@ export default defineEventHandler(async (event) => {
     // serve the cheap exact facts immediately.
     if (filters.hasFilters && !isSelective(query)) {
       const key = `broad:${toArray(query.tag).sort().join(',')}|${query.currency ?? ''}|${query.status ?? ''}|${query.hasAmount ?? ''}`
-      const data = await cachedBroadStats(query, key) as Record<string, unknown>
+      const { data, at, cached } = await broadStats(key, () => degradedStats(query))
       return {
         success: true,
-        data: { ...data, meta: { ...(data.meta as object), executionTimeMs: Date.now() - startTime } },
+        data: {
+          ...data,
+          meta: { ...data.meta, ...(cached ? { cached, cachedAt: at } : {}), executionTimeMs: Date.now() - startTime },
+        },
       }
     }
 
