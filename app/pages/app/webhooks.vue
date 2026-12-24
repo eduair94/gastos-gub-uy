@@ -45,7 +45,7 @@ const createOpen = ref(false)
 const form = reactive({
   url: '',
   events: [] as string[],
-  minAmount: '' as string | number,
+  minAmount: null as number | null,
   categories: '',
 })
 const creating = ref(false)
@@ -54,7 +54,7 @@ const createError = ref('')
 function openCreate() {
   form.url = ''
   form.events = []
-  form.minAmount = ''
+  form.minAmount = null
   form.categories = ''
   createError.value = ''
   createOpen.value = true
@@ -71,8 +71,7 @@ async function submitCreate() {
     return
   }
   const filters: Record<string, unknown> = {}
-  const min = Number(form.minAmount)
-  if (form.minAmount !== '' && Number.isFinite(min)) filters.minAmount = min
+  if (form.minAmount !== null) filters.minAmount = form.minAmount
   const cats = form.categories.split(',').map(s => s.trim()).filter(Boolean)
   if (cats.length) filters.categories = cats
 
@@ -297,11 +296,9 @@ function fmtDate(iso: string | null): string {
           <p class="wh__grouplabel">
             {{ t('webhooks.filtersOptional') }}
           </p>
-          <v-text-field
+          <AmountField
             v-model="form.minAmount"
             :label="t('webhooks.minAmount')"
-            type="number"
-            hide-details
             density="compact"
             class="mb-2"
           />

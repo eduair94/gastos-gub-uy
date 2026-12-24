@@ -58,6 +58,10 @@ export function parseWatchPayload(body: Record<string, unknown> | null): WatchPa
   const active = body?.active === undefined ? true : Boolean(body.active)
   const minValue = numOrUndef(body?.minValue)
   const maxValue = numOrUndef(body?.maxValue)
+  // Una alerta así se guarda bien y no avisa nunca.
+  if (minValue !== undefined && maxValue !== undefined && minValue > maxValue) {
+    throw createError({ statusCode: 400, statusMessage: 'El monto mínimo es mayor que el máximo' })
+  }
 
   const payload: WatchPayload = { name, active, categories, keywords, keywordMode, buyers }
   if (minValue !== undefined) payload.minValue = minValue

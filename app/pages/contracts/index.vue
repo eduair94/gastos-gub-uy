@@ -1122,7 +1122,7 @@ useSeo(() => ({
 .explorer__rail {
   position: sticky;
   top: 78px;
-  max-height: calc(100dvh - 96px);
+  max-height: calc(100dvh - 96px - var(--notice-h, 0px));
   overflow-y: auto;
   padding-right: var(--s-2);
 }

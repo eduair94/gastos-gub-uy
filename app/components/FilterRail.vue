@@ -220,23 +220,26 @@ function optLabel(o: Option) {
     <section class="rail__sec">
       <span class="rail__label">{{ t('filters.amount') }}</span>
       <div class="rail__pair">
-        <v-text-field
+        <AmountField
           :model-value="modelValue.amountFrom"
           :label="t('filters.amountFrom')"
-          type="number"
           density="compact"
-          min="0"
-          @update:model-value="v => patch({ amountFrom: v === '' || v === null ? null : Number(v) })"
+          @update:model-value="v => patch({ amountFrom: v ?? null })"
         />
-        <v-text-field
+        <AmountField
           :model-value="modelValue.amountTo"
           :label="t('filters.amountTo')"
-          type="number"
           density="compact"
-          min="0"
-          @update:model-value="v => patch({ amountTo: v === '' || v === null ? null : Number(v) })"
+          @update:model-value="v => patch({ amountTo: v ?? null })"
         />
       </div>
+      <p
+        v-if="isRangeInverted(modelValue.amountFrom, modelValue.amountTo)"
+        class="rail__warn"
+        role="alert"
+      >
+        {{ t('filters.amountInverted') }}
+      </p>
       <p class="rail__help">
         {{ t('filters.amountHelp') }}
       </p>
@@ -273,6 +276,13 @@ function optLabel(o: Option) {
           @update:model-value="v => patch({ yearTo: v })"
         />
       </div>
+      <p
+        v-if="isRangeInverted(modelValue.yearFrom, modelValue.yearTo)"
+        class="rail__warn"
+        role="alert"
+      >
+        {{ t('filters.yearInverted') }}
+      </p>
       <p class="rail__help">
         {{ minYear }}–{{ maxYear }}
       </p>
@@ -392,6 +402,13 @@ function optLabel(o: Option) {
   margin: 0;
   font-size: var(--t-xs);
   color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.rail__warn {
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--alerta);
   line-height: 1.4;
 }
 

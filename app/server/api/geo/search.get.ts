@@ -1,13 +1,8 @@
 import { createError, defineEventHandler, getHeader, getQuery, setHeader } from 'h3'
+import { rankPlaces, type NominatimResult } from '../../utils/place-search'
 
-interface NominatimResult {
-  place_id?: number
-  display_name?: string
-  lat?: string
-  lon?: string
-  type?: string
-  boundingbox?: string[]
-}
+/** Uruguay (oeste, norte, este, sur). Inclina el orden de Nominatim sin descartar el resto. */
+const URUGUAY_VIEWBOX = '-58.6,-30.0,-53.0,-35.1'
 
 const NOMINATIM_BASE_URL = process.env.NOMINATIM_BASE_URL
   || 'https://nominatim.openstreetmap.org'
@@ -26,8 +21,9 @@ export default defineEventHandler(async (event) => {
   const url = new URL('/search', NOMINATIM_BASE_URL)
   url.searchParams.set('q', q)
   url.searchParams.set('format', 'jsonv2')
-  url.searchParams.set('limit', '5')
-  url.searchParams.set('addressdetails', '0')
+  url.searchParams.set('limit', '10')
+  url.searchParams.set('addressdetails', '1')
+  url.searchParams.set('viewbox', URUGUAY_VIEWBOX)
 
   let response: Response
   try {
@@ -49,7 +45,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const raw = await response.json() as NominatimResult[]
-  const results = raw.flatMap((item) => {
+  const results = rankPlaces(raw).flatMap((item) => {
     const lat = Number(item.lat)
     const lng = Number(item.lon)
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || !item.display_name) return []

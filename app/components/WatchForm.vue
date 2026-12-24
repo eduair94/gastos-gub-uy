@@ -35,8 +35,8 @@ const form = reactive({
   categories: [...(props.modelValue?.categories ?? [])] as string[],
   keywords: [...(props.modelValue?.keywords ?? [])] as string[],
   keywordMode: (props.modelValue?.keywordMode ?? 'any') as 'any' | 'all',
-  minValue: props.modelValue?.minValue as number | undefined,
-  maxValue: props.modelValue?.maxValue as number | undefined,
+  minValue: props.modelValue?.minValue as number | null | undefined,
+  maxValue: props.modelValue?.maxValue as number | null | undefined,
   procurementMethods: [...(props.modelValue?.procurementMethods ?? [])] as string[],
   active: props.modelValue?.active ?? true,
 })
@@ -144,8 +144,8 @@ function buildPayload() {
     procurementMethods: form.procurementMethods,
     active: form.active,
   }
-  if (form.minValue != null && form.minValue !== ('' as unknown)) p.minValue = Number(form.minValue)
-  if (form.maxValue != null && form.maxValue !== ('' as unknown)) p.maxValue = Number(form.maxValue)
+  if (form.minValue != null) p.minValue = form.minValue
+  if (form.maxValue != null) p.maxValue = form.maxValue
   return p
 }
 
@@ -155,6 +155,7 @@ async function save() {
   error.value = ''
   if (!form.name.trim()) { error.value = t('alerts.name'); return }
   if (!form.categories.length && !form.keywords.length) { error.value = t('alerts.needTrigger'); return }
+  if (isRangeInverted(form.minValue, form.maxValue)) { error.value = t('filters.amountInverted'); return }
   saving.value = true
   try {
     const payload = { ...buildPayload(), name: form.name.trim() }
@@ -366,23 +367,17 @@ async function save() {
           hide-details
         />
         <div class="wform__range">
-          <v-text-field
-            v-model.number="form.minValue"
+          <AmountField
+            v-model="form.minValue"
             :label="t('alerts.minValue')"
-            type="number"
-            min="0"
             suffix="UYU"
             density="comfortable"
-            hide-details
           />
-          <v-text-field
-            v-model.number="form.maxValue"
+          <AmountField
+            v-model="form.maxValue"
             :label="t('alerts.maxValue')"
-            type="number"
-            min="0"
             suffix="UYU"
             density="comfortable"
-            hide-details
           />
         </div>
         <p class="wform__hint u-muted">
@@ -429,6 +424,7 @@ async function save() {
     <p
       v-if="error"
       class="wform__error"
+      role="alert"
     >
       {{ error }}
     </p>
