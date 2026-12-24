@@ -12,6 +12,9 @@ const REQUEST_GAP_MS = 1000;
 const TIMEOUT_MS = 15_000;
 export const MAX_UNANSWERED_IN_A_ROW = 5;
 
+/** El portal dejó de contestar. */
+export class PortalDownError extends Error {}
+
 export interface PortalPage {
   /** La ficha y las páginas siguientes de ítems. `null` si el portal no la entregó entera. */
   pages: string[] | null;
@@ -27,13 +30,13 @@ export class PortalReader {
     private readonly gapMs = REQUEST_GAP_MS,
   ) {}
 
-  /** Lanza tras varios pedidos seguidos sin respuesta. */
+  /** Lanza `PortalDownError` tras varios pedidos seguidos sin respuesta. */
   async get(url: string): Promise<SiteFile> {
     await new Promise((resolve) => setTimeout(resolve, this.gapMs));
     const file = await this.read(url);
     this.unanswered = file.body || file.notFound ? 0 : this.unanswered + 1;
     if (this.unanswered >= MAX_UNANSWERED_IN_A_ROW) {
-      throw new Error(`the portal did not answer ${this.unanswered} requests in a row`);
+      throw new PortalDownError(`the portal did not answer ${this.unanswered} requests in a row`);
     }
     return file;
   }

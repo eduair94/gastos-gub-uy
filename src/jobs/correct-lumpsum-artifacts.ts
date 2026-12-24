@@ -18,7 +18,7 @@
  *
  * La ficha multiplica igual que el feed, así que a veces repite el error. Cuando la ficha coincide con
  * el feed, el job lee la resolución adjunta (la de reiteración y después la de adjudicación). Si el
- * documento dice un total cincuenta veces menor, vale el documento. La regla está en lib/stated-total.ts.
+ * documento dice un total cien veces menor, vale el documento. La regla está en lib/stated-total.ts.
  *
  * INCREMENTAL
  *
@@ -66,12 +66,13 @@ import {
   LUMPSUM_DEFAULTS,
   needsCheck,
   needsPage,
+  resolutionUrls,
   storedTotal,
   type OfficialTotalCheck,
 } from "./lib/lumpsum-candidates";
 import { createSiteReader } from "./lib/comprasestatales-reader";
-import { officialDocumentText } from "./lib/official-document";
-import { STATED_RATIO_MIN, statedTotal, type StatedTotal } from "./lib/stated-total";
+import { loadChecks, readStatedTotal } from "./lib/stated-resolution";
+import { STATED_RATIO_MIN } from "./lib/stated-total";
 
 const DELAY_MS = 1200;
 /** El sitio oficial está caído: seguir sólo demora la analítica que espera detrás. */
@@ -144,33 +145,6 @@ function describeNotSuspectReason(release: any): string {
   return "its stored total mixes currencies, so one official total cannot replace it";
 }
 
-/** Los totales ya comparados, por id de release. */
-async function loadChecks(): Promise<Map<string, OfficialTotalCheck>> {
-  const rows = await OfficialTotalCheckModel.find({}, { storedTotal: 1, storedCurrency: 1, verified: 1, checkedAt: 1 }).lean();
-  return new Map(rows.map((r) => [r._id, r]));
-}
-
-/** Los adjuntos que declaran el total, del más directo al más largo. */
-const RESOLUTION_TYPES = ["reiteracionGasto", "awardNotice"];
-
-/** El total que dice la resolución. `null` si no hay documento, si es un escaneo o si no lo declara. */
-async function readStatedTotal(release: any, readFile: ReturnType<typeof createSiteReader>): Promise<(StatedTotal & { url: string }) | null> {
-  const suppliers = new Set((release.awards ?? []).flatMap((a: any) => (a.suppliers ?? []).map((s: any) => s.id)));
-  // Con varios ganadores, el mayor importe rotulado puede ser el de uno solo.
-  if (suppliers.size !== 1) return null;
-  const documents = (release.awards ?? []).flatMap((a: any) => a.documents ?? []);
-  for (const type of RESOLUTION_TYPES) {
-    const url = documents.find((d: any) => d.documentType === type)?.url;
-    if (!url) continue;
-    const { body } = await readFile(url);
-    await sleep(DELAY_MS);
-    // Un archivo ilegible no aporta: el total del feed queda como está.
-    const stated = body && statedTotal(await officialDocumentText(body).catch(() => ""));
-    if (stated) return { ...stated, url };
-  }
-  return null;
-}
-
 /**
  * The month whose BCU rate `toNominalUyu()` (shared/utils/real-value.ts)
  * ACTUALLY applied — mirrors that module's private `rateForMonth()` fallback
@@ -238,7 +212,7 @@ async function main(): Promise<void> {
 
   const filter: Record<string, unknown> = only ? { id: only } : candidateMatchStage();
   const pool = (await ReleaseModel
-    .find(filter, { id: 1, ocid: 1, date: 1, tag: 1, amount: 1, "awards.documents": 1, "awards.suppliers.id": 1 })
+    .find(filter, { id: 1, ocid: 1, date: 1, tag: 1, amount: 1, "awards.documents": 1, "awards.suppliers.id": 1, "awards.items.unit.value.amount": 1 })
     .sort({ "amount.primaryAmount": -1 })
     .lean()) as any[];
   // Un release pedido por nombre se compara siempre, aunque ya se haya leído su ficha.
@@ -256,7 +230,7 @@ async function main(): Promise<void> {
   let corrected = 0, notSuspect = 0, notArtifact = 0, noIdCompra = 0, unverified = 0, noRate = 0, skipped = 0;
 
   /** Recuerda la comparación. Una corrida de prueba no escribe nada. */
-  const remember = async (release: any, official: { amount: number; currency: string } | null, verified: boolean, resolutionRead = false) => {
+  const remember = async (release: any, official: { amount: number; currency: string } | null, verified: boolean, extra: Pick<OfficialTotalCheck, "resolutionsRead" | "resolutionFailedAt"> = { resolutionsRead: 0 }) => {
     const stored = storedTotal(release);
     if (!commit || !stored) return;
     await OfficialTotalCheckModel.updateOne({ _id: release.id }, {
@@ -265,10 +239,19 @@ async function main(): Promise<void> {
         storedCurrency: stored.currency,
         ...(official ? { officialTotal: official.amount, officialCurrency: official.currency } : {}),
         verified,
-        resolutionRead,
+        ...extra,
         checkedAt: new Date(),
       },
     }, { upsert: true });
+  };
+
+  /** Suma un pedido sin respuesta. Verdadero cuando hay que cortar la corrida. */
+  const failed = (id: string, error: unknown): boolean => {
+    console.warn(`   ? ${id}: ${(error as Error).message}`);
+    unverified++;
+    if (++failuresInARow < MAX_FAILURES_IN_A_ROW) return false;
+    console.warn(`   the official site failed ${failuresInARow} times in a row, stopping: the next run continues here`);
+    return true;
   };
 
   for (const release of candidates) {
@@ -308,16 +291,11 @@ async function main(): Promise<void> {
     try {
       if (!pageAgreed) official = await fetchOfficialTotal(idCompra);
     } catch (err) {
-      console.warn(`   ? ${id}: ${(err as Error).message}`);
-      unverified++;
-      if (++failuresInARow >= MAX_FAILURES_IN_A_ROW) {
-        console.warn(`   the official site failed ${failuresInARow} times in a row, stopping: the next run continues here`);
-        break;
-      }
+      if (failed(id, err)) break;
       await sleep(DELAY_MS);
       continue;
     }
-    failuresInARow = 0;
+    if (!pageAgreed) failuresInARow = 0;
     if (!official) {
       console.warn(`   ? ${id}: no total on the official page`);
       unverified++;
@@ -348,7 +326,18 @@ async function main(): Promise<void> {
     const rateMonth = monthKey(release.date);
 
     if (!isArtifactConfirmed(computed, official.amount)) {
-      const stated = await readStatedTotal(release, readFile);
+      let stated: Awaited<ReturnType<typeof readStatedTotal>>;
+      try {
+        stated = await readStatedTotal(release, readFile, () => sleep(DELAY_MS));
+      } catch (err) {
+        // La ficha sí se leyó. La resolución queda pendiente.
+        await remember(release, pageAgreed ? null : official, true, {
+          ...(pageAgreed ? {} : { resolutionsRead: 0 }), resolutionFailedAt: new Date(),
+        });
+        if (failed(id, err)) break;
+        continue;
+      }
+      failuresInARow = 0;
       const statedUyu = stated && rateMonth ? toNominalUyu(stated.amount, stated.currency, rateMonth, rateTable) : null;
       if (stated && statedUyu !== null && suspectSubject.amount.primaryAmount / statedUyu >= STATED_RATIO_MIN) {
         official = { amount: stated.amount, currency: stated.currency };
@@ -366,7 +355,7 @@ async function main(): Promise<void> {
         `   (${official.currency} ${computed.toLocaleString()} vs official ${official.amount.toLocaleString()})`
       );
       notArtifact++;
-      await remember(release, pageAgreed ? null : official, true, true);
+      await remember(release, pageAgreed ? null : official, true, { resolutionsRead: resolutionUrls(release).length });
       await sleep(DELAY_MS);
       continue;
     }

@@ -26,7 +26,7 @@ export interface IIntegritySignal {
   totalUyu: number;
   supplierCount: number;
 
-  // --- 1. concentration (UPPER BOUND: the release amount is not apportioned per supplier) ---
+  // --- 1. concentration (each release split among its suppliers) ---
   topSupplierName: string | null;
   topSupplierUyu: number;
 

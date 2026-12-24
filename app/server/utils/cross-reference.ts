@@ -24,8 +24,8 @@ const MAX_TIME_MS = 9000
 
 /** Textos fijos de `meta` que las tres respuestas comparten. */
 export const CROSS_REFERENCE_META = {
-  supplierValueBasis: 'upper bound; release amount is not apportioned across suppliers',
-  categoryValueBasis: 'item line total (quantity x unit price) in the contract currency',
+  supplierValueBasis: 'the amount of each purchase, split among its suppliers by what each one won',
+  categoryValueBasis: 'the amount of each purchase in Uruguayan pesos, split among its items by line total',
   totalExcludesAbove: MAX_PLAUSIBLE_RELEASE_UYU,
 } as const
 

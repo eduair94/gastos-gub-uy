@@ -34,7 +34,7 @@ import { fetchCurrencyRates, fetchUYIRate } from "../utils/amount-calculator";
 import { isDayDone, isEmptyWeekday, whyDayStaysOpen } from "./portal/day-rules";
 import { awardsListing, lastDays, OPEN_CALLS_LISTING, parseListing, type PortalListing } from "./portal/listing";
 import { parsePortalAward, parsePortalCall, UnreadablePageError, type PortalRelease } from "./portal/parse-release";
-import { PortalReader } from "./portal/reader";
+import { PortalDownError, PortalReader } from "./portal/reader";
 
 /** Un llamado guardado se repasa una vez por día. */
 const CALL_RECHECK_MS = 20 * 3_600_000;
@@ -50,8 +50,11 @@ type Kind = "adjudicacion" | "llamado";
 
 const log = (message: string) => console.log(`[sync-portal-releases] ${message}`);
 
-/** Lo que quedó sin guardar. `stopped`: varias fichas nuevas seguidas no se pudieron leer. */
-interface StoreResult { rejected: string[]; unanswered: string[]; stopped: boolean }
+/**
+ * Lo que quedó sin guardar. `stopped`: varias adjudicaciones nuevas seguidas no se pudieron leer.
+ * `down`: el portal dejó de contestar, y `unanswered` incluye las que faltó pedir.
+ */
+interface StoreResult { rejected: string[]; unanswered: string[]; stopped: boolean; down: PortalDownError | null }
 interface SyncTotals { fetched: number; stored: number; notAwarded: number; unreachable: number; rejected: string[] }
 
 export class PortalSync {
@@ -86,16 +89,29 @@ export class PortalSync {
 
   /**
    * Guarda las compras. Las que ya se sabían ilegibles (`known`) no cuentan para cortar: un día que se
-   * repasa trae sólo esas, y cinco seguidas trababan la carga de todos los días anteriores.
+   * repasa trae sólo esas, y cinco seguidas trababan la carga de todos los días anteriores. Los llamados
+   * nunca cortan: uno ilegible vuelve cada hora, y cortar deja sin alerta a los que siguen en la lista.
    */
   async store(entries: PortalListing[], kind: Kind, known: ReadonlySet<string> = new Set()): Promise<StoreResult> {
     const rejected: string[] = [];
     const unanswered: string[] = [];
     let unreadableInARow = 0;
-    for (let i = 0; i < entries.length; i += STORE_BATCH) {
+    let down: PortalDownError | null = null;
+    const mustStop = () => down !== null || (kind === "adjudicacion" && unreadableInARow >= MAX_UNREADABLE_IN_A_ROW);
+    for (let i = 0; i < entries.length && !mustStop(); i += STORE_BATCH) {
       const batch: Array<{ entry: PortalListing; release: PortalRelease }> = [];
-      for (const entry of entries.slice(i, i + STORE_BATCH)) {
-        const { pages, notFound } = await this.reader[kind === "llamado" ? "call" : "award"](entry.compraId);
+      for (const [offset, entry] of entries.slice(i, i + STORE_BATCH).entries()) {
+        const page = await this.reader[kind === "llamado" ? "call" : "award"](entry.compraId).catch((error) => {
+          if (error instanceof PortalDownError) return error;
+          throw error;
+        });
+        // El lote ya leído se guarda igual.
+        if (page instanceof PortalDownError) {
+          down = page;
+          unanswered.push(...entries.slice(i + offset).map((left) => left.compraId));
+          break;
+        }
+        const { pages, notFound } = page;
         this.totals.fetched++;
         if (!pages) {
           if (notFound) rejected.push(entry.compraId);
@@ -112,15 +128,14 @@ export class PortalSync {
           log(`${entry.compraId}: unreadable page (${error.message})`);
           rejected.push(entry.compraId);
           if (!known.has(entry.compraId)) unreadableInARow++;
-          if (unreadableInARow >= MAX_UNREADABLE_IN_A_ROW) break;
+          if (mustStop()) break;
         }
       }
       await this.write(batch);
-      if (unreadableInARow >= MAX_UNREADABLE_IN_A_ROW) break;
     }
     this.totals.rejected.push(...rejected);
     this.totals.unreachable += unanswered.length;
-    return { rejected, unanswered, stopped: unreadableInARow >= MAX_UNREADABLE_IN_A_ROW };
+    return { rejected, unanswered, stopped: mustStop() && !down, down };
   }
 
   private async write(batch: Array<{ entry: PortalListing; release: PortalRelease }>): Promise<void> {
@@ -152,9 +167,10 @@ async function syncCalls(sync: PortalSync): Promise<void> {
   const listed = await sync.listing(OPEN_CALLS_LISTING);
   const pending = await sync.pending(listed, "llamado", new Date(Date.now() - CALL_RECHECK_MS));
   log(`${listed.length} open calls listed, ${pending.length} to read`);
-  const { rejected, unanswered, stopped } = await sync.store(pending, "llamado");
+  const { rejected, unanswered, down } = await sync.store(pending, "llamado");
+  if (down) throw down;
   const integrated = listed.filter((entry) => isIntegratedCompra(entry.compraId)).length;
-  if (stopped || rejected.length + unanswered.length > Math.max(1, integrated * MAX_REJECTED_SHARE)) {
+  if (rejected.length + unanswered.length > Math.max(1, integrated * MAX_REJECTED_SHARE)) {
     throw new Error(`${rejected.length + unanswered.length} of ${integrated} open calls could not be read`);
   }
 }
@@ -172,10 +188,13 @@ async function syncAwards(sync: PortalSync, limit: number, dryRun: boolean): Pro
     const previous = read.get(day);
     const listed = await sync.listing(awardsListing(day));
     const pending = await sync.pending(listed, "adjudicacion", sourceInstant(`${day}T23:59:59Z`));
-    const { rejected, unanswered, stopped } = await sync.store(pending.slice(0, budget), "adjudicacion", new Set(previous?.rejected));
+    // Las que ya fallaron van al final: cinco que nunca contestan cortan la corrida, y antes leé el resto.
+    const failedBefore = new Set(previous?.rejected);
+    pending.sort((a, b) => Number(failedBefore.has(a.compraId)) - Number(failedBefore.has(b.compraId)));
+    const { rejected, unanswered, stopped, down } = await sync.store(pending.slice(0, budget), "adjudicacion", failedBefore);
 
     // Con el límite agotado el día no se terminó de leer: no cuenta como una noche de intento.
-    if (pending.length > budget) {
+    if (pending.length > budget && !down) {
       log(`${day}: ${listed.length} listed, ${pending.length} pending (limit reached)`);
       break;
     }
@@ -191,6 +210,9 @@ async function syncAwards(sync: PortalSync, limit: number, dryRun: boolean): Pro
         rejected: [...rejected, ...unanswered], syncedAt: new Date(),
       }, { upsert: true });
     }
+
+    // El intento ya quedó anotado: un día con fichas que nunca contestan se cierra a las tres noches.
+    if (down) throw down;
 
     brokenInARow = stopped || isEmptyWeekday(day, listed.length) ? brokenInARow + 1 : 0;
     if (brokenInARow >= MAX_BROKEN_DAYS_IN_A_ROW) {

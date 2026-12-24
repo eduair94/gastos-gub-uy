@@ -16,8 +16,10 @@ export interface IOfficialTotalCheck {
   officialCurrency?: string | undefined;
   /** Falso cuando la ficha no dio un total comparable. */
   verified: boolean;
-  /** También se leyó la resolución firmada, que decide cuando la ficha repite el error del feed. */
-  resolutionRead?: boolean | undefined;
+  /** Cuántas resoluciones firmadas se leyeron. Una publicada después se lee también. */
+  resolutionsRead?: number | undefined;
+  /** La última vez que el portal no entregó una resolución. */
+  resolutionFailedAt?: Date | undefined;
   checkedAt: Date;
 }
 
@@ -29,7 +31,8 @@ const OfficialTotalCheckSchema = new Schema<IOfficialTotalCheck>(
     officialTotal: { type: Number },
     officialCurrency: { type: String },
     verified: { type: Boolean, required: true },
-    resolutionRead: { type: Boolean },
+    resolutionsRead: { type: Number },
+    resolutionFailedAt: { type: Date },
     checkedAt: { type: Date, required: true },
   },
   { collection: "official_total_checks" },

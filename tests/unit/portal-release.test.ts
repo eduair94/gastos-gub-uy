@@ -151,9 +151,25 @@ async function reader() {
   const entries = ['i1', 'i2', 'i3', 'i4', 'i5', 'i6'].map(compraId => ({ compraId, title: '', link: '', publishedAt: now }))
   const ids = entries.map(e => e.compraId)
   const fresh = await new PortalSync(true, garbage).store(entries, 'adjudicacion')
-  assert.deepEqual(fresh, { rejected: ids.slice(0, 5), unanswered: [], stopped: true })
+  assert.deepEqual(fresh, { rejected: ids.slice(0, 5), unanswered: [], stopped: true, down: null })
   const reopened = await new PortalSync(true, garbage).store(entries, 'adjudicacion', new Set(ids))
-  assert.deepEqual(reopened, { rejected: ids, unanswered: [], stopped: false })
+  assert.deepEqual(reopened, { rejected: ids, unanswered: [], stopped: false, down: null })
+  // Un llamado ilegible no frena a los que siguen en la lista.
+  const calls = await new PortalSync(true, garbage).store(entries, 'llamado')
+  assert.deepEqual(calls, { rejected: ids, unanswered: [], stopped: false, down: null })
+
+  // El portal se cae a mitad de un día: lo leído se guarda y el resto queda anotado.
+  const written: string[] = []
+  let served = 0
+  const dying = new PortalReader(async () => served++ ? { body: null, notFound: false } : { body: Buffer.from(page('adjudicacion-i483492.html')), notFound: false }, 0)
+  const sync = new PortalSync(true, dying)
+  const info = console.log
+  console.log = (line: string) => { written.push(line) }
+  const cutShort = await sync.store([{ compraId: 'i483492', title: '', link: '', publishedAt: now }, ...entries], 'adjudicacion')
+  console.log = info
+  assert.match(written.join('\n'), /would store adjudicacion-i483492/)
+  assert.ok(cutShort.down)
+  assert.deepEqual([cutShort.unanswered, cutShort.rejected, cutShort.stopped], [ids, [], false])
 }
 
 reader().then(() => {

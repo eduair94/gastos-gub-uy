@@ -258,7 +258,7 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
 
   // --- Gasto reiterado ------------------------------------------------------
   // La compra que lleva un documento de reiteración es la que el Tribunal de Cuentas observó
-  // y el organismo pagó igual. El documento es la prueba: existe sólo cuando hubo
+  // y el organismo autorizó igual. El documento es la prueba: existe sólo cuando hubo
   // observación.
   //
   // Es un filtro y no una ficha aparte porque compone: `buyers` + esto da las compras

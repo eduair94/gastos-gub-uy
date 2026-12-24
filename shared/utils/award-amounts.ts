@@ -8,7 +8,14 @@
  *
  * REGLA. El renglón vale su precio por su cantidad, en la proporción que ocupa dentro del total
  * convertido a pesos. La suma de los renglones devuelve siempre `amount.primaryAmount`.
+ *
+ * MONEDAS. 9.813 compras mezclan monedas. Sin un peso por moneda, quien vendió en dólares recibe un
+ * cuarentavo de su parte. El peso sólo decide la proporción: una cotización aproximada alcanza, y en una
+ * compra con una sola moneda se cancela.
  */
+
+/** Pesos por unidad de cada moneda, redondeados. No sirven para convertir un monto. */
+const CURRENCY_WEIGHTS = { USD: 40, EUR: 45, UYI: 6.4, UI: 6.4, UYR: 1950, GBP: 53, BRL: 7.5, CHF: 48, CAD: 29, ZAR: 2.3, ARS: 0.03 };
 
 /**
  * La cantidad que usa src/utils/amount-calculator.ts (`item.quantity || 1`): un 0 vale 1, igual que
@@ -21,19 +28,28 @@ const effectiveQuantity = (item: string) => ({
   },
 });
 
-/** El valor de un renglón en su propia moneda. */
+const currencyWeight = (item: string) => ({
+  $switch: {
+    branches: Object.entries(CURRENCY_WEIGHTS).map(([code, weight]) => ({
+      case: { $eq: [`${item}.unit.value.currency`, code] }, then: weight,
+    })),
+    default: 1,
+  },
+});
+
+/** El valor de un renglón, comparable con el de los otros renglones de la compra. */
 const itemRawValue = (item: string) => ({
-  $multiply: [{ $ifNull: [`${item}.unit.value.amount`, 0] }, effectiveQuantity(item)],
+  $multiply: [{ $ifNull: [`${item}.unit.value.amount`, 0] }, effectiveQuantity(item), currencyWeight(item)],
 });
 
 /** El renglón en curso después de `$unwind: "$awards"` y `$unwind: "$awards.items"`. */
-export const UNWOUND_ITEM_RAW = itemRawValue("$awards.items");
+const UNWOUND_ITEM_RAW = itemRawValue("$awards.items");
 
 const awardRawValue = (award: string) => ({
   $sum: { $map: { input: { $ifNull: [`${award}.items`, []] }, as: "item", in: itemRawValue("$$item") } },
 });
 
-/** La suma de todos los renglones de la compra, cada uno en su moneda. */
+/** La suma de todos los renglones de la compra. */
 const RELEASE_RAW_TOTAL = {
   $sum: { $map: { input: { $ifNull: ["$awards", []] }, as: "award", in: awardRawValue("$$award") } },
 };

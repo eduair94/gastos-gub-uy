@@ -316,7 +316,7 @@
       "suppliers": "Suppliers"
     },
     "suppliersTitle": "Who got paid",
-    "suppliersHelp": "Suppliers ranked by amount awarded in this event. A contract with several suppliers counts in full for each: a ceiling, not a split.",
+    "suppliersHelp": "Suppliers ranked by amount awarded in this event. The amount of a contract with several suppliers is split by what each one won.",
     "categoriesTitle": "Where it went",
     "categoriesHelp": "Spending by category, in pesos. Each item carries its share of the purchase total.",
     "byYearTitle": "Contracts by year",
@@ -1151,7 +1151,7 @@
       "recordHelp": "Amounts by year, supplier and category come from the public contract record, which only reports figures from {year} onwards. The total above comes from the agency summary and covers every year.",
       "bySupplierTitle": "Who they buy from",
       "bySupplierHelp": "Suppliers ranked by amount received from this agency.",
-      "bySupplierNote": "Each contract’s amount is credited in full to every awarded supplier: the source does not split it between them, so on multi-supplier contracts these figures are an upper bound.",
+      "bySupplierNote": "The amount of a contract with several suppliers is split by the lines each one won.",
       "categoriesTitle": "What they buy",
       "categoriesHelp": "Categories with the most recorded spending, by the classification on each awarded item.",
       "concentrationTitle": "Supplier concentration",
@@ -2082,7 +2082,7 @@
       "concentration": {
         "label": "Concentration in one supplier",
         "short": "Concentration",
-        "help": "Share of awarded money that went to a single supplier. An upper bound: the contract amount is not apportioned per supplier, so a shared award counts fully for each."
+        "help": "Share of awarded money that went to a single supplier. The amount of a purchase with several winners is split by the lines each one won."
       },
       "bursts": {
         "label": "Awards in bursts",
@@ -2303,7 +2303,7 @@
       "perCapita": "Procurement spend divided by the department's population.",
       "directShare": "Direct and exception purchases, over records with a declared method. Note: a low value usually means direct purchases went unlabelled (not that fewer happened) — check the coverage.",
       "priceCoverage": "Records that publish an amount, over the total. Low = under-reporting, not thrift.",
-      "top5": "Share of spend taken by the 5 largest suppliers (upper bound).",
+      "top5": "Share of spend taken by the 5 largest suppliers.",
       "anomalyDensity": "High-severity statistical alerts per 1,000 priced contracts."
     },
     "year": { "partialOpt": "{year} (partial)", "partialNote": "{year} in progress: partial data." },
@@ -3901,7 +3901,7 @@
     "sourcesTitle": "Sources",
     "readInvestigation": "Read the full investigation",
     "suppliersTitle": "Who got paid",
-    "suppliersHelp": "Suppliers ranked by amount awarded in the cross-reference. A multi-supplier contract’s amount is counted in full for each: a ceiling, not a split.",
+    "suppliersHelp": "Suppliers ranked by amount awarded in the cross-reference. The amount of a contract with several suppliers is split by what each one won.",
     "categoriesTitle": "Where it went",
     "categoriesHelp": "Spending by category, in pesos. Each item carries its share of the purchase total.",
     "byYearTitle": "Contracts per year",
@@ -4019,7 +4019,7 @@
         "kpiSuppliers": "Suppliers",
         "buyersTitle": "Which body paid",
         "suppliersTitle": "Who was paid",
-        "suppliersHelp": "Suppliers ranked by amount awarded in the cross-reference. A contract with several suppliers counts in full against each one: this is a ceiling, not a split.",
+        "suppliersHelp": "Suppliers ranked by amount awarded in the cross-reference. The amount of a contract with several suppliers is split by what each one won.",
         "categoriesTitle": "What it bought",
         "categoriesHelp": "Spending by category, in pesos. Each item carries its share of the purchase total.",
         "byYearTitle": "Contracts per year",

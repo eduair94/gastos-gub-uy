@@ -316,7 +316,7 @@
       "suppliers": "Proveedores"
     },
     "suppliersTitle": "Quién cobró",
-    "suppliersHelp": "Proveedores ordenados por monto adjudicado en este evento. El monto de un contrato con varios proveedores se cuenta entero en cada uno: es un techo, no un reparto.",
+    "suppliersHelp": "Proveedores ordenados por monto adjudicado en este evento. El monto de un contrato con varios proveedores se reparte según lo que ganó cada uno.",
     "categoriesTitle": "En qué se fue",
     "categoriesHelp": "Gasto por rubro, en pesos. Cada artículo lleva su parte del total de la compra.",
     "byYearTitle": "Contratos por año",
@@ -1151,7 +1151,7 @@
       "recordHelp": "Montos por año, proveedor y categoría salen del registro público de contratos, que informa importes recién desde {year}. El total de arriba viene del resumen del organismo y cubre todos los años.",
       "bySupplierTitle": "A quién le compra",
       "bySupplierHelp": "Proveedores ordenados por monto recibido de este organismo.",
-      "bySupplierNote": "El monto de cada contrato se asigna entero a cada proveedor adjudicatario: la fuente no lo reparte entre ellos, así que en contratos con varios proveedores estas cifras son un techo.",
+      "bySupplierNote": "El monto de un contrato con varios proveedores se reparte según los renglones que ganó cada uno.",
       "categoriesTitle": "Qué compra",
       "categoriesHelp": "Rubros con más gasto registrado, según la clasificación de cada artículo adjudicado.",
       "concentrationTitle": "Concentración de proveedores",
@@ -2082,7 +2082,7 @@
       "concentration": {
         "label": "Concentración en un proveedor",
         "short": "Concentración",
-        "help": "Porcentaje del dinero adjudicado que se llevó un solo proveedor. Es una cota máxima: el monto del contrato no se reparte entre proveedores, así que una adjudicación compartida cuenta entera para cada uno."
+        "help": "Porcentaje del dinero adjudicado que se llevó un solo proveedor. El monto de una compra con varios ganadores se reparte según los renglones de cada uno."
       },
       "bursts": {
         "label": "Adjudicaciones en tanda",
@@ -2303,7 +2303,7 @@
       "perCapita": "Gasto en compras dividido por la población del departamento.",
       "directShare": "Compras directas y por excepción, sobre los registros con método declarado. Ojo: un valor bajo suele reflejar compras directas SIN método declarado (no menos uso de compra directa) —mirá la cobertura.",
       "priceCoverage": "Registros que publican un importe, sobre el total. Bajo = sub-reporte, no ahorro.",
-      "top5": "Parte del gasto que se llevan los 5 mayores proveedores (cota superior).",
+      "top5": "Parte del gasto que se llevan los 5 mayores proveedores.",
       "anomalyDensity": "Alertas estadísticas de severidad alta por cada mil contratos con precio."
     },
     "year": { "partialOpt": "{year} (parcial)", "partialNote": "{year} en curso: datos parciales." },
@@ -3901,7 +3901,7 @@
     "sourcesTitle": "Fuentes",
     "readInvestigation": "Leer la investigación completa",
     "suppliersTitle": "Quién cobró",
-    "suppliersHelp": "Proveedores ordenados por monto adjudicado en el cruce. El monto de un contrato con varios proveedores se cuenta entero en cada uno: es un techo, no un reparto.",
+    "suppliersHelp": "Proveedores ordenados por monto adjudicado en el cruce. El monto de un contrato con varios proveedores se reparte según lo que ganó cada uno.",
     "categoriesTitle": "En qué se fue",
     "categoriesHelp": "Gasto por rubro, en pesos. Cada artículo lleva su parte del total de la compra.",
     "byYearTitle": "Contratos por año",
@@ -4019,7 +4019,7 @@
         "kpiSuppliers": "Proveedores",
         "buyersTitle": "Qué organismo pagó",
         "suppliersTitle": "Quién cobró",
-        "suppliersHelp": "Proveedores ordenados por monto adjudicado en el cruce. El monto de un contrato con varios proveedores se cuenta entero en cada uno: es un techo, no un reparto.",
+        "suppliersHelp": "Proveedores ordenados por monto adjudicado en el cruce. El monto de un contrato con varios proveedores se reparte según lo que ganó cada uno.",
         "categoriesTitle": "En qué se fue",
         "categoriesHelp": "Gasto por rubro, en pesos. Cada artículo lleva su parte del total de la compra.",
         "byYearTitle": "Contratos por año",

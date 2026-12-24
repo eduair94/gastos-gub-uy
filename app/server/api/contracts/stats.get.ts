@@ -368,7 +368,8 @@ function ownShare(query: Record<string, unknown>): unknown | null {
           $filter: {
             input: supplierShares(SPENT_AMOUNT),
             as: 'share',
-            cond: { $or: [{ $in: ['$$share.id', ids] }, { $in: ['$$share.name', names] }] },
+            // `$literal`: un id que empieza con `$` se evalúa como expresión.
+            cond: { $or: [{ $in: ['$$share.id', { $literal: ids }] }, { $in: ['$$share.name', { $literal: names }] }] },
           },
         },
         as: 'own',

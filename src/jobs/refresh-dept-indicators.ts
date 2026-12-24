@@ -9,8 +9,8 @@
  * COLLSCAN scoped to the 19 dept ids with allowDiskUse — acceptable once a month,
  * NEVER on a request path):
  *   A. counts — records, priced/total, and the procurement-method mix
- *   B. suppliers — per-supplier spend → top-5 concentration share (an UPPER BOUND:
- *      the release amount is not apportioned per supplier, so unwinding double-counts)
+ *   B. suppliers — per-supplier spend → top-5 concentration share. Each release is
+ *      split among its suppliers (supplierShares)
  *   C. anomalies — severityRank>=3 flags joined releaseId → releases.buyer.id/sourceYear
  *
  * These are DESCRIPTIVE indicators. The page groups them by the governing party as

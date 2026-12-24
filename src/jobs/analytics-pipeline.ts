@@ -63,7 +63,7 @@ export const IMPLAUSIBLE_MATCH: Record<string, unknown> = {
   'amount.primaryAmount': { $gte: MAX_PLAUSIBLE_RELEASE_UYU, $type: 'number' },
 }
 
-export { FX_SCALE, UNWOUND_ITEM_RAW, UNWOUND_ITEM_UYU } from '../../shared/utils/award-amounts'
+export { FX_SCALE, UNWOUND_ITEM_UYU } from '../../shared/utils/award-amounts'
 
 /** The single supplier on the unwound award, or null. Awards carry 0 or 1 suppliers. */
 export const AWARD_SUPPLIER_ID = { $arrayElemAt: ['$awards.suppliers.id', 0] }

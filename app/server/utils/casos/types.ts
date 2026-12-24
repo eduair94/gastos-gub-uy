@@ -108,7 +108,7 @@ export interface CasoQuery {
   yearTo?: number | undefined
   /**
    * Sólo compras con documento de reiteración del gasto: las que el Tribunal de Cuentas
-   * observó y el organismo pagó igual.
+   * observó y el organismo autorizó igual.
    *
    * Existe para que una ficha por organismo tenga un cruce ACOTADO. Sin esto la consulta
    * sería sólo por comprador, y una consulta sólo por comprador devuelve el padrón entero
@@ -319,11 +319,11 @@ export const CASO_THEMES: CasoThemeDef[] = [
     emoji: '🧾',
     es: {
       label: 'Gasto observado y reiterado',
-      dek: 'Compras que el Tribunal de Cuentas observó y que el organismo pagó igual, amparado en el artículo 114 del TOCAF.',
+      dek: 'Compras que el Tribunal de Cuentas observó y que el organismo autorizó igual, amparado en el artículo 114 del TOCAF.',
     },
     en: {
       label: 'Observed and overridden spending',
-      dek: 'Purchases the Court of Auditors objected to and the body paid anyway, under article 114 of the TOCAF.',
+      dek: 'Purchases the Court of Auditors objected to and the body authorised anyway, under article 114 of the TOCAF.',
     },
   },
   // También armado. Sale de `tcr_resolutions` y lo escribe el mismo trabajo.

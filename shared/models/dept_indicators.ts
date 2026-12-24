@@ -31,7 +31,7 @@ export interface IDeptIndicatorYear {
   otherMethodCount: number; // methodClass === 'other'
   methodKnown: number; // direct + tender + other (denominator of % directa)
 
-  // --- supplier concentration (UPPER BOUND — release amount not apportioned) ---
+  // --- supplier concentration (each release split among its suppliers) ---
   top5Share: number | null; // Σtop5 supplier spend / total, in [0,1]
   supplierCount: number;
 

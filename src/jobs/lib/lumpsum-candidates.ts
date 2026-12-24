@@ -31,6 +31,8 @@ export type LumpsumOptions = Partial<typeof LUMPSUM_DEFAULTS>;
 
 /** Días que se espera para releer una ficha que no dio un total comparable. */
 const UNVERIFIED_RETRY_DAYS = 30;
+/** Horas que se espera por una resolución que el portal no entregó. Sin espera, las que fallan siempre frenan la cola. */
+const FAILED_RESOLUTION_RETRY_HOURS = 24;
 
 /** El `$match` de las adjudicaciones a comparar. `isLumpsumSuspect()` aplica la regla completa. */
 export function candidateMatchStage(o: LumpsumOptions = {}): Record<string, unknown> {
@@ -47,6 +49,10 @@ interface AnyRelease {
   amount?: { primaryAmount?: unknown; verifiedOverride?: unknown; totalAmounts?: unknown };
   /** Lista de etiquetas OCDS, p. ej. ["award"] o ["awardUpdate"]. Puede faltar. */
   tag?: unknown;
+  awards?: Array<{
+    suppliers?: Array<{ id?: string }>;
+    documents?: Array<{ documentType?: string; url?: string }>;
+  }>;
 }
 
 const num = (v: unknown): number | null =>
@@ -80,8 +86,23 @@ export interface OfficialTotalCheck {
   storedTotal: number;
   storedCurrency: string;
   verified: boolean;
-  resolutionRead?: boolean | undefined;
+  /** Cuántas resoluciones se leyeron contra este total. */
+  resolutionsRead?: number | undefined;
+  /** La última vez que el portal no entregó una resolución. */
+  resolutionFailedAt?: Date | undefined;
   checkedAt: Date;
+}
+
+/** Los adjuntos que declaran el total, del más directo al más largo. */
+const RESOLUTION_TYPES = ["reiteracionGasto", "awardNotice"];
+
+/** Las resoluciones que declaran el total de la compra. Con varios ganadores, el importe puede ser el de uno. */
+export function resolutionUrls(release: AnyRelease): string[] {
+  const awards = release.awards ?? [];
+  if (new Set(awards.flatMap((a) => (a.suppliers ?? []).map((s) => s.id))).size !== 1) return [];
+  const documents = awards.flatMap((a) => a.documents ?? []);
+  const urls = RESOLUTION_TYPES.flatMap((type) => documents.filter((d) => d.documentType === type).map((d) => d.url));
+  return [...new Set(urls.filter((url): url is string => Boolean(url)))];
 }
 
 /** Falta leer la ficha: nunca se leyó, cambió el total o su moneda, o la ficha no respondió hace un mes. */
@@ -91,9 +112,12 @@ export function needsPage(release: AnyRelease, previous: OfficialTotalCheck | un
   return !previous.verified && now.getTime() - previous.checkedAt.getTime() > UNVERIFIED_RETRY_DAYS * 86_400_000;
 }
 
-/** Falta comparar contra la ficha, o contra la resolución si la ficha coincidió con el feed. */
+/** Falta comparar contra la ficha, o contra una resolución si la ficha coincidió con el feed. */
 export function needsCheck(release: AnyRelease, previous: OfficialTotalCheck | undefined, now = new Date()): boolean {
-  return needsPage(release, previous, now) || (previous?.verified === true && !previous.resolutionRead);
+  if (!previous || needsPage(release, previous, now)) return true;
+  if (!previous.verified || resolutionUrls(release).length <= (previous.resolutionsRead ?? 0)) return false;
+  const failedAt = previous.resolutionFailedAt?.getTime() ?? 0;
+  return now.getTime() - failedAt > FAILED_RESOLUTION_RETRY_HOURS * 3_600_000;
 }
 
 /** Verdadero cuando el total calculado supera tanto al oficial que es un artefacto. */

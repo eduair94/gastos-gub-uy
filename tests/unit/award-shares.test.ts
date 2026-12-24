@@ -7,12 +7,13 @@
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { supplierShares } from '../../shared/utils/award-amounts'
 import { matchedPriceJump, type PricePair } from '../../src/jobs/lib/daily-leads'
 import { PUBLISHED_NOTES, WITHDRAWN_NOTES, withdrawalReason, withoutWithdrawnNotes } from '../../shared/daily/withdrawn'
 
 for (const file of [
   'src/jobs/lib/daily-leads.ts', 'src/jobs/refresh-dept-indicators.ts',
-  'app/server/utils/cross-reference.ts', 'app/server/api/contracts/stats.get.ts',
+  'src/jobs/refresh-integrity-signals.ts', 'app/server/utils/cross-reference.ts', 'app/server/api/contracts/stats.get.ts',
 ]) {
   const source = readFileSync(file, 'utf8').replace(/['"]/g, '"')
   for (const piece of source.split('$unwind: "$awards').slice(1)) {
@@ -20,6 +21,10 @@ for (const file of [
     assert.doesNotMatch(stage, /\$(sum|addToSet|push): (SPENT_AMOUNT|"\$amount\.primaryAmount"|\{ o: )/, `${file}: suma la compra entera después de un $unwind`)
   }
 }
+
+// Una compra en dos monedas se reparte por valor y no por número: USD 100 pesan más que $ 100.
+const weights = JSON.stringify(supplierShares('$amount.primaryAmount'))
+assert.match(weights, /"case":\{"\$eq":\["\$\$item\.unit\.value\.currency","USD"\]\},"then":40/)
 
 // Precio: cada empresa contra sí misma.
 const pair = (before: number, after: number): PricePair => ({ before: [before], after: [after] })

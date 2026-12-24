@@ -25,7 +25,8 @@
  *     ~27% of awards. Both denominators are stored so the page can disclose them.
  *   - `amount.primaryAmount` is the only money field (never re-sum award item unit prices), capped
  *     at PLAUSIBILITY_CEIL exactly like organism_group_stats / dept_indicators.
- *   - The release amount is NOT apportioned per supplier, so concentration is an UPPER BOUND.
+ *   - A release can have several winners. `supplierShares()` splits its amount among them. Until
+ *     2026-12-24 the first winner took all of it: one organism showed 75% for a supplier with 7%.
  *
  * Usage:
  *   npx tsx src/jobs/refresh-integrity-signals.ts
@@ -36,6 +37,7 @@ import type { PipelineStage } from "mongoose";
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { AnomalyModel, IntegritySignalModel, ReleaseModel } from "../../shared/models";
 import { methodClass } from "../../shared/procurement-method";
+import { supplierShares } from "../../shared/utils/award-amounts";
 import {
   BURST_MIN_AWARDS,
   classifyOrganism,
@@ -174,7 +176,10 @@ async function loadWindowsByOcid(windowStart: Date): Promise<{
 
 interface AwardRow {
   _id: { b: string; s: string | null; y: number; m: number };
+  /** Compras en las que ganó este proveedor. */
   n: number;
+  /** De ésas, las que cuentan en esta fila para el total del organismo. */
+  contracts: number;
   uyu: number;
   name: string | null;
   ocids: string[];
@@ -201,19 +206,31 @@ async function loadAwardGrain(windowStart: Date, windowEnd: Date): Promise<Award
     {
       $project: {
         _id: 0,
+        releaseId: "$_id",
         b: "$buyer.id",
         name: "$buyer.name",
         ocid: 1,
-        uyu: "$amount.primaryAmount",
         y: { $year: "$date" },
         m: { $month: "$date" },
-        s: { $arrayElemAt: [{ $arrayElemAt: ["$awards.suppliers.name", 0] }, 0] },
+        share: supplierShares("$amount.primaryAmount"),
+      },
+    },
+    { $unwind: { path: "$share", includeArrayIndex: "position" } },
+    // Un ganador con varias adjudicaciones en la misma compra cuenta una vez.
+    {
+      $group: {
+        _id: { release: "$releaseId", s: "$share.name" },
+        position: { $min: "$position" },
+        uyu: { $sum: "$share.value" },
+        b: { $first: "$b" }, name: { $first: "$name" }, ocid: { $first: "$ocid" }, y: { $first: "$y" }, m: { $first: "$m" },
       },
     },
     {
       $group: {
-        _id: { b: "$b", s: "$s", y: "$y", m: "$m" },
+        _id: { b: "$b", s: "$_id.s", y: "$y", m: "$m" },
         n: { $sum: 1 },
+        // La compra cuenta en la fila de su primer ganador: sumar todas las filas da las compras del organismo.
+        contracts: { $sum: { $cond: [{ $eq: ["$position", 0] }, 1, 0] } },
         uyu: { $sum: "$uyu" },
         name: { $first: "$name" },
         ocids: { $addToSet: "$ocid" },
@@ -333,7 +350,7 @@ async function run(options: Options): Promise<void> {
     }
     if (!acc.buyerName && row.name) acc.buyerName = row.name;
 
-    acc.contracts += row.n;
+    acc.contracts += row.contracts;
     acc.totalUyu += row.uyu;
 
     const supplier = row._id.s;

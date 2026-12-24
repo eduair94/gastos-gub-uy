@@ -110,8 +110,7 @@ export const MIN_POPULATION_FOR_PERCENTILES = 30
  * FLOOR: half the money. Below that, "concentrated in one supplier" is not a description anyone
  * would recognise, whatever the percentile says.
  *
- * UPPER BOUND, like dept_indicators.top5Share: the release amount is not apportioned per supplier,
- * so an award shared between two suppliers counts fully for each. The page must say so.
+ * A purchase with several winners is split among them (shared/utils/award-amounts.ts).
  */
 export const CONCENTRATION_FLOOR = 0.5
 

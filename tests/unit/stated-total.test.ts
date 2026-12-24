@@ -4,7 +4,9 @@
  */
 import assert from 'node:assert/strict'
 import { statedTotal } from '../../src/jobs/lib/stated-total'
-import { needsCheck, needsPage } from '../../src/jobs/lib/lumpsum-candidates'
+import { needsCheck, needsPage, type OfficialTotalCheck } from '../../src/jobs/lib/lumpsum-candidates'
+import { loadChecks, readStatedTotal } from '../../src/jobs/lib/stated-resolution'
+import { OfficialTotalCheckModel } from '../../shared/models'
 
 const uyu = (amount: number) => ({ currency: 'UYU', amount })
 
@@ -24,14 +26,66 @@ assert.equal(statedTotal('TOTAL C/IVA USD 359.046,00 TIPO CAMBIO TOTAL (PESOS) 3
 assert.equal(statedTotal('por un monto de $ 4.323 .951'), null)
 assert.equal(statedTotal('por un monto de $ 820.652.52'), null)
 assert.equal(statedTotal(''), null)
+// Un precio por hora, por mes o por unidad no es el total. Una garantía tampoco.
+assert.equal(statedTotal('se adjudica por un importe por hora de $ 1.399,00 más IVA, total 139900000 pesos'), null)
+assert.equal(statedTotal('Monto unitario $ 45.600,00. Cantidad: 25.000 unidades'), null)
+assert.equal(statedTotal('Precio total mensual $ 2.500.000,00 por 60 meses'), null)
+assert.equal(statedTotal('por un monto de $ 2.500.000,00 por mes'), null)
+assert.equal(statedTotal('monto de $ 7.000.000,00 por concepto de garantía. El gasto asciende a $ 140000000'), null)
+assert.equal(statedTotal('Total $ 820.652,00. Equivale a $ 1,234,567.00'), null)
+// Un RUT y un teléfono no son importes.
+assert.deepEqual(statedTotal('RUT 211859020019, tel. 29001234, monto total de $ 144.173,00'), uyu(144173))
 
-// La resolución se lee una sola vez, y sólo después de que la ficha coincidió.
-const release = { id: 'x', tag: ['award'], amount: { primaryAmount: 2e8, totalAmounts: { UYU: 2e8 } } }
-const agreed = { storedTotal: 2e8, storedCurrency: 'UYU', verified: true, checkedAt: new Date() }
+const URL_REITERATION = 'https://portal/reit.pdf', URL_ACT = 'https://portal/acta.pdf'
+const document = (documentType: string, url: string) => ({ documentType, url })
+const release = {
+  id: 'x', tag: ['award'], amount: { primaryAmount: 2e8, totalAmounts: { UYU: 2e8 } },
+  awards: [{
+    suppliers: [{ id: 'R1' }], items: [{ unit: { value: { amount: 355 } } }],
+    documents: [document('awardNotice', URL_ACT), document('reiteracionGasto', URL_REITERATION)],
+  }],
+}
+const agreed: OfficialTotalCheck = { storedTotal: 2e8, storedCurrency: 'UYU', verified: true, checkedAt: new Date() }
+const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000)
+
+// Cada resolución se lee una sola vez, y sólo después de que la ficha coincidió.
 assert.deepEqual([needsPage(release, agreed), needsCheck(release, agreed)], [false, true])
-assert.equal(needsCheck(release, { ...agreed, resolutionRead: true }), false)
+assert.equal(needsCheck(release, { ...agreed, resolutionsRead: 2 }), false)
+assert.equal(needsCheck(release, { ...agreed, resolutionsRead: 1 }), true, 'se publicó otra después')
 assert.equal(needsCheck(release, { ...agreed, verified: false }), false)
 assert.equal(needsCheck(release, undefined), true)
+assert.equal(needsCheck({ ...release, awards: [] }, agreed), false, 'sin resolución no queda nada por leer')
+// La que el portal no entregó espera un día. Sin espera, cinco así cortan todas las corridas.
+assert.equal(needsCheck(release, { ...agreed, resolutionFailedAt: ago(2) }), false)
+assert.equal(needsCheck(release, { ...agreed, resolutionFailedAt: ago(25) }), true)
 
-console.log('stated-total: OK')
-process.exit(0)
+async function reading() {
+  // Lo que el job recuerda llega entero a `needsCheck`: con una proyección releía siempre lo mismo.
+  const stored = { _id: 'x', ...agreed, resolutionsRead: 2 }
+  const original = OfficialTotalCheckModel.find
+  OfficialTotalCheckModel.find = ((_filter: unknown, projection?: Record<string, unknown>) => ({
+    lean: async () => [projection ? Object.fromEntries(Object.entries(stored).filter(([key]) => key === '_id' || key in projection)) : stored],
+  })) as unknown as typeof original
+  assert.equal(needsCheck(release, (await loadChecks()).get('x')), false)
+  OfficialTotalCheckModel.find = original
+
+  const asked: string[] = []
+  const portal = (files: Record<string, Buffer | 'missing' | 'mute'>) => async (url: string) => {
+    asked.push(url)
+    const file = files[url]!
+    return typeof file === 'string' ? { body: null, notFound: file === 'missing' } : { body: file, notFound: false }
+  }
+  const read = (files: Record<string, Buffer | 'missing' | 'mute'>) => readStatedTotal(release, portal(files), async () => {})
+  // «No se pudo leer» no es «no declara el total».
+  await assert.rejects(read({ [URL_REITERATION]: 'mute', [URL_ACT]: 'missing' }), /did not deliver https:\/\/portal\/reit\.pdf/)
+  assert.deepEqual(asked, [URL_REITERATION, URL_ACT], 'primero la reiteración')
+  assert.equal(await read({ [URL_REITERATION]: 'missing', [URL_ACT]: 'missing' }), null)
+}
+
+reading().then(() => {
+  console.log('stated-total: OK')
+  process.exit(0)
+}).catch((error) => {
+  console.error(error)
+  process.exit(1)
+})

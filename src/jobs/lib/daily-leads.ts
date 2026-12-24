@@ -710,7 +710,7 @@ export async function leadsSaltoPrecio(now: Date): Promise<Lead[]> {
   return out.sort((a, b) => b.score - a.score).slice(0, 25);
 }
 
-// ── Carril 7 · el Tribunal de Cuentas observó y el organismo pagó igual ──────
+// ── Carril 7 · el Tribunal de Cuentas observó y el organismo autorizó igual ──────
 
 const NORM_REITERACION = {
   norm: "Reiterar un gasto observado es un acto previsto por la ley: el ordenador puede "
