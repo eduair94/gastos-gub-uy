@@ -63,6 +63,8 @@ async function main(): Promise<void> {
   assert.ok(every.$and.every(says), 'el artículo y el organismo están en campos distintos')
   assert.equal(says(phraseClause('guantes maciel') as Clause), false)
   assert.equal(everyWordClause('guantes'), null)
+  assert.equal((everyWordClause('notebook i5 16 gb') as { $and: unknown[] }).$and.length, 4, 'las cortas que dicen algo también')
+  assert.doesNotThrow(() => encodeURIComponent(sanitizeSearch('a'.repeat(119) + '😀😀')!))
   assert.equal(everyWordClause('la paz'), null, 'una sola palabra que cuente no relaja nada')
 
   // Las comillas que envuelven la frase no se buscan. Las de adentro son parte del texto.

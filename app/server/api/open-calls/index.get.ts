@@ -3,7 +3,7 @@ import { connectToDatabase } from '../../utils/database'
 import { OpenCallModel } from '../../../../shared/models/open_call'
 import { callSubject } from '../../../../shared/utils/call-subject'
 import { sourceClock } from '../../../../shared/utils/deadline'
-import { normalizeText } from '../../../../shared/utils/text'
+import { significantWords } from '../../../../shared/utils/text'
 import { escapeRegex, sanitizeSearch, toArray, toInt } from '../../utils/query'
 
 // Public browser of open tender calls. Filters: category (classification id),
@@ -39,8 +39,7 @@ export default defineEventHandler(async (event) => {
 
   // Todas las palabras, en cualquier orden, sobre `searchText` (colección chica). Medido el
   // 24-12-2026: «servicio limpieza» daba 3 llamados con la frase corrida y da 142 en 111 ms.
-  const words = normalizeText(sanitizeSearch(query.q) ?? '').split(' ').filter(Boolean)
-  for (const word of words) and.push({ searchText: new RegExp(escapeRegex(word)) })
+  for (const word of significantWords(sanitizeSearch(query.q) ?? '')) and.push({ searchText: new RegExp(escapeRegex(word)) })
 
   const endsBefore = typeof query.endsBefore === 'string' ? new Date(query.endsBefore) : null
   if (endsBefore && !Number.isNaN(endsBefore.getTime())) {

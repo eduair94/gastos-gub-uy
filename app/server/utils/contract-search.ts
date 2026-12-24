@@ -16,6 +16,7 @@
  * en el peor caso, porque se detiene al llegar al tope.
  */
 
+import { significantWords } from '../../../shared/utils/text'
 import { rutFromSearch, safeRegex, supplierIdsForRut } from './query'
 
 /** Una palabra con más compras que este tope no sirve para acotar. */
@@ -105,14 +106,14 @@ export function phraseClause(phrase: string): Record<string, unknown> {
 }
 
 /** Cuántas palabras se exigen como máximo: cada una es una regex más por compra. */
-const MAX_REQUIRED_WORDS = 6
+const MAX_REQUIRED_WORDS = 12
 
 /**
- * Todas las palabras de la frase, cada una en cualquier campo. Las de una o dos letras no cuentan:
- * «de» está en todas las compras. Con una sola palabra que cuente devuelve null: relajar no aporta.
+ * Todas las palabras de la frase, cada una en cualquier campo. Con una sola palabra que cuente
+ * devuelve null: relajar no aporta.
  */
 export function everyWordClause(phrase: string): Record<string, unknown> | null {
-  const words = searchWords(phrase).filter(word => word.length > 2).slice(0, MAX_REQUIRED_WORDS)
+  const words = significantWords(phrase).slice(0, MAX_REQUIRED_WORDS)
   return words.length > 1 ? { $and: words.map(word => ({ $or: anyField(word) })) } : null
 }
 

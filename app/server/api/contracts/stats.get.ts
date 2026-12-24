@@ -5,7 +5,6 @@ import { mean, medianWindow } from '../../../../shared/utils/median-window'
 import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-amount'
 import { connectToDatabase, mongoose } from '../../utils/database'
 import { FilterDataModel } from '../../utils/models'
-import { toArray } from '../../utils/query'
 import { createSharedCache } from '../../utils/shared-cache'
 import { isTimeLimitError } from '../../utils/search-contracts'
 import { applySearchPlan, buildContractFilters, toMatchDocument, type ContractFilters } from './index.get'
@@ -164,13 +163,6 @@ const SELECTIVE_PARAMS = [
 /** Los filtros por un dato que sólo traen los llamados. Ver shared/utils/release-stages.ts. */
 const TENDER_PARAMS = ['status', 'procurementMethod', 'procurementMethodDetails'] as const
 
-/** Todo filtro que no acota. Cada uno va en la clave de `broadStats`: si falta uno, dos vistas comparten cifras. */
-const BROAD_PARAMS = ['tag', 'currency', 'hasAmount', ...TENDER_PARAMS] as const
-
-function broadKey(query: Record<string, unknown>): string {
-  return `broad:${BROAD_PARAMS.map(p => toArray(query[p]).sort().join(',')).join('|')}`
-}
-
 function hasParam(query: Record<string, unknown>, param: string): boolean {
   const v = query[param]
   return v !== undefined && v !== null && String(v).trim() !== ''
@@ -200,6 +192,14 @@ const broadStats = createSharedCache<Awaited<ReturnType<typeof degradedStats>>>(
   store: () => useStorage('apiCache'),
 })
 
+/**
+ * La clave es el filtro que corre, no los parámetros que lo piden. Con los parámetros, `hasReiteracion`
+ * y `hasAmount=true,` compartían cifras con otra vista. Una regex se escribe entera: JSON la vacía.
+ */
+function broadKey(filters: ContractFilters): string {
+  return JSON.stringify(filters.and, (_key, value) => value instanceof RegExp ? String(value) : value)
+}
+
 /** Un cálculo que no llegó a tiempo es desconocido. Cualquier otra falla se propaga. */
 function nullOnTimeLimit(error: unknown): null {
   if (isTimeLimitError(error)) return null
@@ -223,8 +223,7 @@ function countsByYear(rows: Array<{ _id: unknown, count: number }>): StatsBucket
  * are index-backed and cheap, so serve those and say the sums were
  * skipped.
  */
-async function degradedStats(query: Record<string, unknown>) {
-  const filters = buildContractFilters(query)
+async function degradedStats(query: Record<string, unknown>, filters: ContractFilters) {
   const match = toMatchDocument(filters)
 
   const [years, counted, median] = await Promise.all([
@@ -320,6 +319,9 @@ async function unboundedStats() {
 
 export default defineEventHandler(async (event) => {
   const startTime = Date.now()
+  const query = getQuery(event)
+  // Afuera del `try`: el respaldo de abajo cuenta el mismo filtro, con la búsqueda ya resuelta.
+  const filters = buildContractFilters(query)
 
   try {
     await connectToDatabase()
@@ -328,16 +330,13 @@ export default defineEventHandler(async (event) => {
       throw new Error('Database connection not ready')
     }
 
-    const query = getQuery(event)
-    const filters = buildContractFilters(query)
-
     // `tag` alone is not selective: the explorer's default (`tag=award`)
     // still matches 1.4M documents, and summing those cannot finish in
     // the budget. Attempting the facet anyway cost ~10s before falling
     // back, making the landing view feel broken. Detect it up front and
     // serve the cheap exact facts immediately.
     if (filters.hasFilters && !isSelective(query)) {
-      const { data, at, cached } = await broadStats(broadKey(query), () => degradedStats(query))
+      const { data, at, cached } = await broadStats(broadKey(filters), () => degradedStats(query, filters))
       return {
         success: true,
         data: {
@@ -480,7 +479,7 @@ export default defineEventHandler(async (event) => {
     // which looks like the site is broken. Degrade to the cheap, exact
     // facts instead and flag that the money aggregates were skipped.
     if (message.includes('operation exceeded time limit') || message.includes('MaxTimeMSExpired')) {
-      const data = await degradedStats(getQuery(event)).catch(() => null)
+      const data = await degradedStats(query, filters).catch(() => null)
       if (data) return { success: true, data }
       throw createError({
         statusCode: 503,

@@ -48,6 +48,18 @@ function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+const CONNECTORS = new Set("a al con de del e el en la las lo los o para por u un una y".split(" "));
+
+/**
+ * Las palabras de una búsqueda que dicen algo, sin repetir. «de» y «la» están en casi todo el corpus:
+ * exigirlas dejaba afuera «Intendencia Rocha». Si la búsqueda es sólo conectores, valen ellos.
+ */
+export function significantWords(phrase: string): string[] {
+  const words = [...new Set(tokenize(phrase))];
+  const kept = words.filter(word => !CONNECTORS.has(word));
+  return kept.length ? kept : words;
+}
+
 /**
  * Si el texto tiene todas las palabras de la búsqueda, en cualquier orden y sin mirar tildes. Una
  * búsqueda vacía coincide con todo. Es la regla de `wordsPattern` del servidor, para el navegador.

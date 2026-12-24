@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { significantWords } from '#shared/utils/text'
+
 definePageMeta({ middleware: 'auth' })
 
 const { t } = useI18n()
@@ -38,7 +40,8 @@ onMounted(() => {
   const name = typeof route.query.name === 'string' ? route.query.name.trim() : ''
 
   if (many.length) editing.value = { name: name || many[0], keywords: many, keywordMode: 'any' }
-  else if (kw) editing.value = { name: kw, keywords: [kw] }
+  // La lista de llamados exige todas las palabras. La alerta que nace de ella también.
+  else if (kw) editing.value = { name: kw, keywords: significantWords(kw), keywordMode: 'all' }
   else editing.value = null
 
   showForm.value = true

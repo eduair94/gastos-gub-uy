@@ -288,7 +288,7 @@ const WALK_MAX_TIME_MS = 2500
 const WALKABLE_SORTS = new Set(['date', 'sourceYear', 'amount.primaryAmount', 'buyer.name'])
 
 /** Cuánto se busca la frase entera antes de aceptar las palabras separadas. */
-const PHRASE_PROBE_MS = 2000
+const PHRASE_PROBE_MS = { walk: 2000, text: 4000 }
 
 /** Una página. Una frase de palabras comunes que aparece menos veces no llena la lista a tiempo. */
 const ENOUGH_ROWS = 25
@@ -307,19 +307,29 @@ const phraseIsRare = createSharedCache<boolean>({
  * El 24-12-2026 «guantes maciel» daba 0 y «servicio limpieza» tardaba 9,7 s para no mostrar nada:
  * ninguna compra dice esas palabras corridas. La frase sigue mandando cuando aparece, porque hay
  * investigaciones que enlazan a una búsqueda y publican su cifra.
+ *
+ * Una frase de palabras comunes que no llena una página a tiempo cuenta como rara. Con una palabra
+ * rara, un corte por tiempo es sólo Mongo ocupado: queda la frase y la decisión no se guarda.
  */
 async function needsEveryWord(phrase: string, clause: Record<string, unknown>, plan: Exclude<SearchPlan, { kind: 'none' }>): Promise<boolean> {
-  const enough = plan.kind === 'walk' ? ENOUGH_ROWS : 1
-  const { data } = await phraseIsRare(phrase.toLowerCase(), async () => {
-    const found = await ReleaseModel
-      .countDocuments({ ...wordClause(plan.word), $and: [clause] }, { limit: enough, maxTimeMS: PHRASE_PROBE_MS })
-      .then(n => n, (error: unknown) => {
-        if (!isTimeLimitError(error)) throw error
-        return 0
-      })
-    return found < enough
-  })
-  return data
+  const isWalk = plan.kind === 'walk'
+  const enough = isWalk ? ENOUGH_ROWS : 1
+  try {
+    const { data } = await phraseIsRare(phrase.toLowerCase(), async () => {
+      const found = await ReleaseModel
+        .countDocuments({ ...wordClause(plan.word), $and: [clause] }, { limit: enough, maxTimeMS: PHRASE_PROBE_MS[plan.kind] })
+        .then(n => n, (error: unknown) => {
+          if (isWalk && isTimeLimitError(error)) return 0
+          throw error
+        })
+      return found < enough
+    })
+    return data
+  }
+  catch (error) {
+    if (isTimeLimitError(error)) return false
+    throw error
+  }
 }
 
 /**

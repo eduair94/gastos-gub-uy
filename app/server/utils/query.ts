@@ -26,7 +26,8 @@ export function sanitizeSearch(raw: unknown, maxLen = 120): string | null {
   const trimmed = raw.replace(/\p{Cc}/gu, ' ').replace(/\s+/g, ' ').trim()
     .replace(/^["'“‘«]([^"“”«»]+)["'”’»]$/u, '$1').trim()
   if (!trimmed) return null
-  return trimmed.slice(0, maxLen)
+  // Por carácter y no por unidad UTF-16: un emoji partido al medio rompe `encodeURIComponent`.
+  return Array.from(trimmed).slice(0, maxLen).join('')
 }
 
 /** Las variantes con tilde de cada letra que en español (y portugués) se escribe de más de una forma. */

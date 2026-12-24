@@ -39,7 +39,7 @@ for (const bad of [
 }
 
 // IP: el control corre al conectar
-for (const ip of ['127.0.0.1', '10.0.0.1', '169.254.169.254', '::1', '::', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '64:ff9b::7f00:1', 'x']) {
+for (const ip of ['127.0.0.1', '10.0.0.1', '169.254.169.254', '::1', '::', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '64:ff9b::7f00:1', '64:ff9b:1::7f00:1', '2002:7f00:1::', '::7f00:1', 'fec0::1', 'x']) {
   assert.equal(isPublicAddress(ip), false, `interna: ${ip}`)
 }
 for (const ip of ['8.8.8.8', '104.16.0.1', '2606:4700::1111']) assert.equal(isPublicAddress(ip), true, `pública: ${ip}`)

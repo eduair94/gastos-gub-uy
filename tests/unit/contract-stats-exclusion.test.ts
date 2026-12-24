@@ -24,14 +24,9 @@ ok("la respuesta informa lo que dejó afuera", /excluded: \{ count: .*, value: /
 const degraded = stats.slice(stats.indexOf("async function degradedStats"), stats.indexOf("function commonWordStats"));
 ok("el histograma de un filtro amplio cuenta ese filtro", /\$match: match[\s\S]*'\$sourceYear'/.test(degraded) && !degraded.includes("FilterDataModel"));
 
-// Un filtro que filtra y no está en la clave mezcla dos vistas en la caché. Pasó con `hasReiteracion` y `ocids`.
-const listed = (name: string) => [...(stats.match(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\] as const`))?.[1] ?? "").matchAll(/'(\w+)'/g)].map(m => m[1]);
-const known = new Set([...listed("SELECTIVE_PARAMS"), ...listed("TENDER_PARAMS"), ...listed("BROAD_PARAMS")]);
-const list = readFileSync(join(SERVER, "api", "contracts", "index.get.ts"), "utf8");
-const builder = list.slice(list.indexOf("export function buildContractFilters"), list.indexOf("const WALK_MAX_TIME_MS"));
-const used = [...new Set([...builder.matchAll(/query\.(\w+)/g)].map(m => m[1]))];
-const missing = used.filter(p => !known.has(p));
-ok("todo filtro acota o está en la clave de la caché", used.length > 15 && missing.length === 0, missing.join(", "));
+// Un filtro que filtra y no está en la clave mezcla dos vistas en la caché. Pasó con `hasReiteracion`,
+// `ocids` y `hasAmount=true,`. La clave sale del filtro armado, no de los parámetros.
+ok("la clave de la caché es el filtro que corre", /broadStats\(broadKey\(filters\), \(\) => degradedStats\(query, filters\)\)/.test(stats) && /JSON\.stringify\(filters\.and/.test(stats));
 
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
   const path = join(dir, name);
