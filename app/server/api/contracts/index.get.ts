@@ -2,7 +2,9 @@ import { createError, defineEventHandler, getQuery } from 'h3'
 import type { PipelineStage } from 'mongoose'
 import { ReleaseModel } from '../../../../shared/models/release'
 import { connectToDatabase, mongoose } from '../../utils/database'
-import { escapeRegex, safeRegex, sanitizeSearch, sourceUrl, toArray, toInt, toNameCandidates, toNumberOrNull } from '../../utils/query'
+import { planSearch, purchaseOcid, searchWords, wordClause, COMMON_WORD_LIMIT } from '../../utils/contract-search'
+import { isTimeLimitError } from '../../utils/search-contracts'
+import { safeRegex, sanitizeSearch, searchPattern, sourceUrl, toArray, toInt, toNameCandidates, toNumberOrNull } from '../../utils/query'
 
 /** Fields that may be sorted on. All are indexed except `title`. */
 const SORT_FIELDS: Record<string, string> = {
@@ -38,7 +40,7 @@ function getSortField(sortBy: string): string {
  * every buyer filter into a 2.1M-document scan. `foo*` anchors at the start;
  * `*foo` matches anywhere (slowest — no index).
  *
- * Every pattern is escaped through `safeRegex`/`escapeRegex`, so a hostile
+ * Every pattern is escaped through `safeRegex`/`searchPattern`, so a hostile
  * value like `(a+)+$` becomes a literal instead of a ReDoS against an
  * unauthenticated endpoint.
  */
@@ -51,7 +53,7 @@ function nameFilter(field: string, values: string[]): Record<string, unknown> | 
       const bare = v.replace(/\*/g, '').trim()
       if (!bare) continue
       // `foo*` -> anchored prefix; `*foo` / `*foo*` -> contains.
-      partial.push(v.startsWith('*') ? safeRegex(bare) : new RegExp(`^${escapeRegex(bare)}`, 'i'))
+      partial.push(v.startsWith('*') ? safeRegex(bare) : new RegExp(`^${searchPattern(bare)}`, 'i'))
     }
     else {
       exact.push(v)
@@ -97,25 +99,23 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
   const and: Record<string, unknown>[] = []
 
   // --- Full-text search -----------------------------------------------------
-  // Hybrid strategy: the text index narrows the candidate set fast on the
-  // first token, then a regex re-checks the full phrase. `default_language`
-  // is 'none' on this index, so tokens are matched without stemming.
+  // Hybrid strategy: the text index narrows the candidate set on ONE word,
+  // then a regex re-checks the full phrase. `default_language` is 'none' on
+  // this index, so words are matched without stemming. The longest word is the
+  // default because it is usually the rarest; a request that can count first
+  // replaces it through `applySearchPlan`.
   const searchPhrase = sanitizeSearch(query.search)
   let text: Record<string, unknown> | null = null
 
   if (searchPhrase) {
-    const firstWord = searchPhrase.split(' ')[0]!
-    text = {
-      $text: {
-        $search: firstWord,
-        $caseSensitive: false,
-        $diacriticSensitive: false,
-      },
-    }
+    const longestWord = searchWords(searchPhrase)[0]
+    // A phrase with no letter or digit («(((», an emoji) matches nothing.
+    // Saying so costs nothing; scanning 2.2M documents to find out timed out.
+    if (longestWord) text = wordClause(longestWord)
+    else and.push({ _id: { $in: [] } })
 
-    // Only worth a second pass when the phrase has more than the token we
-    // already matched via the index.
     const fullSearchRegex = safeRegex(searchPhrase)
+    const ocid = purchaseOcid(searchPhrase)
     and.push({
       $or: [
         { 'tender.title': fullSearchRegex },
@@ -125,6 +125,8 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
         { 'awards.items.classification.description': fullSearchRegex },
         { 'buyer.name': fullSearchRegex },
         { 'awards.suppliers.name': fullSearchRegex },
+        // The purchase number a reader copies from the government site.
+        ...(ocid ? [{ ocid }] : []),
       ],
     })
   }
@@ -283,6 +285,41 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
   }
 }
 
+/** How long a walk may take before the text index takes over. «servicio» needs 1.5 s. */
+const WALK_MAX_TIME_MS = 2500
+
+/** Sort fields whose index can lead the read, so a common word needs no `$text`. */
+const WALKABLE_SORTS = new Set(['date', 'sourceYear', 'amount.primaryAmount', 'buyer.name'])
+
+/**
+ * Replaces the default text clause with the plan that fits THIS phrase.
+ *
+ * Returns the word to fall back to when the search walks the sort index, and null when the text
+ * index (or the purchase number) leads. The regex already in `and` checks the phrase in both plans,
+ * so the plan changes the time, never the result.
+ */
+export async function applySearchPlan(filters: ContractFilters, sortField: string): Promise<string | null> {
+  if (!filters.text || !filters.searchPhrase) return null
+
+  // A purchase number that exists IS the answer; its own index finds it in 2 ms.
+  const ocid = purchaseOcid(filters.searchPhrase)
+  if (ocid && await ReleaseModel.exists({ ocid })) {
+    filters.text = null
+    filters.and.push({ ocid })
+    return null
+  }
+
+  const plan = await planSearch(filters.searchPhrase, word =>
+    ReleaseModel
+      .countDocuments(wordClause(word), { limit: COMMON_WORD_LIMIT + 1, maxTimeMS: 1500 })
+      .then(n => n, () => null))
+  if (plan.kind === 'none') return null
+
+  const walk = plan.kind === 'walk' && WALKABLE_SORTS.has(sortField)
+  filters.text = walk ? null : wordClause(plan.word)
+  return walk ? plan.word : null
+}
+
 /** Assembles the `$match` document (text clause first) for count/aggregate. */
 export function toMatchDocument(filters: ContractFilters): Record<string, unknown> {
   const match: Record<string, unknown> = {}
@@ -305,6 +342,7 @@ async function countContracts(
   filters: ContractFilters,
   match: Record<string, unknown>,
   skip = false,
+  maxTimeMS = 4000,
 ): Promise<{ total: number | null, totalIsCapped: boolean }> {
   // `count=false` — for callers that render a fixed-size teaser and never
   // paginate. With a non-selective filter like `tag` in the match, the
@@ -317,7 +355,7 @@ async function countContracts(
       return { total: await ReleaseModel.estimatedDocumentCount(), totalIsCapped: false }
     }
 
-    const total = await ReleaseModel.countDocuments(match, { maxTimeMS: 4000, limit: 10001 })
+    const total = await ReleaseModel.countDocuments(match, { maxTimeMS, limit: 10001 })
     return { total, totalIsCapped: total > 10000 }
   }
   catch (error) {
@@ -361,7 +399,6 @@ export default defineEventHandler(async (event) => {
     const sortOrder = query.sortOrder === 'asc' ? 'asc' : 'desc'
 
     const filters = buildContractFilters(query)
-    const match = toMatchDocument(filters)
 
     // Single-product focus: when the user filtered to EXACTLY one catalogue
     // code, surface that line's own specifics (its description, quantity, unit
@@ -372,6 +409,21 @@ export default defineEventHandler(async (event) => {
       const ids = toArray(query.categoryId)
       return ids.length === 1 ? ids[0]! : null
     })()
+
+    // `relevance` is the only mode that uses textScore — previously the score
+    // was computed on every search and then never sorted on.
+    const sortByRelevance = sortBy === 'relevance' && filters.text !== null
+    // The item-price/qty sorts read the `focusItem` projection, which only
+    // exists in single-product focus mode. Without it, fall back to date so the
+    // request never sorts on a missing field.
+    const sortField = ((sortBy === 'itemUnitPrice' || sortBy === 'itemQuantity') && !focusCode)
+      ? 'date'
+      : getSortField(sortBy)
+    const sortDirection = sortOrder === 'desc' ? -1 : 1
+
+    // The score only exists on the text index, so relevance never walks.
+    const walkWord = await applySearchPlan(filters, sortByRelevance ? 'relevance' : sortField)
+    const match = toMatchDocument(filters)
 
     const pipeline: PipelineStage[] = []
 
@@ -446,17 +498,6 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // Sort. `relevance` is the only mode that uses textScore — previously the
-    // score was computed on every search and then never sorted on.
-    const sortByRelevance = sortBy === 'relevance' && filters.text !== null
-    // The item-price/qty sorts read the `focusItem` projection, which only
-    // exists in single-product focus mode. Without it, fall back to date so the
-    // request never sorts on a missing field.
-    const sortField = ((sortBy === 'itemUnitPrice' || sortBy === 'itemQuantity') && !focusCode)
-      ? 'date'
-      : getSortField(sortBy)
-    const sortDirection = sortOrder === 'desc' ? -1 : 1
-
     if (sortByRelevance) {
       pipeline.push({ $addFields: { textScore: { $meta: 'textScore' } } })
       pipeline.push({ $sort: { textScore: -1, date: -1 } })
@@ -509,7 +550,7 @@ export default defineEventHandler(async (event) => {
 
     const aggregationOptions: Record<string, unknown> = {
       allowDiskUse: false, // Keep queries in memory; fail fast rather than thrash.
-      maxTimeMS: filters.text ? 8000 : 15000,
+      maxTimeMS: walkWord ? WALK_MAX_TIME_MS : filters.searchPhrase ? 8000 : 15000,
     }
 
     // Hints are deliberately near-absent:
@@ -525,9 +566,32 @@ export default defineEventHandler(async (event) => {
       aggregationOptions.hint = { date: -1 }
     }
 
+    // A search too broad for the time budget is a normal state of this
+    // collection, not a server error. The answer says so and the explorer asks
+    // for one more word; a 500 read as a broken site.
+    let searchTimedOut = false
+    const readPage = async () => {
+      try {
+        return await ReleaseModel.aggregate(pipeline, aggregationOptions)
+      }
+      catch (error) {
+        // Common words in a rare phrase («intendencia de servicio»): the walk
+        // does not meet 25 matches soon. The text index bounds what is left.
+        if (!walkWord || !isTimeLimitError(error)) throw error
+        return ReleaseModel.aggregate(
+          [{ $match: wordClause(walkWord) }, ...pipeline] as PipelineStage[],
+          { allowDiskUse: false, maxTimeMS: 6000 },
+        )
+      }
+    }
     const [rawContracts, { total, totalIsCapped }] = await Promise.all([
-      ReleaseModel.aggregate(pipeline, aggregationOptions),
-      countContracts(filters, match, query.count === 'false'),
+      readPage().catch((error: unknown) => {
+        if (!filters.searchPhrase || !isTimeLimitError(error)) throw error
+        searchTimedOut = true
+        return []
+      }),
+      // Counting a common word walks far past the page itself: give it less.
+      countContracts(filters, match, query.count === 'false', walkWord ? 1500 : 4000),
     ])
 
     // `sourceUrl` is derived, not stored — see server/utils/query.ts.
@@ -561,6 +625,7 @@ export default defineEventHandler(async (event) => {
         },
         meta: {
           searchPerformed: filters.searchPhrase !== null,
+          searchTimedOut,
           filtersApplied: filters.hasFilters,
           sortBy: sortByRelevance ? 'relevance' : sortBy,
           sortOrder,

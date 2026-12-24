@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { escapeRegex, nameSearchFilter, rutFromSearch, supplierIdsForRut, supplierSearchFilter } from '../../app/server/utils/query'
+import { escapeRegex, searchPattern, nameSearchFilter, rutFromSearch, supplierIdsForRut, supplierSearchFilter } from '../../app/server/utils/query'
 
 const RUT = '215976880017'
 
@@ -48,7 +48,7 @@ assert.equal(new RegExp(escapeRegex('S.A.'), 'i').test('SXAX'), false, 'el punto
 
 // El filtro que comparten el listado y el autocompletado.
 assert.deepEqual(supplierSearchFilter('21-597688-0017'), { supplierId: { $in: supplierIdsForRut(RUT) } })
-assert.deepEqual(supplierSearchFilter(' a[ '), { name: { $regex: 'a\\[', $options: 'i' } })
+assert.deepEqual(supplierSearchFilter(' a[ '), { name: { $regex: searchPattern('a['), $options: 'i' } })
 assert.deepEqual(nameSearchFilter('('), { name: { $regex: '\\(', $options: 'i' } })
 for (const empty of ['', '   ', undefined, ['a', 'b']]) {
   assert.equal(supplierSearchFilter(empty), null)
@@ -58,7 +58,7 @@ for (const empty of ['', '   ', undefined, ['a', 'b']]) {
 // Ningún endpoint vuelve a pasar el texto del visitante crudo a `$regex`.
 for (const file of ['buyers/index.get.ts', 'suppliers/index.get.ts', 'suppliers/autocomplete.get.ts']) {
   const src = readFileSync(join(__dirname, '../../app/server/api', file), 'utf8')
-  assert.ok(!/\$regex:\s*(search|String\(|`\^\$\{(?!escapeRegex))/.test(src), `${file} usa una regex cruda`)
+  assert.ok(!/\$regex:\s*(search(?!Pattern\()|String\(|`\^\$\{(?!escapeRegex))/.test(src), `${file} usa una regex cruda`)
 }
 
 console.log('supplier-search: ok')

@@ -7,9 +7,10 @@
  * proveedores y organismos que sí aparecían.
  *
  * El respaldo usa el índice de texto de `releases`, igual que `/api/contracts?search=`: el índice
- * acota los candidatos con la primera palabra y la regex revisa la frase entera en los mismos
+ * acota los candidatos con la palabra más larga y la regex revisa la frase entera en los mismos
  * campos. El índice compara palabras enteras, no fragmentos. Por eso va segundo y no primero.
  */
+import { searchWords, wordClause } from './contract-search'
 import { safeRegex } from './query'
 
 /** Campos donde busca `/api/search`. La regex y el respaldo miran los mismos. */
@@ -39,11 +40,11 @@ export function substringFilter(phrase: string): Record<string, unknown> {
   return phraseClause(phrase)
 }
 
-/** Filtro del respaldo: el índice de texto con la primera palabra, y después la frase. */
+/** Filtro del respaldo: el índice de texto con la palabra más larga, y después la frase. */
 export function wordFilter(phrase: string): Record<string, unknown> {
-  const firstWord = phrase.split(' ')[0]!
   return {
-    $text: { $search: firstWord, $caseSensitive: false, $diacriticSensitive: false },
+    // La palabra más larga suele ser la más rara, y por eso la que mejor acota.
+    ...wordClause(searchWords(phrase)[0] ?? phrase),
     ...phraseClause(phrase),
   }
 }

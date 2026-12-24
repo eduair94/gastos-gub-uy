@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { AnomalyModel, ReleaseModel } from '../../utils/models'
-import { escapeRegex } from '../../utils/query'
+import { escapeRegex, toInt } from '../../utils/query'
 import { feedbackSummaries } from '../../utils/anomaly-feedback'
 import { parseToken } from '../../../../shared/utils/rubro-tokens'
 import { parseCategories } from '../../../../shared/utils/anomaly-categories'
@@ -32,8 +32,6 @@ export default defineEventHandler(async (event) => {
 
     const query = getQuery(event)
     const {
-      page = 1,
-      limit = 20,
       type,
       severity,
       ai,
@@ -185,7 +183,10 @@ export default defineEventHandler(async (event) => {
     sortOptions._id = -1
 
     // Calculate pagination
-    const skip = (Number(page) - 1) * Number(limit)
+    // Sin tope, `page=0` daba un `$skip` negativo (500) y `limit=1000000` la colección entera.
+    const page = toInt(query.page, 1, 1, 1000)
+    const limit = toInt(query.limit, 20, 1, 200)
+    const skip = (page - 1) * limit
 
     // How many in-scope flags are not yet AI-triaged. The verdict-typed views (unexplained /
     // explainable / uncertain / scored) are computed over TRIAGED flags only, so when a fresh
@@ -227,12 +228,12 @@ export default defineEventHandler(async (event) => {
           { $project: { sourceRelease: 0 } },
           { $sort: sortOptions },
           { $skip: skip },
-          { $limit: Number(limit) },
+          { $limit: limit },
         ]).allowDiskUse(true)
       : AnomalyModel.find(filter)
           .sort(sortOptions)
           .skip(skip)
-          .limit(Number(limit))
+          .limit(limit)
           .lean()
 
     // Execute query
@@ -273,10 +274,10 @@ export default defineEventHandler(async (event) => {
       data: {
         anomalies: anomaliesWithFeedback,
         pagination: {
-          page: Number(page),
-          limit: Number(limit),
+          page,
+          limit,
           total,
-          totalPages: Math.ceil(total / Number(limit)),
+          totalPages: Math.ceil(total / limit),
         },
         // Flags still awaiting AI triage within the same scope (0 unless a verdict-typed view).
         // The UI uses it to signal the count is still settling; see the pendingFilter note above.

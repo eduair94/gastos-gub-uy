@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { UdecoSanctionModel, UdecoSupplierStatsModel } from '../../utils/models'
-import { escapeRegex } from '../../utils/query'
+import { safeRegex, sanitizeSearch } from '../../utils/query'
 
 /**
  * State suppliers sanctioned by the Unidad de Defensa del Consumidor — the read side.
@@ -47,8 +47,9 @@ export default defineEventHandler(async (event) => {
     if (typeof rut === 'string' && rut) filter.rut = rut.replace(/\D/g, '')
     if (typeof tipo === 'string' && tipo) filter.tipos = tipo
     if (onlyFines === 'true') filter.fines = { $gt: 0 }
-    if (typeof search === 'string' && search.trim().length >= 3) {
-      const rx = new RegExp(escapeRegex(search.trim()), 'i')
+    const searchText = sanitizeSearch(search)
+    if (searchText && searchText.length >= 3) {
+      const rx = safeRegex(searchText)
       filter.$or = [{ razonSocial: rx }, { nombreComercial: rx }, { supplierName: rx }]
     }
 

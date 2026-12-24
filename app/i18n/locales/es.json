@@ -20,6 +20,7 @@
     "unexplained": "Alertas sin explicar",
     "omisos": "Declaraciones omitidas",
     "sanciones": "Sancionadas",
+    "timbre": "Timbre profesional",
     "sentenciasJudiciales": "Juicios perdidos",
     "senalesGestion": "Señales de gestión",
     "providerAnomalies": "Proveedores señalados",
@@ -463,6 +464,10 @@
       "title": "Ningún contrato coincide con estos filtros",
       "body": "Probá quitar un filtro o ampliar el rango de años.",
       "action": "Limpiar filtros"
+    },
+    "tooBroad": {
+      "title": "La búsqueda es demasiado amplia",
+      "body": "«{search}» aparece en demasiadas compras. Agregá otra palabra, un organismo o un año."
     },
     "emptyInitial": {
       "title": "Buscá o filtrá para empezar",
@@ -1692,6 +1697,10 @@
           "title": "Proveedores sancionados por Defensa del Consumidor",
           "dek": "Empresas multadas o apercibidas por la Unidad de Defensa del Consumidor que adem\u00e1s le venden al Estado, cruzadas por RUT contra las compras p\u00fablicas."
         },
+        "timbre": {
+          "title": "Cuánto vale el timbre profesional",
+          "dek": "El valor de cada timbre por acto, este año y el que viene, y la serie desde 2005."
+        },
         "sentenciasJudiciales": {
           "title": "Lo que el Estado paga por perder juicios",
           "dek": "El cr\u00e9dito presupuestal reservado para sentencias, acuerdos judiciales y amparos de salud, a\u00f1o por a\u00f1o y organismo por organismo."
@@ -1800,6 +1809,142 @@
     "panelBodyOne": "La Unidad de Defensa del Consumidor aplicó 1 sanción a esta empresa en {to}, por un total de {ur} UR en multas.",
     "panelBody": "La Unidad de Defensa del Consumidor aplicó {n} sanciones a esta empresa entre {from} y {to}, por un total de {ur} UR en multas.",
     "panelLink": "Ver el cruce completo"
+  },
+  "timbre": {
+    "title": "Valor del timbre profesional {latest} y {previous}",
+    "lead": "El timbre profesional general vale {general} desde el 1 de enero de {latest}. Hasta el 31 de diciembre de {previous} vale {generalPrev}. El valor cambia según el acto: una receta paga menos y una cirugía paga más.",
+    "max": "máx. {value}",
+    "col": {
+      "act": "Acto que paga timbre",
+      "inForce": "{year} (vigente)",
+      "year": "Año"
+    },
+    "section": {
+      "documentos": "Escritos, declaraciones y documentos",
+      "salud": "Recetas, certificados médicos y actos de salud",
+      "empresas": "Balances, libros y trámites de empresas"
+    },
+    "act": {
+      "escrito": {
+        "name": "Escrito o acta de un profesional",
+        "note": "Se presenta ante un organismo público o un tribunal arbitral. Incluye todo documento que la ley no nombra aparte."
+      },
+      "declaracionJurada": {
+        "name": "Declaración jurada",
+        "note": "Ante una oficina pública o una institución financiera. La declaración de IRPF está exceptuada (Ley 18.083, art. 106)."
+      },
+      "escritoJudicialExceptuado": {
+        "name": "Escrito judicial no comprendido en el art. 88 de la Ley 16.134",
+        "note": "También los escritos de un juicio de alimentos en beneficio de un menor de edad."
+      },
+      "documentoTecnico": {
+        "name": "Documento de un ingeniero, químico o veterinario",
+        "note": "Ingenieros agrónomos, químicos e industriales, químicos industriales y veterinarios, si el documento no está en otro renglón."
+      },
+      "guiaSemovientes": {
+        "name": "Guía de propiedad y tránsito de semovientes",
+        "note": "La declaración jurada que se presenta ante un organismo público."
+      },
+      "receta": {
+        "name": "Receta de medicamentos",
+        "note": "Recetas de productos medicamentosos y afines."
+      },
+      "certificadoMedico": {
+        "name": "Certificado médico u odontológico",
+        "note": "Salvo que lo firme un profesional cuya función específica es certificar."
+      },
+      "certificadoCertificador": {
+        "name": "Certificado de un médico certificador",
+        "note": "Lo expide un profesional cuya función específica es certificar."
+      },
+      "certificadoPsicologico": {
+        "name": "Certificado psicológico o de otro profesional de la salud",
+        "note": "Psicólogos y demás profesionales de la salud humana."
+      },
+      "analisisLaboratorio": {
+        "name": "Resultado de un análisis de laboratorio",
+        "note": "Análisis clínicos, humanos y veterinarios, y análisis químicos, físicos o físico-químicos."
+      },
+      "examenDiagnostico": {
+        "name": "Resultado de un examen de diagnóstico",
+        "note": "Radiografía, electrocardiograma, tomografía, electroencefalograma, resonancia y técnicas similares."
+      },
+      "cirugiaMenor": {
+        "name": "Cirugía menor o corriente",
+        "note": "No paga el afiliado de una IAMC ni quien se atiende gratis en salud pública."
+      },
+      "cirugiaMayor": {
+        "name": "Cirugía mayor",
+        "note": "No paga el afiliado de una IAMC ni quien se atiende gratis en salud pública."
+      },
+      "parto": {
+        "name": "Parto en sanatorio, clínica o IAMC",
+        "note": "No pagan los partos que dispone el BPS."
+      },
+      "libroRecetario": {
+        "name": "Libro recetario de farmacia",
+        "note": "Se paga una vez por mes."
+      },
+      "balance": {
+        "name": "Estados contables y certificados de tributos",
+        "note": "Balances, estados de responsabilidad, y solicitudes de inspección, avaluación o certificado tributario."
+      },
+      "librosComercio": {
+        "name": "Certificación de libros de comercio",
+        "note": "También la presentación de registros contables ante un organismo público."
+      },
+      "proyectoInversion": {
+        "name": "Proyecto de inversión, informe de auditoría o estudio actuarial",
+        "note": "Una pyme paga el 50 %."
+      },
+      "activoFiscal": {
+        "name": "Activo fiscalmente ajustado",
+        "note": "Paga el 0,01 % del activo, con este máximo. Se controla con la declaración del Impuesto al Patrimonio."
+      }
+    },
+    "faqTitle": "Preguntas sobre el timbre profesional",
+    "faq": {
+      "value": {
+        "q": "¿Cuánto vale el timbre profesional en {latest}?",
+        "a": "El timbre general vale {general} del 1 de enero al 31 de diciembre de {latest}. En {previous} vale {generalPrev}."
+      },
+      "when": {
+        "q": "¿Cuándo cambia el valor del timbre?",
+        "a": "Una vez por año, el 1 de enero. Hasta 2025 había un valor por semestre. La Caja de Profesionales Universitarios publica los valores nuevos en diciembre."
+      },
+      "irpf": {
+        "q": "¿La declaración jurada de IRPF lleva timbre profesional?",
+        "a": "No. El artículo 106 de la Ley 18.083 exceptúa a las declaraciones juradas del Impuesto a la Renta de las Personas Físicas."
+      },
+      "medical": {
+        "q": "¿Cuánto vale el timbre de una receta y de un certificado médico?",
+        "a": "En {latest} la receta paga {receta} y el certificado médico paga {certificado}. En {previous} pagan {recetaPrev} y {certificadoPrev}."
+      },
+      "balance": {
+        "q": "¿Qué timbre lleva un balance?",
+        "a": "La presentación de estados contables paga el timbre general, {general} en {latest}. El activo fiscalmente ajustado paga aparte el 0,01 %, con un máximo de {activo}."
+      }
+    },
+    "state": {
+      "title": "El Estado también compra timbres",
+      "body": "El registro de compras públicas tiene {contracts} compras de timbre profesional, hechas por {buyers} organismos desde 2002. Suman {total}, con cada compra en pesos de su fecha.",
+      "check": "Este sitio compara el precio de cada una contra esta tabla. Así separa un valor oficial de un error de carga.",
+      "link": "Ver las compras de timbres"
+    },
+    "history": {
+      "title": "Valores del timbre profesional desde {from} hasta {to}",
+      "dek": "Hasta 2025 cada año tuvo dos valores: primero el del primer semestre y después el del segundo.",
+      "general": "General",
+      "certificado": "Certificado médico",
+      "receta": "Receta",
+      "cirugia": "Cirugía mayor"
+    },
+    "sources": {
+      "title": "De dónde salen los valores",
+      "cjppu": "Timbres profesionales: valores vigentes, comparativo e históricos",
+      "dgi": "Valor de los timbres, publicado cada año",
+      "ley": "Ley 17.738, artículo 71: los actos que pagan timbre"
+    }
   },
   "sentencias": {
     "title": "Lo que el Estado paga por perder juicios",
@@ -2355,6 +2500,10 @@
     "sanciones": {
       "title": "Proveedores del Estado sancionados por Defensa del Consumidor",
       "description": "Empresas sancionadas por la Unidad de Defensa del Consumidor que además venden al Estado uruguayo, cruzadas por RUT contra las compras públicas."
+    },
+    "timbre": {
+      "title": "Valor del timbre profesional {latest} y {previous} en Uruguay",
+      "description": "Timbre profesional: {general} desde el 1/1/{latest}, {generalPrev} hasta el 31/12/{previous}. Valores de recetas, certificados médicos, balances y declaraciones juradas."
     },
     "sentencias": {
       "title": "Cuánto paga el Estado uruguayo por perder juicios",

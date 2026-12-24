@@ -20,6 +20,7 @@
     "unexplained": "Unexplained alerts",
     "omisos": "Undeclared assets",
     "sanciones": "Sanctioned firms",
+    "timbre": "Professional stamp",
     "sentenciasJudiciales": "Lost lawsuits",
     "senalesGestion": "Management signals",
     "providerAnomalies": "Flagged suppliers",
@@ -463,6 +464,10 @@
       "title": "No contracts match these filters",
       "body": "Remove a filter or widen the year range.",
       "action": "Clear filters"
+    },
+    "tooBroad": {
+      "title": "The search is too broad",
+      "body": "“{search}” appears in too many purchases. Add another word, an agency or a year."
     },
     "emptyInitial": {
       "title": "Search or filter to start",
@@ -1692,6 +1697,10 @@
           "title": "Suppliers sanctioned by consumer protection",
           "dek": "Companies fined or cautioned by the Consumer Protection Unit that also sell to the State, cross-referenced by tax ID against public procurement."
         },
+        "timbre": {
+          "title": "What the professional stamp costs",
+          "dek": "The value of each stamp by act, this year and next, and the series since 2005."
+        },
         "sentenciasJudiciales": {
           "title": "What the State pays for losing lawsuits",
           "dek": "Budget credit set aside for court judgments, judicial settlements and health injunctions, year by year and body by body."
@@ -1800,6 +1809,142 @@
     "panelBodyOne": "The Consumer Protection Unit applied 1 sanction to this company in {to}, totalling {ur} UR in fines.",
     "panelBody": "The Consumer Protection Unit applied {n} sanctions to this company between {from} and {to}, totalling {ur} UR in fines.",
     "panelLink": "See the full cross-reference"
+  },
+  "timbre": {
+    "title": "Professional stamp value {latest} and {previous}",
+    "lead": "Uruguay’s general professional stamp (timbre profesional) costs {general} from 1 January {latest}. Until 31 December {previous} it costs {generalPrev}. The value depends on the act: a prescription pays less and a surgery pays more.",
+    "max": "max. {value}",
+    "col": {
+      "act": "Act that pays the stamp",
+      "inForce": "{year} (in force)",
+      "year": "Year"
+    },
+    "section": {
+      "documentos": "Filings, declarations and documents",
+      "salud": "Prescriptions, medical certificates and health acts",
+      "empresas": "Balance sheets, ledgers and company filings"
+    },
+    "act": {
+      "escrito": {
+        "name": "Filing or record by a professional",
+        "note": "Filed with a public body or an arbitration court. Includes every document the law does not name separately."
+      },
+      "declaracionJurada": {
+        "name": "Sworn declaration",
+        "note": "Before a public office or a financial institution. The personal income tax (IRPF) return is exempt (Law 18,083, art. 106)."
+      },
+      "escritoJudicialExceptuado": {
+        "name": "Court filing outside art. 88 of Law 16,134",
+        "note": "Also the filings of a child support case."
+      },
+      "documentoTecnico": {
+        "name": "Document by an engineer, chemist or veterinarian",
+        "note": "Agronomists, chemical and industrial engineers, industrial chemists and veterinarians, when no other row covers the document."
+      },
+      "guiaSemovientes": {
+        "name": "Livestock ownership and transit permit",
+        "note": "The sworn declaration filed with a public body."
+      },
+      "receta": {
+        "name": "Medicine prescription",
+        "note": "Prescriptions for medicines and similar products."
+      },
+      "certificadoMedico": {
+        "name": "Medical or dental certificate",
+        "note": "Unless a professional whose specific job is to certify signs it."
+      },
+      "certificadoCertificador": {
+        "name": "Certificate by a certifying physician",
+        "note": "Issued by a professional whose specific job is to certify."
+      },
+      "certificadoPsicologico": {
+        "name": "Certificate by a psychologist or other health professional",
+        "note": "Psychologists and other human health professionals."
+      },
+      "analisisLaboratorio": {
+        "name": "Laboratory test result",
+        "note": "Human and veterinary clinical tests, and chemical, physical or physico-chemical tests."
+      },
+      "examenDiagnostico": {
+        "name": "Diagnostic exam result",
+        "note": "X-ray, electrocardiogram, CT scan, electroencephalogram, MRI and similar techniques."
+      },
+      "cirugiaMenor": {
+        "name": "Minor or common surgery",
+        "note": "Members of an IAMC and people with free public health care do not pay it."
+      },
+      "cirugiaMayor": {
+        "name": "Major surgery",
+        "note": "Members of an IAMC and people with free public health care do not pay it."
+      },
+      "parto": {
+        "name": "Childbirth in a sanatorium, clinic or IAMC",
+        "note": "Births arranged by the BPS do not pay it."
+      },
+      "libroRecetario": {
+        "name": "Pharmacy prescription ledger",
+        "note": "Paid once a month."
+      },
+      "balance": {
+        "name": "Financial statements and tax certificates",
+        "note": "Balance sheets, statements of responsibility, and requests for a tax inspection, valuation or certificate."
+      },
+      "librosComercio": {
+        "name": "Certification of commercial books",
+        "note": "Also the filing of accounting records with a public body."
+      },
+      "proyectoInversion": {
+        "name": "Investment project, audit report or actuarial study",
+        "note": "A small or medium company pays 50%."
+      },
+      "activoFiscal": {
+        "name": "Tax-adjusted assets",
+        "note": "Pays 0.01% of the assets, up to this maximum. Checked with the Wealth Tax return."
+      }
+    },
+    "faqTitle": "Questions about the professional stamp",
+    "faq": {
+      "value": {
+        "q": "How much is the professional stamp in {latest}?",
+        "a": "The general stamp costs {general} from 1 January to 31 December {latest}. In {previous} it costs {generalPrev}."
+      },
+      "when": {
+        "q": "When does the stamp value change?",
+        "a": "Once a year, on 1 January. Until 2025 each semester had its own value. The university professionals’ pension fund (CJPPU) publishes the new values in December."
+      },
+      "irpf": {
+        "q": "Does the IRPF tax return need a professional stamp?",
+        "a": "No. Article 106 of Law 18,083 exempts personal income tax returns."
+      },
+      "medical": {
+        "q": "How much is the stamp for a prescription and a medical certificate?",
+        "a": "In {latest} a prescription pays {receta} and a medical certificate pays {certificado}. In {previous} they pay {recetaPrev} and {certificadoPrev}."
+      },
+      "balance": {
+        "q": "Which stamp does a balance sheet need?",
+        "a": "Filing financial statements pays the general stamp, {general} in {latest}. The tax-adjusted assets pay a separate 0.01%, up to {activo}."
+      }
+    },
+    "state": {
+      "title": "The State buys stamps too",
+      "body": "The public procurement record holds {contracts} purchases of professional stamps, made by {buyers} bodies since 2002. They add up to {total}, with each purchase in pesos of its date.",
+      "check": "This site compares the price of each one with this table. That separates an official value from a data-entry error.",
+      "link": "See the stamp purchases"
+    },
+    "history": {
+      "title": "Professional stamp values from {from} to {to}",
+      "dek": "Until 2025 each year had two values: the first semester comes first, then the second.",
+      "general": "General",
+      "certificado": "Medical certificate",
+      "receta": "Prescription",
+      "cirugia": "Major surgery"
+    },
+    "sources": {
+      "title": "Where the values come from",
+      "cjppu": "Professional stamps: current values, comparison and history",
+      "dgi": "Stamp values, published every year",
+      "ley": "Law 17,738, article 71: the acts that pay the stamp"
+    }
   },
   "sentencias": {
     "title": "What the State pays for losing lawsuits",
@@ -2355,6 +2500,10 @@
     "sanciones": {
       "title": "State suppliers sanctioned by consumer protection",
       "description": "Companies sanctioned by Uruguay’s Consumer Protection Unit that also sell to the State, cross-referenced by tax ID against public procurement."
+    },
+    "timbre": {
+      "title": "Professional stamp value {latest} and {previous} in Uruguay",
+      "description": "Uruguay’s professional stamp: {general} from 1 January {latest}, {generalPrev} until 31 December {previous}. Values for prescriptions, certificates and filings."
     },
     "sentencias": {
       "title": "What the Uruguayan State pays for losing lawsuits",

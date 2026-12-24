@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { JutepOmisoModel } from '../../utils/models'
-import { escapeRegex } from '../../utils/query'
+import { safeRegex, sanitizeSearch } from '../../utils/query'
 import { maskDocument } from '../../../../shared/jutep-incisos'
 
 /**
@@ -33,9 +33,10 @@ export default defineEventHandler(async (event) => {
     if (typeof organismo === 'string' && organismo) {
       filter.organismo = organismo
     }
-    if (typeof search === 'string' && search.trim().length >= 3) {
+    const searchText = sanitizeSearch(search)
+    if (searchText && searchText.length >= 3) {
       // Name OR position. Anchored nowhere on purpose: readers search a surname fragment.
-      const rx = new RegExp(escapeRegex(search.trim()), 'i')
+      const rx = safeRegex(searchText)
       filter.$or = [{ displayName: rx }, { cargo: rx }, { organismo: rx }]
     }
     const sinceYearNum = Number(sinceYear)

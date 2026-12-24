@@ -1,5 +1,6 @@
 import { defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
+import { sanitizeSearch, searchPattern } from '../../utils/query'
 import { TcrResolutionModel } from '../../utils/models'
 
 /**
@@ -21,14 +22,14 @@ export default defineEventHandler(async (event) => {
 
   const page = Math.max(1, Number.parseInt(String(query.page ?? '1'), 10) || 1)
   const limit = Math.min(100, Math.max(1, Number.parseInt(String(query.limit ?? '25'), 10) || 25))
-  const search = String(query.search ?? '').trim()
+  const search = sanitizeSearch(query.search)
   // Por defecto sólo las atadas: son las que aportan algo que no está en tcr.gub.uy.
   const onlyLinked = String(query.all ?? '') !== '1'
 
   const filter: Record<string, unknown> = { isProcurement: true, exists: true }
   if (onlyLinked) filter.matchedOcid = { $ne: null }
   if (search) {
-    const rx = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' }
+    const rx = { $regex: searchPattern(search), $options: 'i' }
     filter.$or = [{ organism: rx }, { organismPath: rx }, { visto: rx }, { procurementTitle: rx }]
   }
 

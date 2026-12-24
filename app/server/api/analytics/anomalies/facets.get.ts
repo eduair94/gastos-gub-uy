@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
 import { AnomalyModel } from '../../../utils/models'
-import { escapeRegex } from '../../../utils/query'
+import { sanitizeSearch, searchPattern } from '../../../utils/query'
 
 /**
  * Typeahead facets for the anomalies advanced filters.
@@ -42,7 +42,7 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 400, statusMessage: 'Unknown facet field' })
     }
 
-    const search = typeof query.search === 'string' ? query.search.trim() : ''
+    const search = sanitizeSearch(query.search) ?? ''
     const limit = Math.min(30, Math.max(1, Number(query.limit) || 15))
 
     let data: { value: string, label: string, count: number }[]
@@ -51,7 +51,7 @@ export default defineEventHandler(async (event) => {
       // Only rows enriched with a catalogue code.
       const match: Record<string, unknown> = { [PRODUCT_ID]: { $nin: [null, ''] } }
       if (search.length >= 2) {
-        const rx = { $regex: escapeRegex(search), $options: 'i' }
+        const rx = { $regex: searchPattern(search), $options: 'i' }
         // A code is a heterogeneous bucket of descriptions, so search NAME or CODE.
         match.$or = [{ [PRODUCT_DESC]: rx }, { [PRODUCT_ID]: rx }]
       }
@@ -75,7 +75,7 @@ export default defineEventHandler(async (event) => {
       // Only rows that carry a non-empty value for this dimension.
       const match: Record<string, unknown> = { [path!]: { $nin: [null, ''] } }
       if (search.length >= 2) {
-        match[path!] = { $nin: [null, ''], $regex: escapeRegex(search), $options: 'i' }
+        match[path!] = { $nin: [null, ''], $regex: searchPattern(search), $options: 'i' }
       }
       const rows = await AnomalyModel.aggregate([
         { $match: match },

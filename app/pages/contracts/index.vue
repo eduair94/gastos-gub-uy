@@ -305,11 +305,28 @@ const { data: rateRes } = await useFetch<any>('/api/rates')
 const rateTable = computed(() => rateRes.value?.data ?? null)
 
 const { data: listRes, pending, error } = await useFetch<any>('/api/contracts', { query: listQuery })
-const { data: statsRes, pending: statsPending } = await useFetch<any>('/api/contracts/stats', { query: apiQuery })
+// Los totales de una búsqueda pueden tardar varios segundos y la lista no los necesita. Con texto
+// buscado, el servidor manda la lista y el navegador pide los totales. `lazy` evita además que
+// cambiar de filtro espere por ellos. Sin búsqueda la página es indexable: van en el HTML.
+const { data: statsRes, status: statsStatus } = await useFetch<any>('/api/contracts/stats', {
+  query: apiQuery,
+  lazy: true,
+  server: !filters.value.search,
+})
+const statsPending = computed(() => statsStatus.value === 'idle' || statsStatus.value === 'pending')
 
 const contracts = computed<ContractLike[]>(() => listRes.value?.data?.contracts ?? [])
 const pagination = computed(() => listRes.value?.data?.pagination ?? null)
 const stats = computed(() => statsRes.value?.data ?? null)
+const searchTimedOut = computed(() => Boolean(listRes.value?.data?.meta?.searchTimedOut))
+
+/** Cuántas compras hay: el total de las estadísticas y, si no lo pudieron contar, el de la lista. */
+const countLabel = computed(() => {
+  if (typeof stats.value?.count === 'number') return formatNumber(stats.value.count)
+  const p = pagination.value
+  if (typeof p?.total === 'number') return p.totalIsCapped ? `+${formatNumber(p.total - 1)}` : formatNumber(p.total)
+  return null
+})
 
 // --- Per-item características (focus mode) ---------------------------------
 // In single-product mode the table shows the matched line's scraped detail
@@ -389,7 +406,9 @@ const byYear = computed(() =>
 
 const totalPages = computed(() => {
   const p = pagination.value
-  if (!p?.total) return 1
+  if (!p) return 1
+  // Sin conteo (una búsqueda muy común), la API dice al menos si hay una página más.
+  if (typeof p.total !== 'number') return Math.max(1, p.estimatedTotalPages ?? 1)
   // The API caps deep pagination; don't advertise pages we refuse to serve.
   return Math.max(1, Math.ceil(Math.min(p.total, 2500) / (p.limit ?? 25)))
 })
@@ -631,7 +650,7 @@ useSeo(() => ({
               type="button"
               @click="railOpen = false"
             >
-              {{ stats ? t('contracts.resultsSummary', { count: formatNumber(stats.count) }) : t('common.apply') }}
+              {{ countLabel ? t('contracts.resultsSummary', { count: countLabel }) : t('common.apply') }}
             </button>
           </div>
         </div>
@@ -648,7 +667,7 @@ useSeo(() => ({
         >
           <div class="strip__figures">
             <div class="strip__fig">
-              <span class="strip__n">{{ statsPending ? '·····' : formatNumber(stats?.count) }}</span>
+              <span class="strip__n">{{ statsPending ? '·····' : (countLabel ?? '—') }}</span>
               <span class="strip__l">{{ t('common.contracts') }}</span>
             </div>
 
@@ -768,6 +787,12 @@ useSeo(() => ({
           <SkeletonList
             v-else-if="pending && !contracts.length"
             :rows="8"
+          />
+
+          <StatePanel
+            v-else-if="searchTimedOut"
+            :title="t('contracts.tooBroad.title')"
+            :body="t('contracts.tooBroad.body', { search: filters.search })"
           />
 
           <StatePanel

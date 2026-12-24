@@ -4,7 +4,7 @@ import { ReleaseModel } from '../../../../shared/models/release'
 import { connectToDatabase, mongoose } from '../../utils/database'
 import { FilterDataModel } from '../../utils/models'
 import { toArray } from '../../utils/query'
-import { buildContractFilters, toMatchDocument } from './index.get'
+import { applySearchPlan, buildContractFilters, toMatchDocument } from './index.get'
 
 /**
  * Summary statistics for the current filter set, powering the explorer's
@@ -121,11 +121,18 @@ const SELECTIVE_PARAMS = [
   'procurementMethodDetails', 'procurementMethod', 'category', 'categoryId', 'minItems',
 ] as const
 
+function hasParam(query: Record<string, unknown>, param: string): boolean {
+  const v = query[param]
+  return v !== undefined && v !== null && String(v).trim() !== ''
+}
+
 function isSelective(query: Record<string, unknown>): boolean {
-  return SELECTIVE_PARAMS.some((p) => {
-    const v = query[p]
-    return v !== undefined && v !== null && String(v).trim() !== ''
-  })
+  return SELECTIVE_PARAMS.some(p => hasParam(query, p))
+}
+
+/** Hay otro filtro que acota además del texto: «servicio» en 2024 sí se puede sumar. */
+function narrowsBeyondSearch(query: Record<string, unknown>): boolean {
+  return SELECTIVE_PARAMS.some(p => p !== 'search' && hasParam(query, p))
 }
 
 /**
@@ -175,7 +182,8 @@ async function degradedStats(query: Record<string, unknown>) {
   const match = toMatchDocument(buildContractFilters(query))
 
   const [count, yearsDoc, median] = await Promise.all([
-    ReleaseModel.countDocuments(match, { maxTimeMS: 6000 }).catch(() => 0),
+    // null, never 0: a count that ran out of time is unknown, and «0 contratos» is a false figure.
+    ReleaseModel.countDocuments(match, { maxTimeMS: 6000 }).catch(() => null),
     FilterDataModel.findOne({ type: 'years' }).select('data lastUpdated').lean(),
     typicalContract(match),
   ])
@@ -206,6 +214,31 @@ async function degradedStats(query: Record<string, unknown>) {
       byYearAsOf: yearsDoc?.lastUpdated ?? null,
       medianSource: 'exact',
       medianExcludesAbove: IMPLAUSIBLE_UYU,
+    },
+  }
+}
+
+/**
+ * Lo que se puede decir de una búsqueda de palabras muy comunes: nada todavía.
+ *
+ * «servicio» está en más de medio millón de compras. El `$facet` gastaba 10 s, el respaldo otros
+ * 6 s, y el resultado era un histograma de TODAS las compras puesto al lado de una búsqueda.
+ * Se responde enseguida que el total es desconocido. La lista igual muestra las compras.
+ */
+function commonWordStats() {
+  return {
+    count: null,
+    totalValue: null,
+    avgValue: null,
+    medianValue: null,
+    byYear: [] as StatsBucket[],
+    currencies: [] as Array<{ currency: string, count: number }>,
+    topBuyers: [] as NamedBucket[],
+    topSuppliers: [] as NamedBucket[],
+    meta: {
+      unbounded: true,
+      degraded: true,
+      note: 'Every word of this search is too common to total within the time budget. Add a rarer word or another filter.',
     },
   }
 }
@@ -274,6 +307,15 @@ export default defineEventHandler(async (event) => {
 
     if (!filters.hasFilters) {
       const data = await unboundedStats()
+      return {
+        success: true,
+        data: { ...data, meta: { ...data.meta, executionTimeMs: Date.now() - startTime } },
+      }
+    }
+
+    // El orden por fecha es el que recorre la lista de al lado: mismo plan, mismo conjunto.
+    if (await applySearchPlan(filters, 'date') && !narrowsBeyondSearch(query)) {
+      const data = commonWordStats()
       return {
         success: true,
         data: { ...data, meta: { ...data.meta, executionTimeMs: Date.now() - startTime } },

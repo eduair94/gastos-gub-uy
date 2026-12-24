@@ -16,12 +16,14 @@ async function main(): Promise<void> {
   assert.equal(isTimeLimitError(new Error('connection refused')), false)
   assert.equal(isTimeLimitError(null), false)
 
-  // Los filtros: la regex escapa la entrada; el respaldo usa la primera palabra en el índice.
+  // Los filtros: la regex escapa la entrada; el respaldo usa la palabra más larga en el índice.
   const sub = substringFilter('a+b (c)') as { $or: Record<string, { $regex: RegExp }>[] }
   assert.equal(sub.$or.length, 4)
-  assert.equal(sub.$or[0]!['tender.title']!.$regex.source, 'a\\+b \\(c\\)')
+  const titleRegex = sub.$or[0]!['tender.title']!.$regex
+  assert.ok(titleRegex.test('Obra A+B (C)'))
+  assert.equal(titleRegex.test('aab c'), false)
   const word = wordFilter('ñandú grande') as { $text: { $search: string, $diacriticSensitive: boolean }, $or: unknown[] }
-  assert.equal(word.$text.$search, 'ñandú')
+  assert.equal(word.$text.$search, 'grande')
   assert.equal(word.$text.$diacriticSensitive, false)
   assert.equal(word.$or.length, 4)
 
