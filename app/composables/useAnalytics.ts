@@ -33,6 +33,12 @@ const BLOCKED_KEY = /(^|_)(email|mail|password|passwd|pass|token|secret|credenti
 /** Free-text values (search terms!) can contain an address the reader typed. */
 const EMAIL_IN_VALUE = /[\w.+-]+@[\w-]+\.[\w.-]+/g
 
+/**
+ * Una credencial en la URL. El token de un correo da de baja a su dueño sin contraseña, y viajaba a
+ * GA4 dentro de `page_location`.
+ */
+const SECRET_IN_URL = /([?&](?:token|oobCode|apiKey|key)=)[^&#\s]*/gi
+
 let _gtag: ((...args: unknown[]) => void) | null = null
 let _debug = false
 
@@ -51,7 +57,7 @@ function sanitizeValue(value: unknown, maxLen = MAX_VALUE_LEN): Primitive | unde
   if (typeof value === 'boolean') return value
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined
   if (typeof value === 'string') {
-    const cleaned = value.replace(EMAIL_IN_VALUE, '[email]').trim()
+    const cleaned = value.replace(SECRET_IN_URL, '$1oculto').replace(EMAIL_IN_VALUE, '[email]').trim()
     if (!cleaned) return undefined
     return cleaned.length > maxLen ? cleaned.slice(0, maxLen) : cleaned
   }

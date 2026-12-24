@@ -9,11 +9,28 @@ type EmailLinkState = 'confirm' | 'loading' | 'done' | 'invalid' | 'error'
  *
  * El botón «Cancelar suscripción» del propio cliente de correo no pasa por acá: usa el `POST` de
  * un clic (RFC 8058), que ningún escáner manda.
+ *
+ * El token sale de la barra de direcciones al cargar: es una credencial, y la analítica, las
+ * grabaciones de sesión y una captura de pantalla copian la URL. Queda en el historial de la pestaña
+ * para que recargar la página no invalide el enlace.
  */
 export function useEmailLink(send: (token: string) => Promise<boolean>) {
   const route = useRoute()
-  const token = computed(() => queryText(route.query.token))
+  const token = ref(queryText(route.query.token))
   const state = ref<EmailLinkState>(token.value ? 'confirm' : 'invalid')
+
+  onMounted(() => {
+    if (token.value) {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('token')
+      window.history.replaceState({ ...window.history.state, emailToken: token.value }, '', url)
+      return
+    }
+    const kept = window.history.state?.emailToken
+    if (typeof kept !== 'string' || !kept) return
+    token.value = kept
+    state.value = 'confirm'
+  })
 
   async function confirm() {
     if (state.value === 'loading') return

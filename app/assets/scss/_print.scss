@@ -1,0 +1,63 @@
+// ============================================================
+// Impresión
+//
+// Una ficha se imprime para adjuntarla a un pedido de acceso o a una denuncia. El navegador no
+// imprime fondos: los títulos claros de las portadas y todo el tema oscuro salían blancos sobre
+// blanco. Acá TODO el texto pasa a tinta y la navegación no sale.
+//
+// Se pisan los tokens y no cada componente: una portada nueva se imprime bien sin hacer nada.
+// ============================================================
+@media print {
+  :root,
+  [data-theme="dark"] {
+    --bg: #fff;
+    --surface: #fff;
+    --surface-sunken: #fff;
+    --text: #0f2233;
+    --text-muted: #43535f;
+    --rule: #b6c1c7;
+    --rule-strong: #7d8b94;
+    --ink-fg-strong: #0f2233;
+    --ink-fg: #0f2233;
+    --ink-fg-dim: #43535f;
+    --ink-fg-faint: #43535f;
+    --ink-rule: #b6c1c7;
+    --ink-rule-soft: #b6c1c7;
+    --ink-link: #1f4e79;
+    --ink-flag: #8f241a;
+  }
+
+  [class*="v-theme--"] {
+    --v-theme-background: 255, 255, 255;
+    --v-theme-surface: 255, 255, 255;
+    --v-theme-on-background: 15, 34, 51;
+    --v-theme-on-surface: 15, 34, 51;
+  }
+
+  // Quien activa «Gráficos de fondo» al imprimir recibe el mismo papel blanco. Los gráficos en SVG
+  // no usan fondo y salen igual.
+  *,
+  *::before,
+  *::after {
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  // Un botón suelto de una tabla lleva el nombre de la columna: sólo salen los de acción.
+  .topbar,
+  .foot,
+  .consent,
+  .pager,
+  .v-navigation-drawer,
+  .v-overlay-container,
+  .v-btn {
+    display: none !important;
+  }
+
+  .v-main { padding: 0 !important; }
+
+  h1, h2, h3 { break-after: avoid; }
+  tr, figure, .v-card { break-inside: avoid; }
+}
