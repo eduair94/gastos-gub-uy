@@ -106,6 +106,14 @@ const INDEX_SPECS: IndexSpec[] = [
     key: { 'buyer.id': 1, 'amount.primaryAmount': -1 },
     rationale: 'Buyer-id filter + amount sort (ficha de organismo, lista y $facet)',
   },
+  // «Ver todas las compras» de una ficha ordena por fecha. Sin este índice, Montevideo (98-1) tardaba
+  // 10,3 s, más que el tope de la lista. Medido el 24-12-2026. Por nombre son 3 ms, pero ocho
+  // ministerios comparten nombre.
+  {
+    name: 'buyer.id_1_date_-1',
+    key: { 'buyer.id': 1, 'date': -1 },
+    rationale: 'Buyer-id filter + date sort (default explorer order)',
+  },
   {
     name: 'buyer.id_1_sourceYear_1',
     key: { 'buyer.id': 1, 'sourceYear': 1 },
