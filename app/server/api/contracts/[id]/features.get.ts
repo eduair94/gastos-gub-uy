@@ -1,4 +1,4 @@
-import { createError, defineEventHandler, getRouterParam, setHeader } from 'h3'
+import { createError, defineEventHandler, getQuery, getRouterParam, setHeader } from 'h3'
 import { isValidObjectId } from 'mongoose'
 import { connectToDatabase } from '../../../utils/database'
 import { ContractItemFeaturesModel, ReleaseModel } from '../../../utils/models'
@@ -15,7 +15,9 @@ import { deduplicateItemFeatures, scrapeItemFeatures, type ScrapedItem } from '.
  * price actually mean "per 250 G envase" — so the detail page fetches
  * them here lazily and we scrape the gov page once per compra, caching
  * the result (including a confirmed-empty result) in
- * `contract_item_features`. The parser/scraper live in
+ * `contract_item_features`. `?cached=1` answers only what is already stored
+ * (`data: null` when nothing is) and never visits the gov site: the page's
+ * server render uses it. The parser/scraper live in
  * `server/utils/item-features.ts`, shared with the batch endpoint and the
  * variants job.
  */
@@ -44,9 +46,7 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 404, statusMessage: 'Contract not found' })
     }
 
-    // The data is static once published; let clients and the CDN keep it.
-    setHeader(event, 'cache-control', 'public, max-age=86400')
-
+    const cachedOnly = getQuery(event).cached === '1'
     const cached = await ContractItemFeaturesModel.findOne({ compraId }).lean()
     // Serve the cache only once it has been scraped for the object AND the
     // tax-inclusive total too — both stored even as '' / null to record "we
@@ -54,6 +54,8 @@ export default defineEventHandler(async (event) => {
     // captured have it `undefined`; those fall through and re-scrape once to
     // backfill, then short-circuit forever after.
     if (cached && cached.object !== undefined && cached.total !== undefined) {
+      // The data is static once published; let clients and the CDN keep it.
+      setHeader(event, 'cache-control', 'public, max-age=86400')
       return {
         success: true,
         data: {
@@ -65,6 +67,10 @@ export default defineEventHandler(async (event) => {
         },
       }
     }
+
+    if (cachedOnly) return { success: true, data: null }
+
+    setHeader(event, 'cache-control', 'public, max-age=86400')
 
     // The adjudicación page exists only once awarded; the llamado page
     // always exists. Both print the same características table, so try
@@ -110,6 +116,8 @@ export default defineEventHandler(async (event) => {
     // view retries, instead of poisoning it with a false "no características".
     // The object is still returned when we have it — it is useful on its own.
     if (items === null || (items.length === 0 && anyTransient)) {
+      // Un fallo del sitio oficial no puede quedar un día en la caché del navegador.
+      setHeader(event, 'cache-control', 'no-store')
       // Re-scrape failed. If this was a backfill of an already-cached compra,
       // keep serving its cached items rather than blanking them.
       return {

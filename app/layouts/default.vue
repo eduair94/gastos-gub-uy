@@ -249,6 +249,20 @@ onBeforeUnmount(() => {
 // (authEnabled is a constant per load, so the mount-time measure covers it.)
 watch([locale, user], () => nextTick(scheduleRecompute))
 
+// ---- Menús de la barra ----
+// Se abren al pasar el mouse. Con `open-on-hover`, Vuetify también los abría al recibir el foco:
+// Esc cerraba el menú, el foco volvía al botón y el menú se abría de nuevo. Con teclado se abren
+// con Enter o Espacio, que llegan como un clic con `detail` 0. El clic del mouse no hace nada,
+// porque el menú ya está abierto y lo cerraría.
+const openGroup = ref<string | null>(null)
+function setGroup(key: string, open: boolean) {
+  if (open) openGroup.value = key
+  else if (openGroup.value === key) openGroup.value = null
+}
+function onGroupClick(event: MouseEvent, key: string) {
+  if (event.detail === 0) setGroup(key, openGroup.value !== key)
+}
+
 // ---- Footer ----
 // The footer's "Explorar" column reads the SAME nav tree as the bar, so a new
 // record directory reaches the footer with the one edit utils/nav.ts documents.
@@ -330,7 +344,10 @@ const exploreLinks = computed<NavLeaf[]>(() => {
                  leads the list, then the sections. -->
             <v-menu
               v-if="hasChildren(n)"
+              :model-value="openGroup === n.key"
               open-on-hover
+              :open-on-focus="false"
+              @update:model-value="open => setGroup(n.key, open)"
             >
               <template #activator="{ props }">
                 <button
@@ -338,6 +355,7 @@ const exploreLinks = computed<NavLeaf[]>(() => {
                   type="button"
                   class="topnav__link topnav__more"
                   :class="{ 'topnav__link--active': groupActive(n) }"
+                  @click="onGroupClick($event, n.key)"
                 >
                   {{ t(`nav.${n.key}`) }}
                   <v-icon size="16">

@@ -12,7 +12,26 @@ const route = useRoute()
 
 const id = computed(() => String(route.params.id))
 
-const { data: res, error } = await useFetch<any>(() => `/api/contracts/${encodeURIComponent(id.value)}`)
+// Todo lo que se ve arriba de la ficha viaja en el HTML. El total con impuestos y la revisión de
+// la alerta se pedían desde el navegador: al llegar empujaban la página hasta 0,5 de CLS en un
+// teléfono, y un buscador no los leía. Son lecturas de Mongo de 3 a 5 ms. Van juntas y no en fila.
+//
+// - `/api/rates`: la tabla mensual del BCU, para pasar cada precio a pesos de su mes y de hoy.
+// - `features?cached=1`: lo ya leído de la ficha oficial. NO visita el sitio del gobierno, así que
+//   un sitio lento no demora el render. Ver `featRes`.
+// - `anomalies`: las alertas de precio de esta ficha, de mayor a menor gravedad. La primera abre el
+//   panel de la IA y las demás marcan cada renglón. 100 cubre la ficha con más alertas.
+const [
+  { data: res, error },
+  { data: rateRes },
+  { data: cachedFeatRes },
+  { data: anomalyRes },
+] = await Promise.all([
+  useFetch<any>(() => `/api/contracts/${encodeURIComponent(id.value)}`),
+  useFetch<any>('/api/rates'),
+  useFetch<any>(() => `/api/contracts/${encodeURIComponent(id.value)}/features?cached=1`),
+  useFetch<any>(() => `/api/analytics/anomalies?releaseId=${encodeURIComponent(id.value)}&limit=100&sortBy=severity&sortOrder=desc`),
+])
 
 const contract = computed<ContractLike | null>(() => res.value?.data ?? null)
 
@@ -25,9 +44,6 @@ watch(id, (v) => {
   track('view_item', { item_type: 'contract', item_id: v })
 }, { immediate: true })
 
-// The monthly BCU rate table, so each item price can be shown in UYU at the
-// contract's own month and in today's pesos on click (see MoneyConvert).
-const { data: rateRes } = await useFetch<any>('/api/rates')
 const rateTable = computed(() => rateRes.value?.data ?? null)
 // Every line shares the contract's moment — the date whose BCU rate applies.
 const itemDate = computed(() => contractDate(contract.value))
@@ -312,26 +328,26 @@ const itemGroups = computed<ItemGroup[]>(() => {
 // The OCDS feed drops the per-item "Características" table ("Tipo:
 // SOMBRILLA DE CALOR", "Presentación: ENVASE / 250 G") and the
 // "Variación" note that the government's own HTML shows. The API
-// scrapes them on first view and caches per compra; fetched lazily and
-// client-only so a slow gov site can never hold this page's render.
+// scrapes them on first view and caches per compra. What is cached comes
+// in the HTML (`cachedFeatRes`, above); a compra never read before is
+// scraped from the browser, so a slow gov site can never hold the render.
 interface ItemFeature { name: string, value: string }
 interface ItemFeatures { features: ItemFeature[], variation?: string }
 
-const { data: featRes } = useLazyFetch<any>(
-  () => `/api/contracts/${encodeURIComponent(id.value)}/features`,
-  { server: false },
-)
+const scrapedFeatRes = shallowRef<any>(null)
+const featRes = computed(() => cachedFeatRes.value?.data ? cachedFeatRes.value : scrapedFeatRes.value)
+
+onMounted(() => {
+  watch([id, cachedFeatRes], async ([contractId, cached]) => {
+    scrapedFeatRes.value = null
+    if (cached?.data || notFound.value) return
+    const scraped = await $fetch<any>(`/api/contracts/${encodeURIComponent(contractId)}/features`).catch(() => null)
+    if (contractId === id.value) scrapedFeatRes.value = scraped
+  }, { immediate: true })
+})
 
 // The AI review of this contract's price flag, if any. Shown as a prominent panel so a
 // journalist/researcher lands on the analysis + evidence + source links, not just the numbers.
-// Client-only and keyed on the release id (how the alerts list links here).
-// Every price flag on this release. limit=100 covers even the largest
-// multi-award contracts; sorted severity-desc so [0] is the one the AI panel
-// leads with, and the rest mark each flagged line inside the items table.
-const { data: anomalyRes } = useLazyFetch<any>(
-  () => `/api/analytics/anomalies?releaseId=${encodeURIComponent(id.value)}&limit=100&sortBy=severity&sortOrder=desc`,
-  { server: false },
-)
 const anomaliesList = computed<any[]>(() => anomalyRes.value?.data?.anomalies ?? [])
 const aiFlag = computed<any | null>(() => anomaliesList.value[0] ?? null)
 

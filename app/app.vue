@@ -42,6 +42,8 @@ useHead(() => ({
 </script>
 
 <template>
+  <!-- Le dice el título nuevo al lector de pantalla cuando cambia la página sin recargar. -->
+  <NuxtRouteAnnouncer />
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>

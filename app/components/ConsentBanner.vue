@@ -19,7 +19,12 @@ watch(height, (value) => {
 </script>
 
 <template>
-  <Transition name="consent">
+  <!-- `appear`: entra deslizándose. Sin eso su texto aparecía de golpe y tarde, y el
+       navegador lo contaba como el contenido principal de la página (LCP de 4,5 s). -->
+  <Transition
+    name="consent"
+    appear
+  >
     <div
       v-if="showBanner"
       ref="banner"
