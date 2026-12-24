@@ -105,7 +105,8 @@ export function ledgerStages(limit: number): PipelineStage.FacetPipelineStage[] 
  * Guarda sólo las cifras. El texto de la ficha y sus fuentes salen del código en cada pedido: una
  * corrección se ve apenas termina el deploy. Un cruce que falla lanza el error y no se guarda.
  *
- * Un cruce vencido se entrega igual y se recalcula por detrás.
+ * Un cruce de más de una hora se entrega igual y se recalcula por detrás. Ninguno pasa de un día.
+ * Si cambian las etapas o `SPENT_AMOUNT`, subí la versión del prefijo.
  */
 const cachedCross = createSharedCache<CrossReference>({
   prefix: 'cross-reference:v1',

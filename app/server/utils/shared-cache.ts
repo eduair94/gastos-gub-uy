@@ -5,7 +5,7 @@
  * handler, así que cada deploy empieza vacío. El cálculo caro lo pagaba el primer lector: 10 s para
  * abrir `/contracts` el 24-12-2026. Esta clave no depende del build.
  *
- * Nadie espera un refresco. Un valor vencido se entrega igual y se recalcula por detrás.
+ * Un valor vencido se entrega igual y se recalcula por detrás. Pasado `keepMs` ya no sirve y se calcula de nuevo.
  *
  * Un cálculo que Mongo cortó por tiempo no es un valor. El 24-12-2026 un deploy guardó la portada del
  * explorador sin mediana, y todos la veían así durante una hora. `isComplete` evita ese guardado.
@@ -31,7 +31,7 @@ interface SharedCacheOptions<T> {
   prefix: string
   /** Pasado este tiempo el valor se entrega y se recalcula por detrás. */
   freshMs: number
-  /** Cuánto vive en el almacén compartido. */
+  /** La edad máxima de un valor entregado, en memoria y en el almacén compartido. */
   keepMs: number
   /** Tope de claves en memoria: parte de la clave la escribe quien consulta. */
   maxEntries?: number
@@ -53,6 +53,13 @@ export function createSharedCache<T>({
     memory.set(key, { data, at, dueAt })
     if (memory.size > maxEntries) memory.delete(memory.keys().next().value!)
   }
+
+  /**
+   * La memoria tiene el mismo tope que el almacén. Sin él, un worker entregaba durante días la cifra de
+   * una página poco visitada, aunque otro worker ya la hubiera recalculado. `dueAt` respeta la espera de
+   * `retryMs` después de un cálculo cortado.
+   */
+  const isTooOld = ({ at, dueAt }: { at: number, dueAt: number }) => Date.now() >= dueAt && Date.now() - at > keepMs
 
   const storeKey = (key: string) => `${prefix}:${encodeURIComponent(key)}`
 
@@ -93,12 +100,13 @@ export function createSharedCache<T>({
   }
 
   return async function get(key: string, compute: () => Promise<T>): Promise<CacheEntry<T> & { cached: boolean }> {
-    if (!memory.has(key)) {
+    let hit = memory.get(key)
+    if (!hit || isTooOld(hit)) {
       const stored = await readStore(key)
-      if (stored) remember(key, stored)
+      if (stored && Date.now() - stored.at <= keepMs) remember(key, stored)
+      hit = memory.get(key)
     }
-    const hit = memory.get(key)
-    if (!hit) {
+    if (!hit || isTooOld(hit)) {
       const { data, at } = await refresh(key, compute)
       return { data, at, cached: false }
     }
