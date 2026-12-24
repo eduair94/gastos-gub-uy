@@ -325,7 +325,7 @@ useSeo(() => ({
               {{ t('senales.detail.concentration', {
                 supplier: org.topSupplierName,
                 suppliers: org.supplierCount,
-              }) }}
+              }, org.supplierCount) }}
             </p>
             <p
               v-if="org.burstWorstSupplier && signalOf(org, 'bursts')?.level !== 'none'"

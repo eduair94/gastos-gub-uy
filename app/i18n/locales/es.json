@@ -1077,7 +1077,7 @@
       "neverAwarded": "Sin adjudicaciones",
       "neverAwardedTitle": "Registrada en RUPE; nunca resultó adjudicataria en el período",
       "onlyDirectAward": "Solo compra directa",
-      "onlyDirectAwardTitle": "{count} adjudicaciones, todas por compra directa"
+      "onlyDirectAwardTitle": "{count} adjudicación, por compra directa | {count} adjudicaciones, todas por compra directa"
     },
     "noPublicEmail": "Sin email público (registro RUPE)",
     "download": {
@@ -1367,7 +1367,7 @@
     "lead": "Precios muy por encima de lo habitual para el mismo artículo, que ni siquiera tras la revisión con IA tienen una explicación legítima visible. Son la señal más fuerte para investigar. Ordenadas por peor divergencia de precio.",
     "method": "Cada alerta la genera una detección estadística (un precio unitario que se aparta mucho del patrón de su código de catálogo) y luego una IA la revisa contra el objeto del contrato, la canasta y las características oficiales. Estas son las que quedaron sin explicación.",
     "allAlerts": "Ver todas las alertas",
-    "pending": "{n} alertas todavía en revisión con IA — el número aún se está actualizando.",
+    "pending": "{n} alerta todavía en revisión con IA — el número aún se está actualizando. | {n} alertas todavía en revisión con IA — el número aún se está actualizando.",
     "verdict": "La IA no encontró explicación",
     "disclaimer": "El triaje con IA es orientativo y no reemplaza el criterio humano. Un precio sin explicación no prueba un ilícito: puede haber contexto que los datos abiertos no publican. Verificá siempre contra la fuente oficial.",
     "empty": {
@@ -2091,7 +2091,7 @@
       }
     },
     "detail": {
-      "concentration": "El mayor proveedor concentra la mayor parte del monto, sobre {suppliers} proveedores adjudicados: {supplier}.",
+      "concentration": "El único proveedor adjudicado es {supplier}. | El mayor proveedor concentra la mayor parte del monto, sobre {suppliers} proveedores adjudicados: {supplier}.",
       "bursts": "Peor mes: {awards} adjudicaciones separadas a {supplier} en {month}.",
       "unexplained": "Ver la alerta sin explicación de este organismo | Ver las {n} alertas sin explicación de este organismo"
     }
@@ -3397,9 +3397,9 @@
     "benchmarksTitle": "Precios históricos y quién ganó",
     "benchmarksLead": "A cuánto adjudicó el Estado estos rubros, qué empresas ganaron antes y dónde ver el detalle — para preparar tu oferta.",
     "benchmarksEmpty": "No hay historial de precios para estos rubros.",
-    "benchContracts": "contratos",
-    "benchSuppliers": "proveedores",
-    "benchBuyers": "compradores",
+    "benchContracts": "contrato | contratos",
+    "benchSuppliers": "proveedor | proveedores",
+    "benchBuyers": "comprador | compradores",
     "benchMedian": "Mediana",
     "benchWinnersTitle": "Ganaron antes",
     "benchBuyersTitle": "Quién lo compra",
@@ -3411,7 +3411,7 @@
     "estimateLead": "Estimación de la oferta que históricamente ganó estos ítems: la cantidad del pliego por el precio unitario que el Estado adjudicó en cada rubro. Un punto de partida para armar tu propuesta.",
     "estimateTargetLabel": "Objetivo para el pliego completo",
     "estimateRangeSub": "competitivo (p25) → típico ganador (mediana)",
-    "estimateCoverage": "Estimado sobre {estimated} de {total} ítems con historial comparable.",
+    "estimateCoverage": "Estimado sobre {estimated} de {total} ítem con historial comparable. | Estimado sobre {estimated} de {total} ítems con historial comparable.",
     "estimateUncovered": "{n} sin historial",
     "estimateBreakdown": "Ver detalle por ítem",
     "estimateColTypical": "Precio típico",
@@ -4050,7 +4050,7 @@
       "openCallsTitle": "Llamados abiertos ahora",
       "closes": "Cierra {date}",
       "recentTitle": "Novedades de la semana",
-      "recentNote": "{n} contratos que el trabajo semanal vio por primera vez en los últimos 7 días.",
+      "recentNote": "{n} contrato que el trabajo semanal vio por primera vez en los últimos 7 días. | {n} contratos que el trabajo semanal vio por primera vez en los últimos 7 días.",
       "byYearTitle": "Gasto medible por año",
       "byYearHelp": "Sólo suma los contratos que traen monto. Antes de 2017 casi no se cargaban montos, así que la serie no es comparable hacia atrás.",
       "byCategoryTitle": "Composición por categoría",

@@ -141,7 +141,7 @@ function downloadCsv() {
       v-if="coverage"
       class="est__coverage u-muted"
     >
-      {{ t('llamados.estimateCoverage', { estimated: coverage.estimated, total: coverage.total }) }}
+      {{ t('llamados.estimateCoverage', { estimated: coverage.estimated, total: coverage.total }, coverage.total) }}
       <span v-if="uncovered"> · {{ t('llamados.estimateUncovered', { n: uncovered }) }}</span>
     </p>
 

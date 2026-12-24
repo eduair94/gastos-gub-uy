@@ -9,7 +9,7 @@ const { t } = useI18n()
     rounded="pill"
     prepend-icon="mdi-file-sign"
     class="only-direct-chip"
-    :title="t('contacts.chip.onlyDirectAwardTitle', { count: formatNumber(props.count) })"
+    :title="t('contacts.chip.onlyDirectAwardTitle', { count: formatNumber(props.count) }, props.count)"
   >
     {{ t('contacts.chip.onlyDirectAward') }}
   </v-chip>

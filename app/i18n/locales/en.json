@@ -1077,7 +1077,7 @@
       "neverAwarded": "Never awarded",
       "neverAwardedTitle": "Registered in RUPE; never won an award in this period",
       "onlyDirectAward": "Direct awards only",
-      "onlyDirectAwardTitle": "{count} awards, all through direct award"
+      "onlyDirectAwardTitle": "{count} award, through direct award | {count} awards, all through direct award"
     },
     "noPublicEmail": "No public email (RUPE registry)",
     "download": {
@@ -1367,7 +1367,7 @@
     "lead": "Prices far above the norm for the same article that, even after AI review, have no visible legitimate explanation. These are the strongest lead to investigate. Ordered by worst price divergence.",
     "method": "Each alert comes from a statistical detection (a unit price that departs sharply from its catalogue code's pattern) and is then reviewed by an AI against the contract's object, the basket and the official item characteristics. These are the ones left unexplained.",
     "allAlerts": "See all alerts",
-    "pending": "{n} alerts still in AI review — the number is still updating.",
+    "pending": "{n} alert still in AI review — the number is still updating. | {n} alerts still in AI review — the number is still updating.",
     "verdict": "The AI found no explanation",
     "disclaimer": "The AI triage is advisory and does not replace human judgement. An unexplained price is not proof of wrongdoing: there may be context the open data does not publish. Always verify against the official source.",
     "empty": {
@@ -2091,7 +2091,7 @@
       }
     },
     "detail": {
-      "concentration": "The largest supplier takes most of the amount, out of {suppliers} awarded suppliers: {supplier}.",
+      "concentration": "The only awarded supplier is {supplier}. | The largest supplier takes most of the amount, out of {suppliers} awarded suppliers: {supplier}.",
       "bursts": "Worst month: {awards} separate awards to {supplier} in {month}.",
       "unexplained": "See this body’s unexplained flag | See this body’s {n} unexplained flags"
     }
@@ -3397,9 +3397,9 @@
     "benchmarksTitle": "Historical prices and who won",
     "benchmarksLead": "What the State awarded these categories for, which firms won before, and where to see the detail — to prepare your bid.",
     "benchmarksEmpty": "No price history for these categories.",
-    "benchContracts": "contracts",
-    "benchSuppliers": "suppliers",
-    "benchBuyers": "buyers",
+    "benchContracts": "contract | contracts",
+    "benchSuppliers": "supplier | suppliers",
+    "benchBuyers": "buyer | buyers",
     "benchMedian": "Median",
     "benchWinnersTitle": "Past winners",
     "benchBuyersTitle": "Who buys it",
@@ -3411,7 +3411,7 @@
     "estimateLead": "An estimate of the offer that historically won these items: the call's quantity times the unit price the State awarded in each category. A starting point for building your proposal.",
     "estimateTargetLabel": "Target for the full call",
     "estimateRangeSub": "competitive (p25) → typical winning (median)",
-    "estimateCoverage": "Estimated over {estimated} of {total} items with comparable history.",
+    "estimateCoverage": "Estimated over {estimated} of {total} item with comparable history. | Estimated over {estimated} of {total} items with comparable history.",
     "estimateUncovered": "{n} without history",
     "estimateBreakdown": "See per-item detail",
     "estimateColTypical": "Typical price",
@@ -4050,7 +4050,7 @@
       "openCallsTitle": "Open calls right now",
       "closes": "Closes {date}",
       "recentTitle": "New this week",
-      "recentNote": "{n} contracts the weekly job saw for the first time in the last 7 days.",
+      "recentNote": "{n} contract the weekly job saw for the first time in the last 7 days. | {n} contracts the weekly job saw for the first time in the last 7 days.",
       "byYearTitle": "Measurable spend by year",
       "byYearHelp": "Only sums contracts that carry an amount. Before 2017 amounts were barely loaded, so the series is not comparable further back.",
       "byCategoryTitle": "Breakdown by category",

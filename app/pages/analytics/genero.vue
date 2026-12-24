@@ -342,7 +342,7 @@ useSeo(() => ({
           {{ t('genero.recentTitle') }}
         </h2>
         <p class="block__note">
-          {{ t('genero.recentNote', { n: stats.recent.length }) }}
+          {{ t('genero.recentNote', stats.recent.length) }}
         </p>
         <ul class="recent">
           <li

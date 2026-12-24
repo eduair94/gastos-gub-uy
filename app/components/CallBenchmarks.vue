@@ -91,18 +91,18 @@ const priceUnitLabel = (pb: PriceBaseline) => [pb.currency, pb.unitName].filter(
           class="rb__stats"
         >
           <span class="rb__stat">
-            <strong>{{ formatNumber(b.product.contractCount) }}</strong> {{ t('llamados.benchContracts') }}
+            <strong>{{ formatNumber(b.product.contractCount) }}</strong> {{ t('llamados.benchContracts', b.product.contractCount) }}
           </span>
           <span class="rb__stat">
-            <strong>{{ formatNumber(b.product.supplierCount) }}</strong> {{ t('llamados.benchSuppliers') }}
+            <strong>{{ formatNumber(b.product.supplierCount) }}</strong> {{ t('llamados.benchSuppliers', b.product.supplierCount) }}
           </span>
           <span class="rb__stat">
-            <strong>{{ formatNumber(b.product.buyerCount) }}</strong> {{ t('llamados.benchBuyers') }}
+            <strong>{{ formatNumber(b.product.buyerCount) }}</strong> {{ t('llamados.benchBuyers', b.product.buyerCount) }}
           </span>
           <span
             v-if="b.product.lastYear"
             class="rb__stat rb__years u-mono"
-          >{{ b.product.firstYear }}–{{ b.product.lastYear }}</span>
+          >{{ b.product.firstYear === b.product.lastYear ? b.product.lastYear : `${b.product.firstYear}–${b.product.lastYear}` }}</span>
         </div>
       </header>
 

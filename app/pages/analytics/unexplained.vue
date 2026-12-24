@@ -123,7 +123,7 @@ useSeo(() => ({
         class="hero__pending"
       >
         <span class="hero__pending-dot" />
-        {{ t('unexplained.pending', { n: formatNumber(pendingTriage) }) }}
+        {{ t('unexplained.pending', { n: formatNumber(pendingTriage) }, pendingTriage) }}
       </p>
     </header>
 
