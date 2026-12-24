@@ -9,14 +9,23 @@ import { headlinePrice, MAX_PRICE_SPREAD, usablePriceUnits } from '../../app/uti
 const pill = { currency: 'UYU', unitName: 'comprimido', n: 22, p25: 1.2, p50: 1.25, p75: 2.35 }
 const pool = { currency: 'UYU', unitName: 'unidad', n: 7, p25: 100, p50: 900, p75: 100 * MAX_PRICE_SPREAD + 1 }
 
-assert.equal(headlinePrice([pill]), pill)
-assert.equal(headlinePrice([pool]), null, 'dispersión alta: la mediana no describe el artículo')
-assert.equal(headlinePrice([{ ...pill, n: 4 }]), null, 'muestra chica')
-assert.equal(headlinePrice([{ ...pill, p25: 0 }]), null, 'sin división por cero')
-assert.equal(headlinePrice([{ ...pill, unitName: '' }]), null, 'un precio sin unidad no se entiende')
-assert.equal(headlinePrice([pool, pill]), null, 'no salta a la segunda referencia')
-assert.equal(headlinePrice([]), null)
+assert.equal(headlinePrice({ priceUnits: [pill] }), pill)
+assert.equal(headlinePrice({ priceUnits: [pool] }), null, 'dispersión alta: la mediana no describe el artículo')
+assert.equal(headlinePrice({ priceUnits: [{ ...pill, n: 4 }] }), null, 'muestra chica')
+assert.equal(headlinePrice({ priceUnits: [{ ...pill, p25: 0 }] }), null, 'sin división por cero')
+assert.equal(headlinePrice({ priceUnits: [{ ...pill, unitName: '' }] }), null, 'un precio sin unidad no se entiende')
+assert.equal(headlinePrice({ priceUnits: [pool, pill] }), null, 'no salta a la segunda referencia')
+assert.equal(headlinePrice({ priceUnits: [] }), null)
 assert.equal(headlinePrice(undefined), null)
+
+// Una obra o un servicio por «unidad» es el trabajo entero: su mediana no es un precio.
+const job = { ...pill, unitName: 'unidad' }
+assert.equal(headlinePrice({ priceUnits: [job], isService: true }), null)
+assert.equal(headlinePrice({ priceUnits: [job], rubroPath: '6.1.2.3' }), null)
+assert.equal(headlinePrice({ priceUnits: [job], rubroPath: '2.6.1.1' }), job, 'un insumo por unidad sí')
+const monthly = { ...pill, unitName: 'mensual' }
+assert.equal(headlinePrice({ priceUnits: [monthly], isService: true }), monthly, 'por mes sí se compara')
+
 assert.deepEqual(usablePriceUnits([pool, { ...pill, n: 4 }]), [pool])
 
 // Los dos idiomas tienen las mismas claves y los mismos huecos.

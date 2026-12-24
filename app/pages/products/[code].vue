@@ -84,7 +84,7 @@ const relatedColumns = computed(() => [
 
 /** El precio que resume al artículo, listo para una frase. `null` si ninguna mediana lo describe. */
 const headline = computed(() => {
-  const u = headlinePrice<any>(product.value?.priceUnits)
+  const u = headlinePrice<any>(product.value)
   return u ? { price: formatMoney(u.p50, u.currency), unit: u.unitName, n: formatNumber(u.n) } : null
 })
 
@@ -662,6 +662,8 @@ useSeo(() => ({
 .head__sep { color: var(--text-muted); }
 
 .head__rubrolink {
+  /* 24 px de alto: el mínimo de WCAG 2.2 para un destino que se toca. */
+  padding-block: 0.25rem;
   color: var(--celeste-deep);
   text-decoration: none;
 }
