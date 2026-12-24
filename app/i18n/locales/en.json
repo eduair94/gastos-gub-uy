@@ -2307,7 +2307,7 @@
       "anomalyDensity": "High-severity statistical alerts per 1,000 priced contracts."
     },
     "year": { "partialOpt": "{year} (partial)", "partialNote": "{year} in progress: partial data." },
-    "legend": { "party": "Governing party", "nDepts": "{n} dept | {n} depts" },
+    "legend": { "party": "Governing party", "nDepts": "{n} dept | {n} depts", "nWithData": "{n} of {total} depts with data" },
     "coverage": "coverage {n}%",
     "viewContracts": "View contracts",
     "hoverHint": "Hover (or tap) a department to see its indicators.",

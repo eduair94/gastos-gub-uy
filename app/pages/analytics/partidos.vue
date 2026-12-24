@@ -463,7 +463,7 @@ useSeo(() => ({
                   :style="{ background: p.partyColor }"
                 />
                 <span class="pcard__lbl">{{ p.partyLabel }}</span>
-                <span class="pcard__n u-mono">{{ t('partidos.legend.nDepts', p.nDepts) }}</span>
+                <span class="pcard__n u-mono">{{ p.nWithData < p.nDepts ? t('partidos.legend.nWithData', { n: p.nWithData, total: p.nDepts }) : t('partidos.legend.nDepts', p.nDepts) }}</span>
               </div>
               <div class="pcard__metric">
                 <span class="pcard__ml u-mono">{{ t('partidos.cmp.median') }}</span>

@@ -65,9 +65,12 @@ export const METRIC_ORDER: MetricKey[] = [
 
 /** The value of one metric for one department row. null when undefined for that row. */
 export function metricValue(row: DeptRow, key: MetricKey, population?: number | null): number | null {
+  // Sin adjudicaciones con monto no hay dato: contarlo como $ 0 bajaba la mediana de 2025 del PN de
+  // $ 2.147 a $ 1.129, con cinco intendencias que no publicaron ninguna.
+  const spent = row.contracts > 0 ? row.total : null
   switch (key) {
-    case 'perCapita': return population && population > 0 ? row.total / population : null
-    case 'total': return row.total
+    case 'perCapita': return population && population > 0 && spent !== null ? spent / population : null
+    case 'total': return spent
     case 'directShare': return row.methodKnown > 0 ? row.directCount / row.methodKnown : null
     case 'priceCoverage': return row.totalRecords > 0 ? row.pricedRecords / row.totalRecords : null
     case 'methodCoverage': return row.totalRecords > 0 ? row.methodKnown / row.totalRecords : null
@@ -89,6 +92,8 @@ export interface PartyAgg {
   partyLabel: string
   partyColor: string
   nDepts: number
+  /** Departments that have a value for this metric. */
+  nWithData: number
   population: number
   /** Median of the per-department metric values (size-neutral). */
   median: number | null
@@ -110,14 +115,15 @@ export function aggregateByParty(rows: DeptRow[], key: MetricKey, popMap: Record
   const out: PartyAgg[] = []
   for (const [party, list] of byParty) {
     const pop = (buyerId: string) => popMap[buyerId] ?? 0
-    const vals = list.map(r => metricValue(r, key, pop(r.buyerId))).filter((v): v is number => v != null)
-    const population = list.reduce((s, r) => s + pop(r.buyerId), 0)
+    const withData = list.filter(r => metricValue(r, key, pop(r.buyerId)) !== null)
+    const vals = withData.map(r => metricValue(r, key, pop(r.buyerId))!)
+    const population = withData.reduce((s, r) => s + pop(r.buyerId), 0)
 
     let aggregate: number | null = null
     const sum = (f: (r: DeptRow) => number) => list.reduce((s, r) => s + f(r), 0)
     switch (key) {
       case 'perCapita': aggregate = population > 0 ? sum(r => r.total) / population : null; break
-      case 'total': aggregate = sum(r => r.total); break
+      case 'total': aggregate = vals.length ? sum(r => r.total) : null; break
       case 'directShare': { const mk = sum(r => r.methodKnown); aggregate = mk > 0 ? sum(r => r.directCount) / mk : null; break }
       case 'priceCoverage': { const tr = sum(r => r.totalRecords); aggregate = tr > 0 ? sum(r => r.pricedRecords) / tr : null; break }
       case 'methodCoverage': { const tr = sum(r => r.totalRecords); aggregate = tr > 0 ? sum(r => r.methodKnown) / tr : null; break }
@@ -130,6 +136,7 @@ export function aggregateByParty(rows: DeptRow[], key: MetricKey, popMap: Record
       partyLabel: list[0]!.partyLabel ?? party,
       partyColor: list[0]!.partyColor ?? '#888',
       nDepts: list.length,
+      nWithData: vals.length,
       population,
       median: median(vals),
       aggregate,

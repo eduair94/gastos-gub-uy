@@ -2307,7 +2307,7 @@
       "anomalyDensity": "Alertas estadísticas de severidad alta por cada mil contratos con precio."
     },
     "year": { "partialOpt": "{year} (parcial)", "partialNote": "{year} en curso: datos parciales." },
-    "legend": { "party": "Partido gobernante", "nDepts": "{n} depto. | {n} deptos." },
+    "legend": { "party": "Partido gobernante", "nDepts": "{n} depto. | {n} deptos.", "nWithData": "{n} de {total} deptos. con dato" },
     "coverage": "cobertura {n}%",
     "viewContracts": "Ver contratos",
     "hoverHint": "Pasá el mouse (o tocá) un departamento para ver sus indicadores.",
