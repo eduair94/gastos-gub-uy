@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -200,7 +201,7 @@ useSeo(() => ({
       v-if="pagination?.total != null"
       class="llamados__count u-mono u-muted"
     >
-      {{ t('llamados.resultsCount', { n: pagination.total }) }}
+      {{ counted('calls', pagination.total) }}
     </p>
 
     <PaginatedList

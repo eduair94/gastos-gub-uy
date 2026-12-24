@@ -38,6 +38,7 @@ const props = withDefaults(defineProps<{
 }>(), { height: 180, unit: 'money' })
 
 const { t } = useI18n()
+const { counted } = useCounted()
 
 /** El canvas es una imagen para un lector de pantalla: necesita decir qué muestra. */
 const summary = computed(() => {
@@ -131,10 +132,9 @@ const chartOptions = computed(() => ({
         label: (ctx: any) => {
           const d = sorted.value[ctx.dataIndex]
           const head = fmt(d?.value)
-          const contracts = t('common.contracts').toLowerCase()
-          if (props.unit === 'count') return `${head} ${contracts}`
+          if (props.unit === 'count') return counted('contracts', d?.value)
           if (!d?.count) return head
-          return [head, `${formatNumber(d.count)} ${contracts}`]
+          return [head, counted('contracts', d.count)]
         },
       },
     },

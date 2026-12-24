@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 import { compraIdFromOcid } from '#shared/utils/ocid'
 import { toQueryListParam } from '#shared/utils/query-list'
 import { canonicalUnit } from '#shared/utils/units'
@@ -572,15 +573,6 @@ interface PartyRow {
   legalName: string
   rut: string
   contact: { name: string, email: string, phone: string } | null
-}
-
-/**
- * Supplier ids carry slashes (`R/211203010017`) and the route is a
- * catch-all, so each segment is encoded on its own — encoding the whole
- * id would turn the separator into `%2F` and miss the route.
- */
-function supplierPath(id: string): string {
-  return `/suppliers/${id.split('/').map(encodeURIComponent).join('/')}`
 }
 
 function partyPath(id: string | undefined, roles: string[]): string | null {

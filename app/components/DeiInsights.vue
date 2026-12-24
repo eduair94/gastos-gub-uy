@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * DEI cross-reference section for the supplier directory: the size-vs-spend
  * transparency signal (registered micro/small firms that are among the biggest
@@ -32,10 +33,6 @@ const { data: mapRes, pending: mapPending } = await useFetch<any>('/api/supplier
   lazy: true,
 })
 const points = computed<DeiMapPoint[]>(() => mapRes.value?.data?.points ?? [])
-
-function supplierPath(id: string) {
-  return localePath(`/suppliers/${id.split('/').map(encodeURIComponent).join('/')}`)
-}
 </script>
 
 <template>
@@ -73,7 +70,7 @@ function supplierPath(id: string) {
           class="rank__row"
         >
           <NuxtLink
-            :to="supplierPath(s.supplierId)"
+            :to="localePath(supplierPath(s.supplierId))"
             class="rank__link"
           >
             <span class="rank__id">

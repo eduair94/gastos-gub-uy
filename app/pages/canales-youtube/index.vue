@@ -32,6 +32,7 @@ interface FeedVideo {
 }
 
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
 type L = 'es' | 'en'
@@ -310,7 +311,7 @@ useSeo(() => ({
             {{ t(`canalesYt.cat.${g.key}`) }}
           </h2>
           <p class="block__stamp">
-            {{ t('canalesYt.countLabel', { n: g.channels.length }) }}
+            {{ counted('channels', g.channels.length) }}
           </p>
         </div>
         <p class="block__help">

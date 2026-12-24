@@ -19,7 +19,7 @@ const props = defineProps<{
   placeholder?: string
 }>()
 const emit = defineEmits<{ 'update:modelValue': [string[]] }>()
-const { t } = useI18n()
+const { counted } = useCounted()
 
 async function fetchOptions(q: string): Promise<EntityOption[]> {
   const res = await $fetch<any>('/api/analytics/anomalies/facets', {
@@ -28,7 +28,7 @@ async function fetchOptions(q: string): Promise<EntityOption[]> {
   return (res?.data ?? []).map((o: any) => ({
     value: o.value,
     title: o.label,
-    sub: t('anomalies.filters.flagCount', { n: formatNumber(o.count) }),
+    sub: counted('flags', o.count),
   }))
 }
 

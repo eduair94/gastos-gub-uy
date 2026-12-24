@@ -4,6 +4,7 @@
 // Insightful filters (organism group + deliverability) + a four-format download,
 // so people who need to reach a buying unit can find and export the right contact.
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -240,7 +241,7 @@ useSeo(() => {
       v-if="pagination?.total != null"
       class="count"
     >
-      {{ t('contactos.resultsSummary', { count: formatNumber(pagination.total) }) }}
+      {{ counted('buyers', pagination.total) }}
     </p>
 
     <PaginatedList

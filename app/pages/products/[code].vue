@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * A single catalogue code (classification.id): what it is, who buys it, from whom, over what
  * years, and — from the same baseline the anomaly detector uses — the usual price per unit.
@@ -11,6 +12,7 @@ import { toQueryListParam } from '#shared/utils/query-list'
 
 const route = useRoute()
 const { t } = useI18n()
+const { counted, countedPeriod } = useCounted()
 const localePath = useLocalePath()
 const config = useRuntimeConfig()
 const orgLd = useOrgLd()
@@ -91,15 +93,9 @@ const headline = computed(() => {
 /** The explorer, filtered to exactly this catalogue code (exact, index-backed). */
 const explorerLink = computed(() => `/contracts?categoryId=${encodeURIComponent(code.value)}`)
 
-/**
- * Supplier ids in the award data may or may not carry the `R/` slash that
- * `supplier_patterns` (behind /suppliers/{id}) keys on. Normalise, and keep the
- * slash inside a single named-route param so the router doesn't split the path.
- */
 function supplierTo(s: { id?: string, name: string }) {
   if (!s.id) return localePath(`/contracts?suppliers=${toQueryListParam(s.name)}`)
-  const key = /^[A-Za-z]\d+$/.test(s.id) ? s.id.replace(/^([A-Za-z])/, '$1/') : s.id
-  return localePath({ name: 'suppliers-id', params: { id: key } })
+  return localePath(supplierPath(s.id))
 }
 
 function buyerTo(b: { id?: string, name: string }) {
@@ -372,10 +368,9 @@ useSeo(() => ({
       >
         {{ t('products.detail.summary', {
           name: description,
-          contracts: formatNumber(product.contractCount),
-          buyers: formatNumber(product.buyerCount),
-          first: product.firstYear,
-          last: product.lastYear,
+          awards: counted('awards', product.contractCount),
+          period: countedPeriod(product.firstYear, product.lastYear),
+          buyersTookPart: counted('buyersTookPart', product.buyerCount),
         }) }}
         <template v-if="topBuyers[0] && topSuppliers[0]">
           {{ t('products.detail.summaryTop', {
@@ -422,7 +417,7 @@ useSeo(() => ({
         </div>
         <p class="block__help">
           {{ variantsData.varies ? t('products.detail.variesYes') : t('products.detail.variesNo') }}
-          <span v-if="variantsData.sampledContracts"> {{ t('products.detail.variesSample', { n: variantsData.sampledContracts }) }}</span>
+          <span v-if="variantsData.sampledContracts"> {{ t('products.detail.variesSample', { n: formatNumber(variantsData.sampledContracts) }, variantsData.sampledContracts) }}</span>
         </p>
         <div class="varies">
           <div
@@ -471,7 +466,7 @@ useSeo(() => ({
                 class="rank__link"
               >
                 <span class="rank__name u-truncate">{{ b.name }}</span>
-                <span class="rank__meta">{{ t('products.detail.nPurchases', { n: formatNumber(b.lines) }) }}</span>
+                <span class="rank__meta">{{ counted('purchases', b.lines) }}</span>
                 <MoneyAmount
                   :amount="b.spendUYU > 0 ? b.spendUYU : null"
                   compact
@@ -508,7 +503,7 @@ useSeo(() => ({
                 class="rank__link"
               >
                 <span class="rank__name u-truncate">{{ s.name }}</span>
-                <span class="rank__meta">{{ t('products.detail.nPurchases', { n: formatNumber(s.lines) }) }}</span>
+                <span class="rank__meta">{{ counted('purchases', s.lines) }}</span>
                 <MoneyAmount
                   :amount="s.spendUYU > 0 ? s.spendUYU : null"
                   compact

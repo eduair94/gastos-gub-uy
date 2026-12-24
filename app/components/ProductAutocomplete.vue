@@ -13,12 +13,13 @@ import type { EntityOption } from './EntityAutocomplete.vue'
 defineProps<{ modelValue: string[] }>()
 const emit = defineEmits<{ 'update:modelValue': [string[]] }>()
 const { t } = useI18n()
+const { counted } = useCounted()
 
 function toOpt(p: any): EntityOption {
   return {
     value: p.code,
     title: p.canonicalName || p.description || p.code,
-    sub: p.contractCount ? t('filters.productCount', { n: p.contractCount }) : undefined,
+    sub: p.contractCount ? counted('contracts', p.contractCount) : undefined,
   }
 }
 

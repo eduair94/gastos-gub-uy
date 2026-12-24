@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * Estadísticas — the numbers of public spending, in our own frame. Not a clone
  * of an explorer's stats tab: it leads with a lens the raw explorer can't give
@@ -258,7 +259,7 @@ useSeo(() => ({
             class="rank__row"
           >
             <NuxtLink
-              :to="localePath(`/suppliers/${encodeURIComponent(s.id)}`)"
+              :to="localePath(supplierPath(s.id))"
               class="rank__link"
             >
               <span class="rank__idcell">

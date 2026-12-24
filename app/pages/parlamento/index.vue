@@ -35,6 +35,7 @@ interface SessionRow {
 }
 
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
 const chamber = ref<'todas' | 'senadores' | 'representantes'>('todas')
@@ -163,7 +164,7 @@ useSeo(() => ({
               <span>{{ t('parl.duration', { h: Math.round(s.durationSeconds / 3600) }) }}</span>
               <template v-if="s.voteCount">
                 <span class="scard__sep">·</span>
-                <span>{{ s.voteCount === 1 ? t('parl.voteOne') : t('parl.voteCount', { n: s.voteCount }) }}</span>
+                <span>{{ counted('votes', s.voteCount) }}</span>
               </template>
             </p>
             <h2 class="scard__title">

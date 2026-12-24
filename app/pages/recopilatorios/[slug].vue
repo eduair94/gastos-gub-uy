@@ -6,6 +6,7 @@
  * chrome over /api/recopilatorios/[slug].
  */
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
@@ -180,7 +181,7 @@ useSeo(() => ({
       <section class="u-container block">
         <div class="block__head">
           <h2>{{ t('recop.ledgerTitle') }}</h2>
-          <span class="block__meta u-mono">{{ t('recop.ledgerCount', { n: ledger.length }) }}</span>
+          <span class="block__meta u-mono">{{ counted('contracts', ledger.length) }}</span>
         </div>
         <p class="block__help">
           {{ t('recop.ledgerHelp') }}

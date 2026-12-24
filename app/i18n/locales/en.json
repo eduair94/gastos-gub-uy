@@ -117,6 +117,34 @@
     "convertAria": "Show the price in pesos and in today's pesos"
   },
   "common": {
+    "counted": {
+      "contracts": "{n} contract | {n} contracts",
+      "newContracts": "{n} new contract this week | {n} new contracts this week",
+      "awards": "{n} award | {n} awards",
+      "suppliers": "{n} supplier | {n} suppliers",
+      "buyers": "{n} agency | {n} agencies",
+      "contacts": "{n} contact | {n} contacts",
+      "products": "{n} product | {n} products",
+      "categories": "{n} product or category | {n} products or categories",
+      "calls": "{n} call | {n} calls",
+      "expectedCalls": "{n} expected call | {n} expected calls",
+      "pastCalls": "{n} past call | {n} past calls",
+      "purchases": "{n} purchase | {n} purchases",
+      "items": "{n} item | {n} items",
+      "sanctions": "{n} sanction | {n} sanctions",
+      "activeYears": "{n} year with activity | {n} years with activity",
+      "times": "{n} time | {n} times",
+      "flags": "{n} flag | {n} flags",
+      "budgetLines": "{n} budget line | {n} budget lines",
+      "votes": "{n} vote | {n} votes",
+      "channels": "{n} channel | {n} channels",
+      "rulings": "{n} ruling | {n} rulings",
+      "comparables": "{n} comparable purchase | {n} comparable purchases",
+      "sources": "{n} source | {n} sources",
+      "buyersTookPart": "{n} agency took part. | {n} agencies took part.",
+      "between": "between {first} and {last}",
+      "inYear": "in {year}"
+    },
     "search": "Search",
     "searchPlaceholder": "Search by subject, supplier, or agency",
     "clear": "Clear",
@@ -233,13 +261,11 @@
     },
     "suppliers": {
       "title": "Who gets the money",
-      "help": "The suppliers that were paid the most by the state. Fuel importers and printers lead the list.",
-      "meta": "{n} contracts"
+      "help": "The suppliers that were paid the most by the state. Fuel importers and printers lead the list."
     },
     "buyers": {
       "title": "Who spends it",
       "help": "The bodies that spend the most. Fuel, roads and energy account for most of it.",
-      "meta": "{n} contracts",
       "byType": "See spending grouped by type of body",
       "perCapita": "Compare departments per resident"
     },
@@ -294,11 +320,9 @@
     "byYearTitle": "Contracts by year",
     "ledgerTitle": "The detail",
     "ledgerHelp": "Every contract in the event, largest first. Tap one for its record and the link to the official purchase.",
-    "ledgerCount": "{n} contracts",
     "ledgerNote": "Amounts in pesos, normalized. Records with impossible quantities are excluded from the total.",
     "relatedTitle": "Other compilations",
     "card": {
-      "count": "{n} contracts"
     },
     "methodTitle": "How a compilation is built",
     "methodBody": "Each compilation is a saved query over the open data: a body, a text and, sometimes, a year range. The site resolves it live, so totals and detail are always current. The set of contracts is defined by editorial judgment, the way a journalist would.",
@@ -440,13 +464,12 @@
     "groupAria": "Pick a group of public bodies",
     "viewAria": "How to view the map",
     "viewMap": "Map",
-    "viewList": "List",
-    "memberCount": "{n} bodies"
+    "viewList": "List"
   },
   "contracts": {
     "title": "Contract explorer",
     "lead": "Filter {total} contracts by agency, supplier, amount, year, and procedure.",
-    "resultsSummary": "{count} contracts",
+    "resultsSummary": "{count} contract | {count} contracts",
     "resultsValue": "{value} awarded",
     "resultsHelp": "Totals computed over the applied filters.",
     "histogramTitle": "Distribution by year",
@@ -529,7 +552,6 @@
     "product": "Product / catalogue code",
     "productPlaceholder": "Search by name or code…",
     "productHelp": "Filter contracts by one or more catalogue articles. Applied by exact code.",
-    "productCount": "{n} contracts",
     "hasAmount": "Only with a reported amount",
     "hasAmountHelp": "Some official records publish no amount.",
     "presets": "Common searches",
@@ -547,7 +569,7 @@
     "tcrHelp": "The Court of Accounts audits the State itself. These rulings name this purchase. We show the VISTO — the case heading, which is all the online archive publishes — and a link to the full ruling: whether the spending was formally observed, and for how much, is in the PDF, not here.",
     "tcrPdf": "Open the ruling (PDF)",
     "tcrSource": "See the record at the Court of Accounts",
-    "biddersCount": "{n} offers were received",
+    "biddersCount": "{n} offer was received | {n} offers were received",
     "biddersSole": "The resolution records a single offer",
     "biddersWinner": "awarded",
     "biddersSource": "See the sentence from the resolution",
@@ -760,7 +782,6 @@
     "lead": "Every product and service in the state catalogue: who buys it, from whom, and in what quantity.",
     "help": "Grouped by catalogue code (not free-text, which fragments one category across spelling variants). Counts reflect every purchase; peso spend appears where the source reported an amount.",
     "searchPlaceholder": "Search a product or code",
-    "count": "{n} products",
     "codeLabel": "Code {code}",
     "sortLabel": "Sort by",
     "sort": {
@@ -781,7 +802,7 @@
     },
     "detail": {
       "eyebrow": "Product",
-      "summary": "The Uruguayan state bought {name} across {contracts} awards between {first} and {last}. {buyers} agencies took part.",
+      "summary": "The Uruguayan state bought {name} {period}, across {awards}. {buyersTookPart}",
       "summaryTop": "The agency that bought most is {buyer}. The supplier that sold most is {supplier}.",
       "summaryPrice": "The usual price is {price} ({unit}), before VAT: the median of {n} purchases over the last 36 months.",
       "category": "Category",
@@ -796,7 +817,6 @@
       "topBuyersHelp": "Agencies that bought this product most often.",
       "topSuppliersTitle": "Who sells it",
       "topSuppliersHelp": "Suppliers that sold this product to the state most often.",
-      "nPurchases": "{n} purchases",
       "profile": "Profile",
       "priceTitle": "Price reference",
       "priceHelp": "Price distribution per unit and currency over the last 36 months — the same baseline the price flags use.",
@@ -808,7 +828,7 @@
       "variesTitle": "Is it always the same product?",
       "variesYes": "The same catalogue code appears with different details across contracts (brand, presentation, or commercial name): it is not always the same unit product.",
       "variesNo": "Across the contracts with characteristics available, the product is presented the same way.",
-      "variesSample": "Across {n} contracts with characteristics available.",
+      "variesSample": "Across {n} contract with characteristics available. | Across {n} contracts with characteristics available.",
       "relatedTitle": "Other items in the same category",
       "relatedHelp": "The most purchased in “{rubro}”, and the ones that follow this item in the catalogue.",
       "viewAllContracts": "View all contracts for this product",
@@ -832,10 +852,8 @@
     "competitionRivalsAvg": "rivals per call, on average",
     "competitionSole": "calls where it bid alone",
     "competitionRivals": "Who it meets most often",
-    "competitionTimes": "{n} times",
     "title": "State suppliers",
     "lead": "{total} companies and individuals that sold to the Uruguayan state.",
-    "resultsSummary": "{count} suppliers",
     "table": {
       "name": "Supplier",
       "contracts": "Contracts",
@@ -860,7 +878,7 @@
     },
     "detail": {
       "eyebrow": "Supplier",
-      "summary": "{name} received {amount} from the Uruguayan state across {contracts} awards between {first} and {last}. It sold to {buyers} agencies.",
+      "summary": "{name} received {amount} from the Uruguayan state {period}, across {awards}. It sold to {buyers}.",
       "summaryTop": "Its largest buyer is {buyer}, with {share}% of recorded spending.",
       "totalEarned": "Total received",
       "copyRut": "Copy RUT",
@@ -984,14 +1002,12 @@
       "mainBuyers": "Public buyers (sample)",
       "topCategories": "Categories by amount",
       "items": "Observed goods and services",
-      "itemContracts": "{count} awards",
       "provenance": "Sources and methods: {methods}",
       "contactUpdated": "Contact updated: {date}",
       "sourceUnknown": "Public source without details"
     },
     "searchPlaceholder": "Search a provider by name…",
     "resultsTitle": "Results",
-    "resultsSummary": "{count} contacts",
     "table": {
       "name": "Provider",
       "rupeStatus": "RUPE status",
@@ -1082,7 +1098,7 @@
   },
   "buyers": {
     "tcrTitle": "What the Court of Accounts said",
-    "tcrHelp": "The State’s own auditor ruled at least {n} times on this body’s procurement. We show the VISTO — the case heading, which is all the online archive publishes — and a link to the full ruling: whether the spending was observed, and for how much, is in the PDF. The count does not measure irregularity: the Court rules routinely and the number tracks the body’s size.",
+    "tcrHelp": "The State’s own auditor ruled at least {times} on this body’s procurement. We show the VISTO — the case heading, which is all the online archive publishes — and a link to the full ruling: whether the spending was observed, and for how much, is in the PDF. The count does not measure irregularity: the Court rules routinely and the number tracks the body’s size.",
     "tcrContract": "See the purchase: {title}",
     "tcrPdf": "Ruling (PDF)",
     "tcrSource": "Record at the Court",
@@ -1091,7 +1107,6 @@
     "newsHelp": "Automated search of Uruguayan media for this body’s name plus procurement terms. It is a search, not a selection of ours: we neither verify nor endorse what the articles say. Each headline opens the article at its source.",
     "title": "Buying agencies",
     "lead": "{total} Uruguayan state agencies that run procurement.",
-    "resultsSummary": "{count} agencies",
     "table": {
       "name": "Agency",
       "contracts": "Contracts",
@@ -1112,7 +1127,7 @@
     },
     "detail": {
       "eyebrow": "Agency",
-      "summary": "{name} records {contracts} awards with {suppliers} suppliers between {first} and {last}.",
+      "summary": "{name} records {awards} with {suppliers} {period}.",
       "summaryTop": "Its largest supplier is {supplier}, with {share}% of recorded spending.",
       "totalSpent": "Total spent",
       "contractCount": "Contracts",
@@ -1213,8 +1228,7 @@
       "buyerLabel": "Buyer (who they supply)",
       "supplierPlaceholder": "Search a flagged provider",
       "buyerPlaceholder": "Search a buyer",
-      "rubroPlaceholder": "Search a category",
-      "flagCount": "{n} flags"
+      "rubroPlaceholder": "Search a category"
     },
     "confidence": "Confidence",
     "empty": {
@@ -1431,8 +1445,8 @@
     "title": "What comes in, what goes out and what you see here",
     "dek": "The full accounts of the State, as the Ministry of Economy reports them: where the money comes from, where it goes and which part of that spending appears on this site. This site records purchases. The State also pays salaries, pensions, transfers and interest.",
     "yearLabel": "Year",
-    "partialOpt": "{year} ({n} months)",
-    "partialNote": "{year} has {n} published months. Do not compare it with a full year.",
+    "partialOpt": "{year} ({n} month) | {year} ({n} months)",
+    "partialNote": "{year} has {n} published month. Do not compare it with a full year. | {year} has {n} published months. Do not compare it with a full year.",
     "kpi": {
       "ingresos": "income in {year}",
       "egresos": "spending in {year}",
@@ -1801,7 +1815,7 @@
       "fines": "in fines (Unidades Reajustables)"
     },
     "detailToggleOne": "See the sanction",
-    "detailToggle": "See the {n} sanctions",
+    "detailToggle": "See the sanction | See the {n} sanctions",
     "col": {
       "fecha": "Date",
       "tipo": "Type",
@@ -1819,14 +1833,13 @@
     "onlyFines": "Fined only",
     "notComputed": "The cross-reference has not been computed yet.",
     "row": {
-      "contracts": "{n} contracts with {buyers} bodies",
-      "sanctions": "{n} sanctions ({ur} UR)",
+      "contracts": "{contracts} with {buyers}",
+      "sanctions": "{sanctions} ({ur} UR)",
       "last": "latest: {date}"
     },
     "source": "Source: Consumer Protection Unit (MEF), open data at",
     "panelTitle": "Consumer-protection sanctions",
-    "panelBodyOne": "The Consumer Protection Unit applied 1 sanction to this company in {to}, totalling {ur} UR in fines.",
-    "panelBody": "The Consumer Protection Unit applied {n} sanctions to this company between {from} and {to}, totalling {ur} UR in fines.",
+    "panelBody": "The Consumer Protection Unit applied {sanctions} to this company {period}, totalling {ur} UR in fines.",
     "panelLink": "See the full cross-reference"
   },
   "timbre": {
@@ -1988,8 +2001,7 @@
     },
     "cats": {
       "title": "For what reason",
-      "dek": "The official name of each expense object declares the cause. Compensation with no declared cause is listed separately: it may be a judgment or an expropriation, and the budget does not say.",
-      "rows": "{n} budget lines"
+      "dek": "The official name of each expense object declares the cause. Compensation with no declared cause is listed separately: it may be a judgment or an expropriation, and the budget does not say."
     },
     "cat": {
       "sentencia": "Court judgments",
@@ -2037,8 +2049,6 @@
     "legendTitle": "What each signal measures",
     "cutoff": "Marked from {watch} (top 10%) and high from {high} (top 3%).",
     "percentile": "above {pct}% of bodies",
-    "contracts": "{n} contracts",
-    "count": "{n} bodies",
     "drillCalls": "See the calls",
     "drill": "See the contracts",
     "notMeasurable": "not enough data",
@@ -2083,7 +2093,7 @@
     "detail": {
       "concentration": "The largest supplier takes most of the amount, out of {suppliers} awarded suppliers: {supplier}.",
       "bursts": "Worst month: {awards} separate awards to {supplier} in {month}.",
-      "unexplained": "See this body’s {n} unexplained flags"
+      "unexplained": "See this body’s unexplained flag | See this body’s {n} unexplained flags"
     }
   },
   "provAnom": {
@@ -2161,7 +2171,6 @@
       "rubroSub": "Almost all of it is medical and office supplies.",
       "recurrence": "Recurrence by year"
     },
-    "buyerSub": "{n} providers",
     "notReady": {
       "title": "No cross-reference data yet",
       "body": "The per-provider computation hasn't run yet. Try again later."
@@ -2244,7 +2253,6 @@
       "rubroSub": "Which categories carry the most load errors.",
       "recurrence": "Recurrence by year"
     },
-    "buyerSub": "{n} providers",
     "disclaimer": "A data-load error is not an accusation: it is bad data to fix at the source. The amounts are estimates over official open data.",
     "notReady": {
       "title": "No cross-reference data yet",
@@ -2285,7 +2293,7 @@
       "anomalyDensity": "High-severity statistical alerts per 1,000 priced contracts."
     },
     "year": { "partialOpt": "{year} (partial)", "partialNote": "{year} in progress: partial data." },
-    "legend": { "party": "Governing party", "nDepts": "{n} depts" },
+    "legend": { "party": "Governing party", "nDepts": "{n} dept | {n} depts" },
     "coverage": "coverage {n}%",
     "viewContracts": "View contracts",
     "hoverHint": "Hover (or tap) a department to see its indicators.",
@@ -2340,12 +2348,10 @@
     "everyDays": "every ~{n} day(s)",
     "everyWeeks": "every ~{n} week(s)",
     "everyMonths": "every ~{n} months",
-    "events": "{n} historical tenders",
     "perUnit": "per {unit}",
     "unitGeneric": "unit",
     "noAmount": "no price data",
     "evidence": "Recent tenders in this category",
-    "resultsCount": "{n} expected tenders",
     "windowUnknown": "Date unavailable",
     "coverage": "Coverage: only agency × category pairs with at least 3 comparable historical tenders. Excludes centralized purchases, framework agreements and contract extensions.",
     "updated": "Calculated on {date}",
@@ -2998,7 +3004,6 @@
   "contactos": {
     "title": "State purchasing contacts",
     "lead": "Who to write to at each agency: the official purchasing contact published in the open calls.",
-    "resultsSummary": "{count} agencies",
     "searchPlaceholder": "Search agency, person or email…",
     "colOrganism": "Agency",
     "colGroup": "Group",
@@ -3065,8 +3070,6 @@
     "votesCaveat": "The numbers come from automatic captions and may be wrong. Every vote carries the minute of the video: check it there.",
     "votesEmpty": "No vote was found in this session.",
     "voteTally": "{inFavor} of {present}",
-    "voteCount": "{n} votes",
-    "voteOne": "1 vote",
     "voteProcedural": "{n} procedural votes are left out: leaves of absence, referrals and recesses.",
     "voteNone": "This entry records no vote on this topic.",
     "result": {
@@ -3101,7 +3104,6 @@
     "staleNote": "YouTube did not answer on the last read. This is the previous one.",
     "feedEmpty": "No video in the feed passes the active filters.",
     "filterAll": "All",
-    "countLabel": "{n} channels",
     "channel": "Channel",
     "subs": "Subscribers",
     "videos": "Videos",
@@ -3243,7 +3245,6 @@
     "warnRange": "The archive the Court publishes on its own site runs from {from} to {to}. Later rulings are in the IMPO database, which this page does not read yet.",
     "searchLabel": "Search body, call or text",
     "includeUnlinked": "Include the ones that could not be tied",
-    "countLabel": "{n} rulings",
     "openContract": "See the purchase: {title}",
     "ambiguous": "That call number matches {n} different purchases, so it is tied to none.",
     "openPdf": "Ruling (PDF)",
@@ -3358,7 +3359,6 @@
     "noDeadline": "No closing date",
     "published": "Published",
     "createAlertCta": "Create an alert for this search",
-    "resultsCount": "{n} calls",
     "object": "Object",
     "items": "Items",
     "documents": "Bidding documents",
@@ -3401,10 +3401,8 @@
     "benchSuppliers": "suppliers",
     "benchBuyers": "buyers",
     "benchMedian": "Median",
-    "benchComparables": "{n} comparable",
     "benchWinnersTitle": "Past winners",
     "benchBuyersTitle": "Who buys it",
-    "benchPurchases": "{n} purchases",
     "benchProfile": "Profile",
     "benchViewProduct": "View category detail",
     "benchViewContracts": "View all contracts",
@@ -3419,8 +3417,6 @@
     "estimateColTypical": "Typical price",
     "estimateColRange": "Usual range",
     "estimateColHistory": "History",
-    "estimateSamples": "{n} purchases",
-    "estimateSamplesOne": "{n} purchase",
     "estimateExportCsv": "Export CSV",
     "estimateExportFree": "Free, no signup and no download limit.",
     "estimateColUnit": "Unit",
@@ -3483,8 +3479,6 @@
     "products": "Products / categories you offer",
     "productsHint": "Search or browse the official procurement catalogue and add whole categories (they cover all their articles) or individual articles.",
     "searchProducts": "Search a product or category…",
-    "productsCount": "{n} products/categories",
-    "articleCount": "{n} articles",
     "level_familia": "Family",
     "level_subfamilia": "Subfamily",
     "level_clase": "Class",
@@ -3509,7 +3503,7 @@
     "deleteConfirm": "Delete this alert?",
     "empty": "You have no alerts yet. Create your first one.",
     "capReached": "You've reached the alert limit. Delete one to create another.",
-    "preview": "Matches {n} open calls right now",
+    "preview": "Matches {n} open call right now | Matches {n} open calls right now",
     "previewNone": "Doesn't match any open call right now",
     "previewSample": "For example:",
     "needTrigger": "Define at least one category, keyword or agency.",
@@ -3571,7 +3565,6 @@
     "topicsEyebrow": "Spending topics",
     "topicsTitle": "What moved in the tracked topics",
     "topicsNote": "Contracts the topic tracker saw for the first time this week. The purchase may be older: what is new is that it is now visible.",
-    "topicsCount": "{n} new contracts this week",
     "eyebrow": "Weekly public record",
     "indexTitle": "The state's largest purchases, week by week",
     "indexLead": "A verifiable record of the largest awards published and new statistical signals. Facts come from the data; Gemini helps read them.",
@@ -3756,7 +3749,7 @@
     "noAlerts": "Create your first alert to start receiving notices.",
     "noUpcoming": "No upcoming deadlines.",
     "viewAll": "View all",
-    "activeAlerts": "{n} active alerts"
+    "activeAlerts": "{n} active alert | {n} active alerts"
   },
   "unsub": {
     "title": "Unsubscribe",
@@ -3854,12 +3847,9 @@
     "byYearTitle": "Contracts per year",
     "ledgerTitle": "The ledger",
     "ledgerHelp": "Each contract in the cross-reference, largest first. Tap one for its record and the link to the official purchase.",
-    "ledgerCount": "{n} contracts",
     "ledgerNote": "Amounts in pesos, normalized. Records with impossible quantities are excluded from the total.",
     "relatedTitle": "Other cases",
     "card": {
-      "count": "{n} contracts",
-    "sources": "{n} sources",
       "crossRef": "Cross-referenced"
     },
     "methodTitle": "How a case is built",
@@ -3942,7 +3932,6 @@
         "sin-resolver": "Unresolved"
       },
       "card": {
-        "sources": "{n} sources",
         "reported": "Published figure",
         "noFigure": "No single published figure",
         "crossRef": "With data cross-reference",
@@ -3972,7 +3961,6 @@
         "byYearTitle": "Contracts per year",
         "ledgerTitle": "The detail",
         "ledgerHelp": "The largest contracts in the cross-reference, high to low. Tap one for its record and the link to the official purchase.",
-        "ledgerCount": "{n} contracts",
         "ledgerNote": "Amounts in pesos, normalised. Records with impossible quantities are excluded from the total.",
         "explorer": "Open this set in the explorer",
         "scopeLabel": "How this cross-reference was built",
@@ -4068,8 +4056,7 @@
       "byCategoryTitle": "Breakdown by category",
       "byCategoryHelp": "Category assigned contract by contract in the second classification stage.",
       "bars": {
-        "yearSub": "{n} contracts · {m} with no amount",
-        "catSub": "{n} contracts"
+        "yearSub": "{contracts} · {m} with no amount"
       },
       "byBuyerTitle": "Buying bodies",
       "byBuyerHelp": "The share column is how much of that body's own spending went to the topic, in pesos per 10,000. The party is the one governing in the most recent year the body appears in the topic; each contract's own chip uses that contract's year.",
@@ -4078,7 +4065,7 @@
       "byPartyTitle": "Comparison by party",
       "byPartyCaveat": "Normalised only, deliberately. A single buyer explains most of the measurable spend and its department was governed by the same party throughout, so a peso ranking by party would measure who governs that department, not who spends on the topic. What is compared is how much of those bodies' own spending went to the topic. It is electoral context, never attribution.",
       "byPartyMedian": "Each contract is assigned to the party governing its body in the year it was recorded, not the one governing today.",
-      "partyMeta": "{orgs} bodies · {contracts} contracts",
+      "partyMeta": "{orgs} · {contracts}",
       "contractsTitle": "All contracts",
       "discardedTitle": "Discarded candidates",
       "col": {
@@ -4104,7 +4091,6 @@
       },
       "showDiscarded": "Show discarded",
       "clearFilters": "Clear filters",
-      "resultCount": "{n} contracts",
       "methodTitle": "Method",
       "methodLead": "This topic does not exist as a field in the open data: it is rebuilt from each contract's free text. So the term list is published in full, along with the terms left out and the evidence for leaving them out. That way a single term can be contested without arguing about the total.",
       "termsIncluded": "Terms included ({n})",

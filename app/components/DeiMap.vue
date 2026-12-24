@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * A Leaflet map of registered industrial companies (DEI). Client-only: Leaflet
  * is imported dynamically in onMounted so it never runs during SSR.
@@ -31,7 +32,7 @@ let map: any = null
 let layer: any = null
 
 function supplierHref(id: string) {
-  return localePath(`/suppliers/${id.split('/').map(encodeURIComponent).join('/')}`)
+  return localePath(supplierPath(id))
 }
 
 /** Marker radius grows gently with the supplier total (visual weight, not gold). */

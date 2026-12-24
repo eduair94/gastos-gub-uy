@@ -8,6 +8,7 @@
  * source never published a price, so a code ranks by activity as well as by money.
  */
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -154,7 +155,7 @@ useSeo(() => ({
         v-if="totalProducts"
         class="bar__n u-mono"
       >
-        {{ t('products.count', { n: formatNumber(totalProducts) }) }}
+        {{ counted('products', totalProducts) }}
       </p>
     </div>
 

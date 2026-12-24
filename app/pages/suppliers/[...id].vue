@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { supplierPath } from '#shared/utils/supplier-path'
+import { toQueryListParam } from '#shared/utils/query-list'
 
 /**
  * A supplier's profile.
@@ -45,6 +46,7 @@ interface SupplierPattern {
 }
 
 const { t } = useI18n()
+const { counted, countedPeriod } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 // Resolved in setup scope: the useSeo getter below runs inside a computed,
@@ -119,6 +121,16 @@ const contactMethods = computed<string[]>(() => contact.value?.methods ?? [])
 // Un 5xx no es un 404: un fallo transitorio corta con su propio código. Ver app/utils/fetch-error.ts.
 throwIfTransientFetchError(detailError.value)
 const notFound = computed(() => detailError.value?.statusCode === 404 || (!supplier.value && !!detailError.value))
+
+// 344 proveedores tienen adjudicaciones y no tienen ficha (24-12-2026): compraron en un remate del
+// Estado, con monto negativo, o su adjudicación no informa monto. El lector llega desde el contrato,
+// así que va a la lista de sus contratos. Si esa consulta falla, queda la página de 404.
+if (notFound.value) {
+  const res = await $fetch<any>('/api/contracts', { query: { supplierIds: supplierId.value, limit: 1 } }).catch(() => null)
+  const suppliers = (res?.data?.contracts?.[0]?.awards ?? []).flatMap((a: any) => a.suppliers ?? [])
+  const name = suppliers.find((s: any) => s.id === supplierId.value)?.name
+  if (name) await navigateTo(localePath(`/contracts?suppliers=${toQueryListParam(name)}`), { redirectCode: 302, replace: true })
+}
 
 // A 404 must answer 404, not a 200 carrying an apology — but the state itself
 // stays on-brand and translated rather than falling through to error.vue.
@@ -459,10 +471,9 @@ useSeo(() => ({
         {{ t('suppliers.detail.summary', {
           name: supplier.name,
           amount: formatMoney(supplier.totalValue, 'UYU', { compact: true }),
-          contracts: formatNumber(supplier.totalContracts),
-          buyers: formatNumber(supplier.buyerCount),
-          first: activeYears[0],
-          last: activeYears[activeYears.length - 1],
+          awards: counted('awards', supplier.totalContracts),
+          buyers: counted('buyers', supplier.buyerCount),
+          period: countedPeriod(activeYears[0]!, activeYears[activeYears.length - 1]!),
         }) }}
         <template v-if="concentration">
           {{ t('suppliers.detail.summaryTop', {
@@ -520,18 +531,14 @@ useSeo(() => ({
           {{ t('sanciones.caveat') }}
         </p>
         <p class="udeco__line">
-          <!-- Spanish needs the singular: "1 sanciones" reads as broken copy. -->
-          {{ sanciones.sanctions === 1
-            ? t('sanciones.panelBodyOne', {
-              to: new Date(sanciones.lastSanctionAt).getUTCFullYear(),
-              ur: Math.round(sanciones.totalUr),
-            })
-            : t('sanciones.panelBody', {
-              n: sanciones.sanctions,
-              from: new Date(sanciones.firstSanctionAt).getUTCFullYear(),
-              to: new Date(sanciones.lastSanctionAt).getUTCFullYear(),
-              ur: Math.round(sanciones.totalUr),
-            }) }}
+          {{ t('sanciones.panelBody', {
+            sanctions: counted('sanctions', sanciones.sanctions),
+            period: countedPeriod(
+              new Date(sanciones.firstSanctionAt).getUTCFullYear(),
+              new Date(sanciones.lastSanctionAt).getUTCFullYear(),
+            ),
+            ur: formatNumber(Math.round(sanciones.totalUr)),
+          }) }}
         </p>
         <!-- The acts themselves, not just their motives: when, what kind, for what, how much.
              The summary line above says how many; a reader checking it needs these. -->
@@ -626,7 +633,7 @@ useSeo(() => ({
             >
               <div class="rank__link">
                 <span class="rank__name u-truncate">{{ b.name }}</span>
-                <span class="rank__meta">{{ formatNumber(b.count) }} {{ t('common.contracts').toLowerCase() }}</span>
+                <span class="rank__meta">{{ counted('contracts', b.count) }}</span>
                 <MoneyAmount
                   :amount="b.value"
                   compact
@@ -677,7 +684,7 @@ useSeo(() => ({
           >
             <div class="rank__link">
               <span class="rank__name u-truncate">{{ c.category }}</span>
-              <span class="rank__meta">{{ formatNumber(c.contractCount) }} {{ t('common.contracts').toLowerCase() }}</span>
+              <span class="rank__meta">{{ counted('contracts', c.contractCount) }}</span>
               <MoneyAmount
                 :amount="c.totalAmount"
                 compact
@@ -798,7 +805,7 @@ useSeo(() => ({
           v-if="contractTotal && contractTotal > contracts.length"
           class="block__more"
         >
-          {{ t('suppliers.resultsSummary', { count: formatNumber(contractTotal) }) }}
+          {{ counted('contracts', contractTotal) }}
         </p>
       </section>
 

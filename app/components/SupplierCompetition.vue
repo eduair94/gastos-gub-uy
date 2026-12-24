@@ -26,6 +26,7 @@ interface Competition {
 
 const props = defineProps<{ supplierId: string }>()
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
 const { data } = await useLazyFetch<{ data: Competition }>(
@@ -88,7 +89,7 @@ const pct = (v: number | null | undefined) => (v == null ? '—' : `${Math.round
               {{ r.name }}
             </NuxtLink>
             <span v-else>{{ r.name }}</span>
-            <span class="scomp__times u-mono">{{ t('suppliers.competitionTimes', { n: r.times }) }}</span>
+            <span class="scomp__times u-mono">{{ counted('times', r.times) }}</span>
           </li>
         </ul>
       </template>

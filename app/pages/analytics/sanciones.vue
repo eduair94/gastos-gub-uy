@@ -13,6 +13,7 @@
 import type { DataColumn } from '~/components/DataTable.vue'
 
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -126,8 +127,8 @@ useSeo(() => ({
         class="kpis"
       >
         <div class="kpi">
-          <span class="kpi__n u-mono">{{ meta.sellingToState }}</span>
-          <span class="kpi__l">{{ t('sanciones.kpi.firms', { total: meta.sanctionedFirmsTotal }) }}</span>
+          <span class="kpi__n u-mono">{{ formatNumber(meta.sellingToState) }}</span>
+          <span class="kpi__l">{{ t('sanciones.kpi.firms', { total: formatNumber(meta.sanctionedFirmsTotal) }) }}</span>
         </div>
         <div class="kpi">
           <MoneyAmount
@@ -138,11 +139,11 @@ useSeo(() => ({
           <span class="kpi__l">{{ t('sanciones.kpi.spend') }}</span>
         </div>
         <div class="kpi">
-          <span class="kpi__n u-mono">{{ meta.totalSanctions }}</span>
+          <span class="kpi__n u-mono">{{ formatNumber(meta.totalSanctions) }}</span>
           <span class="kpi__l">{{ t('sanciones.kpi.sanctions') }}</span>
         </div>
         <div class="kpi">
-          <span class="kpi__n u-mono">{{ Math.round(meta.totalUr) }} UR</span>
+          <span class="kpi__n u-mono">{{ formatNumber(Math.round(meta.totalUr)) }} UR</span>
           <span class="kpi__l">{{ t('sanciones.kpi.fines') }}</span>
         </div>
       </div>
@@ -172,127 +173,121 @@ useSeo(() => ({
         />
       </div>
 
-      <v-alert
-        v-if="error"
-        type="warning"
-        variant="tonal"
-      >
-        {{ t('sanciones.notComputed') }}
-      </v-alert>
-
-      <v-progress-linear
-        v-else-if="pending"
-        indeterminate
-        color="accent"
-      />
-
-      <ul
-        v-else
-        id="sanciones-firms"
-        class="firms"
-      >
-        <li
-          v-for="f in firms"
-          :key="f.rut"
-          class="firms__row"
-        >
-          <div class="firms__head">
-            <component
-              :is="contractsLink(f) ? NuxtLinkComponent : 'span'"
-              :to="contractsLink(f) ?? undefined"
-              class="firms__name"
-            >
-              {{ f.supplierName ?? f.razonSocial }}
-            </component>
-            <span
-              v-if="f.nombreComercial && f.nombreComercial !== f.razonSocial"
-              class="firms__alias"
-            >{{ f.nombreComercial }}</span>
-            <span class="firms__rut u-mono">{{ f.rut }}</span>
-            <MoneyAmount
-              :amount="f.totalUyu"
-              currency="UYU"
-              compact
-              size="sm"
-            />
-          </div>
-
-          <p class="firms__meta u-mono">
-            {{ t('sanciones.row.contracts', { n: f.contracts, buyers: f.buyers }) }}
-            · {{ t('sanciones.row.sanctions', { n: f.sanctions, ur: Math.round(f.totalUr) }) }}
-            · {{ t('sanciones.row.last', { date: formatDate(f.lastSanctionAt) }) }}
-          </p>
-
-          <!-- The sanctions themselves. The counts above say how many; this says which — when,
-               what kind, for what and how much. A reader checking the claim needs the acts, not
-               the aggregate. Collapsed by default so a firm with 18 does not bury the next row. -->
-          <details
-            v-if="f.detail?.length"
-            class="acts"
-          >
-            <summary class="acts__toggle">
-              <!-- Spanish needs the singular: "las 1 sanciones" reads as broken copy. -->
-              {{ f.detail.length === 1
-                ? t('sanciones.detailToggleOne')
-                : t('sanciones.detailToggle', { n: f.detail.length }) }}
-            </summary>
-            <!-- `<DataTable>`, not a raw table: four columns of act detail only
-                 fit a phone as one card per act. -->
-            <DataTable
-              class="acts__table"
-              :columns="actCols"
-              :rows="f.detail"
-              :row-key="(_s: any, i: number) => `${f.rut}-${i}`"
-              min-width="520px"
-            >
-              <template #cell:fecha="{ row }">
-                {{ formatDate(row.fecha) }}
-              </template>
-
-              <template #cell:tipo="{ row }">
-                <!-- A fine and a caution are different acts; naming the type is the whole
-                     point of listing them separately. -->
-                <span
-                  class="acts__tipo"
-                  :class="{ 'acts__tipo--multa': row.tipo === 'Multa' }"
-                >{{ row.tipo ?? '—' }}</span>
-              </template>
-
-              <template #cell:motivo="{ row }">
-                {{ row.motivo ?? '—' }}
-              </template>
-
-              <template #cell:montoUr="{ row }">
-                {{ row.montoUr > 0 ? `${Math.round(row.montoUr)} UR` : '—' }}
-              </template>
-            </DataTable>
-          </details>
-
-          <!-- Fallback for a firm whose individual acts did not load: the motives are still real. -->
-          <ul
-            v-else-if="f.motivos?.length"
-            class="motivos"
-          >
-            <li
-              v-for="m in f.motivos.slice(0, 6)"
-              :key="m"
-              class="motivos__item"
-            >
-              {{ m }}
-            </li>
-          </ul>
-        </li>
-      </ul>
-
-      <!-- `<DataPager>`, not `<v-pagination>`: seven 48px number buttons plus
-           prev/next need 432px and push the page sideways on a phone. -->
-      <DataPager
-        v-if="totalPages > 1"
+      <PaginatedList
         v-model:page="page"
         :total-pages="totalPages"
-        scroll-target-id="sanciones-firms"
-        class="pager"
-      />
+      >
+        <v-alert
+          v-if="error"
+          type="warning"
+          variant="tonal"
+        >
+          {{ t('sanciones.notComputed') }}
+        </v-alert>
+
+        <v-progress-linear
+          v-else-if="pending"
+          indeterminate
+          color="accent"
+        />
+
+        <ul
+          v-else
+          class="firms"
+        >
+          <li
+            v-for="f in firms"
+            :key="f.rut"
+            class="firms__row"
+          >
+            <div class="firms__head">
+              <component
+                :is="contractsLink(f) ? NuxtLinkComponent : 'span'"
+                :to="contractsLink(f) ?? undefined"
+                class="firms__name"
+              >
+                {{ f.supplierName ?? f.razonSocial }}
+              </component>
+              <span
+                v-if="f.nombreComercial && f.nombreComercial !== f.razonSocial"
+                class="firms__alias"
+              >{{ f.nombreComercial }}</span>
+              <span class="firms__rut u-mono">{{ f.rut }}</span>
+              <MoneyAmount
+                :amount="f.totalUyu"
+                currency="UYU"
+                compact
+                size="sm"
+              />
+            </div>
+
+            <p class="firms__meta u-mono">
+              {{ t('sanciones.row.contracts', { contracts: counted('contracts', f.contracts), buyers: counted('buyers', f.buyers) }) }}
+              · {{ t('sanciones.row.sanctions', { sanctions: counted('sanctions', f.sanctions), ur: formatNumber(Math.round(f.totalUr)) }) }}
+              · {{ t('sanciones.row.last', { date: formatDate(f.lastSanctionAt) }) }}
+            </p>
+
+            <!-- The sanctions themselves. The counts above say how many; this says which — when,
+                 what kind, for what and how much. A reader checking the claim needs the acts, not
+                 the aggregate. Collapsed by default so a firm with 18 does not bury the next row. -->
+            <details
+              v-if="f.detail?.length"
+              class="acts"
+            >
+              <summary class="acts__toggle">
+                <!-- Spanish needs the singular: "las 1 sanciones" reads as broken copy. -->
+                {{ f.detail.length === 1
+                  ? t('sanciones.detailToggleOne')
+                  : t('sanciones.detailToggle', f.detail.length) }}
+              </summary>
+              <!-- `<DataTable>`, not a raw table: four columns of act detail only
+                   fit a phone as one card per act. -->
+              <DataTable
+                class="acts__table"
+                :columns="actCols"
+                :rows="f.detail"
+                :row-key="(_s: any, i: number) => `${f.rut}-${i}`"
+                min-width="520px"
+              >
+                <template #cell:fecha="{ row }">
+                  {{ formatDate(row.fecha) }}
+                </template>
+
+                <template #cell:tipo="{ row }">
+                  <!-- A fine and a caution are different acts; naming the type is the whole
+                       point of listing them separately. -->
+                  <span
+                    class="acts__tipo"
+                    :class="{ 'acts__tipo--multa': row.tipo === 'Multa' }"
+                  >{{ row.tipo ?? '—' }}</span>
+                </template>
+
+                <template #cell:motivo="{ row }">
+                  {{ row.motivo ?? '—' }}
+                </template>
+
+                <template #cell:montoUr="{ row }">
+                  {{ row.montoUr > 0 ? `${Math.round(row.montoUr)} UR` : '—' }}
+                </template>
+              </DataTable>
+            </details>
+
+            <!-- Fallback for a firm whose individual acts did not load: the motives are still real. -->
+            <ul
+              v-else-if="f.motivos?.length"
+              class="motivos"
+            >
+              <li
+                v-for="m in f.motivos.slice(0, 6)"
+                :key="m"
+                class="motivos__item"
+              >
+                {{ m }}
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </PaginatedList>
 
       <p
         v-if="meta"
@@ -380,6 +375,5 @@ a.firms__name:hover { text-decoration: underline; }
   color: var(--text-muted);
 }
 
-.pager { margin-top: var(--s-6); }
 .source { margin-top: var(--s-5); font-size: var(--t-xs); color: var(--text-muted); }
 </style>

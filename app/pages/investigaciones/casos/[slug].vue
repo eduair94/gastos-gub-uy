@@ -18,6 +18,7 @@
  * server/utils/casos/dossiers/.
  */
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
@@ -356,7 +357,7 @@ useSeo(() => ({
         >
           <div class="block__head">
             <h2>{{ t('casos.crossRef.ledgerTitle') }}</h2>
-            <span class="block__meta u-mono">{{ t('casos.crossRef.ledgerCount', { n: ledger.length }) }}</span>
+            <span class="block__meta u-mono">{{ counted('contracts', ledger.length) }}</span>
           </div>
           <p class="block__help">
             {{ t('casos.crossRef.ledgerHelp') }}

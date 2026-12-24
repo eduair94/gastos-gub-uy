@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * "¿Quién ganó esto antes?" — the last awards of each article in this call, with
  * the winner, the unit price they got, and the body that bought it.
@@ -39,11 +40,6 @@ const truncated = computed(() => {
   return tr && tr.total > tr.shown ? tr : null
 })
 
-// The catch-all supplier route keeps slashes as path separators — supplier ids
-// contain them ("R/2175..."), so each segment is encoded on its own.
-function supplierPath(id: string): string {
-  return localePath(`/suppliers/${id.split('/').map(encodeURIComponent).join('/')}`)
-}
 function qtyLabel(p: Purchase): string {
   return [p.quantity != null ? formatNumber(p.quantity) : null, p.unitName].filter(Boolean).join(' ')
 }
@@ -120,7 +116,7 @@ function qtyLabel(p: Purchase): string {
               >
                 <NuxtLink
                   v-if="p.supplierId"
-                  :to="supplierPath(p.supplierId)"
+                  :to="localePath(supplierPath(p.supplierId))"
                 >{{ p.supplierName || p.supplierId }}</NuxtLink>
                 <span v-else>{{ p.supplierName || '—' }}</span>
               </td>

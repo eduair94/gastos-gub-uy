@@ -377,7 +377,7 @@ useSeo(() => ({
                     :style="{ background: p.color }"
                   />
                   <span class="legend__lbl">{{ p.label }}</span>
-                  <span class="legend__n u-mono">{{ t('partidos.legend.nDepts', { n: p.n }) }}</span>
+                  <span class="legend__n u-mono">{{ t('partidos.legend.nDepts', p.n) }}</span>
                 </div>
               </template>
               <template v-else>
@@ -468,7 +468,7 @@ useSeo(() => ({
                   :style="{ background: p.partyColor }"
                 />
                 <span class="pcard__lbl">{{ p.partyLabel }}</span>
-                <span class="pcard__n u-mono">{{ t('partidos.legend.nDepts', { n: p.nDepts }) }}</span>
+                <span class="pcard__n u-mono">{{ t('partidos.legend.nDepts', p.nDepts) }}</span>
               </div>
               <div class="pcard__metric">
                 <span class="pcard__ml u-mono">{{ t('partidos.cmp.median') }}</span>

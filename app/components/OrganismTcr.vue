@@ -30,6 +30,7 @@ interface Ruling {
 
 const props = defineProps<{ buyerId: string }>()
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
 const { data } = await useLazyFetch<{ data: { items: Ruling[], total: number } }>(
@@ -50,7 +51,7 @@ const show = computed(() => items.value.length > 0)
     </div>
     <div class="panel__body">
       <p class="otcr__help u-muted">
-        {{ t('buyers.tcrHelp', { n: total }) }}
+        {{ t('buyers.tcrHelp', { times: counted('times', total) }) }}
       </p>
 
       <article

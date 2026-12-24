@@ -7,6 +7,7 @@
  * cases themselves live in server/utils/curros.ts.
  */
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
 const { data: res } = await useFetch<any>('/api/curros')
@@ -94,7 +95,7 @@ useSeo(() => ({
           >{{ i.period }}</span>
           <span class="card__srcs">
             <v-icon size="13">mdi-link-variant</v-icon>
-            {{ t('curros.card.sources', { n: i.sourceCount }) }}
+            {{ counted('sources', i.sourceCount) }}
           </span>
         </div>
         <div class="card__foot">
@@ -106,7 +107,7 @@ useSeo(() => ({
             />
             <span class="card__moneyl">{{ t('curros.card.crossRef') }}</span>
           </div>
-          <span class="card__count u-mono">{{ t('curros.card.count', { n: formatNumber(i.count) }) }}</span>
+          <span class="card__count u-mono">{{ counted('contracts', i.count) }}</span>
         </div>
       </NuxtLink>
     </section>

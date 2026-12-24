@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 import { collapseSplitValues, encodeQueryList, parseQueryList } from '#shared/utils/query-list'
 import type { FilterState } from '~/components/FilterRail.vue'
 
@@ -321,11 +322,11 @@ const stats = computed(() => statsRes.value?.data ?? null)
 const searchTimedOut = computed(() => Boolean(listRes.value?.data?.meta?.searchTimedOut))
 
 /** Cuántas compras hay: el total de las estadísticas y, si no lo pudieron contar, el de la lista. */
+const count = computed<number | null>(() => stats.value?.count ?? pagination.value?.total ?? null)
 const countLabel = computed(() => {
-  if (typeof stats.value?.count === 'number') return formatNumber(stats.value.count)
-  const p = pagination.value
-  if (typeof p?.total === 'number') return p.totalIsCapped ? `+${formatNumber(p.total - 1)}` : formatNumber(p.total)
-  return null
+  if (count.value === null) return null
+  const capped = typeof stats.value?.count !== 'number' && pagination.value?.totalIsCapped
+  return capped ? `+${formatNumber(count.value - 1)}` : formatNumber(count.value)
 })
 
 // --- Per-item características (focus mode) ---------------------------------
@@ -452,15 +453,14 @@ function itemCount(c: ContractLike): number {
 
 // The buyer/supplier cells are the two other entities a reader wants to pivot
 // on from a result row ("what else did this organismo buy?"), so each links to
-// its profile. `/suppliers/[...id]` is a catch-all: supplier ids can contain a
-// slash, so encode segment-by-segment instead of collapsing it into `%2F`.
+// its profile.
 function buyerLink(c: ContractLike): string | null {
   const id = c.buyer?.id
   return id ? localePath(`/buyers/${encodeURIComponent(id)}`) : null
 }
 
 function supplierLink(id?: string): string | null {
-  return id ? localePath(`/suppliers/${id.split('/').map(encodeURIComponent).join('/')}`) : null
+  return id ? localePath(supplierPath(id)) : null
 }
 
 /** How many item lines a row previews before collapsing to a count. */
@@ -666,7 +666,7 @@ useSeo(() => ({
               type="button"
               @click="railOpen = false"
             >
-              {{ countLabel ? t('contracts.resultsSummary', { count: countLabel }) : t('common.apply') }}
+              {{ countLabel ? t('contracts.resultsSummary', { count: countLabel }, count ?? 0) : t('common.apply') }}
             </button>
           </div>
         </div>

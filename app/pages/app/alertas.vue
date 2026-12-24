@@ -2,6 +2,7 @@
 definePageMeta({ middleware: 'auth' })
 
 const { t } = useI18n()
+const { counted } = useCounted()
 const api = useMonitorApi()
 const route = useRoute()
 const router = useRouter()
@@ -130,7 +131,7 @@ async function remove(w: Watch) {
           v-if="w.categories?.length"
           class="alertas__cat u-muted"
         >
-          {{ t('alerts.productsCount', { n: w.categories.length }) }}
+          {{ counted('categories', w.categories.length) }}
         </p>
         <p
           v-if="w.lastMatchedAt"

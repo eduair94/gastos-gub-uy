@@ -36,6 +36,7 @@ interface BuyerRow {
 }
 
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -203,7 +204,7 @@ useSeo(() => ({
       </form>
 
       <p class="toolbar__count u-mono">
-        {{ t('buyers.resultsSummary', { count: formatNumber(sorted.length) }) }}
+        {{ counted('buyers', sorted.length) }}
       </p>
 
       <label class="toolbar__sort">
@@ -303,7 +304,7 @@ useSeo(() => ({
                   {{ b.name }}
                 </NuxtLink>
                 <span class="ctable__meta">
-                  {{ b.yearCount }} {{ t('buyers.table.years').toLowerCase() }}
+                  {{ counted('activeYears', b.yearCount) }}
                 </span>
               </td>
               <td

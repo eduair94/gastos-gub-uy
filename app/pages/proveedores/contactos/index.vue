@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * Public directory of contactable providers — for outreach / cold-email / B2B
  * marketing. Reads `supplier_contacts` (the enrichment collection) through
@@ -131,6 +132,7 @@ const FORMATS = [
 const EXPORT_CAP = 50_000
 
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -259,11 +261,6 @@ function openLocation(row: ContactRow) {
   locationDialogOpen.value = true
 }
 
-/** Supplier ids carry a slash; encode each segment for the catch-all detail route. */
-function supplierPath(id: string) {
-  return localePath(`/suppliers/${id.split('/').map(encodeURIComponent).join('/')}`)
-}
-
 function hostname(url: string) {
   try {
     return new URL(url.startsWith('http') ? url : `https://${url}`).hostname.replace(/^www\./, '')
@@ -353,7 +350,7 @@ useSeo(() => ({
         aria-live="polite"
       >
         <span>{{ t('contacts.resultsTitle') }}</span>
-        <strong>{{ t('contacts.resultsSummary', { count: formatNumber(filteredTotal) }) }}</strong>
+        <strong>{{ counted('contacts', filteredTotal) }}</strong>
       </div>
       <div class="results-toolbar__export">
         <span class="results-toolbar__export-label">{{ t('contacts.download.actionsLabel') }}</span>
@@ -424,7 +421,7 @@ useSeo(() => ({
               >{{ row.name }}</span>
               <NuxtLink
                 v-else
-                :to="supplierPath(row.supplierId)"
+                :to="localePath(supplierPath(row.supplierId))"
                 class="namecell__link"
               >
                 {{ row.name }}

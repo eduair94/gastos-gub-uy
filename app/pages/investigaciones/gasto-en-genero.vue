@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * Investigación · Gasto público en políticas de género y diversidad.
  *
@@ -63,7 +64,7 @@ const supplierBars = computed(() =>
   (s.value?.bySupplier ?? []).slice(0, 8).map((x: any) => ({
     label: x.name,
     value: x.total,
-    href: x.supplierId ? localePath(`/suppliers/${encodeURIComponent(x.supplierId)}`) : undefined,
+    href: x.supplierId ? localePath(supplierPath(x.supplierId)) : undefined,
   })),
 )
 

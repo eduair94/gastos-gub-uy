@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 
@@ -425,7 +426,7 @@ useSeo(() => ({
               {{ topic.label }}
             </NuxtLink>
           </h3>
-          <p>{{ t('newsletter.topicsCount', { n: topic.newContracts }) }}</p>
+          <p>{{ counted('newContracts', topic.newContracts) }}</p>
           <ul class="findings">
             <li
               v-for="item in topic.items"

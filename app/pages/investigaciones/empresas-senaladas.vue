@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * Empresas señaladas — el catálogo. Se parte de empresas señaladas por corrupción/
  * irregularidades con el Estado (prensa + Justicia) y se cruza contra la base de Compras
@@ -43,7 +44,7 @@ const grouped = computed(() =>
 
 const lang = <T,>(b: { es: T, en: T }) => (locale.value === 'en' ? b.en : b.es)
 function supplierHref(k: EmpCase) {
-  return k.db.inData && k.db.supplierId ? localePath(`/suppliers/${k.db.supplierId}`) : null
+  return k.db.inData && k.db.supplierId ? localePath(supplierPath(k.db.supplierId)) : null
 }
 
 const headlineTiles = computed(() => [

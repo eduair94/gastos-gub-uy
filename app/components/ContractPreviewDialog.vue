@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * ContractPreviewDialog — a click-to-preview of one contract, without leaving
  * the results (and without loading the whole detail page first).
@@ -224,7 +225,7 @@ function qtyLabel(it: { quantity?: number | null, unitName?: string }): string {
               >
                 <NuxtLink
                   v-if="s.id"
-                  :to="localePath(`/suppliers/${encodeURIComponent(s.id)}`)"
+                  :to="localePath(supplierPath(s.id))"
                   class="idlg__metalink"
                 >{{ s.name }}</NuxtLink>
                 <span

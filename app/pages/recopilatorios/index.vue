@@ -6,6 +6,7 @@
  * server/utils/recopilatorios.ts.
  */
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const orgLd = useOrgLd()
 const siteUrl = useRuntimeConfig().public.siteUrl as string
@@ -92,7 +93,7 @@ useSeo(() => ({
             size="md"
             align="start"
           />
-          <span class="card__count u-mono">{{ t('recop.card.count', { n: formatNumber(i.count) }) }}</span>
+          <span class="card__count u-mono">{{ counted('contracts', i.count) }}</span>
         </div>
       </NuxtLink>
     </section>

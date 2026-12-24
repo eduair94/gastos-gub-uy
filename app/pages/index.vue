@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 import { ANOMALY_RECENT_SORT_FIELD, formatAnomalySourceDate } from '~/utils/anomaly-list'
 
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const router = useRouter()
 const { track } = useAnalytics()
@@ -300,11 +302,11 @@ useSeo(() => ({
             class="rank__row"
           >
             <NuxtLink
-              :to="localePath(`/suppliers/${encodeURIComponent(s.id)}`)"
+              :to="localePath(supplierPath(s.id))"
               class="rank__link"
             >
               <span class="rank__name u-truncate">{{ s.name }}</span>
-              <span class="rank__meta">{{ formatNumber(s.totalContracts) }} {{ t('common.contracts').toLowerCase() }}</span>
+              <span class="rank__meta">{{ counted('contracts', s.totalContracts) }}</span>
               <MoneyAmount
                 :amount="s.totalAmount"
                 compact
@@ -336,7 +338,7 @@ useSeo(() => ({
               class="rank__link"
             >
               <span class="rank__name u-truncate">{{ b.name }}</span>
-              <span class="rank__meta">{{ formatNumber(b.totalContracts) }} {{ t('common.contracts').toLowerCase() }}</span>
+              <span class="rank__meta">{{ counted('contracts', b.totalContracts) }}</span>
               <MoneyAmount
                 :amount="b.totalAmount"
                 compact

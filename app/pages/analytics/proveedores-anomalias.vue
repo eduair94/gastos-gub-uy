@@ -14,6 +14,7 @@
  * has no chart primitives and gold-is-money is the site signature.
  */
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -235,7 +236,7 @@ const provBars = computed(() =>
   })))
 const buyerBars = computed(() =>
   (summary.value?.topBuyers ?? []).slice(0, 10).map((b: any) => ({
-    label: b.buyerName, value: b.count, color: 'celeste', sub: t('provAnom.buyerSub', { n: b.providerCount }),
+    label: b.buyerName, value: b.count, color: 'celeste', sub: counted('suppliers', b.providerCount),
   })))
 const rubroBars = computed(() =>
   (summary.value?.rubroTotals ?? []).slice(0, 6).map((r: any) => ({

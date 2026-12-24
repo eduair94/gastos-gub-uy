@@ -41,7 +41,7 @@ const yearModel = computed<string>({
   set: (v) => { yearParam.value = v },
 })
 const yearItems = computed(() => years.value
-  .map(y => ({ value: String(y.year), title: y.partial ? t('cuentas.partialOpt', { year: y.year, n: y.months }) : String(y.year) }))
+  .map(y => ({ value: String(y.year), title: y.partial ? t('cuentas.partialOpt', { year: y.year, n: y.months }, y.months) : String(y.year) }))
   .reverse())
 watch(yearParam, (v) => {
   router.replace({ query: { ...route.query, year: v && v !== String(lastComplete.value) ? v : undefined }, hash: route.hash })
@@ -194,7 +194,7 @@ useSeo(() => ({
             v-if="selected.partial"
             class="cp-note"
           >
-            {{ t('cuentas.partialNote', { year: selected.year, n: selected.months }) }}
+            {{ t('cuentas.partialNote', { year: selected.year, n: selected.months }, selected.months) }}
           </p>
         </section>
 

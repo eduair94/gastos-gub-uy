@@ -21,6 +21,7 @@ import { cadenceUnit } from '#shared/forecast/cadence-label'
 import type { CheckboxMultiSelectOption } from '~/components/CheckboxMultiSelect.vue'
 
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
 // ---- Filters (server-side, over the WHOLE eligible set — not just the
@@ -249,7 +250,7 @@ useSeo(() => ({
 
         <template v-if="rows.length">
           <p class="count u-mono">
-            {{ t('anticipacion.resultsCount', { n: total }) }}
+            {{ counted('expectedCalls', total) }}
           </p>
 
           <PaginatedList
@@ -296,7 +297,7 @@ useSeo(() => ({
                 </template>
                 <template #cell:cadence="{ row }">
                   {{ cadenceLabel(row) }}
-                  <span class="cell-sub u-mono">{{ t('anticipacion.events', { n: row.cadence.eventCount }) }}</span>
+                  <span class="cell-sub u-mono">{{ counted('pastCalls', row.cadence.eventCount) }}</span>
                 </template>
                 <template #cell:confidence="{ row }">
                   <v-chip

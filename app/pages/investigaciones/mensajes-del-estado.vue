@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * Investigación · Qué compra el Estado cuando compra palabras.
  *
@@ -425,7 +426,7 @@ useSeo(() => ({
               <NuxtLink
                 v-if="item.id"
                 class="invrows__name"
-                :to="localePath(`/suppliers/${encodeURIComponent(item.id)}`)"
+                :to="localePath(supplierPath(item.id))"
               >
                 {{ item.name }}
               </NuxtLink>

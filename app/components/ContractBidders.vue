@@ -70,7 +70,7 @@ function isWinner(b: CallBidder): boolean {
           >
             {{ isSole ? 'mdi-account-outline' : 'mdi-account-group-outline' }}
           </v-icon>
-          {{ isSole ? t('contract.biddersSoleHtml') : t('contract.biddersCount', { n: list.length }) }}
+          {{ isSole ? t('contract.biddersSoleHtml') : t('contract.biddersCount', list.length) }}
         </p>
 
         <ul class="bid__list">
@@ -119,7 +119,7 @@ function isWinner(b: CallBidder): boolean {
           >
             mdi-file-document-outline
           </v-icon>
-          {{ acta?.count === 1 && !(acta?.bidders?.length) ? t('contract.biddersSole') : t('contract.biddersCount', { n: acta?.count ?? acta?.bidders?.length ?? 0 }) }}
+          {{ acta?.count === 1 && !(acta?.bidders?.length) ? t('contract.biddersSole') : t('contract.biddersCount', acta?.count ?? acta?.bidders?.length ?? 0) }}
         </p>
         <ul
           v-if="acta?.bidders?.length"

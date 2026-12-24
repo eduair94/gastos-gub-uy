@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 import type {
   SupplierBusinessDetail,
   SupplierMapPoint,
@@ -14,6 +15,7 @@ const props = defineProps<{
 const emit = defineEmits<{ retry: [] }>()
 const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 
 const record = computed(() => props.detail)
@@ -21,7 +23,7 @@ const identity = computed(() => props.detail ?? props.point)
 const supplierHref = computed(() => {
   const id = identity.value?.supplierId
   return id
-    ? localePath(`/suppliers/${id.split('/').map(encodeURIComponent).join('/')}`)
+    ? localePath(supplierPath(id))
     : null
 })
 const primaryEmail = computed(() => record.value?.emails[0]?.email ?? null)
@@ -617,7 +619,7 @@ function meaningfulParts(...values: Array<string | null | undefined>): string {
                         >
                           {{ item.description }}
                           <span v-if="item.contractCount">
-                            · {{ t('contacts.businessDialog.itemContracts', { count: formatNumber(item.contractCount) }) }}
+                            · {{ counted('awards', item.contractCount) }}
                           </span>
                         </li>
                       </ul>

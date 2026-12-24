@@ -7,6 +7,7 @@
  * organism_group_stats via /api/analytics/organism-groups.
  */
 const { t, locale } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -76,7 +77,7 @@ const listItems = computed(() => {
         value: g.value,
         color: GROUP_COLORS[i % GROUP_COLORS.length],
         groupKey: g.key,
-        sub: t('mapa.memberCount', { n: g.members.length }),
+        sub: counted('buyers', g.members.length),
       }))
   }
   const g = treeGroups.value[0]

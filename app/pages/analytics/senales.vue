@@ -14,6 +14,7 @@
  * denominator next to every number rather than a verdict.
  */
 const { t } = useI18n()
+const { counted } = useCounted()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -239,122 +240,114 @@ useSeo(() => ({
       </div>
 
       <p class="count">
-        {{ t('senales.count', { n: total }) }}
+        {{ counted('buyers', total) }}
       </p>
 
-      <v-alert
-        v-if="error"
-        type="warning"
-        variant="tonal"
-      >
-        {{ t('senales.notComputed') }}
-      </v-alert>
-
-      <v-progress-linear
-        v-else-if="pending"
-        indeterminate
-        color="accent"
-      />
-
-      <ul
-        v-else
-        id="senales-orgs"
-        class="orgs"
-      >
-        <li
-          v-for="org in organisms"
-          :key="org.buyerId"
-          class="orgs__row"
-        >
-          <div class="orgs__head">
-            <NuxtLink
-              :to="localePath(`/buyers/${org.buyerId}`)"
-              class="orgs__name"
-            >
-              {{ org.buyerName ?? org.buyerId }}
-            </NuxtLink>
-            <span class="orgs__meta u-mono">
-              {{ t('senales.contracts', { n: org.contracts }) }}
-            </span>
-            <MoneyAmount
-              :amount="org.totalUyu"
-              currency="UYU"
-              compact
-              size="sm"
-            />
-          </div>
-
-          <ul class="sig">
-            <li
-              v-for="key in SIGNAL_ORDER"
-              :key="key"
-              class="sig__item"
-              :class="`sig__item--${signalOf(org, key)?.level ?? 'none'}`"
-            >
-              <!-- A raised signal links to the records behind it; an unraised one stays plain,
-                   because sending a reader to an unfiltered list would waste the click. -->
-              <component
-                :is="signalOf(org, key)?.level !== 'none' && drillTo(org, key) ? NuxtLinkComponent : 'div'"
-                :to="signalOf(org, key)?.level !== 'none' ? drillTo(org, key) : undefined"
-                class="sig__body"
-              >
-                <span class="sig__label">{{ t(`senales.signal.${key}.short`) }}</span>
-                <span class="sig__value u-mono">{{ signalValue(key, signalOf(org, key)?.value ?? null) }}</span>
-                <span
-                  v-if="percentileLabel(signalOf(org, key)?.populationPercentile)"
-                  class="sig__pct"
-                >{{ percentileLabel(signalOf(org, key)?.populationPercentile) }}</span>
-                <span
-                  v-if="signalOf(org, key)?.level !== 'none' && drillTo(org, key)"
-                  class="sig__go"
-                >{{ t(key === 'directAward' ? 'senales.drillCalls' : 'senales.drill') }}</span>
-              </component>
-            </li>
-          </ul>
-
-          <!-- The concrete fact behind the worst indicator, so the row is checkable rather than
-               a label. Concentration and bursts both name the supplier involved. -->
-          <p
-            v-if="org.topSupplierName && signalOf(org, 'concentration')?.level !== 'none'"
-            class="orgs__detail"
-          >
-            {{ t('senales.detail.concentration', {
-              supplier: org.topSupplierName,
-              suppliers: org.supplierCount,
-            }) }}
-          </p>
-          <p
-            v-if="org.burstWorstSupplier && signalOf(org, 'bursts')?.level !== 'none'"
-            class="orgs__detail"
-          >
-            {{ t('senales.detail.bursts', {
-              awards: org.burstWorstAwards,
-              supplier: org.burstWorstSupplier,
-              month: org.burstWorstMonth,
-            }) }}
-          </p>
-          <p
-            v-if="org.unexplainedFlags > 0"
-            class="orgs__detail"
-          >
-            <NuxtLink :to="localePath('/analytics/unexplained')">
-              {{ t('senales.detail.unexplained', { n: org.unexplainedFlags }) }}
-            </NuxtLink>
-          </p>
-        </li>
-      </ul>
-
-      <!-- `<DataPager>`, not `<v-pagination>`: seven 48px number buttons plus
-           prev/next need 432px, so the raw pager pushed the whole page 37px
-           sideways on a 390px phone. The house pager is prev / "page X of Y" /
-           next, fits any width, and returns the reader to the top of the list. -->
-      <DataPager
-        v-if="totalPages > 1"
+      <PaginatedList
         v-model:page="page"
         :total-pages="totalPages"
-        scroll-target-id="senales-orgs"
-        class="pager"
-      />
+      >
+        <v-alert
+          v-if="error"
+          type="warning"
+          variant="tonal"
+        >
+          {{ t('senales.notComputed') }}
+        </v-alert>
+
+        <v-progress-linear
+          v-else-if="pending"
+          indeterminate
+          color="accent"
+        />
+
+        <ul
+          v-else
+          class="orgs"
+        >
+          <li
+            v-for="org in organisms"
+            :key="org.buyerId"
+            class="orgs__row"
+          >
+            <div class="orgs__head">
+              <NuxtLink
+                :to="localePath(`/buyers/${org.buyerId}`)"
+                class="orgs__name"
+              >
+                {{ org.buyerName ?? org.buyerId }}
+              </NuxtLink>
+              <span class="orgs__meta u-mono">
+                {{ counted('contracts', org.contracts) }}
+              </span>
+              <MoneyAmount
+                :amount="org.totalUyu"
+                currency="UYU"
+                compact
+                size="sm"
+              />
+            </div>
+
+            <ul class="sig">
+              <li
+                v-for="key in SIGNAL_ORDER"
+                :key="key"
+                class="sig__item"
+                :class="`sig__item--${signalOf(org, key)?.level ?? 'none'}`"
+              >
+                <!-- A raised signal links to the records behind it; an unraised one stays plain,
+                     because sending a reader to an unfiltered list would waste the click. -->
+                <component
+                  :is="signalOf(org, key)?.level !== 'none' && drillTo(org, key) ? NuxtLinkComponent : 'div'"
+                  :to="signalOf(org, key)?.level !== 'none' ? drillTo(org, key) : undefined"
+                  class="sig__body"
+                >
+                  <span class="sig__label">{{ t(`senales.signal.${key}.short`) }}</span>
+                  <span class="sig__value u-mono">{{ signalValue(key, signalOf(org, key)?.value ?? null) }}</span>
+                  <span
+                    v-if="percentileLabel(signalOf(org, key)?.populationPercentile)"
+                    class="sig__pct"
+                  >{{ percentileLabel(signalOf(org, key)?.populationPercentile) }}</span>
+                  <span
+                    v-if="signalOf(org, key)?.level !== 'none' && drillTo(org, key)"
+                    class="sig__go"
+                  >{{ t(key === 'directAward' ? 'senales.drillCalls' : 'senales.drill') }}</span>
+                </component>
+              </li>
+            </ul>
+
+            <!-- The concrete fact behind the worst indicator, so the row is checkable rather than
+                 a label. Concentration and bursts both name the supplier involved. -->
+            <p
+              v-if="org.topSupplierName && signalOf(org, 'concentration')?.level !== 'none'"
+              class="orgs__detail"
+            >
+              {{ t('senales.detail.concentration', {
+                supplier: org.topSupplierName,
+                suppliers: org.supplierCount,
+              }) }}
+            </p>
+            <p
+              v-if="org.burstWorstSupplier && signalOf(org, 'bursts')?.level !== 'none'"
+              class="orgs__detail"
+            >
+              {{ t('senales.detail.bursts', {
+                awards: org.burstWorstAwards,
+                supplier: org.burstWorstSupplier,
+                month: org.burstWorstMonth,
+              }) }}
+            </p>
+            <p
+              v-if="org.unexplainedFlags > 0"
+              class="orgs__detail"
+            >
+              <NuxtLink :to="localePath('/analytics/unexplained')">
+                {{ t('senales.detail.unexplained', org.unexplainedFlags) }}
+              </NuxtLink>
+            </p>
+          </li>
+        </ul>
+      </PaginatedList>
     </div>
   </div>
 </template>
@@ -454,8 +447,6 @@ a.sig__body:hover .sig__go { text-decoration: underline; }
    already carrying, so the affordance stays a link without inventing a colour. */
 .sig__item--watch .sig__go,
 .sig__item--high .sig__go { color: var(--alerta); }
-
-.pager { margin-top: var(--s-6); }
 
 @media (max-width: 40rem) {
   .legend__item { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }

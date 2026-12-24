@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * The agency profile.
  *
@@ -67,6 +68,7 @@ const OPEN_CALLS_SHOWN = 6
 
 const route = useRoute()
 const { t } = useI18n()
+const { counted, countedPeriod } = useCounted()
 const localePath = useLocalePath()
 const config = useRuntimeConfig()
 
@@ -231,24 +233,6 @@ const categories = computed(() => {
 })
 
 /**
- * Linking a supplier to its profile takes two corrections.
- *
- * 1. The collections spell the id differently: a release stores
- *    `awards[].suppliers[].id` as `R213977190018`, while `supplier_patterns` —
- *    the collection behind /suppliers/{id} — keys on `R/213977190018`. Only the
- *    slash differs, and no sampled award id carries it, so the raw value 404s
- *    on a supplier that does exist.
- * 2. That slash cannot travel in a path string: Vue Router decodes `%2F` back
- *    to `/` while parsing, and `/suppliers/R/210002980010` matches no route. A
- *    named-route location keeps it inside the single `id` param — the same
- *    approach `pages/suppliers/index.vue` takes.
- */
-function supplierRoute(id: string) {
-  const key = /^[A-Za-z]\d+$/.test(id) ? id.replace(/^([A-Za-z])/, '$1/') : id
-  return localePath({ name: 'suppliers-id', params: { id: key } })
-}
-
-/**
  * `stats.topSuppliers` groups by supplier NAME — the facet carries no id — so
  * the id comes from the contracts already fetched above. A supplier big enough
  * to rank usually appears among the agency's largest contracts; when it does
@@ -268,13 +252,13 @@ const supplierIdByName = computed(() => {
 function supplierTo(supplierName: string) {
   const id = supplierIdByName.value.get(supplierName)
   return id
-    ? supplierRoute(id)
+    ? localePath(supplierPath(id))
     : localePath(`/contracts?suppliers=${toQueryListParam(supplierName)}`)
 }
 
 function contractSupplierTo(s: { id?: string, name: string }) {
   return s.id
-    ? supplierRoute(s.id)
+    ? localePath(supplierPath(s.id))
     : localePath(`/contracts?suppliers=${toQueryListParam(s.name)}`)
 }
 
@@ -423,10 +407,9 @@ useSeo(() => ({
       >
         {{ t('buyers.detail.summary', {
           name,
-          contracts: formatNumber(buyer?.totalContracts),
-          suppliers: formatNumber(buyer?.supplierCount),
-          first: firstYear,
-          last: lastYear,
+          awards: counted('awards', buyer?.totalContracts),
+          suppliers: counted('suppliers', buyer?.supplierCount),
+          period: countedPeriod(firstYear, lastYear),
         }) }}
         <template v-if="concentration !== null && suppliers[0]">
           {{ t('buyers.detail.summaryTop', {
@@ -536,7 +519,7 @@ useSeo(() => ({
                 class="rank__link"
               >
                 <span class="rank__name u-truncate">{{ s.name }}</span>
-                <span class="rank__meta">{{ formatNumber(s.count) }} {{ t('common.contracts').toLowerCase() }}</span>
+                <span class="rank__meta">{{ counted('contracts', s.count) }}</span>
                 <MoneyAmount
                   :amount="s.value"
                   compact
@@ -606,7 +589,7 @@ useSeo(() => ({
               class="rank__link"
             >
               <span class="rank__name u-truncate">{{ c.name }}</span>
-              <span class="rank__meta">{{ formatNumber(c.count) }} {{ t('common.items').toLowerCase() }}</span>
+              <span class="rank__meta">{{ counted('items', c.count) }}</span>
               <MoneyAmount
                 :amount="c.value"
                 compact
