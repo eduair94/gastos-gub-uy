@@ -154,6 +154,12 @@ const rows = computed<Row[]>(() =>
 // Departments that actually have spend in the active view.
 const activeRows = computed(() => rows.value.filter(r => r.total > 0))
 
+/** Los departamentos sin compras con precio en la vista. Sin nombrarlos, faltar se lee como no gastar. */
+const missingDepartments = computed(() => {
+  const present = new Set(activeRows.value.map(r => r.buyerId))
+  return Object.values(DEPARTMENT_POPULATION).filter(d => !present.has(d.buyerId)).map(d => d.department).join(', ')
+})
+
 const nationalTotal = computed(() => activeRows.value.reduce((s, r) => s + r.total, 0))
 // Over ALL rows, not activeRows: a department that spent last year but nothing this
 // year (total_Y = 0, prevTotal > 0) must stay in the prior-year baseline, or the YoY
@@ -333,13 +339,16 @@ useSeo(() => ({
           {{ t('intend.method.percapita', { source: POPULATION_SOURCE, year: POPULATION_CENSUS_YEAR }) }}
         </p>
         <p
-          v-if="national"
+          v-if="national?.excludedRecords"
           class="method__n"
         >
-          {{ t('intend.method.cap', { n: national.excludedRecords }) }}
+          {{ t('intend.method.cap', { n: national.excludedRecords }, national.excludedRecords) }}
         </p>
         <p class="method__n">
           {{ t('intend.method.coverage') }}
+          <template v-if="missingDepartments">
+            {{ isAll ? t('intend.method.missing', { list: missingDepartments }) : t('intend.method.missingYear', { year: yr, list: missingDepartments }) }}
+          </template>
         </p>
       </v-card>
 

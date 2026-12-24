@@ -2392,8 +2392,10 @@
       "body": "We sum the purchases each Intendencia publishes on Compras Estatales (amount in pesos, normalised). Per-capita spend divides that total by the department's population.",
       "interannual": "The view opens on the latest full year and compares each department against the year before. The running year is still partial, so it's never the default; pick \"All-time\" for the cumulative total.",
       "percapita": "Population: {source}, {year} Census.",
-      "cap": "{n} records with impossible amounts (source quantity errors) are excluded so they don't distort the sums; the rest is exactly as the State publishes it.",
-      "coverage": "Mind the coverage: some Intendencias publish little or nothing on Compras Estatales, so a low per-capita figure can mean under-reporting, not thrift. Lavalleja and Soriano have no priced purchases and don't appear."
+      "cap": "{n} record with an impossible amount (a source quantity error) is excluded so it doesn't distort the sums; the rest is exactly as the State publishes it. | {n} records with impossible amounts (source quantity errors) are excluded so they don't distort the sums; the rest is exactly as the State publishes it.",
+      "coverage": "Mind the coverage: some Intendencias publish little or nothing on Compras Estatales, so a low per-capita figure can mean under-reporting, not thrift.",
+      "missing": "With no priced purchase: {list}.",
+      "missingYear": "With no priced purchase in {year}: {list}."
     },
     "year": {
       "label": "Year",

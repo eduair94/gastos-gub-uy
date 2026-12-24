@@ -2392,8 +2392,10 @@
       "body": "Sumamos las compras que cada Intendencia publica en Compras Estatales (importe en pesos, normalizado). El gasto por habitante divide ese total entre la población del departamento.",
       "interannual": "La vista abre en el último año completo y compara cada departamento contra el año anterior. El año en curso todavía es parcial, así que nunca es el predeterminado; con «Acumulado» ves el total histórico.",
       "percapita": "Población: {source}, Censo {year}.",
-      "cap": "Se excluyen {n} registros con montos imposibles (errores de cantidad en la fuente) para que no distorsionen las sumas; el resto queda tal cual lo publica el Estado.",
-      "coverage": "Ojo con la cobertura: algunas Intendencias publican poco o nada en Compras Estatales, así que un gasto por habitante bajo puede significar subregistro, no austeridad. Lavalleja y Soriano no tienen compras con precio y no aparecen."
+      "cap": "Se excluye {n} registro con un monto imposible (error de cantidad en la fuente) para que no distorsione las sumas; el resto queda tal cual lo publica el Estado. | Se excluyen {n} registros con montos imposibles (errores de cantidad en la fuente) para que no distorsionen las sumas; el resto queda tal cual lo publica el Estado.",
+      "coverage": "Ojo con la cobertura: algunas Intendencias publican poco o nada en Compras Estatales, así que un gasto por habitante bajo puede significar subregistro, no austeridad.",
+      "missing": "Sin ninguna compra con precio: {list}.",
+      "missingYear": "Sin ninguna compra con precio en {year}: {list}."
     },
     "year": {
       "label": "Año",

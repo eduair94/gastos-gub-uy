@@ -23,6 +23,7 @@ import {
   REUSE,
   agendaContent,
 } from '~/data/agenda'
+import { registryToday } from '#shared/utils/registry-days'
 
 const { locale, t } = useI18n()
 const localePath = useLocalePath()
@@ -57,6 +58,7 @@ useSeo(() => ({
 const { data: res, pending } = await useFetch<any>('/api/agenda', { lazy: true })
 const registry = computed(() => res.value?.data?.registry ?? null)
 const press = computed<any[]>(() => res.value?.data?.press ?? [])
+const pressCount = computed<{ total: number, week: number } | null>(() => res.value?.data?.pressCount ?? null)
 const fx = computed<any[]>(() => res.value?.data?.fx ?? [])
 const issues = computed<any[]>(() => res.value?.data?.issues ?? [])
 
@@ -75,23 +77,18 @@ function fmtLong(iso: string | null): string {
   }).format(new Date(`${iso}T00:00:00Z`))
 }
 
-/**
- * La serie llega sin los días que no tuvieron NINGÚN registro, y son justamente los domingos: si
- * se dibujan sólo los días presentes, el fin de semana desaparece y la carga parece continua.
- * Se rellenan con cero para que el hueco se vea como lo que es.
- */
-const series = computed(() => {
-  const raw: { day: string, count: number, uyu: number }[] = registry.value?.series ?? []
-  if (!raw.length) return []
-  const byDay = new Map(raw.map(d => [d.day, d]))
-  const end = new Date(`${raw[0]!.day}T00:00:00Z`)
-  const out: { day: string, count: number, uyu: number }[] = []
-  for (let i = 13; i >= 0; i--) {
-    const d = new Date(end.getTime() - i * 864e5)
-    const key = d.toISOString().slice(0, 10)
-    out.push(byDay.get(key) ?? { day: key, count: 0, uyu: 0 })
-  }
-  return out
+/** De izquierda a derecha, del más viejo al de hoy. Los días sin registros llegan en cero. */
+const series = computed<{ day: string, count: number }[]>(() => [...(registry.value?.series ?? [])].reverse())
+
+/** El rango de un día hábil sale de la misma serie que dibuja el gráfico. */
+const todayProse = computed(() => {
+  const w = registry.value?.workday
+  const range = w
+    ? c.value.todayRange
+        .replace('{min}', nf.value.format(w.min))
+        .replace('{max}', nf.value.format(w.max))
+    : c.value.todayRangeEmpty
+  return [range, ...c.value.today]
 })
 
 const maxCount = computed(() => Math.max(1, ...series.value.map(d => d.count)))
@@ -111,11 +108,15 @@ const heroTiles = computed(() => [
     compact: true,
   },
   {
-    value: registry.value?.weekdayAverage ? nf.value.format(registry.value.weekdayAverage) : '—',
+    value: registry.value?.workday ? nf.value.format(registry.value.workday.average) : '—',
     label: c.value.tileAvg,
     sub: c.value.tileAvgSub,
   },
-  { value: '257', label: c.value.tilePress, sub: c.value.tilePressSub },
+  {
+    value: pressCount.value ? nf.value.format(pressCount.value.total) : '—',
+    label: c.value.tilePress,
+    sub: pressCount.value ? c.value.tilePressSub.replace('{n}', nf.value.format(pressCount.value.week)) : '',
+  },
 ])
 
 /* Últimas adjudicaciones */
@@ -166,7 +167,10 @@ const indicatorColumns = computed(() => [
 ])
 
 /* Calendario */
-const todayIso = new Date().toISOString().slice(0, 10)
+const todayIso = registryToday()
+
+/** Cada mes salen números nuevos: pasados 45 días, la tabla ya no es lo último publicado. */
+const indicatorsStale = Date.parse(todayIso) - Date.parse(AGENDA_REVISED_ON) > 45 * 864e5
 const calendarRows = computed(() =>
   CALENDAR.map(e => ({
     key: e.key,
@@ -260,7 +264,7 @@ const sourceGroups = computed(() =>
     >
       <div class="inv-prose">
         <p
-          v-for="(p, i) in c.today"
+          v-for="(p, i) in todayProse"
           :key="i"
         >
           {{ p }}
@@ -441,6 +445,13 @@ const sourceGroups = computed(() =>
         </li>
       </ul>
 
+      <!-- La tabla se lee a mano. Cuando envejece, la página lo dice antes que el lector lo descubra. -->
+      <p
+        v-if="indicatorsStale"
+        class="inv-note"
+      >
+        {{ c.indStale }}
+      </p>
       <p class="inv-note ag-rev">
         {{ c.revisedOn }} <time :datetime="AGENDA_REVISED_ON">{{ fmtLong(AGENDA_REVISED_ON) }}</time>
       </p>
