@@ -9,10 +9,10 @@ export default defineSitemapEventHandler(async () => {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.urls
 
   await connectToDatabase()
-  const products = await ProductAnalyticsModel.find({}).select('code updatedAt').lean()
+  const products = await ProductAnalyticsModel.find({}).select('code lastAwardAt').lean()
   const urls = products.map(p => ({
     loc: `/products/${encodeURIComponent(p.code)}`,
-    lastmod: p.updatedAt,
+    lastmod: p.lastAwardAt ?? undefined,
     changefreq: 'weekly' as const,
     priority: 0.5,
   }))

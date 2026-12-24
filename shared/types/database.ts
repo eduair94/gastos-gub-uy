@@ -60,6 +60,8 @@ export interface ISupplierPattern extends Document {
     totalAmount: number
     contractCount: number
   }>
+  /** Fecha de la última adjudicación: el `lastmod` del sitemap. `lastUpdated` cambia en cada corrida. */
+  lastAwardAt?: Date | null | undefined;
   lastUpdated: Date
   createdAt: Date
   updatedAt: Date
@@ -93,6 +95,8 @@ export interface IBuyerPattern extends Document {
     totalAmount: number
     contractCount: number
   }>
+  /** Fecha de la última adjudicación: el `lastmod` del sitemap. `lastUpdated` cambia en cada corrida. */
+  lastAwardAt?: Date | null | undefined;
   lastUpdated: Date
   createdAt: Date
   updatedAt: Date

@@ -123,6 +123,7 @@ interface SupplierRow {
   totalContracts: number
   years: number[]
   buyers: string[]
+  lastAwardAt: Date | null
 }
 
 export interface SupplierMethodRow {
@@ -161,6 +162,7 @@ interface BuyerRow {
   totalSpending: number
   totalContracts: number
   years: number[]
+  lastAwardAt: Date | null
 }
 
 export class AnalyticsRefresher {
@@ -190,6 +192,7 @@ export class AnalyticsRefresher {
             value: { $sum: UNWOUND_ITEM_UYU },
             year: { $first: '$sourceYear' },
             buyer: { $first: '$buyer.id' },
+            date: { $first: '$date' },
           },
         },
         { $match: { '_id.supplier': { $ne: null } } },
@@ -201,6 +204,7 @@ export class AnalyticsRefresher {
             totalContracts: { $sum: 1 },
             years: { $addToSet: '$year' },
             buyers: { $addToSet: '$buyer' },
+            lastAwardAt: { $max: '$date' },
           },
         },
         { $sort: { totalValue: -1 } },
@@ -299,6 +303,7 @@ export class AnalyticsRefresher {
         set: {
           supplierId: s._id,
           name: s.name ?? 'Unknown',
+          lastAwardAt: s.lastAwardAt,
           totalContracts: s.totalContracts,
           totalValue: s.totalValue,
           avgContractValue: s.totalContracts > 0 ? s.totalValue / s.totalContracts : 0,
@@ -341,6 +346,7 @@ export class AnalyticsRefresher {
             totalSpending: { $sum: '$amount.primaryAmount' },
             totalContracts: { $sum: 1 },
             years: { $addToSet: '$sourceYear' },
+            lastAwardAt: { $max: '$date' },
           },
         },
         { $sort: { totalSpending: -1 } },
@@ -375,6 +381,7 @@ export class AnalyticsRefresher {
         set: {
           buyerId: b._id,
           name: b.name ?? 'Unknown',
+          lastAwardAt: b.lastAwardAt,
           totalContracts: b.totalContracts,
           totalSpending: b.totalSpending,
           avgContractValue: b.totalContracts > 0 ? b.totalSpending / b.totalContracts : 0,

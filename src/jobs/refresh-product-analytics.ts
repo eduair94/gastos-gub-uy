@@ -87,6 +87,7 @@ interface Acc {
   suppliers: Map<string, RankAcc>
   byYear: Map<number, IProductYear>
   currencies: Set<string>
+  lastAwardAt: Date | undefined
 }
 
 interface RankAcc extends IProductRankEntry {
@@ -106,6 +107,7 @@ function accFor(map: Map<string, Acc>, code: string): Acc {
       buyers: new Map(),
       suppliers: new Map(),
       byYear: new Map(),
+      lastAwardAt: undefined,
       currencies: new Set(),
     }
     map.set(code, a)
@@ -196,6 +198,7 @@ export class ProductAnalyticsRefresher {
             _id: { code: '$awards.items.classification.id', year: '$sourceYear' },
             spend: { $sum: SPEND },
             lines: { $sum: 1 },
+            lastAwardAt: { $max: '$date' },
           },
         },
       ],
@@ -203,6 +206,7 @@ export class ProductAnalyticsRefresher {
         const year = Number(row._id.year)
         if (!Number.isFinite(year)) return
         const a = accFor(map, String(row._id.code))
+        if (row.lastAwardAt && (!a.lastAwardAt || row.lastAwardAt > a.lastAwardAt)) a.lastAwardAt = row.lastAwardAt
         a.byYear.set(year, { year, spendUYU: row.spend || 0, lines: row.lines })
       },
     )
@@ -259,6 +263,7 @@ export class ProductAnalyticsRefresher {
         byYear,
         firstYear: years.length ? years[0] : undefined,
         lastYear: years.length ? years[years.length - 1] : undefined,
+        lastAwardAt: a.lastAwardAt,
         currencies: [...a.currencies].sort(),
         rankBySpend: 0,
         rankByLines: 0,

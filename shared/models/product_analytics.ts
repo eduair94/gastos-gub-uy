@@ -45,6 +45,8 @@ export interface IProductAnalytics {
   byYear: IProductYear[];
   firstYear?: number | undefined;
   lastYear?: number | undefined;
+  /** Fecha de la última adjudicación: el `lastmod` del sitemap. `calculatedAt` cambia en cada corrida. */
+  lastAwardAt?: Date | undefined;
   currencies: string[];
   rankBySpend: number;
   rankByLines: number;
@@ -95,6 +97,7 @@ const ProductAnalyticsSchema = new Schema<IProductAnalytics>(
     byYear: { type: [YearSchema], default: [] },
     firstYear: { type: Number },
     lastYear: { type: Number },
+    lastAwardAt: { type: Date },
     currencies: { type: [String], default: [] },
     rankBySpend: { type: Number, required: true, default: 0 },
     rankByLines: { type: Number, required: true, default: 0 },
