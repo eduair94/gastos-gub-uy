@@ -5,6 +5,7 @@ import { AMOUNT_ARTIFACTS, pendingArtifacts } from "../../shared/message-spend";
 import { amountPipelineExpr } from "../../src/uploaders/release-uploader";
 import {
   candidateMatchStage,
+  hasFillerQuantity,
   isArtifactConfirmed,
   isLumpsumSuspect,
   LUMPSUM_DEFAULTS,
@@ -99,8 +100,8 @@ assert.equal(needsCheck(surypark, { storedTotal: stored, storedCurrency: usd, ve
 // La reparación de moneda conserva el número: 40,5 millones de pesos pasan a ser de dólares.
 assert.equal(needsCheck(surypark, { storedTotal: stored, storedCurrency: "UYU", verified: false, checkedAt: daysAgo(1) }, now), true);
 assert.equal(needsCheck(surypark, { storedTotal: 5, storedCurrency: usd, verified: true, checkedAt: daysAgo(1) }, now), true);
-assert.equal(needsCheck(surypark, { storedTotal: stored, storedCurrency: usd, verified: false, checkedAt: daysAgo(2) }, now), false);
-assert.equal(needsCheck(surypark, { storedTotal: stored, storedCurrency: usd, verified: false, checkedAt: daysAgo(31) }, now), true);
+assert.equal(needsCheck(surypark, { storedTotal: stored, storedCurrency: usd, verified: false, checkedAt: daysAgo(0.5) }, now), false);
+assert.equal(needsCheck(surypark, { storedTotal: stored, storedCurrency: usd, verified: false, checkedAt: daysAgo(2) }, now), true);
 
 // A corrected release leaves the hand-made subtraction of /analytics/mensajes.
 assert.equal(pendingArtifacts([]).length, AMOUNT_ARTIFACTS.length);
@@ -124,5 +125,12 @@ assert.equal(isLumpsumSuspect(award(43_823_788_579.956, { USD: stored }, { verif
 
 // isArtifactConfirmed at exactly ratioMin (5) -> counts as confirmed (the bound is >=).
 assert.equal(isArtifactConfirmed(5000, 1000), true);
+
+// Una nómina repite la cantidad en casi todos los renglones. Una compra de verdad no.
+const lines = (...quantities: number[]) => ({ awards: [{ items: quantities.map((quantity) => ({ quantity })) }] });
+assert.equal(hasFillerQuantity(lines(...Array(44).fill(10000), 1, 2)), true);
+assert.equal(hasFillerQuantity(lines(24000, 500, 60000, 24000, 12, 24000)), false);
+assert.equal(hasFillerQuantity(lines(10000)), false);
+assert.equal(hasFillerQuantity({}), false);
 
 console.log("ok: lumpsum artifacts");

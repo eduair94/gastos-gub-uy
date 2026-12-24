@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /**
  * Casinos del Estado — the comprehensive spending investigation. Overview of the
- * whole agency (what it buys, how it buys, who gets paid) built on capped figures
- * and contract counts, with the procurement-method map and a link to the cortesía
+ * whole agency (what it buys, how it buys, who gets paid) built on award amounts
+ * since 2015 and award counts, with the procurement-method map and a link to the cortesía
  * deep-dive. Data + bilingual copy from ~/data/investigaciones.
  */
 import {
   DGC_METHODS,
   DGC_OPS_RUBROS,
+  DGC_STATS,
   DGC_TOP_SUPPLIERS,
   RUBROS_MAP,
   excepcionTotal,
@@ -71,7 +72,7 @@ const mapItems = computed(() => RUBROS_MAP
 
 const supplierItems = computed(() => DGC_TOP_SUPPLIERS
   .slice(0, 10)
-  .map(s => ({ label: titn(s.name), value: s.spend, color: 'gold', sub: `${s.awards} adj.` })))
+  .map(s => ({ label: titn(s.name), value: s.spend, color: 'gold', sub: `${formatNumber(s.awards)} adj.` })))
 
 const fichaUrl = (id: string) => `https://www.comprasestatales.gub.uy/consultas/detalle/id/${id}`
 const rubroLabel = (key: string) => (c.value.rubro as Record<string, string>)[key] ?? key
@@ -97,9 +98,9 @@ const sourceGroups = computed(() => [
 ])
 
 const headlineTiles = computed(() => [
-  { value: '11.630', label: cc.value.statContracts },
-  { amount: 15410928465, label: cc.value.statCapped, sub: cc.value.statCappedSub },
-  { value: '770', label: cc.value.statRubros },
+  { value: formatNumber(DGC_STATS.awards), label: cc.value.statContracts },
+  { amount: DGC_STATS.spendSince2015, label: cc.value.statCapped, sub: cc.value.statCappedSub },
+  { value: formatNumber(DGC_STATS.rubros), label: cc.value.statRubros },
   { value: '75%', tone: 'alerta' as const, label: cc.value.statExcepcion },
 ])
 
@@ -138,7 +139,6 @@ const mapaTiles = computed(() => [
         framed
         :level="3"
         :title="cc.queChart"
-        :help="c.common.dataNote"
       >
         <InvHBars
           :items="opsItems"
@@ -159,7 +159,6 @@ const mapaTiles = computed(() => [
           framed
           :level="3"
           :title="cc.comoChart"
-          :help="`${c.method.sinDato}: 7.179`"
         >
           <InvHBars
             :items="methodItems"

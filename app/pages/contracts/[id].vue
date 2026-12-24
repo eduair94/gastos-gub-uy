@@ -4,6 +4,7 @@ import { catalogCode } from '#shared/utils/catalog-code'
 import { rutFromSupplierId } from '#shared/utils/supplier-id'
 import { supplierPath } from '#shared/utils/supplier-path'
 import { compraIdFromOcid } from '#shared/utils/ocid'
+import { isLongTermTotal } from '#shared/utils/plausible-amount'
 import { canonicalUnit } from '#shared/utils/units'
 
 // `te` checks a key exists before we translate an OCDS documentType we
@@ -99,6 +100,10 @@ const verifiedOverride = computed(() => contractVerifiedOverride(contract.value)
 // A header total no real purchase reaches (see MAX_PLAUSIBLE_RELEASE_UYU). The
 // site totals leave the release out; this flag says so on its own page.
 const implausibleAmount = computed(() => contractHasImplausibleAmount(contract.value))
+// El aviso de un total fuera de los totales: error de carga, o contrato real de muchos años.
+const excludedTotal = computed(() => isLongTermTotal(contract.value?.id)
+  ? { tone: 'tag--activo', icon: 'mdi-calendar-range', badge: 'contract.longTermTotalBadge', help: 'contract.longTermTotalHelp' }
+  : { tone: 'tag--alerta', icon: 'mdi-alert-outline', badge: 'contract.implausibleTotalBadge', help: 'contract.implausibleTotalHelp' })
 
 // The amount restated in today's pesos — foreign converted at its own month's
 // BCU rate, then deflated to today via the Unidad Indexada (server computes it).
@@ -1387,13 +1392,13 @@ useSeo(() => ({
             >
               <span
                 class="tag tag--activo"
-                :title="t('contract.verifiedTotalHelp')"
+                :title="t(verifiedOverride.helpKey)"
               >
                 <v-icon size="12">mdi-check-decagram</v-icon>
                 {{ t('contract.verifiedTotalBadge') }}
               </span>
               <p class="head__verifiedhelp">
-                {{ t('contract.verifiedTotalHelp') }}
+                {{ t(verifiedOverride.helpKey) }}
                 <template v-if="verifiedOverride.previousPrimaryAmount">
                   {{ t('contract.verifiedTotalBefore', { amount: formatMoney(verifiedOverride.previousPrimaryAmount, 'UYU') }) }}
                 </template>
@@ -1413,14 +1418,15 @@ useSeo(() => ({
               class="head__verified"
             >
               <span
-                class="tag tag--alerta"
-                :title="t('contract.implausibleTotalHelp')"
+                class="tag"
+                :class="excludedTotal.tone"
+                :title="t(excludedTotal.help)"
               >
-                <v-icon size="12">mdi-alert-outline</v-icon>
-                {{ t('contract.implausibleTotalBadge') }}
+                <v-icon size="12">{{ excludedTotal.icon }}</v-icon>
+                {{ t(excludedTotal.badge) }}
               </span>
               <p class="head__verifiedhelp">
-                {{ t('contract.implausibleTotalHelp') }}
+                {{ t(excludedTotal.help) }}
                 <NuxtLink :to="localePath('/analytics/evolucion-gasto')">
                   {{ t('contract.implausibleTotalLink') }}
                 </NuxtLink>

@@ -29,8 +29,8 @@ export const LUMPSUM_DEFAULTS = {
 
 export type LumpsumOptions = Partial<typeof LUMPSUM_DEFAULTS>;
 
-/** Días que se espera para releer una ficha que no dio un total comparable. */
-const UNVERIFIED_RETRY_DAYS = 30;
+/** Días que se espera para releer una ficha que no dio un total comparable. El 24-12-2026 eran 30. */
+const UNVERIFIED_RETRY_DAYS = 1;
 /** Horas que se espera por una resolución que el portal no entregó. Sin espera, las que fallan siempre frenan la cola. */
 const FAILED_RESOLUTION_RETRY_HOURS = 24;
 
@@ -52,6 +52,7 @@ interface AnyRelease {
   awards?: Array<{
     suppliers?: Array<{ id?: string }>;
     documents?: Array<{ documentType?: string; url?: string }>;
+    items?: Array<{ quantity?: number }>;
   }>;
 }
 
@@ -79,6 +80,19 @@ export function isLumpsumSuspect(release: AnyRelease, o: LumpsumOptions = {}): b
   if (hasVerifiedOverride(release)) return false;
   const primary = num(release?.amount?.primaryAmount);
   return primary !== null && primary >= opts.suspectMinUyu && storedTotal(release) !== null;
+}
+
+/**
+ * El feed repite una misma cantidad en casi todos los renglones: es de relleno.
+ *
+ * Decide junto con `isPriceList`. Los medicamentos de la compra centralizada (adjudicacion-1074933) tampoco
+ * publican cantidad en la ficha, pero el feed trae una distinta por renglón: es la que se compra.
+ */
+export function hasFillerQuantity(release: AnyRelease): boolean {
+  const quantities = (release.awards ?? []).flatMap((a) => (a.items ?? []).map((i) => i.quantity));
+  const times = new Map<unknown, number>();
+  for (const quantity of quantities) times.set(quantity, (times.get(quantity) ?? 0) + 1);
+  return quantities.length >= 5 && Math.max(...times.values()) / quantities.length >= 0.9;
 }
 
 /** Lo que el job recuerda de una comparación, para no releer la ficha en cada corrida. */

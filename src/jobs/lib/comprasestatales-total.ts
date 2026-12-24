@@ -11,9 +11,9 @@
  * 330.000 units — the very mislabel the correction job fixes.)
  */
 
-import { parseOfficialTotal, parseUyNumber, type OfficialTotal } from "../../../shared/utils/comprasestatales-total";
+import { isPriceList, parseOfficialTotal, parseUyNumber, type OfficialTotal } from "../../../shared/utils/comprasestatales-total";
 
-export { parseOfficialTotal, parseUyNumber, type OfficialTotal };
+export { isPriceList, parseOfficialTotal, parseUyNumber, type OfficialTotal };
 
 const BASE = "https://www.comprasestatales.gub.uy/consultas/detalle/id";
 
@@ -27,7 +27,7 @@ const BASE = "https://www.comprasestatales.gub.uy/consultas/detalle/id";
  * requirement is that the string actually had the canonical `ocds-<pub>-<tail>`
  * shape with a non-empty alphanumeric tail; anything else (no prefix, empty or
  * hyphenated tail) yields null. A tail that looks valid but points at nothing is
- * still safe: fetchOfficialTotal's parser returns null on any page without the
+ * still safe: parseOfficialTotal returns null on any page without the
  * exact "Monto Total de la Compra" sibling-<li>, so a bad id is skipped, never
  * guessed at.
  */
@@ -40,11 +40,13 @@ export function detalleUrl(idCompra: string): string {
   return `${BASE}/${idCompra}`;
 }
 
-export async function fetchOfficialTotal(idCompra: string): Promise<OfficialTotal | null> {
+/** El total de la ficha, y si la ficha es una nómina de precios sin total. */
+export async function fetchOfficialPage(idCompra: string): Promise<{ total: OfficialTotal | null; priceList: boolean }> {
   const res = await fetch(detalleUrl(idCompra), {
     headers: { "user-agent": "conlatuya.checkleaked.cc (datos abiertos)" },
     signal: AbortSignal.timeout(30000),
   });
   if (!res.ok) throw new Error(`detalle ${idCompra}: HTTP ${res.status}`);
-  return parseOfficialTotal(await res.text());
+  const html = await res.text();
+  return { total: parseOfficialTotal(html), priceList: isPriceList(html) };
 }

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   detalleUrl,
   idCompraFromOcid,
+  isPriceList,
   parseOfficialTotal,
   parseUyNumber,
 } from "../../src/jobs/lib/comprasestatales-total";
@@ -95,5 +96,15 @@ assert.equal(portalCurrency("UI 1.000,00"), "UYI");
 // Una sigla que no es de pesos no produce un total en pesos (432064, un stand en Paraguay).
 assert.equal(portalCurrency("GUAR 9.900.000,00"), "PYG");
 assert.equal(parseOfficialTotal('<li>Monto Total de la Compra:</li><li><strong>UAR 3.660.000,00</strong></li>'), null);
+
+// Una nómina de precios (adjudicacion-792095) no trae cantidad ni total. Una compra común trae las dos.
+const price = "<li>Precio unitario sin impuestos:</li><li><strong>$ 977,92</strong></li>";
+assert.equal(isPriceList(price), true);
+assert.equal(isPriceList(`<li>Cantidad:</li><li><strong>180,00 MENSUAL</strong></li>${price}`), false);
+assert.equal(isPriceList(`<li>Monto Total de la Compra:</li><li><strong>$ 1,00</strong></li>${price}`), false);
+assert.equal(isPriceList("<li>Fecha Vigencia:</li>"), false);
+for (const id of ["53193", "1356720"]) {
+  assert.equal(isPriceList(readFileSync(join(__dirname, `../fixtures/comprasestatales-${id}.html`), "utf8")), false);
+}
 
 console.log("ok: comprasestatales total");

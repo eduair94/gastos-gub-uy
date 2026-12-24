@@ -59,6 +59,17 @@ export function siblingStrongValue(html: string, label: string): string | null {
   return match ? match[1]! : null;
 }
 
+/**
+ * La ficha publica precios por unidad, sin cantidad ni total: es una nómina de precios, no una compra.
+ *
+ * El feed le pone una cantidad de relleno a cada renglón. La nómina de talleres habilitados del
+ * Ministerio del Interior (adjudicacion-792095) tiene 192 precios por hora, cada uno por 10.000. El
+ * sitio publicaba 1.676 millones que nadie adjudicó.
+ */
+export function isPriceList(html: string): boolean {
+  return html.includes("Precio unitario sin impuestos") && !html.includes("Cantidad:") && !html.includes(LABEL);
+}
+
 export function parseOfficialTotal(html: string): OfficialTotal | null {
   const text = siblingStrongValue(html, LABEL);
   if (text === null) return null;

@@ -9,7 +9,7 @@
  * Corré: npx tsx tests/unit/plausible-amount.test.ts
  */
 import assert from 'node:assert/strict'
-import { MAX_PLAUSIBLE_RELEASE_UYU, isImplausibleReleaseAmount } from '../../shared/utils/plausible-amount'
+import { MAX_PLAUSIBLE_RELEASE_UYU, isImplausibleReleaseAmount, isLongTermTotal } from '../../shared/utils/plausible-amount'
 import { contractHasImplausibleAmount } from '../../app/utils/contract'
 
 // El techo es el mismo que usa src/jobs/analytics-pipeline.ts por defecto.
@@ -37,6 +37,11 @@ const corrected = {
   },
 }
 assert.equal(contractHasImplausibleAmount(corrected), false, 'verifiedOverride manda')
+
+// El Ferrocarril Central supera el techo y es real: 18 años de pagos.
+assert.equal(isLongTermTotal('adjudicacion-621230'), true)
+assert.equal(isLongTermTotal('adjudicacion-1154329'), false)
+assert.equal(isLongTermTotal(undefined), false)
 
 // Sin contrato, sin marca.
 assert.equal(contractHasImplausibleAmount(null), false, 'null')

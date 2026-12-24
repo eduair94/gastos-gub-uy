@@ -173,7 +173,7 @@ const META_LABELS = {
                 class="emp-db"
                 :class="k.db.inData ? 'emp-db--in' : 'emp-db--out'"
               >
-                <template v-if="k.db.inData">✓ {{ c.common.inData }} · {{ k.db.contracts }} · {{ k.db.years }}</template>
+                <template v-if="k.db.inData">✓ {{ c.common.inData }} · {{ formatNumber(k.db.contracts) }} {{ k.db.contracts === 1 ? c.common.contract : c.common.contracts }} · {{ k.db.years }}</template>
                 <template v-else>○ {{ c.common.notInData }}</template>
               </span>
             </div>

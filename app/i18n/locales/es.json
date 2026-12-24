@@ -254,7 +254,7 @@
       "eyebrow": "El número que falta",
       "title": "El Estado no te puede dar un total confiable",
       "body": "Un puñado de registros oficiales trae cantidades imposibles. El portal publica $ 392.369 millones por un alambrado de UTE. La resolución firmada de esa compra dice $ 820.652.",
-      "body2": "El 24 de diciembre de 2026, cuatro registros como ese concentraban el 27,5 % de todo el monto informado. Corregimos los que tienen un documento oficial que da el monto real. Los totales de este sitio no suman los demás. Por eso la cifra de arriba es la mediana: la mitad de las compras del Estado valen menos que eso, y no se rompe con un dato malo.",
+      "body2": "El 24 de diciembre de 2026, tres registros como ese concentraban cerca del 23 % de todo el monto informado. Corregimos los que tienen un documento oficial que da el monto real. Los totales de este sitio no suman los demás, ni un contrato ferroviario que junta 18 años de pagos. Por eso la cifra de arriba es la mediana: la mitad de las compras del Estado valen menos que eso, y no se rompe con un dato malo.",
       "cta": "Ver por qué, y esos registros"
     },
     "volume": {
@@ -602,10 +602,14 @@
     "officialSourceHelp": "Abre la ficha oficial de este contrato en comprasestatales.gub.uy.",
     "verifiedTotalBadge": "Monto verificado",
     "verifiedTotalHelp": "El feed multiplicaba una cantidad y un precio mal cargados. Publicamos el total que dice el documento oficial. Las líneas de abajo muestran el dato crudo del feed.",
+    "verifiedRenewalHelp": "Es la renovación anual de un contrato más largo, y el registro repite todos los meses del contrato entero. Contamos 12 meses, al precio mensual que publica. Las líneas de abajo muestran el dato crudo del feed.",
+    "verifiedPriceListHelp": "Es una lista de precios por unidad. La ficha oficial no publica cantidad ni total, así que no le sumamos ningún monto. Las líneas de abajo muestran el dato crudo del feed, con una cantidad que la ficha oficial no tiene.",
     "verifiedTotalBefore": "El monto original del registro era {amount}.",
     "verifiedTotalSource": "Ver documento oficial",
     "implausibleTotalBadge": "Monto imposible",
-    "implausibleTotalHelp": "Este monto es de 50.000 millones de pesos o más. Ninguna compra real llega a esa cifra: es casi seguro un error de carga en la fuente, por ejemplo un total escrito como precio unitario y multiplicado por la cantidad. La ficha oficial puede mostrar el mismo error. Los totales del sitio no suman este registro.",
+    "implausibleTotalHelp": "Este monto es de 50.000 millones de pesos o más. Una compra común no llega a esa cifra: es casi seguro un error de carga en la fuente, por ejemplo un total escrito como precio unitario y multiplicado por la cantidad. La ficha oficial puede mostrar el mismo error. Los totales del sitio no suman este registro.",
+    "longTermTotalBadge": "Total de 18 años",
+    "longTermTotalHelp": "El registro suma 36 cuotas, que cubren los 18 años de un contrato de participación público-privada. No es gasto de un año: los totales del sitio no suman este registro.",
     "implausibleTotalLink": "Ver los registros excluidos",
     "ocid": "Identificador OCDS",
     "sections": {
@@ -2782,7 +2786,7 @@
     "scaleBody": "Cada monto lleva debajo una barra logarítmica. Usa la misma escala en todo el sitio, así que podés comparar un contrato con otro sin leer los dígitos. El oro se reserva para el dinero: si no es plata pública, no es dorado.",
     "totalTitle": "Por qué no mostramos un total",
     "totalBody": "Un puñado de registros oficiales trae cantidades imposibles, y eso rompe cualquier suma. El caso más claro: el portal publica una compra de alambrado de UTE con 850.000 unidades a $ 461.611 cada una. Eso da $ 392.369 millones. La resolución firmada de esa compra dice $ 820.652.",
-    "totalBody2": "El 24 de diciembre de 2026, cuatro registros superaban los $ 50.000 millones cada uno y concentraban el 27,5 % de todo el monto informado. Un titular de «total adjudicado» arrastraría esos errores. Por eso mostramos la mediana: la mitad de las compras del Estado son menores a esa cifra. Es una cifra que no se rompe con un dato malo.",
+    "totalBody2": "El 24 de diciembre de 2026, dos registros superaban los $ 50.000 millones cada uno y concentraban el 9 % de todo el monto informado: un error de carga y un contrato de 18 años. Un titular de «total adjudicado» arrastraría los dos. Por eso mostramos la mediana: la mitad de las compras del Estado son menores a esa cifra. Es una cifra que no se rompe con un dato malo.",
     "totalBody3": "No los borramos. Si un documento oficial da el monto real, usamos ese monto y mostramos también el publicado. Si no lo hay, los totales del sitio no los suman, y el registro sigue en su lista con el enlace a la ficha oficial. El dato raro es parte de la historia.",
     "totalCta": "Ver esos registros",
     "limitsTitle": "Los límites",

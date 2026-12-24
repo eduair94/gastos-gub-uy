@@ -57,12 +57,13 @@ import { monthKey, toNominalUyu, type RateTable } from "../../shared/utils/real-
 import { hasVerifiedOverride, type VerifiedOverride } from "../../shared/utils/verified-override";
 import {
   detalleUrl,
-  fetchOfficialTotal,
+  fetchOfficialPage,
   idCompraFromOcid,
 } from "./lib/comprasestatales-total";
 import {
   candidateMatchStage,
   isArtifactConfirmed,
+  hasFillerQuantity,
   isLumpsumSuspect,
   LUMPSUM_DEFAULTS,
   needsCheck,
@@ -214,13 +215,13 @@ async function main(): Promise<void> {
 
   const filter: Record<string, unknown> = only ? { id: only } : candidateMatchStage();
   const pool = (await ReleaseModel
-    .find(filter, { id: 1, ocid: 1, date: 1, tag: 1, amount: 1, "awards.documents": 1, "awards.suppliers.id": 1, "awards.items.unit.value.amount": 1 })
+    .find(filter, { id: 1, ocid: 1, date: 1, tag: 1, amount: 1, "awards.documents": 1, "awards.suppliers.id": 1, "awards.items.unit.value.amount": 1, "awards.items.quantity": 1 })
     .sort({ "amount.primaryAmount": -1 })
     .lean()) as any[];
   // Un release pedido por nombre se compara siempre, aunque ya se haya leído su ficha.
   const checks = only ? new Map<string, OfficialTotalCheck>() : await loadChecks();
   // Lo que nunca se va a comparar no gasta lugar del `--limit`.
-  const readByHand = pool.filter((release) => isLumpsumSuspect(release) && handReadTotal(release));
+  const readByHand = pool.filter((release) => handReadTotal(release));
   const pending = only ? pool : [
     ...readByHand,
     ...pool.filter((release) => !readByHand.includes(release) && isLumpsumSuspect(release) && needsCheck(release, checks.get(release.id))),
@@ -273,7 +274,8 @@ async function main(): Promise<void> {
     }
 
     const suspectSubject = existingOverride ? pristineForSuspectCheck(release, existingOverride) : release;
-    if (!isLumpsumSuspect(suspectSubject)) {
+    const byHand = handReadTotal(suspectSubject);
+    if (!byHand && !isLumpsumSuspect(suspectSubject)) {
       console.warn(`   ? ${id}: does not match the lump-sum profile (${describeNotSuspectReason(suspectSubject)}) — skipping`);
       notSuspect++;
       continue;
@@ -292,11 +294,17 @@ async function main(): Promise<void> {
     }
 
     // Una ficha que ya coincidió con el feed no se vuelve a pedir: falta sólo la resolución.
-    const byHand = handReadTotal(suspectSubject);
     const pageAgreed = !byHand && !needsPage(suspectSubject, checks.get(id));
+    const stored = storedTotal(release);
     let official: { amount: number; currency: string } | null = byHand ?? (pageAgreed ? storedTotal(suspectSubject) : null);
+    let priceList = false;
     try {
-      if (!official) official = await fetchOfficialTotal(idCompra);
+      if (!official) {
+        const page = await fetchOfficialPage(idCompra);
+        priceList = page.priceList && hasFillerQuantity(suspectSubject);
+        // Una nómina de precios no compromete plata: su total es cero.
+        official = page.total ?? (priceList && stored ? { amount: 0, currency: stored.currency } : null);
+      }
     } catch (err) {
       if (failed(id, err)) break;
       await sleep(DELAY_MS);
@@ -316,11 +324,14 @@ async function main(): Promise<void> {
     // release it is the ORIGINAL figure carried on the existing override, never
     // our own previous correction (which would already be close to `official`
     // and trivially fail the artifact-ratio gate below).
-    const stored = storedTotal(release);
-    const computed = existingOverride
-      ? existingOverride.previousComputedTotal
-      : stored?.currency === official.currency ? stored.amount : null;
-    if (computed === null) {
+    const rateMonth = monthKey(release.date);
+    const officialUyu = rateMonth ? toNominalUyu(official.amount, official.currency, rateMonth, rateTable) : null;
+    // La ficha y el feed pueden publicar monedas distintas. La comparación se hace entonces en pesos.
+    // adjudicacion-67163: 331 tragamonedas por 1.956.866 dólares, que el feed multiplica como pesos.
+    const otherCurrency = !existingOverride && stored?.currency !== official.currency;
+    const inflatedInPesos = officialUyu !== null && isArtifactConfirmed(suspectSubject.amount.primaryAmount, officialUyu);
+    const computed = existingOverride ? existingOverride.previousComputedTotal : byHand?.feedTotal ?? stored?.amount ?? null;
+    if (computed === null || (!byHand && otherCurrency && !inflatedInPesos)) {
       console.warn(`   ? ${id}: no stored ${official.currency} total to compare`);
       unverified++;
       await remember(release, official, false);
@@ -329,10 +340,10 @@ async function main(): Promise<void> {
     }
 
     let sourceUrl = byHand?.url ?? detalleUrl(idCompra);
-    let reason: VerifiedOverride["reason"] = byHand ? "stated-in-resolution" : "lumpsum-in-unit-price";
-    const rateMonth = monthKey(release.date);
+    let reason: VerifiedOverride["reason"] = byHand?.reason ?? (priceList ? "price-list" : "lumpsum-in-unit-price");
+    const confirmed = otherCurrency ? inflatedInPesos : isArtifactConfirmed(computed, official.amount);
 
-    if (!byHand && !isArtifactConfirmed(computed, official.amount)) {
+    if (!byHand && !priceList && !confirmed) {
       let stated: Awaited<ReturnType<typeof readStatedTotal>>;
       try {
         stated = await readStatedTotal(release, readFile, () => sleep(DELAY_MS));
@@ -353,7 +364,7 @@ async function main(): Promise<void> {
       }
     }
 
-    if (reason === "lumpsum-in-unit-price" && !isArtifactConfirmed(computed, official.amount)) {
+    if (!byHand && reason === "lumpsum-in-unit-price" && !confirmed) {
       // Auditability-first: log agreement too, not just corrections — an
       // operator reviewing the run needs to see which ids were checked and
       // left alone, not just which ones changed.
@@ -441,7 +452,7 @@ async function main(): Promise<void> {
       // [id].get.ts derives the native currency from this list; a stale multi-entry
       // list would make it fall back to the nominal figure.
       currencies: [official.currency],
-      hasAmounts: true,
+      hasAmounts: official.amount > 0,
       primaryAmount,
       primaryCurrency: "UYU",
       verifiedOverride: override,

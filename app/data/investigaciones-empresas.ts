@@ -318,7 +318,7 @@ export const EMP_CASES: EmpCase[] = [
   {
     key: 'ferrocarril-central', company: 'Grupo Vía Central (Ferrocarril Central)', sector: 'obra', flag: 'investigacion',
     db: { inData: true, supplierId: 'R/218408100015', contracts: 1, years: '2019',
-      note: { es: 'El consorcio figura con una sola ficha gigante ($2.824 M, 2019); el grueso del PPP se paga por fuera del feed.', en: 'The consortium appears with a single huge record ($2,824 M, 2019); most of the PPP is paid outside the feed.' } },
+      note: { es: 'El consorcio figura con una sola ficha, de 2019: 36 cuotas de $ 2.824 M, que cubren los 18 años del contrato. El sitio no la suma en los totales, porque no es gasto de un año.', en: 'The consortium appears with a single record, from 2019: 36 instalments of $2,824 M, which cover the 18 years of the contract. The site leaves it out of the totals, because it is not one year of spending.' } },
     amount: { es: 'Sobrecostos reportados por el MTOP en torno a US$ 200 M', en: 'Cost overruns reported by the MTOP of around US$200 M' },
     allegation: { es: 'El consorcio Grupo Vía Central (Saceem, Berkes, la española Sacyr y la francesa NGE) construyó el Ferrocarril Central para UPM bajo un PPP con el MTOP. El proyecto acumuló fuertes sobrecostos, cuestionados por falta de estudios técnicos previos, y derivó en reclamos cruzados por sobreprecios y pagos pendientes.', en: 'The Grupo Vía Central consortium (Saceem, Berkes, Spain\'s Sacyr and France\'s NGE) built the Central Railway for UPM under an MTOP PPP. The project ran up heavy cost overruns, questioned for lack of prior technical studies, and ended in crossed claims over over-prices and unpaid amounts.' },
     status: { es: 'Disputa contractual: el consorcio inició un arbitraje internacional (2025) por incumplimientos del Estado. Sin imputación penal.', en: 'Contractual dispute: the consortium began international arbitration (2025) over State breaches. No criminal charge.' },
@@ -540,6 +540,7 @@ export const EMP_CONTENT = {
       supplierProfile: 'Ver proveedor en el sitio',
       readMore: 'Abrir la investigación',
       inData: 'Aparece en la base',
+      contract: 'contrato', contracts: 'contratos',
       notInData: 'Fuera del alcance de la base',
     },
     sector: {
@@ -566,7 +567,7 @@ export const EMP_CONTENT = {
     method: {
       tag: 'Cómo se hizo', title: 'Dos pasos: primero el señalamiento, después la base',
       p1: 'Primero se listaron empresas señaladas públicamente por corrupción o irregularidades con organismos del Estado. Cada caso se verificó de forma adversarial contra al menos dos fuentes independientes —Fiscalía, Poder Judicial, Tribunal de Cuentas, JUTEP o prensa seria— y se corrigieron cifras y estados legales. Se guardó siempre el descargo y la precisión.',
-      p2: 'Recién entonces se buscó cada empresa en la base del sitio (Compras Estatales / OCDS): si figura como proveedora, con cuántos contratos y con qué organismos. Los números de la columna «base» salen de esa consulta, hecha sobre la base en vivo. Donde el señalamiento no deja rastro —compra militar, concesiones, PPP o estafas privadas— se dice explícitamente.',
+      p2: 'Recién entonces se buscó cada empresa en la base del sitio (Compras Estatales / OCDS): si figura como proveedora, con cuántos contratos y con qué organismos. Los números de la columna «base» salen de esa consulta, hecha en julio de 2026. La ficha de cada proveedor tiene el número al día. Donde el señalamiento no deja rastro —compra militar, concesiones, PPP o estafas privadas— se dice explícitamente.',
     },
     gap: {
       tag: 'El punto ciego', title: 'Lo más grande casi no se ve',
@@ -589,6 +590,7 @@ export const EMP_CONTENT = {
       supplierProfile: 'View supplier on the site',
       readMore: 'Open the investigation',
       inData: 'Appears in the data',
+      contract: 'contract', contracts: 'contracts',
       notInData: 'Outside the data\'s scope',
     },
     sector: {
@@ -615,7 +617,7 @@ export const EMP_CONTENT = {
     method: {
       tag: 'How it was done', title: 'Two steps: the flag first, then the data',
       p1: 'First we listed companies publicly flagged for corruption or irregularities with State bodies. Each case was adversarially verified against at least two independent sources —prosecutors, the judiciary, the Tribunal de Cuentas, JUTEP or serious press— and figures and legal statuses were corrected. The rebuttal and the caveat were always kept.',
-      p2: 'Only then did we look each company up in the site\'s data (State procurement / OCDS): whether it appears as a supplier, with how many contracts and with which bodies. The numbers in the "data" column come from that query, run against the live database. Where the flag leaves no trace —military procurement, concessions, PPPs or private frauds— we say so explicitly.',
+      p2: 'Only then did we look each company up in the site\'s data (State procurement / OCDS): whether it appears as a supplier, with how many contracts and with which bodies. The numbers in the "data" column come from that query, run in July 2026. Each supplier page has the current number. Where the flag leaves no trace —military procurement, concessions, PPPs or private frauds— we say so explicitly.',
     },
     gap: {
       tag: 'The blind spot', title: 'The biggest cases are the hardest to see',

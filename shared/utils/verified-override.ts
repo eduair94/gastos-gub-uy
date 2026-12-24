@@ -21,8 +21,12 @@ export interface VerifiedOverride {
   previousPrimaryAmount: number | null;
   previousComputedTotal: number | null;
   verifiedAt: Date;
-  /** `stated-in-resolution`: la ficha repetía el error y el total salió de la resolución firmada. */
-  reason: "lumpsum-in-unit-price" | "stated-in-resolution";
+  /**
+   * `stated-in-resolution`: la ficha repetía el error y el total salió de la resolución firmada.
+   * `renewal-repeats-contract`: renovación anual que repite el contrato entero. Se cuentan 12 meses.
+   * `price-list`: nómina de precios sin cantidad ni total. `officialTotal` es 0.
+   */
+  reason: "lumpsum-in-unit-price" | "stated-in-resolution" | "renewal-repeats-contract" | "price-list";
 }
 
 /**

@@ -233,6 +233,7 @@ const newsItems = computed(() => IM_NEWS.map(n => ({
       <div class="inv-prose">
         <p>{{ c.method.p1 }}</p>
         <p>{{ c.method.p2 }}</p>
+        <p>{{ c.method.fix }}</p>
       </div>
     </InvSection>
 
@@ -267,5 +268,4 @@ const newsItems = computed(() => IM_NEWS.map(n => ({
    `.inv-badge`; only the reading of each category belongs to this page. */
 .cat--publicidad { border: 1px solid color-mix(in srgb, var(--celeste) 45%, transparent); color: var(--celeste-deep); }
 .cat--eventos { border: 1px solid color-mix(in srgb, var(--alerta) 40%, transparent); color: var(--alerta); }
-.cat--merchandising { border: 1px solid color-mix(in srgb, var(--sol) 50%, transparent); color: var(--money); }
 </style>

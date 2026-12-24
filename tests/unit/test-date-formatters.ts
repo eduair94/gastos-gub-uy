@@ -15,13 +15,20 @@
 import { contractYear, formatDate, formatDateLong, formatDateTime, hasTimeOfDay } from '../../app/utils/contract'
 
 // ---------------------------------------------------------------- referencia
-// Copia literal de la implementación anterior al 05-09-2026.
+// Las opciones de la implementación anterior al 05-09-2026. Cada formateador se arma una sola vez:
+// construirlo tarda unos 15 ms, y las 2.748 comparaciones pasaban el minuto con la máquina ocupada.
+const intl = new Map<string, Intl.DateTimeFormat>()
+function reference(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = JSON.stringify(options)
+  if (!intl.has(key)) intl.set(key, new Intl.DateTimeFormat('es-UY', options))
+  return intl.get(key)!
+}
 
 function oldFormatDate(d?: Date | string | null): string {
   if (!d) return '—'
   const date = d instanceof Date ? d : new Date(d)
   if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('es-UY', {
+  return reference({
     day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC',
   }).format(date)
 }
@@ -30,7 +37,7 @@ function oldFormatDateLong(d?: Date | string | null): string {
   if (!d) return '—'
   const date = d instanceof Date ? d : new Date(d)
   if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('es-UY', {
+  return reference({
     day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
   }).format(date)
 }
@@ -40,7 +47,7 @@ function oldFormatDateTime(d?: Date | string | null): string {
   const date = d instanceof Date ? d : new Date(d)
   if (Number.isNaN(date.getTime())) return '—'
   if (!hasTimeOfDay(date)) return oldFormatDate(date)
-  return new Intl.DateTimeFormat('es-UY', {
+  return reference({
     day: '2-digit', month: 'short', year: 'numeric',
     hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC',
   }).format(date)

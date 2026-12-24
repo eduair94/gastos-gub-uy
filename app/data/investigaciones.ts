@@ -14,7 +14,6 @@
 
 export interface CortesiaContract { date: string, ocid: string, idc: string, sup: string, qty: number, unit: number, tot: number }
 export interface RubroMap { code: string, key: string, dgc: number, cat: 'competitivo' | 'lockin' | 'hospitalidad', verif: string, id: string }
-export interface DgcYear { year: number, contracts: number, spend: number }
 export interface DgcSupplier { name: string, spend: number, awards: number }
 
 export const CORTESIA_CONTRACTS: CortesiaContract[] = [{"date":"2021-08-31","ocid":"ocds-yfs5dr-888124","idc":"888124","sup":"VIDEST S A","qty":12,"unit":88798,"tot":1065574},{"date":"2021-09-09","ocid":"ocds-yfs5dr-893881","idc":"893881","sup":"CODIGO DE BARRAS SRL","qty":12,"unit":211749,"tot":2540984},{"date":"2021-09-10","ocid":"ocds-yfs5dr-888481","idc":"888481","sup":"HERNANDEZ RODALES MARIA GIMENA","qty":12,"unit":70833,"tot":850000},{"date":"2022-01-12","ocid":"ocds-yfs5dr-924591","idc":"924591","sup":"COSTA MARTINEZ EVER MARCELO","qty":1,"unit":30000,"tot":30000},{"date":"2022-02-17","ocid":"ocds-yfs5dr-927561","idc":"927561","sup":"COSTA MARTINEZ EVER MARCELO","qty":12,"unit":73333,"tot":880000},{"date":"2022-03-15","ocid":"ocds-yfs5dr-931843","idc":"931843","sup":"COSTA MARTINEZ EVER MARCELO","qty":12,"unit":37500,"tot":450000},{"date":"2022-03-18","ocid":"ocds-yfs5dr-899479","idc":"899479","sup":"NIFELAR S A","qty":12,"unit":61475,"tot":737705},{"date":"2022-04-21","ocid":"ocds-yfs5dr-930765","idc":"930765","sup":"ALEMAN GARCIA FATIMA NOEMI","qty":12,"unit":47814,"tot":573770},{"date":"2022-06-24","ocid":"ocds-yfs5dr-954897","idc":"954897","sup":"ALEMAN GARCIA FATIMA NOEMI","qty":1,"unit":35246,"tot":35246},{"date":"2022-07-14","ocid":"ocds-yfs5dr-954898","idc":"954898","sup":"ALEMAN GARCIA FATIMA NOEMI","qty":1,"unit":35246,"tot":35246},{"date":"2023-03-09","ocid":"ocds-yfs5dr-993991","idc":"993991","sup":"NIFELAR S A","qty":13,"unit":56747,"tot":737705},{"date":"2023-04-11","ocid":"ocds-yfs5dr-972066","idc":"972066","sup":"CAFE DEL CENTRO SRL","qty":36,"unit":16697,"tot":601093},{"date":"2023-06-29","ocid":"ocds-yfs5dr-1039251","idc":"1039251","sup":"RODRIGUEZ CARDOZO MATIAS GERMAN","qty":36,"unit":81967,"tot":2950820},{"date":"2023-06-29","ocid":"ocds-yfs5dr-1050203","idc":"1050203","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":36,"unit":47814,"tot":1721311},{"date":"2023-07-19","ocid":"ocds-yfs5dr-1021823","idc":"1021823","sup":"TRIBINO BRUM CARLOS ROBERTO","qty":12,"unit":37568,"tot":450820},{"date":"2023-07-20","ocid":"ocds-yfs5dr-984499","idc":"984499","sup":"CODIGO DE BARRAS SRL","qty":12,"unit":211749,"tot":2540984},{"date":"2023-07-28","ocid":"ocds-yfs5dr-1049284","idc":"1049284","sup":"EULA BENTANCUR ANDRES ALEJANDRO","qty":36,"unit":8333,"tot":300000},{"date":"2023-07-31","ocid":"ocds-yfs5dr-1021083","idc":"1021083","sup":"MENDEZ MARTINEZ MARIA CRISTINA","qty":36,"unit":58333,"tot":2100000},{"date":"2023-07-31","ocid":"ocds-yfs5dr-1026839","idc":"1026839","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":12,"unit":27322,"tot":327869},{"date":"2023-07-31","ocid":"ocds-yfs5dr-1026613","idc":"1026613","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":12,"unit":51230,"tot":614754},{"date":"2023-08-09","ocid":"ocds-yfs5dr-984496","idc":"984496","sup":"ALEMAN GARCIA FATIMA NOEMI","qty":12,"unit":47814,"tot":573771},{"date":"2023-11-14","ocid":"ocds-yfs5dr-1024135","idc":"1024135","sup":"VIDEST S A","qty":12,"unit":26639,"tot":319672},{"date":"2023-11-29","ocid":"ocds-yfs5dr-1083532","idc":"1083532","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":12,"unit":58060,"tot":696721},{"date":"2023-12-19","ocid":"ocds-yfs5dr-1099250","idc":"1099250","sup":"VIDEST S A","qty":2,"unit":61475,"tot":122951},{"date":"2023-12-28","ocid":"ocds-yfs5dr-1103368","idc":"1103368","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":1,"unit":32787,"tot":32787},{"date":"2023-12-28","ocid":"ocds-yfs5dr-1103295","idc":"1103295","sup":"EULA BENTANCUR ANDRES ALEJANDRO","qty":1,"unit":11000,"tot":11000},{"date":"2023-12-28","ocid":"ocds-yfs5dr-1103242","idc":"1103242","sup":"HERNANDEZ RODALES MARIA GIMENA","qty":1,"unit":19080,"tot":19080},{"date":"2024-01-08","ocid":"ocds-yfs5dr-1102936","idc":"1102936","sup":"PASWIR  S.A","qty":1,"unit":28689,"tot":28689},{"date":"2024-01-08","ocid":"ocds-yfs5dr-1102912","idc":"1102912","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":1,"unit":12295,"tot":12295},{"date":"2024-01-23","ocid":"ocds-yfs5dr-1083551","idc":"1083551","sup":"CARDOSO RODRIGUEZ MATIAS SANTIAGO","qty":36,"unit":45833,"tot":1650000},{"date":"2024-04-01","ocid":"ocds-yfs5dr-1115465","idc":"1115465","sup":"RAMIREZ DEVICENTI NATALIA SOLEDAD","qty":12,"unit":54645,"tot":655738},{"date":"2024-04-18","ocid":"ocds-yfs5dr-1124657","idc":"1124657","sup":"CODIGO DE BARRAS SRL","qty":4,"unit":211749,"tot":846994},{"date":"2024-04-29","ocid":"ocds-yfs5dr-1114853","idc":"1114853","sup":"CODIGO DE BARRAS SRL","qty":12,"unit":211749,"tot":2540984},{"date":"2024-05-23","ocid":"ocds-yfs5dr-1114854","idc":"1114854","sup":"NIFELAR S A","qty":12,"unit":61475,"tot":737705},{"date":"2024-05-23","ocid":"ocds-yfs5dr-1109288","idc":"1109288","sup":"DURANTE MONTES DE OCA ALEJANDRO MANUEL","qty":12,"unit":68306,"tot":819672},{"date":"2024-05-29","ocid":"ocds-yfs5dr-1102891","idc":"1102891","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":1,"unit":28689,"tot":28689},{"date":"2024-09-10","ocid":"ocds-yfs5dr-1162260","idc":"1162260","sup":"GONZALEZ VIGLIANTE GERMAN CONO","qty":36,"unit":115437,"tot":4155738},{"date":"2024-10-14","ocid":"ocds-yfs5dr-1164929","idc":"1164929","sup":"HERNANDEZ KUSTER SARA LILIAN","qty":48,"unit":29167,"tot":1400000},{"date":"2024-11-06","ocid":"ocds-yfs5dr-1181116","idc":"1181116","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":12,"unit":58060,"tot":696721},{"date":"2024-11-15","ocid":"ocds-yfs5dr-1181111","idc":"1181111","sup":"DEL CAMPO MARTINEZ ESTEBAN FABIAN","qty":12,"unit":58333,"tot":700000},{"date":"2024-12-27","ocid":"ocds-yfs5dr-1206985","idc":"1206985","sup":"RAMIREZ DEVICENTI NATALIA SOLEDAD","qty":12,"unit":54645,"tot":655738},{"date":"2024-12-27","ocid":"ocds-yfs5dr-1206784","idc":"1206784","sup":"NIFELAR S A","qty":12,"unit":61475,"tot":737705},{"date":"2025-01-10","ocid":"ocds-yfs5dr-1208456","idc":"1208456","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":1,"unit":32459,"tot":32459},{"date":"2025-01-10","ocid":"ocds-yfs5dr-1206977","idc":"1206977","sup":"RODRIGUEZ CARDOZO MATIAS GERMAN","qty":1,"unit":122951,"tot":122951},{"date":"2025-01-13","ocid":"ocds-yfs5dr-1205251","idc":"1205251","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":1,"unit":24590,"tot":24590},{"date":"2025-01-13","ocid":"ocds-yfs5dr-1206978","idc":"1206978","sup":"CARDOSO RODRIGUEZ MATIAS SANTIAGO","qty":1,"unit":32000,"tot":32000},{"date":"2025-04-15","ocid":"ocds-yfs5dr-1219789","idc":"1219789","sup":"HERNANDEZ KUSTER SARA LILIAN","qty":36,"unit":68306,"tot":2459016},{"date":"2025-05-06","ocid":"ocds-yfs5dr-1219789","idc":"1219789","sup":"HERNANDEZ KUSTER SARA LILIAN","qty":36,"unit":68306,"tot":2527322},{"date":"2025-05-06","ocid":"ocds-yfs5dr-1219789","idc":"1219789","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":0,"unit":68306,"tot":2527322},{"date":"2025-05-19","ocid":"ocds-yfs5dr-1225693","idc":"1225693","sup":"COSTA MARTINEZ EVER MARCELO","qty":36,"unit":27322,"tot":983607},{"date":"2025-06-05","ocid":"ocds-yfs5dr-1220218","idc":"1220218","sup":"COSTA MARTINEZ EVER MARCELO","qty":12,"unit":60109,"tot":721311},{"date":"2025-06-20","ocid":"ocds-yfs5dr-1237511","idc":"1237511","sup":"GONZALEZ VIGLIANTE GERMAN CONO","qty":36,"unit":21630,"tot":778689},{"date":"2025-09-29","ocid":"ocds-yfs5dr-1281229","idc":"1281229","sup":"DE LOS SANTOS COLMAN JUAN CARLOS","qty":18,"unit":45833,"tot":824994},{"date":"2025-11-06","ocid":"ocds-yfs5dr-1286230","idc":"1286230","sup":"DE LOS SANTOS COLMAN JUAN CARLOS","qty":10,"unit":30000,"tot":300000},{"date":"2025-11-18","ocid":"ocds-yfs5dr-1290627","idc":"1290627","sup":"NIFELAR S A","qty":12,"unit":68306,"tot":819672},{"date":"2025-12-29","ocid":"ocds-yfs5dr-1303626","idc":"1303626","sup":"DE LOS SANTOS COLMAN JUAN CARLOS","qty":1,"unit":20000,"tot":20000},{"date":"2026-03-09","ocid":"ocds-yfs5dr-1290691","idc":"1290691","sup":"RAMIREZ DEVICENTI NATALIA SOLEDAD","qty":12,"unit":57377,"tot":688525},{"date":"2026-05-20","ocid":"ocds-yfs5dr-1341660","idc":"1341660","sup":"DI MATTIA TROPIANO PABLO HUMBERTO","qty":5,"unit":23411,"tot":117055},{"date":"2026-05-25","ocid":"ocds-yfs5dr-1307206","idc":"1307206","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":36,"unit":141667,"tot":5100000},{"date":"2026-05-25","ocid":"ocds-yfs5dr-1307284","idc":"1307284","sup":"HERNANDEZ KUSTER SARA LILIAN","qty":36,"unit":87500,"tot":3150000},{"date":"2026-06-17","ocid":"ocds-yfs5dr-1326091","idc":"1326091","sup":"MENDEZ MARTINEZ MARIA CRISTINA","qty":36,"unit":50205,"tot":1807377},{"date":"2026-06-17","ocid":"ocds-yfs5dr-1306730","idc":"1306730","sup":"GONZALEZ VIGLIANTE GERMAN CONO","qty":24,"unit":64891,"tot":1557377},{"date":"2026-07-03","ocid":"ocds-yfs5dr-1333220","idc":"1333220","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":36,"unit":64549,"tot":2323771}]
@@ -33,17 +32,23 @@ export const CORTESIA_BY_YEAR = [
 
 export const RUBROS_MAP: RubroMap[] = [{"code":"42828","key":"repuestos","dgc":118249816,"cat":"lockin","verif":"Excepción 18/2026 · Art. 33.3","id":"1321272"},{"code":"14953","key":"desayuno","dgc":82507672,"cat":"hospitalidad","verif":"Excepción 35/2020 · Art. 33.3","id":"821353"},{"code":"79764","key":"cortesia","dgc":58849923,"cat":"hospitalidad","verif":"Excepción · Art. 33.3","id":"1307206"},{"code":"73208","key":"atm","dgc":51789129,"cat":"competitivo","verif":"Lic. Pública 7/2022","id":"944593"},{"code":"66364","key":"fichas","dgc":20283606,"cat":"competitivo","verif":"Lic. Pública 110226/2011","id":"288163"},{"code":"25350","key":"caja","dgc":10940559,"cat":"competitivo","verif":"Lic. Abreviada 28/2017","id":"853705"},{"code":"64547","key":"camaras","dgc":3307200,"cat":"competitivo","verif":"Lic. Abreviada 25/2024","id":"1259480"},{"code":"76541","key":"mantatm","dgc":2942876,"cat":"lockin","verif":"Excepción 26/2025 · Art. 33.3","id":"1257241"}]
 
-export const DGC_METHODS = [{"key":"directa","n":2921},{"key":"abreviada","n":1021},{"key":"publica","n":216},{"key":"concurso","n":117},{"key":"excepcion","n":95},{"key":"otros","n":151}]
-export const DGC_METHODS_NULL = 7179
+/**
+ * Casinos, medido el 24-12-2026 y repetido por tests/unit/casinos.verify.ts.
+ *
+ * El monto va desde 2015. Antes, el feed carga muchas compras del organismo con el precio global en el
+ * precio unitario, y no todas están corregidas. Las renovaciones de alquiler que repiten el contrato
+ * entero cuentan 12 meses (src/jobs/lib/hand-read-totals.ts).
+ */
+export const DGC_STATS = { awards: 6853, awardsSince2015: 3909, spendSince2015: 19372334822, leases: 55, leaseSpend: 13646632964, calls: 2966, rubros: 1562 }
 
-export const DGC_BY_YEAR: DgcYear[] = [{"year":2003,"contracts":280,"spend":269812820},{"year":2004,"contracts":291,"spend":864921523},{"year":2005,"contracts":541,"spend":1072218178},{"year":2006,"contracts":473,"spend":681831980},{"year":2007,"contracts":360,"spend":265085725},{"year":2008,"contracts":546,"spend":72941689},{"year":2009,"contracts":590,"spend":847663719},{"year":2010,"contracts":611,"spend":415597072},{"year":2011,"contracts":524,"spend":324408325},{"year":2012,"contracts":609,"spend":393988279},{"year":2013,"contracts":523,"spend":503168065},{"year":2014,"contracts":377,"spend":615741411},{"year":2015,"contracts":362,"spend":352136414},{"year":2016,"contracts":439,"spend":421352307},{"year":2017,"contracts":445,"spend":271991241},{"year":2018,"contracts":384,"spend":551852928},{"year":2019,"contracts":551,"spend":1500154044},{"year":2020,"contracts":430,"spend":884443523},{"year":2021,"contracts":425,"spend":724962832},{"year":2022,"contracts":560,"spend":1107977584},{"year":2023,"contracts":564,"spend":879372704},{"year":2024,"contracts":587,"spend":811629839},{"year":2025,"contracts":783,"spend":1267391511},{"year":2026,"contracts":336,"spend":309775963}]
-export const DGC_TOTAL_CONTRACTS = 11630
-export const DGC_CAPPED_TOTAL = 15410928465
+/** El método se publica en el llamado y no en la adjudicación. Cuenta llamados, 2002-2026. */
+export const DGC_METHODS = [{ key: "directa", n: 2156 }, { key: "abreviada", n: 566 }, { key: "publica", n: 99 }, { key: "excepcion", n: 78 }, { key: "concurso", n: 49 }, { key: "otros", n: 18 }]
 
-/** Top suppliers by capped spend (self-supplier + inter-state entities removed as data artifacts). */
-export const DGC_TOP_SUPPLIERS: DgcSupplier[] = [{"name":"KALTE S.A.","spend":3835633136,"awards":27},{"name":"HRU S.A.","spend":719057185,"awards":29},{"name":"TECHNO GAMING INTERNATIONAL S.A.","spend":674691419,"awards":16},{"name":"SAMALIR S.A.","spend":465949348,"awards":24},{"name":"DEL  ESTE  SOL  S.R.L.","spend":452269644,"awards":6},{"name":"I C M S A","spend":429946749,"awards":52},{"name":"VIDAPLAN S.A.","spend":418728208,"awards":5},{"name":"VARELA ANDRES  JUAN MANUEL Y VARELA ANDRES MARIA CAROLINA SRL","spend":415564945,"awards":12},{"name":"ARNALDO CASTRO   LTDA.-","spend":289107992,"awards":8},{"name":"NARANPARK S.A.","spend":272617769,"awards":2},{"name":"SEVITEC LTDA","spend":266907112,"awards":16},{"name":"MARYSTAY S A","spend":264750041,"awards":11}]
+/** Los de mayor monto adjudicado desde 2015, sin organismos del Estado. KALTE y HRU figuran con el mismo RUT. */
+export const DGC_TOP_SUPPLIERS: DgcSupplier[] = [{ name: "KALTE S.A. / HRU S.A.", spend: 7565688763, awards: 52 }, { name: "CIA RIOPLATENSE DE HOTELES S.A.", spend: 3924383147, awards: 4 }, { name: "NARANPARK S.A.", spend: 1120331216, awards: 10 }, { name: "MANTEO S.A.", spend: 1000468105, awards: 11 }, { name: "VARELA ANDRES (vigilancia)", spend: 564657591, awards: 21 }, { name: "SAMALIR S.A.", spend: 437705011, awards: 31 }, { name: "I C M S.A.", spend: 340068065, awards: 53 }, { name: "KONAMI GAMING INC", spend: 316547902, awards: 15 }, { name: "SEVITEC LTDA", spend: 264203056, awards: 16 }, { name: "MARYSTAY S.A.", spend: 262542689, awards: 10 }]
 
-export const DGC_OPS_RUBROS = [{"code":"66501","lines":28,"desc_es":"Arrendamiento de sala de juego","desc_en":"Gaming-hall lease"},{"code":"7102","lines":210,"desc_es":"Máquina tragamonedas","desc_en":"Slot machines"},{"code":"3960","lines":245,"desc_es":"Servicio de vigilancia","desc_en":"Security / surveillance"},{"code":"7022","lines":430,"desc_es":"Limpieza integral de locales","desc_en":"Cleaning services"},{"code":"9213","lines":223,"desc_es":"Transporte de valores","desc_en":"Cash-in-transit"},{"code":"42828","lines":286,"desc_es":"Repuestos de tragamonedas","desc_en":"Slot-machine parts"},{"code":"14953","lines":142,"desc_es":"Desayuno / merienda","desc_en":"Breakfast / snacks"},{"code":"753","lines":442,"desc_es":"Publicidad y difusión","desc_en":"Advertising"},{"code":"79764","lines":61,"desc_es":"Consumición de cortesía","desc_en":"Courtesy consumption"}]
+/** `lines`: compras que tienen al menos un renglón del artículo. */
+export const DGC_OPS_RUBROS = [{ code: "7022", lines: 403, desc_es: "Limpieza integral de locales", desc_en: "Cleaning services" }, { code: "753", lines: 315, desc_es: "Publicidad y difusión", desc_en: "Advertising" }, { code: "14932", lines: 309, desc_es: "Certificación médica", desc_en: "Medical certification" }, { code: "8800", lines: 207, desc_es: "Asistencia médica", desc_en: "Medical assistance" }, { code: "3313", lines: 194, desc_es: "Mantenimiento de aire acondicionado", desc_en: "Air-conditioning maintenance" }, { code: "42828", lines: 160, desc_es: "Repuestos de tragamonedas", desc_en: "Slot-machine parts" }, { code: "14953", lines: 134, desc_es: "Desayuno / merienda", desc_en: "Breakfast / snacks" }, { code: "3960", lines: 73, desc_es: "Servicio de vigilancia", desc_en: "Security / surveillance" }, { code: "79764", lines: 68, desc_es: "Consumición de cortesía", desc_en: "Courtesy consumption" }, { code: "9213", lines: 67, desc_es: "Transporte de valores", desc_en: "Cash-in-transit" }]
 
 export const excepcionTotal = RUBROS_MAP.filter(r => r.cat !== 'competitivo').reduce((s, r) => s + r.dgc, 0)
 export const licitadoTotal = RUBROS_MAP.filter(r => r.cat === 'competitivo').reduce((s, r) => s + r.dgc, 0)
@@ -66,8 +71,7 @@ export const INV_CONTENT = {
         "Es un análisis de datos de contratación pública, que son registro público. Documenta hechos verificables —montos, fechas, proveedores, método de compra— y señala patrones que ameritan escrutinio, distinguiendo lo probado de lo que es una pregunta abierta.",
         "Una compra por excepción, un precio alto o una concentración de proveedores no constituye, por sí sola, prueba de irregularidad o delito. Muchas contrataciones pueden tener justificación administrativa válida. El objetivo es habilitar el control ciudadano, no emitir un veredicto.",
         "Se nombran empresas y personas únicamente en su carácter de proveedores del Estado, tal como figuran en el sistema oficial. Quien quiera aportar su descargo o corregir un dato puede hacerlo, y se incorporará."
-      ],
-      "dataNote": "Los totales crudos del organismo están inflados por unos pocos registros con cantidades corruptas; se usa el total ajustado por plausibilidad y, para los rubros, se lidera con la cantidad de líneas (exacta). El gasto por rubro es aproximado."
+      ]
     },
     "cat": {
       "competitivo": "Competitivo",
@@ -80,8 +84,7 @@ export const INV_CONTENT = {
       "publica": "Licitación Pública",
       "concurso": "Concurso de Precios",
       "excepcion": "Compra por Excepción",
-      "otros": "Concesión / otros",
-      "sinDato": "sin método en el dato"
+      "otros": "Concesión / otros"
     },
     "rubro": {
       "cortesia": "Consumición de cortesía",
@@ -108,9 +111,9 @@ export const INV_CONTENT = {
       "cardCasinos": {
         "eyebrow": "La investigación completa",
         "title": "Casinos del Estado: todo el gasto",
-        "dek": "11.630 contratos desde 2002. Qué compra, a quién, y cómo: la mayoría por contratación directa, con la licitación pública como rareza. El mapa completo del organismo.",
+        "dek": "6.853 adjudicaciones desde 2002. Siete de cada diez pesos adjudicados desde 2015 son alquileres de salas de juego.",
         "tags": [
-          "$ 15.400 M ajustado",
+          "$ 19.372 M desde 2015",
           "método verificado",
           "concentración"
         ]
@@ -130,7 +133,7 @@ export const INV_CONTENT = {
       "cardIm": {
         "eyebrow": "Gobiernos departamentales",
         "title": "Montevideo en rojo: el gasto discrecional",
-        "dek": "En 2024 la Intendencia cerró con el mayor déficit en diez años (USD 82,6 M) y siguió pagando publicidad, espectáculos, catering y merchandising. El gasto discrecional, contrato por contrato.",
+        "dek": "En 2024 la Intendencia cerró con el mayor déficit en diez años (USD 82,6 M) y siguió pagando publicidad, espectáculos y catering. El gasto discrecional, contrato por contrato.",
         "tags": [
           "déficit ×8",
           "$400 M discrecional",
@@ -238,7 +241,7 @@ export const INV_CONTENT = {
         "tags": [
           "−9,09% de horas, +10,00% por hora",
           "20,59% del contrato de OSE",
-          "7 contratos son el 71,56%"
+          "7 contratos son el 69,96%"
         ]
       },
       "cardGenero": {
@@ -363,39 +366,39 @@ export const INV_CONTENT = {
       "fileInciso": "05 · UE 013",
       "kicker": "Investigación completa · Con la tuya, contribuyente",
       "title": "Todo el gasto de Casinos del Estado",
-      "dek": "La Dirección General de Casinos hizo 11.630 contratos en 24 años. Este es el mapa completo: cuánto, en qué, a quién y —sobre todo— cómo lo compra.",
+      "dek": "La Dirección General de Casinos registra 6.853 adjudicaciones desde 2002. Siete de cada diez pesos adjudicados desde 2015 son alquileres de salas de juego.",
       "chips": [
-        "11.630 contratos",
-        "≈ $ 15.400 M ajustado",
+        "6.853 adjudicaciones",
+        "$ 19.372 M desde 2015",
         "2002–2026",
         "MEF · Inciso 05"
       ],
-      "statContracts": "contratos 2002–2026",
-      "statCapped": "gasto ajustado por plausibilidad",
-      "statCappedSub": "los totales crudos están inflados por outliers",
-      "statRubros": "rubros distintos comprados",
-      "statExcepcion": "de este grupo, por «proveedor exclusivo»",
+      "statContracts": "adjudicaciones 2002–2026",
+      "statCapped": "adjudicado desde 2015",
+      "statCappedSub": "medido el 24 de diciembre de 2026",
+      "statRubros": "artículos distintos comprados",
+      "statExcepcion": "del monto de los ocho rubros verificados, por «proveedor exclusivo»",
       "queTag": "Qué compra",
-      "queTitle": "De las tragamonedas a la limpieza",
-      "queIntro": "El gasto de un casino estatal es mitad negocio del juego —máquinas, fichas, repuestos, transporte de valores— y mitad operación de un local grande: limpieza, vigilancia, aire acondicionado, publicidad. Estos son los rubros con más contratos (la medida más confiable; el gasto por rubro es aproximado por los outliers).",
-      "queChart": "Rubros de la DGC por cantidad de contratos",
+      "queTitle": "El alquiler se lleva la plata; la limpieza, los trámites",
+      "queIntro": "Desde 2015, 55 adjudicaciones de alquiler de salas y locales suman $ 13.647 M, el 70 % de lo adjudicado. Una sola, de diciembre de 2025, compromete US$ 97,9 M por 180 meses. El resto se reparte en miles de compras chicas. Estos son los artículos que más se repiten.",
+      "queChart": "Los diez artículos con más adjudicaciones",
       "comoTag": "Cómo compra",
       "comoTitle": "La licitación pública es la excepción",
-      "comoIntro": "El TOCAF pone la licitación pública como regla general. En la DGC, de las compras con método registrado, la licitación pública son apenas 216 de más de 4.400. Domina la contratación directa y sus variantes.",
-      "comoChart": "Métodos de contratación (histórico)",
-      "comoFindingTitle": "2.921 compras directas, 216 licitaciones públicas",
-      "comoFinding": "No todo lo directo es objetable —un repuesto urgente, un monto chico—. Pero la proporción marca dónde mirar: cuanto menos se licita, menos se compite, y más peso tiene la decisión discrecional de a quién comprarle.",
+      "comoIntro": "El TOCAF pone la licitación pública como regla general. De los 2.966 llamados de Casinos con método publicado, 99 son licitaciones públicas. La compra directa y sus variantes son la mayoría.",
+      "comoChart": "Método de los llamados, 2002–2026",
+      "comoFindingTitle": "2.156 compras directas, 99 licitaciones públicas",
+      "comoFinding": "Una compra directa puede ser correcta: un repuesto urgente, un monto chico. La cantidad de llamados no mide la plata. Sí muestra cuántas veces el organismo eligió sin una licitación.",
       "mapaTag": "El mapa",
-      "mapaTitle": "Qué se licita y qué se compra a dedo",
+      "mapaTitle": "Qué se licita y qué se compra sin licitar",
       "mapaIntro": "Verificamos, ficha por ficha, el método de ocho rubros. Aparece una lógica: los bienes que se pueden especificar en un pliego se licitan; la excepción de «exclusividad» queda para el hardware propietario y para la hospitalidad.",
       "mapaChart": "Ocho rubros por método (monto DGC)",
       "mapaExcepcion": "por «proveedor exclusivo»",
       "mapaLicitado": "licitado",
       "provTag": "Los proveedores",
-      "provTitle": "Quién cobra",
-      "provIntro": "Top de proveedores por monto ajustado (se quitaron los registros del propio organismo como «proveedor» y de otras reparticiones estatales, que son artefactos del dato). El primero concentra una porción enorme y merece su propia mirada.",
-      "provChart": "Top de proveedores de la DGC",
-      "provNote": "KALTE S.A. encabeza con una porción muy grande del gasto ajustado; conviene abrir sus contratos para entender de qué se trata. SAMALIR, TECHNO GAMING e I.C.M. son proveedores recurrentes del negocio del juego (fichas, máquinas, repuestos).",
+      "provTitle": "A quién le adjudica",
+      "provIntro": "Los diez proveedores con más monto adjudicado desde 2015. Quedan afuera los organismos del Estado. En las compras con varios ganadores, cada uno cuenta sus renglones.",
+      "provChart": "Adjudicado por proveedor, 2015–2026",
+      "provNote": "Los cuatro primeros alquilan salas. KALTE y HRU figuran con el mismo RUT en el registro oficial, por eso van juntos. Los alquileres de NARANPARK, MANTEO y GADAMIX tienen renovaciones anuales que repiten el contrato entero, de 180 o 200 meses. Acá cada renovación cuenta 12 meses. Hasta el 24 de diciembre de 2026 esta página publicaba $ 15.400 M y 11.630 contratos: el monto recortaba alquileres reales, y la cuenta sumaba también llamados y modificaciones.",
       "deepTag": "Deep-dive",
       "deepTitle": "La punta del ovillo: la cortesía",
       "deepDek": "El rubro donde la excepción de «exclusividad» se vuelve más difícil de sostener: la comida y bebida que se regala a los jugadores. 22 proveedores para un servicio «exclusivo».",
@@ -530,8 +533,7 @@ export const INV_CONTENT = {
         "This is an analysis of public procurement data, which is public record. It documents verifiable facts — amounts, dates, suppliers, procurement method — and flags patterns worth scrutiny, keeping proven facts apart from open questions.",
         "An exception purchase, a high price or supplier concentration is not, on its own, proof of wrongdoing. Many contracts may have valid administrative justification. The goal is to enable citizen oversight, not to issue a verdict.",
         "Companies and people are named only as state suppliers, as they appear in the official system. Anyone named may add their response or correct a figure, and it will be incorporated."
-      ],
-      "dataNote": "The agency raw totals are inflated by a few records with corrupt quantities; a plausibility-capped total is used, and rubros are led by contract counts (exact). Per-rubro spend is approximate."
+      ]
     },
     "cat": {
       "competitivo": "Competitive",
@@ -544,8 +546,7 @@ export const INV_CONTENT = {
       "publica": "Public tender",
       "concurso": "Price contest",
       "excepcion": "Exception purchase",
-      "otros": "Concession / other",
-      "sinDato": "no method in the data"
+      "otros": "Concession / other"
     },
     "rubro": {
       "cortesia": "Courtesy consumption",
@@ -572,9 +573,9 @@ export const INV_CONTENT = {
       "cardCasinos": {
         "eyebrow": "The full investigation",
         "title": "State Casinos: all the spending",
-        "dek": "11,630 contracts since 2002. What it buys, from whom, and how: mostly direct contracting, with public tender the rarity. The full map of the agency.",
+        "dek": "6,853 awards since 2002. Seven of every ten pesos awarded since 2015 are leases of gaming halls.",
         "tags": [
-          "$15,400 M capped",
+          "$19,372 M since 2015",
           "method verified",
           "concentration"
         ]
@@ -594,7 +595,7 @@ export const INV_CONTENT = {
       "cardIm": {
         "eyebrow": "Departmental governments",
         "title": "Montevideo in the red: the discretionary spend",
-        "dek": "In 2024 the city posted its biggest deficit in ten years (USD 82.6 M) and kept paying for advertising, shows, catering and merchandising. The discretionary spend, contract by contract.",
+        "dek": "In 2024 the city posted its biggest deficit in ten years (USD 82.6 M) and kept paying for advertising, shows and catering. The discretionary spend, contract by contract.",
         "tags": [
           "deficit ×8",
           "$400 M discretionary",
@@ -702,7 +703,7 @@ export const INV_CONTENT = {
         "tags": [
           "-9.09% hours, +10.00% per hour",
           "20.59% of the OSE contract",
-          "7 contracts are 71.56%"
+          "7 contracts are 69.96%"
         ]
       },
       "cardGenero": {
@@ -827,39 +828,39 @@ export const INV_CONTENT = {
       "fileInciso": "05 · UE 013",
       "kicker": "Full investigation · Con la tuya, contribuyente",
       "title": "All the spending of State Casinos",
-      "dek": "The Directorate of Casinos made 11,630 contracts in 24 years. This is the full map: how much, on what, from whom and — above all — how it buys.",
+      "dek": "The Directorate of Casinos records 6,853 awards since 2002. Seven of every ten pesos awarded since 2015 are leases of gaming halls.",
       "chips": [
-        "11,630 contracts",
-        "≈ $15,400 M capped",
+        "6,853 awards",
+        "$19,372 M since 2015",
         "2002–2026",
         "MEF · Inciso 05"
       ],
-      "statContracts": "contracts 2002–2026",
-      "statCapped": "plausibility-capped spend",
-      "statCappedSub": "raw totals are inflated by outliers",
-      "statRubros": "distinct rubros purchased",
-      "statExcepcion": "of this group, by “exclusive supplier”",
+      "statContracts": "awards 2002–2026",
+      "statCapped": "awarded since 2015",
+      "statCappedSub": "measured on December 24, 2026",
+      "statRubros": "distinct items purchased",
+      "statExcepcion": "of the amount in the eight verified categories, by “exclusive supplier”",
       "queTag": "What it buys",
-      "queTitle": "From slots to cleaning",
-      "queIntro": "A state casino spending is half the gambling business — machines, chips, parts, cash-in-transit — and half running a big venue: cleaning, security, AC, advertising. These are the rubros with the most contracts (the most reliable measure; per-rubro spend is approximate).",
-      "queChart": "DGC rubros by contract count",
+      "queTitle": "Rent takes the money; cleaning takes the paperwork",
+      "queIntro": "Since 2015, 55 awards for leases of halls and premises add up to $13,647 M, 70% of the amount awarded. A single one, from December 2025, commits US$97.9 M over 180 months. The rest is spread over thousands of small purchases. These are the items that repeat the most.",
+      "queChart": "The ten items with the most awards",
       "comoTag": "How it buys",
       "comoTitle": "Public tender is the exception",
-      "comoIntro": "The TOCAF makes public tender the general rule. At the DGC, of purchases with a recorded method, public tenders are just 216 of over 4,400. Direct contracting and its variants dominate.",
-      "comoChart": "Procurement methods (historical)",
-      "comoFindingTitle": "2,921 direct purchases, 216 public tenders",
-      "comoFinding": "Not all direct buying is objectionable — an urgent part, a small amount. But the ratio shows where to look: the less that is tendered, the less competition, and the more weight falls on the discretionary choice of whom to buy from.",
+      "comoIntro": "The TOCAF makes public tender the general rule. Of the 2,966 Casinos calls with a published method, 99 are public tenders. Direct purchase and its variants are the majority.",
+      "comoChart": "Method of the calls, 2002–2026",
+      "comoFindingTitle": "2,156 direct purchases, 99 public tenders",
+      "comoFinding": "A direct purchase can be correct: an urgent part, a small amount. The number of calls does not measure money. It does show how many times the agency chose without a tender.",
       "mapaTag": "The map",
-      "mapaTitle": "What is tendered and what is bought sole-source",
+      "mapaTitle": "What is tendered and what is bought without a tender",
       "mapaIntro": "We verified, record by record, the method of eight rubros. A logic appears: goods that can be specified in a tender document are tendered; the “exclusivity” exception is kept for proprietary hardware and for hospitality.",
       "mapaChart": "Eight rubros by method (DGC amount)",
       "mapaExcepcion": "by “exclusive supplier”",
       "mapaLicitado": "tendered",
       "provTag": "The suppliers",
-      "provTitle": "Who gets paid",
-      "provIntro": "Top suppliers by capped amount (the agency own records as “supplier” and those of other state bodies were removed as data artifacts). The first concentrates a huge share and deserves its own look.",
-      "provChart": "Top DGC suppliers",
-      "provNote": "KALTE S.A. leads with a very large share of capped spend; its contracts are worth opening to understand what they are. SAMALIR, TECHNO GAMING and I.C.M. are recurring suppliers of the gambling business (chips, machines, parts).",
+      "provTitle": "Who wins the awards",
+      "provIntro": "The ten suppliers that were awarded the most since 2015. State bodies are left out. In purchases with several winners, each one counts its own lines.",
+      "provChart": "Awarded by supplier, 2015–2026",
+      "provNote": "The first four lease gaming halls. KALTE and HRU appear under the same tax id in the official record, so they go together. The leases of NARANPARK, MANTEO and GADAMIX have yearly renewals that repeat the whole contract, 180 or 200 months. Here each renewal counts 12 months. Until December 24, 2026 this page published $15,400 M and 11,630 contracts: the amount cut out genuine leases, and the count also included calls and amendments.",
       "deepTag": "Deep-dive",
       "deepTitle": "The loose thread: courtesy consumption",
       "deepDek": "The rubro where the “exclusivity” exception is hardest to sustain: the food and drink comped to gamblers. 22 suppliers for an “exclusive” service.",

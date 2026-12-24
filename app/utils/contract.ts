@@ -135,6 +135,12 @@ export function contractAmount(c?: ContractLike | null): number | null {
   return typeof a === 'number' && Number.isFinite(a) ? a : null
 }
 
+/** El aviso de cada corrección. Las demás razones usan el texto general. */
+const VERIFIED_HELP_KEYS: Record<string, string> = {
+  'renewal-repeats-contract': 'contract.verifiedRenewalHelp',
+  'price-list': 'contract.verifiedPriceListHelp',
+}
+
 /**
  * The audit record left when a release's header total was corrected against
  * the government's own published figure (see
@@ -152,6 +158,8 @@ export function contractVerifiedOverride(c?: ContractLike | null): {
   officialTotal: number
   officialCurrency: string
   previousPrimaryAmount: number | null
+  /** Clave de i18n: por qué el total publicado no es el del feed. */
+  helpKey: string
 } | null {
   const v = c?.amount?.verifiedOverride as Record<string, unknown> | null | undefined
   if (!v || typeof v !== 'object' || typeof v.sourceUrl !== 'string') return null
@@ -161,6 +169,7 @@ export function contractVerifiedOverride(c?: ContractLike | null): {
     officialCurrency: String(v.officialCurrency ?? ''),
     previousPrimaryAmount:
       typeof v.previousPrimaryAmount === 'number' ? v.previousPrimaryAmount : null,
+    helpKey: VERIFIED_HELP_KEYS[String(v.reason)] ?? 'contract.verifiedTotalHelp',
   }
 }
 

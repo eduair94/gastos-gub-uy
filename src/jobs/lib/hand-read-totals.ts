@@ -14,13 +14,15 @@
  * lo explique. No sirve un total que no concierne a la compra: la de pan del Hospital Español arrastra
  * al final el importe de otra, de 2011.
  */
-import { storedTotal } from "./lumpsum-candidates";
+import type { VerifiedOverride } from "../../../shared/utils/verified-override";
+import { detalleUrl } from "./comprasestatales-total";
 
 export interface HandReadTotal {
   feedTotal: number;
   total: number;
   currency: "UYU" | "USD";
-  document: string;
+  /** El archivo de la resolución. Sin él, el total sale de la ficha oficial. */
+  document?: string;
   basis: string;
 }
 
@@ -41,15 +43,62 @@ export const HAND_READ_TOTALS: Record<string, HandReadTotal> = {
   "adjudicacion-1096752": { feedTotal: 4_590_000, total: 4_590, currency: "USD", document: "acta_1096752.PDF", basis: "cotización adjudicada" },
   "adjudicacion-1100652": { feedTotal: 5_000_596, total: 1_185.2, currency: "USD", document: "acta_1100652.pdf", basis: "dos adjudicaciones en el mismo archivo: U$S 734,20 y U$S 451" },
   "adjudicacion-1164695": { feedTotal: 183_800_139.41, total: 204_453, currency: "USD", document: "reiter_1164695.pdf", basis: "monto del procedimiento reiterado" },
+  // El feed trae el mismo precio global en pesos y en dólares, y multiplica los dos. Con dos monedas el
+  // corrector no compara solo: acá `feedTotal` es la parte en la moneda del total oficial.
+  "adjudicacion-5484": { feedTotal: 53_159_750, total: 205_250, currency: "USD", basis: "total de la ficha; el feed lo multiplica por 259 validadores" },
+  "adjudicacion-38858": { feedTotal: 157_500, total: 200_000, currency: "UYU", basis: "total de la ficha; el feed multiplica U$S 6.117 por 500 frascos" },
+  "adjudicacion-63624": { feedTotal: 95_148_000, total: 1_585_800, currency: "UYU", basis: "total de la ficha; el feed lo multiplica por 60" },
 };
 
-type Release = NonNullable<Parameters<typeof storedTotal>[0]> & { id?: string };
+/**
+ * Renovaciones anuales de Casinos que repiten el contrato entero.
+ *
+ * La Dirección General de Casinos alquila salas por contratos de 180 o 200 meses. Publica una renovación
+ * por año. Las dos primeras de cada contrato traen 12 meses. Las siguientes traen otra vez los 180 o 200:
+ * el sitio sumaba el mismo contrato seis veces. Se cuentan 12 meses, al precio mensual que publica cada
+ * una. Leído el 24-12-2026 en la ficha del contrato original, que lista las renovaciones.
+ *
+ * El organismo publica una renovación nueva cada enero. Si repite el contrato entero, agregala acá.
+ */
+const RENEWED_CONTRACTS = [
+  { original: "332574", months: 180, monthly: 283_636.07, renewals: ["841686", "923515", "1008356", "1098452", "1213923", "1304291"] },
+  { original: "328427", months: 200, monthly: 255_152, renewals: ["773001", "841990", "920893", "1011881", "1102142", "1208195"] },
+  { original: "231087", months: 180, monthly: 64_859.5, renewals: ["1032584"] },
+];
+
+export const RENEWALS = new Map<string, { feedTotal: number; total: number; currency: string; original: string }>(RENEWED_CONTRACTS.flatMap(({ original, months, monthly, renewals }) =>
+  renewals.map((id) => [`adjudicacion-${id}`, {
+    feedTotal: monthly * months, total: monthly * 12, currency: "USD", original,
+  }] as const)));
+
+type Release = { id?: string; amount?: { totalAmounts?: unknown } };
+
+/** Lo que el feed suma en una moneda. `totalAmounts` es un Map en Mongoose y un objeto con `.lean()`. */
+function feedTotalIn(release: Release, currency: string): number | null {
+  const raw = release.amount?.totalAmounts;
+  const value = raw instanceof Map ? raw.get(currency) : (raw as Record<string, unknown> | undefined)?.[currency];
+  return typeof value === "number" ? value : null;
+}
 
 /** El total leído a mano para esta compra, mientras el feed siga publicando el que se comparó. */
-export function handReadTotal(release: Release): { amount: number; currency: string; url: string } | null {
-  const read = HAND_READ_TOTALS[release.id ?? ""];
-  if (!read) return null;
-  const stored = storedTotal(release);
-  if (!stored || stored.currency !== read.currency || Math.abs(stored.amount - read.feedTotal) >= 1) return null;
-  return { amount: read.total, currency: read.currency, url: RESOLUTIONS + read.document };
+export function handReadTotal(release: Release): {
+  amount: number;
+  currency: string;
+  url: string;
+  reason: VerifiedOverride["reason"];
+  feedTotal: number;
+} | null {
+  const id = release.id ?? "";
+  const read = HAND_READ_TOTALS[id];
+  const renewal = RENEWALS.get(id);
+  const row = read ?? renewal;
+  const feedTotal = row ? feedTotalIn(release, row.currency) : null;
+  if (!row || feedTotal === null || Math.abs(feedTotal - row.feedTotal) >= 1) return null;
+  return { amount: row.total, currency: row.currency, feedTotal, ...source() };
+
+  function source(): { url: string; reason: VerifiedOverride["reason"] } {
+    if (renewal) return { url: detalleUrl(renewal.original), reason: "renewal-repeats-contract" };
+    if (read?.document) return { url: RESOLUTIONS + read.document, reason: "stated-in-resolution" };
+    return { url: detalleUrl(id.replace("adjudicacion-", "")), reason: "lumpsum-in-unit-price" };
+  }
 }

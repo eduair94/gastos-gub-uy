@@ -25,13 +25,13 @@
  *   - `awards.items.unit.value` mezcla monedas dentro del mismo contrato. Sumar sin agrupar por
  *     `currency` produce un total sin sentido. Todas las cifras de rubros de esta pieza son UYU.
  *   - El proveedor se mide por `awards.suppliers.id` y con las DOS grafías del RUT (`R/…` y `R…`).
- *     Medir SACEEM por nombre da 43.859 millones; por RUT da 48.034.
+ *     Medir SACEEM por nombre da 43.859 millones; por RUT daba 48.034 el 16-08-2026.
  *   - Se descartan las adjudicaciones de más de 50.000 millones de pesos (techo de artefacto del
  *     sitio). Sin ese techo, 2019 da 111.056 millones en rubros de obra, más que todo el gasto
  *     registrado de ese año.
  *   - Deduplicación por `ocid`: el feed publica varios registros por compra (aclaración, ajuste).
  *
- * Medido el 2026-08-16 sobre el corpus en vivo.
+ * Medido el 24-12-2026 sobre el corpus en vivo, con los precios en dólares ya convertidos.
  */
 
 export type Locale = 'es' | 'en'
@@ -99,7 +99,7 @@ export interface SuncaContent {
 }
 
 /** Fecha de medición sobre el corpus en vivo. */
-export const SUNCA_MEASURED_ON = '2026-08-16'
+export const SUNCA_MEASURED_ON = '2026-12-24'
 
 const CONTENT: Record<Locale, SuncaContent> = {
   es: {
@@ -112,15 +112,15 @@ const CONTENT: Record<Locale, SuncaContent> = {
     portada: {
       cifras: [
         { valor: '−9,09%', etiqueta: 'de horas por semana, no −10%: la jornada baja de 44 a 40', sub: 'A salario semanal constante, el costo por hora sube +10,00%. Son dos números distintos y varios medios los publicaron como si fueran el mismo.' },
-        { valor: '20,59%', etiqueta: 'del lado en pesos del mayor contrato de obra del registro son ajuste paramétrico y leyes sociales', sub: 'OSE, Licitación Pública 24711/2023. No es una estimación: son dos líneas de precio con nombre propio en la adjudicación publicada.' },
-        { valor: '159.853 millones', etiqueta: 'de pesos adjudicó el Estado en rubros de obra entre 2019 y 2026', sub: '9.874 adjudicaciones. Siete contratos concentran el 71,56%: seis viales y un centro de reclusión.' },
+        { valor: '20,59%', etiqueta: 'del lado en pesos del contrato de saneamiento de OSE de 2024 son ajuste paramétrico y leyes sociales', sub: 'OSE, Licitación Pública 24711/2023. No es una estimación: son dos líneas de precio con nombre propio en la adjudicación publicada.' },
+        { valor: '163.513 millones', etiqueta: 'de pesos adjudicó el Estado en rubros de obra entre 2019 y 2026', sub: '10.602 adjudicaciones. Siete contratos concentran el 69,96%: seis viales y un centro de reclusión.' },
         { valor: '4 de 4', etiqueta: 'cifras de costo que circularon en prensa no citan el estudio del que salen', sub: 'El 9% de mano de obra, el 10% de costo de obra, el 5,5% de precio de venta y el 30% de brecha de productividad. Ninguna nota nombra la fuente.' },
       ],
       parrafos: [
         'El 4 de agosto de 2026 el SUNCA y las gremiales empresariales de la construcción anunciaron un preacuerdo. La asamblea del sindicato lo aprobó el 13 de agosto y la firma fue el 15 en la Dirección Nacional de Trabajo. El convenio rige de abril de 2026 a marzo de 2031. Baja la jornada de 44 a 40 horas semanales en cuatro escalones, entre 2027 y 2030, sin reducción de salario.',
         'A partir de ahí la discusión se movió a los costos, y ahí empezó el problema. Los porcentajes que circularon —9% de aumento del costo de la mano de obra por hora, 10% de aumento del costo de obra, 5,5% de aumento del precio de venta de una vivienda— aparecen atribuidos a «estudios comparativos internacionales» que ningún medio nombra. Fuimos a buscarlos y no están.',
         'Este sitio no puede medir salarios: el registro de compras públicas no los tiene. Sí puede medir una cosa que nadie midió, y que es específica del Estado. Cuando el Estado contrata una obra, el precio no es fijo. El Pliego Único de obras públicas prevé fórmulas paramétricas, y el índice de mano de obra que las alimenta se calcula a partir del laudo del Consejo de Salarios. Es decir: el convenio que firmaron el sindicato y las cámaras reprecia, por diseño, lo que paga el contribuyente.',
-        'El tamaño de ese canal se ve en los rubros. En el mayor contrato de obra del registro —el saneamiento de OSE adjudicado en 2024 a SACEEM, CIEMSA, TEYMA y una empresa brasileña— la adjudicación publica 416 líneas de precio. Entre ellas hay 80 líneas llamadas «Ajuste Paramétrico» por 3.408 millones de pesos y 151 líneas llamadas «LL SS» —leyes sociales— por 2.824 millones. Juntas son el 20,59% del lado en pesos del contrato, y el contrato tiene rubros previstos hasta 2029.',
+        'El tamaño de ese canal se ve en los rubros. Un caso es el saneamiento de OSE adjudicado en 2024 a SACEEM, CIEMSA, TEYMA y una empresa brasileña. La adjudicación publica 416 líneas de precio. Entre ellas hay 80 líneas llamadas «Ajuste Paramétrico» por 3.408 millones de pesos y 151 líneas llamadas «LL SS» —leyes sociales— por 2.824 millones. Juntas son el 20,59% del lado en pesos del contrato, y el contrato tiene rubros previstos hasta 2029.',
         'Con eso alcanza para una cuenta que el debate no hizo. Si la mano de obra con sus leyes sociales es el 20,16% de ese contrato, un aumento del 10% en el costo por hora agrega alrededor del 2% al contrato, no el 10% que se publicó. Para que un contrato de obra subiera 10% por esta vía, la mano de obra tendría que ser casi todo el costo. No lo es en ninguno de los contratos que pudimos abrir.',
       ],
       ficha: {
@@ -200,7 +200,7 @@ const CONTENT: Record<Locale, SuncaContent> = {
       cuentas: [
         { formula: '4 ÷ 44', resultado: '−9,09%', lectura: 'Cuánto baja la jornada. Es el número que corresponde a «cuatro horas menos».' },
         { formula: '44 ÷ 40', resultado: '+10,00%', lectura: 'Cuánto sube el costo de cada hora, si el salario semanal no cambia.' },
-        { formula: '+10,00% × 20,16%', resultado: '≈ +2,0%', lectura: 'Cuánto agrega al mayor contrato de obra del registro, donde el jornal con sus leyes sociales es el 20,16% del total.' },
+        { formula: '+10,00% × 20,16%', resultado: '≈ +2,0%', lectura: 'Cuánto agrega al contrato de saneamiento de OSE de 2024, donde el jornal con sus leyes sociales es el 20,16% del total.' },
       ],
     },
     claims: {
@@ -246,7 +246,7 @@ const CONTENT: Record<Locale, SuncaContent> = {
       parrafos: [
         'Un convenio colectivo obliga a las empresas del sector, no al Estado. Pero el Estado es cliente de esas empresas, y sus contratos de obra no tienen precio fijo. El Pliego Único de obras públicas prevé fórmulas paramétricas con coeficientes de mano de obra y de materiales declarados en el pliego. El índice de mano de obra se construye a partir del laudo del Consejo de Salarios: cuando el laudo se mueve, el índice se mueve.',
         'Eso convierte al Estado en el que carga el riesgo del costo laboral en obra pública. Un comprador privado que ve subir el precio puede postergar la obra. Las certificaciones de avance de obra que paga el Estado absorben la variación paramétrica y siguen. La diferencia no es de tamaño: es de quién puede decir que no.',
-        'El registro de compras públicas lo muestra sin necesidad de interpretar nada, porque cuatro organismos publican la adjudicación abierta por rubro. La mayor de todas es la de OSE.',
+        'El registro de compras públicas lo muestra sin necesidad de interpretar nada, porque algunos organismos publican la adjudicación abierta por rubro. La mayor de todas es la de OSE.',
       ],
       contrato: {
         titulo: 'OSE · Licitación Pública 24711/2023',
@@ -268,10 +268,10 @@ const CONTENT: Record<Locale, SuncaContent> = {
     escala: {
       titulo: 'De qué tamaño es la obra pública en el registro',
       parrafos: [
-        'Entre 2019 y 2026 el Estado adjudicó 159.853 millones de pesos en rubros de obra del catálogo estatal —la familia 6, «Construcciones, mejoras y reparaciones extraordinarias»— en 9.874 adjudicaciones. Es una serie muy concentrada: siete contratos son el 71,56% del total.',
+        'Entre 2019 y 2026 el Estado adjudicó 163.513 millones de pesos en rubros de obra del catálogo estatal —la familia 6, «Construcciones, mejoras y reparaciones extraordinarias»— en 10.602 adjudicaciones. Es una serie muy concentrada: siete contratos son el 69,96% del total.',
         'Los siete son seis obras viales y un centro de reclusión. Los seis viales son contratos de diseño, construcción, operación y financiamiento de la Dirección Nacional de Vialidad —los circuitos 3, 5 y 6 y los grupos vial oriental uno y dos y San José—, todos expresados en unidades indexadas. El séptimo es el centro de rehabilitación con tres unidades de internación en Libertad, San José, adjudicado por el Ministerio del Interior en 2024.',
-        'La cara visible del ajuste paramétrico es más chica que eso, y hay que decirlo con precisión. En todo el corpus, 1.188 compras publican rubros con línea de ajuste paramétrico, y son de cuatro organismos: OSE, UTE, la Administración Nacional de Puertos y la Intendencia de Montevideo. En esas compras el ajuste paramétrico es el 8,90% del monto y las leyes sociales el 6,46%. El contrato de saneamiento de OSE pesa tres cuartas partes de ese agregado, así que el porcentaje describe sobre todo a ese contrato.',
-        'Vale una última cifra, porque conecta las dos puntas de esta historia. El presidente de la Cámara de la Construcción que firmó el convenio, Alejandro Ruibal, es director de SACEEM. SACEEM tiene 48.034 millones de pesos adjudicados por el Estado en 130 compras, medido por su RUT en las dos grafías con que el registro lo escribe. Eso no describe ninguna irregularidad. Describe que quien negocia el costo laboral del sector es, además, uno de los mayores contratistas del Estado.',
+        'La cara visible del ajuste paramétrico es más chica que eso, y hay que decirlo con precisión. En todo el corpus, 1.564 compras publican el ajuste paramétrico como un renglón aparte. De ellas, 1.543 son de OSE y de la Administración Nacional de Puertos. En esas 1.564 compras el ajuste paramétrico es el 6,52% del monto y las leyes sociales el 6,26%. El contrato de saneamiento de OSE pesa la mitad de ese agregado, así que el porcentaje describe sobre todo a ese contrato.',
+        'Vale una última cifra, porque conecta las dos puntas de esta historia. El presidente de la Cámara de la Construcción que firmó el convenio, Alejandro Ruibal, es director de SACEEM. SACEEM tiene 56.652 millones de pesos adjudicados por el Estado en 137 compras, incluidas las que ganó en consorcio, medido por su RUT en las dos grafías con que el registro lo escribe. Eso no describe ninguna irregularidad. Describe que quien negocia el costo laboral del sector es, además, uno de los mayores contratistas del Estado.',
       ],
       contratos: [
         { nombre: 'Circuito 3 · Ruta 14 centro-oeste, by pass Sarandí del Yí y conexión con la Ruta 3', organismo: 'Dirección Nacional de Vialidad', ano: '2020', monto: '25.921' },
@@ -287,7 +287,7 @@ const CONTENT: Record<Locale, SuncaContent> = {
       titulo: 'Lo que esta medición no puede decir',
       puntos: [
         'El registro de compras públicas no tiene salarios. No podemos medir cuánto gana un trabajador de la construcción, ni cuánto cambia con el convenio. Todo lo salarial de esta pieza viene de prensa y de normas, no del corpus.',
-        'El ajuste paramétrico sólo se ve donde el organismo publica la adjudicación abierta por rubro. Son cuatro: OSE, UTE, Puertos y la Intendencia de Montevideo. La Dirección Nacional de Vialidad, que es el mayor comprador de obra del registro, no publica sus contratos con ese desglose. La fórmula existe igual —está en el Pliego Único—, pero no se puede medir desde afuera.',
+        'El ajuste paramétrico sólo se ve donde el organismo publica la adjudicación abierta por rubro. Son sobre todo OSE y Puertos. La Dirección Nacional de Vialidad, que es el mayor comprador de obra del registro, no publica sus contratos con ese desglose. La fórmula existe igual —está en el Pliego Único—, pero no se puede medir desde afuera.',
         'La estimación del jornal a partir de las leyes sociales es una derivación, no un dato publicado. Los tres supuestos están declarados arriba. Si alguno no se cumple, el porcentaje de mano de obra cambia, aunque no lo suficiente como para acercarse al 100% que exigiría la cifra del 10% que circuló.',
         'Una parte importante de la obra pública uruguaya no pasa por este registro. Los contratos de participación público-privada, los fideicomisos viales y las obras que financia la Corporación Vial del Uruguay tienen sus propios circuitos. Los siete contratos grandes que sí aparecen acá son la parte que el portal de compras publicó, no el universo.',
         'No medimos el efecto del convenio sobre el empleo, ni sobre la informalidad del sector, ni sobre el precio de la vivienda. Son preguntas legítimas y no se responden con este corpus. Cualquiera que las responda con una cifra debería decir de qué serie salió.',
@@ -322,15 +322,15 @@ const CONTENT: Record<Locale, SuncaContent> = {
     portada: {
       cifras: [
         { valor: '−9.09%', etiqueta: 'fewer hours per week — not −10%: the week goes from 44 to 40', sub: 'At constant weekly pay, hourly cost rises +10.00%. Two different numbers, and several outlets published them as if they were one.' },
-        { valor: '20.59%', etiqueta: 'of the peso side of the largest works contract on record is parametric adjustment plus social contributions', sub: 'OSE, Public Tender 24711/2023. Not an estimate: two named price lines in the published award.' },
-        { valor: '159,853 million', etiqueta: 'pesos awarded by the state in works categories between 2019 and 2026', sub: '9,874 awards. Seven contracts are 71.56% of it: six road schemes and one prison complex.' },
+        { valor: '20.59%', etiqueta: 'of the peso side of the 2024 OSE sanitation contract is parametric adjustment plus social contributions', sub: 'OSE, Public Tender 24711/2023. Not an estimate: two named price lines in the published award.' },
+        { valor: '163,513 million', etiqueta: 'pesos awarded by the state in works categories between 2019 and 2026', sub: '10,602 awards. Seven contracts are 69.96% of it: six road schemes and one prison complex.' },
         { valor: '4 of 4', etiqueta: 'cost figures that circulated in the press cite no study', sub: 'The 9% labour cost, the 10% works cost, the 5.5% sale price and the 30% productivity gap. No article names the source.' },
       ],
       parrafos: [
         'On 4 August 2026 SUNCA and the construction employer chambers announced a pre-agreement. The union assembly approved it on 13 August and it was signed on the 15th at the National Labour Directorate. The agreement runs from April 2026 to March 2031. It cuts the week from 44 to 40 hours in four steps between 2027 and 2030, with no pay cut.',
         'From there the argument moved to costs, and that is where it broke down. The percentages that circulated — 9% higher hourly labour cost, 10% higher works cost, 5.5% higher house sale price — are attributed to "international comparative studies" that no outlet names. We went looking for them and they are not there.',
         'This site cannot measure wages: the procurement record does not hold them. It can measure one thing nobody measured, and it is specific to the state. When the state contracts works, the price is not fixed. The standard public works conditions provide for parametric formulas, and the labour index feeding them is built from the wage council rate. So the agreement signed by the union and the chambers reprices, by design, what the taxpayer pays.',
-        'The size of that channel shows up in the price lines. In the largest works contract on record — the OSE sanitation scheme awarded in 2024 to SACEEM, CIEMSA, TEYMA and a Brazilian firm — the award publishes 416 price lines. Among them are 80 lines called "Ajuste Paramétrico" worth 3,408 million pesos and 151 lines called "LL SS" — social contributions — worth 2,824 million. Together they are 20.59% of the peso side, and the contract has lines budgeted through 2029.',
+        'The size of that channel shows up in the price lines. One case is the OSE sanitation scheme awarded in 2024 to SACEEM, CIEMSA, TEYMA and a Brazilian firm. The award publishes 416 price lines. Among them are 80 lines called "Ajuste Paramétrico" worth 3,408 million pesos and 151 lines called "LL SS" — social contributions — worth 2,824 million. Together they are 20.59% of the peso side, and the contract has lines budgeted through 2029.',
         'That is enough for a calculation the debate never made. If labour plus its social contributions is 20.16% of that contract, a 10% rise in hourly cost adds about 2% to the contract, not the 10% that was published. For a works contract to rise 10% through this channel, labour would have to be nearly the whole cost. It is not, in any contract we could open.',
       ],
       ficha: {
@@ -456,7 +456,7 @@ const CONTENT: Record<Locale, SuncaContent> = {
       parrafos: [
         'A collective agreement binds the firms in the sector, not the state. But the state is a client of those firms, and its works contracts are not fixed-price. The standard public works conditions provide for parametric formulas with labour and materials coefficients declared in the tender documents. The labour index is built from the wage council rate: when the rate moves, the index moves.',
         'That makes the state the party carrying labour cost risk on public works. A private buyer facing a rising price can postpone the job. The progress certificates the state pays absorb the parametric variation and carry on. The difference is not one of size: it is who gets to say no.',
-        'The procurement record shows this without any interpretation, because four bodies publish the award broken out by price line. The largest of them is OSE.',
+        'The procurement record shows this without any interpretation, because some bodies publish the award broken out by price line. The largest of them is OSE.',
       ],
       contrato: {
         titulo: 'OSE · Public Tender 24711/2023',
@@ -478,10 +478,10 @@ const CONTENT: Record<Locale, SuncaContent> = {
     escala: {
       titulo: 'How big public works are in the record',
       parrafos: [
-        'Between 2019 and 2026 the state awarded 159,853 million pesos in works categories of the state catalogue — family 6, "Construction, improvements and extraordinary repairs" — across 9,874 awards. The series is highly concentrated: seven contracts are 71.56% of the total.',
+        'Between 2019 and 2026 the state awarded 163,513 million pesos in works categories of the state catalogue — family 6, "Construction, improvements and extraordinary repairs" — across 10,602 awards. The series is highly concentrated: seven contracts are 69.96% of the total.',
         'The seven are six road schemes and one prison complex. The six road schemes are design, build, operate and finance contracts from the National Roads Directorate — circuits 3, 5 and 6, the two Grupo Vial Oriental contracts and San José — all denominated in indexed units. The seventh is the rehabilitation centre with three detention units at Libertad, San José, awarded by the Interior Ministry in 2024.',
-        'The visible face of parametric adjustment is smaller than that, and it has to be said precisely. Across the whole corpus, 1,188 purchases publish items with a parametric adjustment line, and they come from four bodies: OSE, UTE, the National Ports Administration and the Montevideo city government. In those purchases parametric adjustment is 8.90% of the amount and social contributions 6.46%. The OSE sanitation contract is three quarters of that aggregate, so the percentage mostly describes that one contract.',
-        'One last figure, because it links both ends of this story. The construction chamber president who signed the agreement, Alejandro Ruibal, is a director of SACEEM. SACEEM holds 48,034 million pesos awarded by the state across 130 purchases, measured by its tax ID in both spellings the record uses. That describes no irregularity. It describes that the person negotiating the sector\'s labour cost is also one of the state\'s largest contractors.',
+        'The visible face of parametric adjustment is smaller than that, and it has to be said precisely. Across the whole corpus, 1,564 purchases publish parametric adjustment as a separate line. Of those, 1,543 come from OSE and the National Ports Administration. In those 1,564 purchases parametric adjustment is 6.52% of the amount and social contributions 6.26%. The OSE sanitation contract is half of that aggregate, so the percentage mostly describes that one contract.',
+        'One last figure, because it links both ends of this story. The construction chamber president who signed the agreement, Alejandro Ruibal, is a director of SACEEM. SACEEM holds 56,652 million pesos awarded by the state across 137 purchases, including those won in a consortium, measured by its tax ID in both spellings the record uses. That describes no irregularity. It describes that the person negotiating the sector\'s labour cost is also one of the state\'s largest contractors.',
       ],
       contratos: [
         { nombre: 'Circuit 3 · Route 14 centre-west, Sarandí del Yí bypass and the link to Route 3', organismo: 'National Roads Directorate', ano: '2020', monto: '25,921' },
@@ -497,7 +497,7 @@ const CONTENT: Record<Locale, SuncaContent> = {
       titulo: 'What this measurement cannot say',
       puntos: [
         'The procurement record holds no wages. We cannot measure what a construction worker earns, or how the agreement changes it. Everything about pay here comes from the press and from law, not from the corpus.',
-        'Parametric adjustment is only visible where the body publishes the award broken out by price line. Four do: OSE, UTE, Ports and the Montevideo city government. The National Roads Directorate, the largest works buyer on record, does not publish its contracts with that breakdown. The formula exists all the same — it is in the standard conditions — but it cannot be measured from outside.',
+        'Parametric adjustment is only visible where the body publishes the award broken out by price line. They are mostly OSE and Ports. The National Roads Directorate, the largest works buyer on record, does not publish its contracts with that breakdown. The formula exists all the same — it is in the standard conditions — but it cannot be measured from outside.',
         'Estimating the wage bill from the social contributions line is a derivation, not a published figure. The three assumptions are stated above. If one fails the labour share moves, though not nearly enough to approach the 100% that the circulated 10% figure would require.',
         'A large part of Uruguayan public works never passes through this record. Public-private partnership contracts, road trusts and works financed by Corporación Vial del Uruguay run on their own circuits. The seven large contracts that do appear here are what the procurement portal published, not the universe.',
         'We do not measure the agreement\'s effect on employment, on informality in the sector, or on house prices. Those are legitimate questions and this corpus does not answer them. Anyone answering them with a figure should say which series it came from.',

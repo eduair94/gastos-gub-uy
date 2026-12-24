@@ -289,7 +289,7 @@ function qtyLabel(it: { quantity?: number | null, unitName?: string }): string {
         >
           <span
             class="tag tag--activo"
-            :title="t('contract.verifiedTotalHelp')"
+            :title="t(verifiedOverride.helpKey)"
           >
             <v-icon size="12">
               mdi-check-decagram
@@ -297,7 +297,7 @@ function qtyLabel(it: { quantity?: number | null, unitName?: string }): string {
             {{ t('contract.verifiedTotalBadge') }}
           </span>
           <p class="idlg__verifiedhelp">
-            {{ t('contract.verifiedTotalHelp') }}
+            {{ t(verifiedOverride.helpKey) }}
             <a
               :href="verifiedOverride.sourceUrl"
               target="_blank"
@@ -375,7 +375,7 @@ function qtyLabel(it: { quantity?: number | null, unitName?: string }): string {
             v-if="verifiedOverride"
             class="idlg__verifiedcaption"
           >
-            {{ t('contract.verifiedTotalHelp') }}
+            {{ t(verifiedOverride.helpKey) }}
           </p>
           <div class="idlg__totalrow">
             <span>{{ t('common.total') }}</span>
