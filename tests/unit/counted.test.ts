@@ -39,9 +39,7 @@ for (const [label, loc] of locales) {
 
   // Un mensaje que es sólo «número + sustantivo» no puede tener una única forma.
   const fixedPlural = leaves(loc).filter(([, v]) => /^\{(n|count)\} \p{L}+$/u.test(v))
-  // `casos.count` cuenta todas las fichas publicadas: nunca vale 1.
-  const allowed = new Set(['casos.count'])
-  assert.deepEqual(fixedPlural.filter(([k]) => !allowed.has(k)), [], `${label}: usá useCounted()`)
+  assert.deepEqual(fixedPlural, [], `${label}: usá useCounted()`)
 
   // Los resúmenes reciben el número ya escrito.
   for (const page of ['suppliers', 'products', 'buyers']) {

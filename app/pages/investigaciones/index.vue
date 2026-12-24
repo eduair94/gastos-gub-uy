@@ -172,7 +172,7 @@ useSeo(() => ({
         >
           <span class="casohub__emoji">{{ th.emoji }}</span>
           <span class="casohub__label">{{ casoThemeText(th).label }}</span>
-          <span class="casohub__n u-mono">{{ th.count }}</span>
+          <span class="casohub__n u-mono">{{ formatNumber(th.count) }}</span>
         </NuxtLink>
       </div>
 
@@ -181,12 +181,12 @@ useSeo(() => ({
           :to="localePath('/investigaciones/casos')"
           class="u-cta casohub__cta"
         >
-          {{ t('casos.hub.cta', { n: casoTotal }) }}
+          {{ t('casos.hub.cta', { n: formatNumber(casoTotal) }) }}
           <v-icon size="16">
             mdi-arrow-right
           </v-icon>
         </NuxtLink>
-        <span class="casohub__meta u-mono">{{ t('casos.sourcesTotal', { n: casoSources }) }}</span>
+        <span class="casohub__meta u-mono">{{ t('casos.sourcesTotal', { n: formatNumber(casoSources) }) }}</span>
       </div>
     </InvSection>
 

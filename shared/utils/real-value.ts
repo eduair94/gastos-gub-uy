@@ -88,3 +88,26 @@ export function toTodayUyu(
   if (!r?.ui) return null
   return nominal * (table.latestUi / r.ui)
 }
+
+/**
+ * El total de una compra en pesos de hoy, sumando cada moneda de `totalAmounts`.
+ *
+ * CUIDADO: si una sola moneda no se puede convertir, devuelve `null`. Una suma parcial miente:
+ * 9.816 compras tienen dos monedas y mostraban sólo su parte en pesos («$ 2.001.274 ≈ $ 229.665
+ * a valores de hoy»).
+ */
+export function totalTodayUyu(
+  totals: Record<string, number> | null | undefined,
+  date: string | Date | null | undefined,
+  table: RateTable,
+): number | null {
+  const parts = Object.entries(totals ?? {}).filter(([, amount]) => amount !== 0)
+  if (!parts.length) return null
+  let sum = 0
+  for (const [currency, amount] of parts) {
+    const today = toTodayUyu(amount, currency, date, table)
+    if (today === null) return null
+    sum += today
+  }
+  return sum
+}

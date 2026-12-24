@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pageFromQuery, queryText } from '../../app/utils/route-query'
-import { seoPage } from '../../app/utils/seo-page'
+import { canonicalUrl, seoPage } from '../../app/utils/seo-page'
 
 assert.deepEqual(seoPage('2', 10), { suffix: '?page=2', beyond: false })
 assert.equal(pageFromQuery('10'), 10)
@@ -19,6 +19,13 @@ for (const bad of [undefined, '', '1', '0', '-3', '2.5', 'abc', ['2', '3']]) {
   assert.deepEqual(seoPage(bad, 10), { suffix: '', beyond: false }, `«${String(bad)}» no es una página`)
   if (!Array.isArray(bad)) assert.equal(pageFromQuery(bad), 1, `«${String(bad)}» abre la primera página`)
 }
+
+// La portada en inglés decía `/en/` y su sitemap `/en`.
+const SITE = 'https://example.uy'
+assert.equal(canonicalUrl(SITE, '/en/'), `${SITE}/en`)
+assert.equal(canonicalUrl(SITE, '/'), `${SITE}/`)
+assert.equal(canonicalUrl(`${SITE}/`, '//contracts/'), `${SITE}/contracts`)
+assert.equal(canonicalUrl(SITE, '/suppliers/R/210002980010'), `${SITE}/suppliers/R/210002980010`)
 
 // Una página que lee `?page=` y no declara `pages` le dice a Google que sus páginas 2..N son la 1.
 const PAGES = join(__dirname, '../../app/pages')

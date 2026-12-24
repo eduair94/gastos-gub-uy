@@ -45,7 +45,7 @@ const otherThemeItems = computed(() => others.value.map((th: any) => ({
   to: localePath(`/investigaciones/temas/${th.key}`),
   emoji: th.emoji,
   label: (locale.value === 'en' ? th.en : th.es).label,
-  meta: th.count,
+  meta: formatNumber(th.count),
 })))
 
 const sourceTotal = computed<number>(() => res.value?.data?.matchingSourceTotal ?? 0)
@@ -109,7 +109,7 @@ useSeo(() => ({
         :back-label="t('casos.backToAll')"
       >
         <p class="hero__meta u-mono">
-          {{ t('casos.themePageLead', { n: total }) }} · {{ t('casos.sourcesTotal', { n: sourceTotal }) }}
+          {{ t('casos.themePageLead', { n: formatNumber(total) }) }} · {{ t('casos.sourcesTotal', { n: formatNumber(sourceTotal) }) }}
         </p>
       </RecordHero>
 

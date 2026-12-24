@@ -628,6 +628,7 @@
     "noItems": "El registro oficial no detalla artículos para este contrato.",
     "noDocuments": "No hay documentos publicados para este contrato.",
     "showAllDocs": "Ver los {n} documentos",
+    "showAllItems": "Ver los {n} ítems",
     "timeline": {
       "enquiry": "Consultas",
       "tender": "Recepción de ofertas",
@@ -741,7 +742,8 @@
     },
     "referenceHelp": "Cada artículo comparado con las compras del mismo ítem en los últimos 36 meses.",
     "features": {
-      "variation": "Variación"
+      "variation": "Variación",
+      "shared": "Un mismo ítem se adjudicó a varios proveedores. La ficha oficial publica juntas las características de todos, sin decir cuál es de quién."
     },
     "tax": {
       "totalWithTax": "Total con impuestos",
@@ -3905,7 +3907,11 @@
       "disclaimer": "Una ficha no acusa a nadie. Dice quién cuestionó qué, con qué fuente y en qué estado está hoy. Un sobrecosto o una compra directa no son delitos.",
       "backToAll": "Todas las fichas",
       "backToHub": "Investigaciones",
-      "count": "{n} fichas",
+      "stat": {
+        "files": "fichas",
+        "sources": "fuentes citadas",
+        "topics": "temas"
+      },
       "sourcesTotal": "{n} fuentes citadas",
       "themesTitle": "Por tema",
       "themesLead": "{n} frentes donde se discute el dinero público uruguayo.",

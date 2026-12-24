@@ -110,7 +110,7 @@ export function useSeo(input: MaybeRefOrGetter<SeoInput>) {
     const prefixed = resolved.value.path === undefined
       ? path
       : `${localePrefix.value}${path}`
-    const base = `${siteUrl}${prefixed}`.replace(/([^:])\/{2,}/g, '$1/')
+    const base = canonicalUrl(siteUrl, prefixed)
     // A page that hands us a path with its own query string owns it entirely.
     if (path.includes('?')) return base
     return `${base}${paged.value.suffix}`

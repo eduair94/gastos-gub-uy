@@ -628,6 +628,7 @@
     "noItems": "The official record lists no items for this contract.",
     "noDocuments": "No documents are published for this contract.",
     "showAllDocs": "Show all {n} documents",
+    "showAllItems": "Show all {n} items",
     "timeline": {
       "enquiry": "Enquiries",
       "tender": "Bid submission",
@@ -741,7 +742,8 @@
     },
     "referenceHelp": "Each item compared against purchases of the same item over the last 36 months.",
     "features": {
-      "variation": "Variation"
+      "variation": "Variation",
+      "shared": "The same item was awarded to several suppliers. The official page lists the features of all of them together, without saying which belongs to whom."
     },
     "tax": {
       "totalWithTax": "Total with taxes",
@@ -3905,7 +3907,11 @@
       "disclaimer": "A file accuses no one. It states who questioned what, on which source, and where it stands today. A cost overrun or a direct purchase is not a crime.",
       "backToAll": "All files",
       "backToHub": "Investigations",
-      "count": "{n} files",
+      "stat": {
+        "files": "files",
+        "sources": "sources cited",
+        "topics": "topics"
+      },
       "sourcesTotal": "{n} sources cited",
       "themesTitle": "By topic",
       "themesLead": "{n} fronts where Uruguay's public money is argued over.",

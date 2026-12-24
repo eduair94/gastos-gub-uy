@@ -422,8 +422,8 @@ useSeo(() => ({
       </div>
       <p class="block__help block__help--wide">
         {{ t('home.sancionesHelp', {
-          firms: sancionesMeta.sellingToState,
-          total: sancionesMeta.sanctionedFirmsTotal,
+          firms: formatNumber(sancionesMeta.sellingToState),
+          total: formatNumber(sancionesMeta.sanctionedFirmsTotal),
         }) }}
       </p>
       <ul class="flags">
@@ -440,7 +440,7 @@ useSeo(() => ({
             <span class="flags__what u-truncate">
               {{ f.supplierName ?? f.razonSocial }}
             </span>
-            <span class="flags__when u-mono">{{ Math.round(f.totalUr) }} UR</span>
+            <span class="flags__when u-mono">{{ formatNumber(Math.round(f.totalUr)) }} UR</span>
             <MoneyAmount
               :amount="f.totalUyu"
               currency="UYU"

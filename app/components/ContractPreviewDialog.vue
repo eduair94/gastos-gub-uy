@@ -50,14 +50,9 @@ const method = computed(() => props.contract?.tender?.procurementMethodDetails |
 const date = computed(() => contractDate(props.contract))
 
 /** Order lines so the search match leads, then apply the in-dialog filter. */
-const allItems = computed(() => orderByMatchLocal(contractItems(props.contract), props.searchPhrase ?? ''))
+const allItems = computed(() => orderLinesByMatch(contractItems(props.contract), props.searchPhrase ?? ''))
 const items = computed(() => {
-  const tokens = filterQuery.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  if (!tokens.length) return allItems.value
-  return allItems.value.filter((r) => {
-    const hay = `${r.description} ${r.code} ${r.codeDescription} ${r.unitName}`.toLowerCase()
-    return tokens.every(tk => hay.includes(tk))
-  })
+  return filterLines(allItems.value, filterQuery.value)
 })
 
 const itemColumns = computed(() => [
@@ -132,17 +127,6 @@ const money = computed(() => {
 const verifiedOverride = computed(() => contractVerifiedOverride(props.contract))
 
 // --- Local display helpers (kept here so the dialog is self-contained) -------
-
-/** Reorder lines so those matching the active search lead (stable within a tie). */
-function orderByMatchLocal<T extends { description?: string, code?: string, codeDescription?: string }>(rows: T[], phrase: string): T[] {
-  const tokens = phrase.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  if (!tokens.length) return rows
-  const score = (r: T) => {
-    const hay = `${r.description ?? ''} ${r.code ?? ''} ${r.codeDescription ?? ''}`.toLowerCase()
-    return tokens.reduce((n, tk) => n + (hay.includes(tk) ? 1 : 0), 0)
-  }
-  return rows.map((r, i) => ({ r, i, s: score(r) })).sort((a, b) => (b.s - a.s) || (a.i - b.i)).map(x => x.r)
-}
 
 const PLURALISABLE = new Set(['unidad', 'kilo', 'kilogramo', 'litro', 'metro', 'hora', 'día', 'dia', 'mes', 'año', 'ano', 'caja', 'bolsa', 'paquete', 'juego', 'rollo', 'tonelada', 'gramo'])
 function qtyLabel(it: { quantity?: number | null, unitName?: string }): string {

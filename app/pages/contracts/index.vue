@@ -491,28 +491,6 @@ function qtyLabel(it: { quantity?: number | null, unitName?: string }): string {
 }
 
 /**
- * Reorders lines so the ones matching the active search lead.
- *
- * A search for "bicarbonatada molar" is a search for the LINE that says so,
- * but that line can sit ninth in a ten-item contract — off the bottom of the
- * three-row preview, so the row that matched shows none of why it matched.
- * Ranking by how many of the search tokens a line contains (stable within a
- * tie) floats the reason for the match to the top, here and in the dialog.
- */
-function orderByMatch<T extends { description?: string, code?: string, codeDescription?: string }>(rows: T[], phrase: string): T[] {
-  const tokens = phrase.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  if (!tokens.length) return rows
-  const score = (r: T) => {
-    const hay = `${r.description ?? ''} ${r.code ?? ''} ${r.codeDescription ?? ''}`.toLowerCase()
-    return tokens.reduce((n, tk) => n + (hay.includes(tk) ? 1 : 0), 0)
-  }
-  return rows
-    .map((r, i) => ({ r, i, s: score(r) }))
-    .sort((a, b) => (b.s - a.s) || (a.i - b.i))
-    .map(x => x.r)
-}
-
-/**
  * The lines actually bought, previewed under each row.
  *
  * A title alone reduces a three-line contract to one phrase, which is
@@ -521,7 +499,7 @@ function orderByMatch<T extends { description?: string, code?: string, codeDescr
  * a list of names and a record you can read.
  */
 function itemPreview(c: ContractLike) {
-  const rows = orderByMatch(contractItems(c), filters.value.search)
+  const rows = orderLinesByMatch(contractItems(c), filters.value.search)
   return {
     rows: rows.slice(0, PREVIEW_ITEMS),
     more: Math.max(0, rows.length - PREVIEW_ITEMS),

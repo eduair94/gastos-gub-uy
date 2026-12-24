@@ -146,15 +146,15 @@ useSeo(() => ({
       <div class="hero__stats">
         <div class="hero__stat">
           <b>{{ formatNumber(totalAll) }}</b>
-          <span>{{ t('casos.count', { n: totalAll }) }}</span>
+          <span>{{ t('casos.stat.files') }}</span>
         </div>
         <div class="hero__stat">
           <b>{{ formatNumber(sourceTotal) }}</b>
-          <span>{{ t('casos.sourcesTotal', { n: sourceTotal }) }}</span>
+          <span>{{ t('casos.stat.sources') }}</span>
         </div>
         <div class="hero__stat">
           <b>{{ themes.length }}</b>
-          <span>{{ t('casos.themesTitle') }}</span>
+          <span>{{ t('casos.stat.topics') }}</span>
         </div>
       </div>
       <p class="hero__disclaimer">
@@ -183,7 +183,7 @@ useSeo(() => ({
             <span class="tcard__t">{{ themeText(th).label }}</span>
             <span class="tcard__d">{{ themeText(th).dek }}</span>
           </span>
-          <span class="tcard__n u-mono">{{ th.count }}</span>
+          <span class="tcard__n u-mono">{{ formatNumber(th.count) }}</span>
         </NuxtLink>
       </div>
     </section>
@@ -263,7 +263,7 @@ useSeo(() => ({
       </div>
 
       <div class="fmeta">
-        <span class="u-mono">{{ t('casos.filters.results', { n: total, total: totalAll }) }}</span>
+        <span class="u-mono">{{ t('casos.filters.results', { n: formatNumber(total), total: formatNumber(totalAll) }) }}</span>
         <button
           v-if="hasFilters"
           type="button"

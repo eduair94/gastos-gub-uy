@@ -15,3 +15,14 @@ export function seoPage(queryPage: unknown, pages: number | null | undefined): {
   if (pages === undefined || !Number.isInteger(page) || page <= 1) return { suffix: '', beyond: false }
   return { suffix: `?page=${page}`, beyond: pages !== null && page > pages }
 }
+
+/**
+ * La dirección canónica de una ruta: sin barras repetidas ni barra final.
+ *
+ * La portada en inglés declaraba `/en/`, y el sitemap y los hreflang dicen `/en`. Sólo la raíz del
+ * sitio conserva su barra.
+ */
+export function canonicalUrl(siteUrl: string, path: string): string {
+  const clean = path.replace(/\/{2,}/g, '/')
+  return `${siteUrl.replace(/\/+$/, '')}${clean.length > 1 ? clean.replace(/\/$/, '') : clean}`
+}

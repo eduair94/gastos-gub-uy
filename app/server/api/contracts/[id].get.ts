@@ -6,7 +6,7 @@ import { ActaBiddersModel, CallBiddersModel, TcrResolutionModel, ContractItemFea
 import { awardUrl, compraIdFromOcid, ocdsJsonUrl, sourceUrl } from '../../utils/query'
 import { loadRateTable } from '../../utils/rates'
 import { attachSupplierIds } from '../../utils/supplier-records'
-import { toTodayUyu } from '../../../../shared/utils/real-value'
+import { totalTodayUyu } from '../../../../shared/utils/real-value'
 import { canonicalUnit } from '../../../../shared/utils/units'
 import { pickPartyContact } from '../../../../shared/utils/contact-point'
 import type { IContactPoint } from '../../../../shared/types/database'
@@ -176,11 +176,11 @@ export default defineEventHandler(async (event) => {
     ])
     const borrowedDescription = sibling.description
 
-    // The contract amount in TODAY's pesos: the NATIVE total (in its own
+    // The contract amount in TODAY's pesos: each NATIVE total (in its own
     // currency) converted to UYU at its OWN month's BCU rate, then deflated by
-    // the Unidad Indexada to today. Null when the contract's month/currency is
-    // outside the rate table (older than our window, EUR, or mixed currencies) —
-    // the page then shows only the nominal figure.
+    // the Unidad Indexada to today. Null when the contract's month or any of its
+    // currencies is outside the rate table — the page then shows only the
+    // nominal figure.
     //
     // Crucially, use the native currency (e.g. USD from `totalAmounts.USD`), NOT
     // `primaryAmount`: for a foreign contract `primaryAmount` is already a UYU
@@ -189,18 +189,8 @@ export default defineEventHandler(async (event) => {
     // trusted as the native currency; `currencies` carries the real one.
     const amt = (contract as unknown as { amount?: { currencies?: string[], totalAmounts?: Record<string, number>, primaryAmount?: number } }).amount ?? {}
     const currencies = Array.isArray(amt.currencies) ? amt.currencies.filter(Boolean) : []
-    let nativeCurrency = 'UYU'
-    let nativeAmount: number | null = null
-    if (currencies.length === 1 && typeof amt.totalAmounts?.[currencies[0]!] === 'number') {
-      nativeCurrency = currencies[0]!
-      nativeAmount = amt.totalAmounts![currencies[0]!]!
-    }
-    else if (typeof amt.totalAmounts?.UYU === 'number') {
-      nativeAmount = amt.totalAmounts.UYU
-    }
-    const realTodayAmount = (nativeAmount && nativeAmount > 0)
-      ? toTodayUyu(nativeAmount, nativeCurrency, (contract as unknown as { date?: string | Date }).date, rateTable)
-      : null
+    const nativeCurrency = currencies.length === 1 ? currencies[0]! : 'UYU'
+    const realTodayAmount = totalTodayUyu(amt.totalAmounts, (contract as unknown as { date?: string | Date }).date, rateTable)
 
     // Bidders recovered from the acta de adjudicación, keyed on the CALL (ocid) because that is
     // what they bid on. Absent for most contracts — only ~6% of actas enumerate the offers — and a

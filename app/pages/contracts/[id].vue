@@ -387,21 +387,44 @@ const hasItemAlerts = computed(() =>
 // lines, or at least one flag to isolate.
 const showItemFilter = computed(() => totalItemRows.value > 6 || hasItemAlerts.value)
 
-function rowMatchesQuery(row: ItemRow, tokens: string[]): boolean {
-  if (!tokens.length) return true
-  const hay = `${row.description} ${row.code} ${row.codeDescription} ${row.unitName}`.toLowerCase()
-  return tokens.every(tk => hay.includes(tk))
-}
-
 const filteredItemGroups = computed<ItemGroup[]>(() => {
-  const tokens = itemQuery.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const phrase = itemQuery.value
   const alerts = onlyAlerts.value
-  if (!tokens.length && !alerts) return itemGroups.value
+  if (!phrase.trim() && !alerts) return itemGroups.value
   return itemGroups.value
-    .map(g => ({ ...g, rows: g.rows.filter(r => rowMatchesQuery(r, tokens) && (!alerts || !!rowAnomaly(r))) }))
+    .map(g => ({ ...g, rows: filterLines(g.rows, phrase).filter(r => !alerts || !!rowAnomaly(r)) }))
     .filter(g => g.rows.length > 0)
 })
 const shownItemRows = computed(() => filteredItemGroups.value.reduce((n, g) => n + g.rows.length, 0))
+
+/**
+ * Cuántas filas dibuja la página de entrada. Una compra de medicamentos tiene 1.605 y su HTML
+ * pesaba 4,2 MB. El filtro busca en todas, estén o no a la vista.
+ */
+const ITEMS_PREVIEW = 100
+const showAllItems = ref(false)
+const visibleItemGroups = computed<ItemGroup[]>(() => {
+  if (showAllItems.value) return filteredItemGroups.value
+  let left = ITEMS_PREVIEW
+  const groups: ItemGroup[] = []
+  for (const g of filteredItemGroups.value) {
+    if (left <= 0) break
+    groups.push(g.rows.length > left ? { ...g, rows: g.rows.slice(0, left) } : g)
+    left -= g.rows.length
+  }
+  return groups
+})
+
+/** Un mismo ítem adjudicado a varios proveedores: el Estado publica juntas las marcas de todos. */
+const sharesItems = computed(() => {
+  const owner = new Map<number, string>()
+  return itemGroups.value.some(g => g.rows.some((r) => {
+    if (!rowFeatures(r)) return false
+    const first = owner.get(r.nro!)
+    owner.set(r.nro!, first ?? g.key)
+    return first !== undefined && first !== g.key
+  }))
+})
 const noItemMatch = computed(() => itemGroups.value.length > 0 && filteredItemGroups.value.length === 0)
 const aiVerdict = computed<any | null>(() => {
   const v = aiFlag.value?.aiVerdict
@@ -431,14 +454,14 @@ const itemFeatures = computed<Map<number, ItemFeatures>>(() => {
   const map = new Map<number, ItemFeatures>()
   for (const it of featRes.value?.data?.items ?? []) {
     if (typeof it?.nro !== 'number') continue
-    const seen = new Set<string>()
-    const features = (it.features ?? []).filter((f: any) => {
-      if (!f?.name || !f?.value) return false
-      const key = `${f.name}\u0000${f.value}`
-      if (seen.has(key)) return false
-      seen.add(key)
-      return true
-    })
+    // Una característica con varios valores va en una línea: «Marca: A · B».
+    const values = new Map<string, Set<string>>()
+    for (const f of it.features ?? []) {
+      if (!f?.name || !f?.value) continue
+      if (!values.has(f.name)) values.set(f.name, new Set())
+      values.get(f.name)!.add(f.value)
+    }
+    const features = [...values].map(([name, all]) => ({ name, value: [...all].join(' · ') }))
     const variation = typeof it.variation === 'string' && it.variation.trim() ? it.variation.trim() : undefined
     if (features.length || variation) map.set(it.nro, { features, variation })
   }
@@ -1881,7 +1904,7 @@ useSeo(() => ({
               <span
                 class="ifilter__count u-mono"
                 aria-live="polite"
-              >{{ t('contract.itemsFilter.shown', { shown: shownItemRows, total: totalItemRows }) }}</span>
+              >{{ t('contract.itemsFilter.shown', { shown: formatNumber(shownItemRows), total: formatNumber(totalItemRows) }) }}</span>
             </div>
 
             <div
@@ -1897,7 +1920,7 @@ useSeo(() => ({
                  sit above the lines it paid for, so a release with more
                  than one award never blurs into a single list. -->
             <div
-              v-for="g in filteredItemGroups"
+              v-for="g in visibleItemGroups"
               :key="g.key"
               class="agroup"
             >
@@ -2003,7 +2026,7 @@ useSeo(() => ({
                     >{{ t('contract.features.variation') }}: <strong class="ifeat__v">{{ rowFeatures(row)?.variation }}</strong></span>
                     <span
                       v-for="f in rowFeatures(row)?.features"
-                      :key="f.name + f.value"
+                      :key="f.name"
                       class="ifeat"
                     >{{ f.name }}: <strong class="ifeat__v">{{ f.value }}</strong></span>
                   </template>
@@ -2125,6 +2148,22 @@ useSeo(() => ({
                 </template>
               </DataTable>
             </div>
+
+            <button
+              v-if="!showAllItems && shownItemRows > ITEMS_PREVIEW"
+              type="button"
+              class="docs__more"
+              @click="showAllItems = true"
+            >
+              {{ t('contract.showAllItems', { n: formatNumber(shownItemRows) }) }}
+            </button>
+
+            <p
+              v-if="sharesItems"
+              class="reftable__note itemstable__note"
+            >
+              {{ t('contract.features.shared') }}
+            </p>
 
             <div
               v-if="noItemMatch"
@@ -3502,6 +3541,8 @@ a.itable__code:hover { text-decoration: underline; }
   color: var(--celeste-deep);
   cursor: pointer;
 }
+
+.itemstable__note { padding: var(--s-3) var(--s-5); }
 
 .docs__more:hover { background: var(--surface-sunken); }
 
