@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { organismLabel } from '#shared/organism-body'
+import { organismFilter, organismLabel } from '#shared/organism-body'
 import { catalogCode } from '#shared/utils/catalog-code'
 import { supplierPath } from '#shared/utils/supplier-path'
 import { compraIdFromOcid } from '#shared/utils/ocid'
-import { toQueryListParam } from '#shared/utils/query-list'
 import { canonicalUnit } from '#shared/utils/units'
 
 // `te` checks a key exists before we translate an OCDS documentType we
@@ -1093,7 +1092,9 @@ const { copied: copiedOcid, copy: copyOcid } = useCopy()
 
 // "What else does this agency buy?" is the most common next question.
 // `contract` is already resolved here, so the query is a plain value.
-const buyerName = contract.value?.buyer?.name ?? ''
+const contractBuyer = contract.value?.buyer
+const buyerFilter = organismFilter(contractBuyer?.id, contractBuyer?.name ?? '')
+const hasBuyer = Boolean(contractBuyer?.id || contractBuyer?.name)
 
 /**
  * The agency's other purchases.
@@ -1112,7 +1113,7 @@ const buyerName = contract.value?.buyer?.name ?? ''
  */
 const { data: relatedRes } = await useFetch<any>('/api/contracts', {
   query: {
-    buyers: buyerName,
+    ...buyerFilter,
     tag: 'award',
     limit: 12,
     slim: 'true',
@@ -1120,7 +1121,7 @@ const { data: relatedRes } = await useFetch<any>('/api/contracts', {
     sortBy: 'date',
     sortOrder: 'desc',
   },
-  immediate: !!buyerName,
+  immediate: hasBuyer,
 })
 
 const RELATED_ROWS = 4
@@ -2255,8 +2256,8 @@ useSeo(() => ({
             <div class="block__head">
               <h2>{{ t('contract.relatedTitle') }}</h2>
               <NuxtLink
-                v-if="contract.buyer?.name"
-                :to="localePath(`/contracts?buyers=${toQueryListParam(contract.buyer.name)}`)"
+                v-if="hasBuyer"
+                :to="localePath({ path: '/contracts', query: buyerFilter })"
                 class="block__all"
               >
                 {{ t('common.viewAll') }}

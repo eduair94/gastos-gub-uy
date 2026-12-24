@@ -6,6 +6,7 @@ import { everyWordClause, identifierClause, phraseClause, planSearch, searchWord
 import { isTimeLimitError } from '../../utils/search-contracts'
 import { createSharedCache } from '../../utils/shared-cache'
 import { excludesTenderStages } from '../../../../shared/utils/release-stages'
+import { isOrganismId } from '../../../../shared/organism-body'
 import { isSupplierId } from '../../../../shared/utils/supplier-id'
 import { safeRegex, sanitizeSearch, searchPattern, sourceUrl, supplierIdsForRut, toArray, toInt, toNameCandidates, toNumberOrNull, ownValue } from '../../utils/query'
 
@@ -163,11 +164,14 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
   // Both params narrow the same concept ("which buyer"), so they OR together
   // and enter `and` as a single clause — this is what stops one filter's `$or`
   // from overwriting another's.
+  // `buyers` también acepta ids: es el valor que `/api/contracts/filters` da para una oficina con un
+  // nombre que comparten varios ministerios.
   const buyerClauses: Record<string, unknown>[] = []
-  const buyerNameFilter = nameFilter('buyer.name', toNameCandidates(query.buyers))
+  const rawBuyers = toNameCandidates(query.buyers)
+  const buyerNameFilter = nameFilter('buyer.name', rawBuyers.filter(b => !isOrganismId(b)))
   if (buyerNameFilter) buyerClauses.push(buyerNameFilter)
 
-  const buyerIds = toArray(query.buyerIds)
+  const buyerIds = [...toArray(query.buyerIds), ...rawBuyers.filter(isOrganismId)]
   if (buyerIds.length) buyerClauses.push({ 'buyer.id': { $in: buyerIds } })
 
   const buyerClause = anyOf(buyerClauses)

@@ -3,6 +3,7 @@ import type { PipelineStage } from 'mongoose'
 import { ReleaseModel } from '../../../shared/models/release'
 import { buildContractFilters, toMatchDocument } from '../api/contracts/index.get'
 import { connectToDatabase, mongoose } from './database'
+import { organismRankStages, toRankedOrganisms } from './organism-rank'
 import { sourceUrl } from './query'
 import { SPENT_AMOUNT } from './spent-amount'
 import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../shared/utils/plausible-amount'
@@ -135,11 +136,7 @@ export async function runCrossReference(
     ],
   }
   if (withBuyers) {
-    facets.buyers = [
-      { $group: { _id: '$buyer.name', value: { $sum: SPENT_AMOUNT }, count: { $sum: 1 } } },
-      { $sort: { value: -1 } },
-      { $limit: 8 },
-    ]
+    facets.buyers = organismRankStages(SPENT_AMOUNT, 8)
   }
 
   const [aggResult] = await ReleaseModel.aggregate([...pre, { $facet: facets }], {
@@ -176,7 +173,7 @@ export async function runCrossReference(
       .filter((b: { _id: unknown }) => Number.isFinite(Number(b._id)))
       .map((b: { _id: unknown, count: number, value: number }) => ({ year: Number(b._id), count: b.count, value: b.value ?? 0 })),
     suppliers: toNamed(aggResult?.suppliers),
-    ...(withBuyers ? { buyers: toNamed(aggResult?.buyers) } : {}),
+    ...(withBuyers ? { buyers: toRankedOrganisms(aggResult?.buyers) } : {}),
     categories: (aggResult?.categories ?? [])
       .filter((c: { _id: unknown }) => typeof c._id === 'string' && c._id)
       .map((c: { _id: string, value: number, contracts: number }) => ({ name: c._id, value: c.value ?? 0, contracts: c.contracts })),

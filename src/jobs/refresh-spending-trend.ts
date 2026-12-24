@@ -29,6 +29,7 @@ import { Types } from 'mongoose'
 import { connectToDatabase } from '../../shared/connection/database'
 import { callStructured } from '../../shared/ai/structured'
 import { MACRO_URUGUAY, macroForYear } from '../../shared/macro-uruguay'
+import { organismLabel } from '../../shared/organism-body'
 import { ExchangeRateModel, ReleaseModel, SiceCatalogModel, SpendingTrendModel } from '../../shared/models'
 import type {
   ISpendingBridge,
@@ -727,7 +728,7 @@ async function run(): Promise<void> {
         .slice(0, TOP_N)
         .map(c => ({
           key: c.key,
-          label: buyerLabel.get(c.key) ?? c.key,
+          label: organismLabel(c.key, buyerLabel.get(c.key)) || c.key,
           delta: c.delta,
           share: c.delta / denom,
           current: c.current,

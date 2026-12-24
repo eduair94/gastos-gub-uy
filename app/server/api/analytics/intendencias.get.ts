@@ -7,7 +7,7 @@ import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-am
  * Departmental government (Intendencias) spending.
  *
  * Fast path: serve the precomputed `organism_group_stats` doc for the
- * 'intendencias' group (rebuilt monthly by src/jobs/refresh-organism-groups.ts).
+ * 'intendencias' group (rebuilt weekly by src/jobs/refresh-organism-groups.ts).
  * Fallback: if the job has never run, aggregate `releases` live so the flagship
  * page always works. Both return the same shape.
  *

@@ -7,7 +7,7 @@ import { mandateForBuyer } from '../../../../shared/political-mandates'
  * Departmental procurement indicators, tagged with the governing party — the data
  * behind /analytics/partidos (map + descriptive comparison).
  *
- * Reads the precomputed `dept_indicators` rollup (rebuilt monthly by
+ * Reads the precomputed `dept_indicators` rollup (rebuilt weekly by
  * src/jobs/refresh-dept-indicators.ts) and attaches, per (dept, year), the party in
  * office via mandateForBuyer — a deterministic lookup, so nothing is aggregated over
  * `releases` on the request path (buyer.id is unindexed there). Returns EVERY

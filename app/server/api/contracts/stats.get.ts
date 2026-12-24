@@ -6,6 +6,7 @@ import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-am
 import { connectToDatabase, mongoose } from '../../utils/database'
 import { FilterDataModel } from '../../utils/models'
 import { createSharedCache } from '../../utils/shared-cache'
+import { organismRankStages, toRankedOrganisms } from '../../utils/organism-rank'
 import { IS_IMPOSSIBLE, IS_INCOME, SPENT_AMOUNT } from '../../utils/spent-amount'
 import { isTimeLimitError } from '../../utils/search-contracts'
 import { applySearchPlan, buildContractFilters, toMatchDocument, type ContractFilters } from './index.get'
@@ -56,7 +57,7 @@ import { applySearchPlan, buildContractFilters, toMatchDocument, type ContractFi
 const MAX_TIME_MS = 10000
 
 interface StatsBucket { year: number, count: number, value: number | null }
-interface NamedBucket { name: string, value: number, count: number }
+interface NamedBucket { id?: string | null, name: string, value: number, count: number }
 
 /**
  * Un registro desde `MAX_PLAUSIBLE_RELEASE_UYU` es un error de carga, no un gasto. Ninguna suma de
@@ -170,28 +171,48 @@ function narrowsBeyondSearch(query: Record<string, unknown>): boolean {
   return SELECTIVE_PARAMS.some(p => p !== 'search' && hasParam(query, p))
 }
 
+interface ContractStats {
+  count: number | null
+  totalValue: number | null
+  avgValue: number | null
+  medianValue: number | null
+  byYear: StatsBucket[]
+  currencies: Array<{ currency: string, count: number }>
+  topBuyers: NamedBucket[]
+  topSuppliers: NamedBucket[]
+  excluded?: { count: number, value: number }
+  income?: { count: number, value: number }
+  /** `complete: false`: un cálculo no llegó a tiempo. Ese resultado se entrega y nunca se guarda. */
+  meta: { unbounded: boolean, complete: boolean } & Record<string, unknown>
+}
+
 /**
- * Cache for the broad/default summaries.
- *
- * The landing view sends ONE query shape (`tag=award`) for every visitor, and
- * counting 1.4M multikey index entries costs ~10s no matter how well indexed it
- * is. The result is shared between workers and survives a deploy; see
- * utils/shared-cache.ts.
+ * La caché del resumen vive acá y no en las `routeRules`: Nitro guarda toda respuesta 200, y una sin
+ * mediana por falta de tiempo quedaba 5 minutos fija y hasta un día como respaldo.
  */
-const broadStats = createSharedCache<Awaited<ReturnType<typeof degradedStats>>>({
-  prefix: 'contract-stats-broad:v3',
-  freshMs: 60 * 60 * 1000,
-  keepMs: 7 * 24 * 60 * 60 * 1000,
+const cacheOptions = {
   // Una entrada guardada antes de este campo no lo trae: se recalcula una vez.
-  isComplete: data => data.meta.complete === true,
+  isComplete: (data: ContractStats) => data.meta.complete === true,
   store: () => useStorage('apiCache'),
+}
+
+/**
+ * Sin filtro que acote. La portada pide UNA forma (`tag=award`) para todos los visitantes, y contar
+ * 1,4 M de compras cuesta segundos con cualquier índice.
+ */
+const broadStats = createSharedCache<ContractStats>({
+  ...cacheOptions, prefix: 'contract-stats-broad:v3', freshMs: 60 * 60 * 1000, keepMs: 7 * 24 * 60 * 60 * 1000,
+})
+
+const filteredStats = createSharedCache<ContractStats>({
+  ...cacheOptions, prefix: 'contract-stats:v1', freshMs: 5 * 60 * 1000, keepMs: 24 * 60 * 60 * 1000,
 })
 
 /**
  * La clave es el filtro que corre, no los parámetros que lo piden. Con los parámetros, `hasReiteracion`
  * y `hasAmount=true,` compartían cifras con otra vista. Una regex se escribe entera: JSON la vacía.
  */
-function broadKey(filters: ContractFilters): string {
+function cacheKey(filters: ContractFilters): string {
   return JSON.stringify(filters.and, (_key, value) => value instanceof RegExp ? String(value) : value)
 }
 
@@ -218,7 +239,7 @@ function countsByYear(rows: Array<{ _id: unknown, count: number }>): StatsBucket
  * are index-backed and cheap, so serve those and say the sums were
  * skipped.
  */
-async function degradedStats(query: Record<string, unknown>, filters: ContractFilters) {
+async function degradedStats(query: Record<string, unknown>, filters: ContractFilters): Promise<ContractStats> {
   const match = toMatchDocument(filters)
   let complete = true
   const incompleteOnTimeLimit = (error: unknown): null => {
@@ -245,13 +266,12 @@ async function degradedStats(query: Record<string, unknown>, filters: ContractFi
     avgValue: null,
     medianValue: median,
     byYear: countsByYear(years ?? []),
-    currencies: [] as Array<{ currency: string, count: number }>,
-    topBuyers: [] as NamedBucket[],
-    topSuppliers: [] as NamedBucket[],
+    currencies: [],
+    topBuyers: [],
+    topSuppliers: [],
     meta: {
       unbounded: true,
       degraded: true,
-      /** false: el histograma o la mediana no llegaron a tiempo. Nunca se guarda como definitivo. */
       complete,
       note: 'Filter set too broad to total within the time budget. Count, byYear counts and median are exact for the filter; value aggregates need a narrower filter.',
       countSource: 'releases',
@@ -268,30 +288,35 @@ async function degradedStats(query: Record<string, unknown>, filters: ContractFi
  * 6 s, y el resultado era un histograma de TODAS las compras puesto al lado de una búsqueda.
  * Se responde enseguida que el total es desconocido. La lista igual muestra las compras.
  */
-function commonWordStats() {
+function commonWordStats(): ContractStats {
   return {
     count: null,
     totalValue: null,
     avgValue: null,
     medianValue: null,
-    byYear: [] as StatsBucket[],
-    currencies: [] as Array<{ currency: string, count: number }>,
-    topBuyers: [] as NamedBucket[],
-    topSuppliers: [] as NamedBucket[],
+    byYear: [],
+    currencies: [],
+    topBuyers: [],
+    topSuppliers: [],
     meta: {
       unbounded: true,
       degraded: true,
+      complete: true,
       note: 'Every word of this search is too common to total within the time budget. Add a rarer word or another filter.',
     },
   }
 }
 
 /** Unfiltered summary assembled from cheap, honest sources only. */
-async function unboundedStats() {
+async function unboundedStats(): Promise<ContractStats> {
+  let complete = true
   const [count, yearsDoc, median] = await Promise.all([
     ReleaseModel.estimatedDocumentCount(),
     FilterDataModel.findOne({ type: 'years' }).select('data lastUpdated').lean(),
-    typicalContract({}, buildContractFilters({})).catch(nullOnTimeLimit),
+    typicalContract({}, buildContractFilters({})).catch((error) => {
+      complete = false
+      return nullOnTimeLimit(error)
+    }),
   ])
 
   const byYear = countsByYear(((yearsDoc?.data || []) as Array<{ value: unknown, count: number }>)
@@ -303,11 +328,12 @@ async function unboundedStats() {
     avgValue: null,
     medianValue: median,
     byYear,
-    currencies: [] as Array<{ currency: string, count: number }>,
-    topBuyers: [] as NamedBucket[],
-    topSuppliers: [] as NamedBucket[],
+    currencies: [],
+    topBuyers: [],
+    topSuppliers: [],
     meta: {
       unbounded: true,
+      complete,
       // Tells the UI to prompt for a filter rather than render empty charts.
       note: 'Value aggregates require at least one filter. Unfiltered totals from the precomputed collections are on a different basis and are deliberately not served.',
       countSource: 'estimatedDocumentCount',
@@ -319,10 +345,132 @@ async function unboundedStats() {
   }
 }
 
+/** El resumen de un filtro que acota: todo sale de la misma lectura. */
+async function summarize(query: Record<string, unknown>, filters: ContractFilters): Promise<ContractStats> {
+  // El orden por fecha es el que recorre la lista de al lado: mismo plan, mismo conjunto.
+  const { walkWord } = await applySearchPlan(filters, 'date')
+  if (walkWord && !narrowsBeyondSearch(query)) return commonWordStats()
+
+  const match = toMatchDocument(filters)
+
+  // A single $facet: one pass over the matched set feeds every sub-pipeline.
+  const pipeline: PipelineStage[] = [
+    { $match: match },
+    {
+      $facet: {
+        // `avgValue` uses $avg, which ignores documents with no amount — it
+        // is the average of contracts that HAVE a value, not totalValue/count.
+        totals: [
+          {
+            $group: {
+              _id: null,
+              count: { $sum: 1 },
+              totalValue: { $sum: SPENT_AMOUNT },
+              avgValue: { $avg: SPENT_AMOUNT },
+              excludedCount: { $sum: { $cond: [IS_IMPOSSIBLE, 1, 0] } },
+              excludedValue: { $sum: { $cond: [IS_IMPOSSIBLE, '$amount.primaryAmount', 0] } },
+              incomeCount: { $sum: { $cond: [IS_INCOME, 1, 0] } },
+              incomeValue: { $sum: { $cond: [IS_INCOME, '$amount.primaryAmount', 0] } },
+              countWithAmount: {
+                $sum: { $cond: [{ $gt: ['$amount.primaryAmount', null] }, 1, 0] },
+              },
+            },
+          },
+        ],
+        byYear: [
+          { $group: { _id: '$sourceYear', count: { $sum: 1 }, value: { $sum: SPENT_AMOUNT } } },
+          { $sort: { _id: 1 } },
+        ],
+        currencies: [
+          { $unwind: '$amount.currencies' },
+          { $group: { _id: '$amount.currencies', count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+          { $limit: 20 },
+        ],
+        topBuyers: organismRankStages(SPENT_AMOUNT, 5) as PipelineStage.FacetPipelineStage[],
+        // Unwinding awards x suppliers means a release with N suppliers
+        // contributes its full primaryAmount to each of them — the amount is
+        // stored per release, not per supplier, so it cannot be apportioned.
+        // Ranking stays meaningful; the absolute values are an upper bound.
+        topSuppliers: [
+          { $unwind: '$awards' },
+          { $unwind: '$awards.suppliers' },
+          { $group: { _id: '$awards.suppliers.name', value: { $sum: SPENT_AMOUNT }, count: { $sum: 1 } } },
+          { $sort: { value: -1 } },
+          { $limit: 5 },
+        ],
+      },
+    },
+  ]
+
+  let complete = true
+  const [[result], medianValue] = await Promise.all([
+    ReleaseModel.aggregate(pipeline, {
+      allowDiskUse: false,
+      maxTimeMS: MAX_TIME_MS,
+    }),
+    typicalContract(query, filters).catch((error) => {
+      complete = false
+      return nullOnTimeLimit(error)
+    }),
+  ])
+
+  const totals = result?.totals?.[0] || { count: 0, totalValue: 0, avgValue: null, countWithAmount: 0 }
+
+  const byYear: StatsBucket[] = (result?.byYear || [])
+    .filter((b: { _id: unknown }) => Number.isFinite(Number(b._id)))
+    .map((b: { _id: unknown, count: number, value: number }) => ({
+      year: Number(b._id),
+      count: b.count,
+      value: b.value ?? 0,
+    }))
+
+  const currencies = (result?.currencies || [])
+    .filter((c: { _id: unknown }) => typeof c._id === 'string')
+    .map((c: { _id: string, count: number }) => ({ currency: c._id, count: c.count }))
+
+  const toNamed = (rows: Array<{ _id: unknown, value: number, count: number }> = []): NamedBucket[] =>
+    rows
+      .filter(r => typeof r._id === 'string' && r._id)
+      .map(r => ({ name: r._id as string, value: r.value ?? 0, count: r.count }))
+
+  return {
+    count: totals.count ?? 0,
+    totalValue: totals.totalValue ?? 0,
+    avgValue: totals.avgValue ?? null,
+    medianValue,
+    byYear,
+    currencies,
+    topBuyers: toRankedOrganisms(result?.topBuyers),
+    topSuppliers: toNamed(result?.topSuppliers),
+    /** Registros con monto imposible: están en la lista y no están en las sumas. */
+    excluded: { count: totals.excludedCount ?? 0, value: totals.excludedValue ?? 0 },
+    /** Registros en que el organismo cobra: están en la lista y no están en las sumas. Valor en positivo. */
+    income: { count: totals.incomeCount ?? 0, value: Math.abs(totals.incomeValue ?? 0) },
+    meta: {
+      unbounded: false,
+      complete,
+      countWithAmount: totals.countWithAmount ?? 0,
+      avgValueBasis: 'contracts with a recorded amount',
+      topSuppliersValueBasis: 'upper bound; release amount is not apportioned across suppliers',
+    },
+  }
+}
+
+/** Un filtro demasiado amplio para sumar igual tiene conteo. No es un error: antes era un 503. */
+async function summarizeOrDegrade(query: Record<string, unknown>, filters: ContractFilters): Promise<ContractStats> {
+  try {
+    return await summarize(query, filters)
+  }
+  catch (error) {
+    if (!isTimeLimitError(error)) throw error
+    return degradedStats(query, filters)
+  }
+}
+
 export default defineEventHandler(async (event) => {
   const startTime = Date.now()
   const query = getQuery(event)
-  // Afuera del `try`: el respaldo de abajo cuenta el mismo filtro, con la búsqueda ya resuelta.
   const filters = buildContractFilters(query)
 
   try {
@@ -332,164 +480,29 @@ export default defineEventHandler(async (event) => {
       throw new Error('Database connection not ready')
     }
 
-    // `tag` alone is not selective: the explorer's default (`tag=award`)
-    // still matches 1.4M documents, and summing those cannot finish in
-    // the budget. Attempting the facet anyway cost ~10s before falling
-    // back, making the landing view feel broken. Detect it up front and
-    // serve the cheap exact facts immediately.
-    if (filters.hasFilters && !isSelective(query)) {
-      const { data, at, cached } = await broadStats(broadKey(filters), () => degradedStats(query, filters))
-      return {
-        success: true,
-        data: {
-          ...data,
-          meta: { ...data.meta, ...(cached ? { cached, cachedAt: at } : {}), executionTimeMs: Date.now() - startTime },
-        },
-      }
-    }
-
-    if (!filters.hasFilters) {
-      const data = await unboundedStats()
-      return {
-        success: true,
-        data: { ...data, meta: { ...data.meta, executionTimeMs: Date.now() - startTime } },
-      }
-    }
-
-    // El orden por fecha es el que recorre la lista de al lado: mismo plan, mismo conjunto.
-    const { walkWord } = await applySearchPlan(filters, 'date')
-    if (walkWord && !narrowsBeyondSearch(query)) {
-      const data = commonWordStats()
-      return {
-        success: true,
-        data: { ...data, meta: { ...data.meta, executionTimeMs: Date.now() - startTime } },
-      }
-    }
-
-    const match = toMatchDocument(filters)
-
-    // A single $facet: one pass over the matched set feeds every sub-pipeline.
-    const pipeline: PipelineStage[] = [
-      { $match: match },
-      {
-        $facet: {
-          // `avgValue` uses $avg, which ignores documents with no amount — it
-          // is the average of contracts that HAVE a value, not totalValue/count.
-          totals: [
-            {
-              $group: {
-                _id: null,
-                count: { $sum: 1 },
-                totalValue: { $sum: SPENT_AMOUNT },
-                avgValue: { $avg: SPENT_AMOUNT },
-                excludedCount: { $sum: { $cond: [IS_IMPOSSIBLE, 1, 0] } },
-                excludedValue: { $sum: { $cond: [IS_IMPOSSIBLE, '$amount.primaryAmount', 0] } },
-                incomeCount: { $sum: { $cond: [IS_INCOME, 1, 0] } },
-                incomeValue: { $sum: { $cond: [IS_INCOME, '$amount.primaryAmount', 0] } },
-                countWithAmount: {
-                  $sum: { $cond: [{ $gt: ['$amount.primaryAmount', null] }, 1, 0] },
-                },
-              },
-            },
-          ],
-          byYear: [
-            { $group: { _id: '$sourceYear', count: { $sum: 1 }, value: { $sum: SPENT_AMOUNT } } },
-            { $sort: { _id: 1 } },
-          ],
-          currencies: [
-            { $unwind: '$amount.currencies' },
-            { $group: { _id: '$amount.currencies', count: { $sum: 1 } } },
-            { $sort: { count: -1 } },
-            { $limit: 20 },
-          ],
-          topBuyers: [
-            { $group: { _id: '$buyer.name', value: { $sum: SPENT_AMOUNT }, count: { $sum: 1 } } },
-            { $sort: { value: -1 } },
-            { $limit: 5 },
-          ],
-          // Unwinding awards x suppliers means a release with N suppliers
-          // contributes its full primaryAmount to each of them — the amount is
-          // stored per release, not per supplier, so it cannot be apportioned.
-          // Ranking stays meaningful; the absolute values are an upper bound.
-          topSuppliers: [
-            { $unwind: '$awards' },
-            { $unwind: '$awards.suppliers' },
-            { $group: { _id: '$awards.suppliers.name', value: { $sum: SPENT_AMOUNT }, count: { $sum: 1 } } },
-            { $sort: { value: -1 } },
-            { $limit: 5 },
-          ],
-        },
-      },
-    ]
-
-    const [[result], medianValue] = await Promise.all([
-      ReleaseModel.aggregate(pipeline, {
-        allowDiskUse: false,
-        maxTimeMS: MAX_TIME_MS,
-      }),
-      typicalContract(query, filters).catch(nullOnTimeLimit),
-    ])
-
-    const totals = result?.totals?.[0] || { count: 0, totalValue: 0, avgValue: null, countWithAmount: 0 }
-
-    const byYear: StatsBucket[] = (result?.byYear || [])
-      .filter((b: { _id: unknown }) => Number.isFinite(Number(b._id)))
-      .map((b: { _id: unknown, count: number, value: number }) => ({
-        year: Number(b._id),
-        count: b.count,
-        value: b.value ?? 0,
-      }))
-
-    const currencies = (result?.currencies || [])
-      .filter((c: { _id: unknown }) => typeof c._id === 'string')
-      .map((c: { _id: string, count: number }) => ({ currency: c._id, count: c.count }))
-
-    const toNamed = (rows: Array<{ _id: unknown, value: number, count: number }> = []): NamedBucket[] =>
-      rows
-        .filter(r => typeof r._id === 'string' && r._id)
-        .map(r => ({ name: r._id as string, value: r.value ?? 0, count: r.count }))
+    // La clave se arma antes de calcular: el plan de búsqueda modifica `filters`.
+    const key = cacheKey(filters)
+    // `tag` solo no acota: la portada (`tag=award`) deja 1,4 M de compras, y sumarlas no entra en el tope.
+    const { data, at, cached } = isSelective(query) && filters.hasFilters
+      ? await filteredStats(key, () => summarizeOrDegrade(query, filters))
+      : await broadStats(key, () => filters.hasFilters ? degradedStats(query, filters) : unboundedStats())
 
     return {
       success: true,
       data: {
-        count: totals.count ?? 0,
-        totalValue: totals.totalValue ?? 0,
-        avgValue: totals.avgValue ?? null,
-        medianValue,
-        byYear,
-        currencies,
-        topBuyers: toNamed(result?.topBuyers),
-        topSuppliers: toNamed(result?.topSuppliers),
-        /** Registros con monto imposible: están en la lista y no están en las sumas. */
-        excluded: { count: totals.excludedCount ?? 0, value: totals.excludedValue ?? 0 },
-        /** Registros en que el organismo cobra: están en la lista y no están en las sumas. Valor en positivo. */
-        income: { count: totals.incomeCount ?? 0, value: Math.abs(totals.incomeValue ?? 0) },
-        meta: {
-          unbounded: false,
-          countWithAmount: totals.countWithAmount ?? 0,
-          avgValueBasis: 'contracts with a recorded amount',
-          topSuppliersValueBasis: 'upper bound; release amount is not apportioned across suppliers',
-          executionTimeMs: Date.now() - startTime,
-        },
+        ...data,
+        meta: { ...data.meta, ...(cached ? { cached, cachedAt: at } : {}), executionTimeMs: Date.now() - startTime },
       },
     }
   }
   catch (error) {
     if ((error as { statusCode?: number }).statusCode) throw error
 
-    const message = (error as Error).message || ''
-
-    // A filter set too broad to sum is not an error — it is a normal
-    // state of a 2.2M-document explorer, and the reader still deserves a
-    // count. Returning 503 blanked the whole strip to "— / Sin monto",
-    // which looks like the site is broken. Degrade to the cheap, exact
-    // facts instead and flag that the money aggregates were skipped.
-    if (message.includes('operation exceeded time limit') || message.includes('MaxTimeMSExpired')) {
-      const data = await degradedStats(query, filters).catch(nullOnTimeLimit)
-      if (data) return { success: true, data }
+    if (isTimeLimitError(error)) {
       throw createError({
         statusCode: 503,
         statusMessage: 'Statistics timed out for this filter set - please narrow your filters',
+        cause: error,
       })
     }
 

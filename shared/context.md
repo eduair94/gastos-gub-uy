@@ -37,7 +37,7 @@ Barrel: [models/index.ts](models/index.ts) exports 32 of 39 models. Import the o
 | [campaign_send.ts](models/campaign_send.ts) | `campaign_sends` | One cold-email send per `{campaignId,email}` (unique). Unique `token`. Status enum. |
 | [contract_item_features.ts](models/contract_item_features.ts) | `contract_item_features` | SCRAPED cache of gov HTML *Características/Variación/object*, unique `compraId`. Caches an empty `items[]` deliberately. No TTL. |
 | [dei_company.ts](models/dei_company.ts) | `dei_companies` | IMPORTED MIEM registry (`load-dei`). Join `rut`(digits)==digits(supplierId). Fact of record. |
-| [dept_indicators.ts](models/dept_indicators.ts) | `dept_indicators` | PRECOMPUTED per `{buyerId,year}` for /analytics/partidos. Monthly `refresh-dept-indicators`. |
+| [dept_indicators.ts](models/dept_indicators.ts) | `dept_indicators` | PRECOMPUTED per `{buyerId,year}` for /analytics/partidos. Weekly `refresh-dept-indicators`. |
 | [email_campaign.ts](models/email_campaign.ts) | `email_campaigns` | Cold-email campaign definition. |
 | [email_suppression.ts](models/email_suppression.ts) | `email_suppressions` | Ley 18.331 opt-out store, unique email. |
 | [official_total_check.ts](models/official_total_check.ts) | `official_total_checks` | One doc per award already compared with the official page. Makes `correct-lumpsum-artifacts` incremental. `_id` = release id. |
@@ -49,8 +49,8 @@ Barrel: [models/index.ts](models/index.ts) exports 32 of 39 models. Import the o
 | [newsletter_delivery.ts](models/newsletter_delivery.ts) | `newsletter_deliveries` | Idempotent email/push outbox, unique `{issueId,userId,channel}`. `{status,nextAttemptAt}` drives bounded retries. |
 | [notification.ts](models/notification.ts) | `notifications` | Per-CHANNEL outbox + in-app inbox. `dedupeKey` unique = `alert:{channel}:{uid}:{compraId}`. channel enum email\|push\|telegram\|inapp. |
 | [open_call.ts](models/open_call.ts) | `open_calls` | PROJECTION of `releases` (`sync-open-calls`), unique `compraId`. `classificationSet` (multikey), normalized `searchText`, `documentsProbedAt`, `firstSeenAt` vs `lastSyncedAt`. |
-| [spending_trend.ts](models/spending_trend.ts) | `spending_trend` | PRECOMPUTED one doc per year, unique `year`. Monthly `refresh-spending-trend`. Deflated series + the year-over-year bridge + the published exclusion list. |
-| [organism_group_stats.ts](models/organism_group_stats.ts) | `organism_group_stats` | PRECOMPUTED per group, unique `groupKey`. Monthly `refresh-organism-groups`. Capped amounts; over-cap rows go to `excludedRecords`. |
+| [spending_trend.ts](models/spending_trend.ts) | `spending_trend` | PRECOMPUTED one doc per year, unique `year`. Weekly `refresh-spending-trend`. Deflated series + the year-over-year bridge + the published exclusion list. |
+| [organism_group_stats.ts](models/organism_group_stats.ts) | `organism_group_stats` | PRECOMPUTED per group, unique `groupKey`. Weekly `refresh-organism-groups`. Capped amounts; over-cap rows go to `excludedRecords`. |
 | [precalculated-models.ts](models/precalculated-models.ts) | `dashboard_metrics`, `spending_trends`, `top_entities`, `category_distribution` | FOUR models in one file. Versioned by `dataVersion`. **Only model file importing `mongoose` from `'mongoose'` directly** (still the same singleton). |
 | [product_analytics.ts](models/product_analytics.ts) | `product_analytics` | PRECOMPUTED per `classification.id` (~20k, unique `code`), `refresh-product-analytics`. Counts cover all coded lines; SPEND is gated on a plausible amount. |
 | [product_variants.ts](models/product_variants.ts) | `product_variants` | PRECOMPUTED característica distribution per code. `varies` when Marca/Presentación/Nombre hold >1 value. Built for UNEXPLAINED-anomaly codes; other codes build lazily. |

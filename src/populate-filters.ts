@@ -202,12 +202,10 @@ async function populateFilterData() {
       },
     ])
 
-    const buyersData = buyersAgg.map(item => ({
-      value: item._id,
-      label: organismOptionLabel(item.ids[0], item.name),
-      ids: item.ids.filter(Boolean),
-      count: item.count,
-    }))
+    const buyersData = buyersAgg.map(({ _id, name, ids, count }) => {
+      const known: string[] = ids.filter(Boolean).sort()
+      return { value: _id, label: organismOptionLabel(known, name), ids: known, count }
+    })
 
     await FilterDataModel.findOneAndUpdate(
       { type: 'buyers' },

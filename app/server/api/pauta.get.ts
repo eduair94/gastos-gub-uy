@@ -1,5 +1,6 @@
 import { createError, defineEventHandler } from 'h3'
 import { connectToDatabase, mongoose } from '../utils/database'
+import { organismRankStages, toRankedOrganisms } from '../utils/organism-rank'
 
 /**
  * Pauta oficial — the state's advertising spend, and who receives it.
@@ -59,9 +60,7 @@ export default defineEventHandler(async () => {
         // Who pays for the advertising.
         buyers: [
           { $unwind: '$topBuyers' },
-          { $group: { _id: '$topBuyers.name', value: { $sum: '$topBuyers.spendUYU' } } },
-          { $sort: { value: -1 } },
-          { $limit: 12 },
+          ...organismRankStages('$topBuyers.spendUYU', 12, 'topBuyers'),
         ],
         byYear: [
           { $unwind: '$byYear' },
@@ -107,7 +106,7 @@ export default defineEventHandler(async () => {
     formatCount: totals.formats ?? 0,
     topOutlet: outlets[0] ?? null,
     outlets: outlets.map(o => ({ ...o, share: grandTotal ? o.value / grandTotal : 0, ...enrichOf(o.name) })),
-    buyers: named(result?.buyers),
+    buyers: toRankedOrganisms(result?.buyers),
     formats: (result?.formats ?? []).map((f: { name: string, value: number, contracts: number }) => ({
       name: f.name,
       value: f.value ?? 0,

@@ -7,7 +7,7 @@ import { MACRO_SOURCE } from '../../../../shared/macro-uruguay'
  * Year-over-year spending analysis — the data behind /analytics/evolucion-gasto.
  *
  * Serves the precomputed `spending_trend` collection (one document per year,
- * rebuilt monthly by src/jobs/refresh-spending-trend.ts). 25 documents, so the
+ * rebuilt weekly by src/jobs/refresh-spending-trend.ts). 25 documents, so the
  * whole series ships at once and the page switches lens, year and view
  * client-side without refetching. Nothing is aggregated on the request path.
  *

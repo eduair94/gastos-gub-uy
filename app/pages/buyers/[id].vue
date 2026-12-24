@@ -141,9 +141,9 @@ if (notFound.value) {
 
 const name = computed(() => buyer.value?.name ?? '')
 
-/** «UTE», «OSE»: el nombre que la gente busca. El registro oficial trae el nombre completo. */
 /** El ministerio del que depende. Ocho organismos se llaman igual y sólo esto los distingue. */
-const parent = computed(() => parentBody(buyerId.value))
+const parent = computed(() => parentBody(buyerId.value, name.value))
+/** «UTE», «OSE»: el nombre que la gente busca. El registro oficial trae el nombre completo. */
 const acronym = computed(() => organismAliases(name.value)[0] ?? null)
 const shortName = computed(() => acronym.value ?? name.value)
 const fullName = computed(() => (acronym.value ? `${name.value} (${acronym.value})` : name.value))
@@ -151,17 +151,12 @@ const fullName = computed(() => (acronym.value ? `${name.value} (${acronym.value
 const openCalls = computed(() => openCallsRes.value?.data?.calls ?? [])
 const openCallsTotal = computed(() => openCallsRes.value?.data?.pagination?.total ?? openCalls.value.length)
 
-/** The explorer reads `buyers` as an exact name match. `toQueryListParam` escapes
- *  the comma half these names carry ("… de Combustible, Alcohol y Portland"),
- *  which the explorer would otherwise read as its list separator. */
-const explorerLink = computed(() => `/contracts?buyers=${toQueryListParam(name.value)}`)
+/** El explorador con las compras de esta ficha. Va por id: por nombre, la ficha de Salud Pública
+ *  abría las 67.373 compras de ocho ministerios. */
+const explorerLink = computed(() => `/contracts?buyerIds=${encodeURIComponent(buyerId.value)}`)
 
 // Live breakdowns are keyed by id, not name, because the id sidesteps agencies
 // whose name differs between collections.
-//
-// CUIDADO: `releases.buyer.id` NO tiene índice. Una consulta que lo lidera
-// escanea los 2,17M documentos. El campo indexado es `buyer.name`. Ver
-// [app/server/context.md](../../server/context.md).
 const stats = computed(() => statsRes.value?.data ?? null)
 
 /** Live spending total. Only ever a denominator here — never a headline. */
@@ -496,7 +491,7 @@ useSeo(() => ({
           <YearBars
             :data="byYear"
             :height="150"
-            :href-for="(y) => localePath(`/contracts?buyers=${toQueryListParam(name)}&year=${y}`)"
+            :href-for="(y) => localePath(`${explorerLink}&year=${y}`)"
           />
         </div>
       </section>
@@ -590,7 +585,7 @@ useSeo(() => ({
             class="rank__row"
           >
             <NuxtLink
-              :to="localePath(`/contracts?buyers=${toQueryListParam(name)}&category=${toQueryListParam(c.name)}`)"
+              :to="localePath(`${explorerLink}&category=${toQueryListParam(c.name)}`)"
               class="rank__link"
             >
               <span class="rank__name u-truncate">{{ c.name }}</span>

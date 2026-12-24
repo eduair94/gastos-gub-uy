@@ -26,7 +26,7 @@ One long-running process ([cronserver.ts](cronserver.ts), pm2) schedules 19 cron
 | [jobs/score-anomalies-ai.ts](jobs/score-anomalies-ai.ts) | Gemini 2nd-stage triage → `anomalies.aiVerdict`. Exports `findTargetItemIndex`, `normalizeVerdict`. |
 | [jobs/refresh-analytics.ts](jobs/refresh-analytics.ts) | Rebuilds `supplier_patterns`/`buyer_patterns` + compute-then-swap `spending_trends`/`top_entities`/`category_distribution`/`dashboard_metrics`. Replaces `populate-analytics.ts` + `precalculate-dashboard.ts` (header `:5-8`). |
 | [jobs/refresh-product-analytics.ts](jobs/refresh-product-analytics.ts) · [jobs/refresh-product-variants.ts](jobs/refresh-product-variants.ts) | `product_analytics` / `product_variants` per SICE catalogue code. |
-| [jobs/refresh-organism-groups.ts](jobs/refresh-organism-groups.ts) · [jobs/refresh-dept-indicators.ts](jobs/refresh-dept-indicators.ts) | Monthly rollups → `organism_group_stats`, `dept_indicators`. See Gotchas. |
+| [jobs/refresh-organism-groups.ts](jobs/refresh-organism-groups.ts) · [jobs/refresh-dept-indicators.ts](jobs/refresh-dept-indicators.ts) | Weekly rollups → `organism_group_stats`, `dept_indicators`. See Gotchas. |
 | [jobs/cross-provider-anomalies.ts](jobs/cross-provider-anomalies.ts) | Groups AI-unexplained flags by supplier name → `provider_anomaly_stats` / `_summary`. |
 | [jobs/reconcile-award-amendments.ts](jobs/reconcile-award-amendments.ts) | Folds `ajuste_adjudicacion`/`awardUpdate` deltas into the base award release, recomputes `amount`, re-scores. Prints `RECONCILE_SUMMARY corrected=<n>` — see Conventions. |
 | [jobs/correct-lumpsum-artifacts.ts](jobs/correct-lumpsum-artifacts.ts) | The ONLY thing that rewrites an inflated stored total, stamping `amount.verifiedOverride`. |

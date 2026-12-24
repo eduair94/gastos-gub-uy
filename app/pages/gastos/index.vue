@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organismLabel } from '#shared/organism-body'
 import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * Gastos del Estado — "a dónde va tu plata". A single scrollable read that
@@ -264,7 +265,7 @@ useSeo(() => ({
               :to="localePath(`/buyers/${encodeURIComponent(b.id)}`)"
               class="rank__link"
             >
-              <span class="rank__name u-truncate">{{ b.name }}</span>
+              <span class="rank__name u-truncate">{{ organismLabel(b.id, b.name) }}</span>
               <span class="rank__meta">{{ counted('contracts', b.totalContracts) }}</span>
               <MoneyAmount
                 :amount="b.totalAmount"

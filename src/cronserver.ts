@@ -75,7 +75,7 @@ class CronServer {
   private loadErrorProviderStatus: CronJobStatus;
   private isLoadErrorProviderRunning: boolean = false;
   // Organism-group spending rollups — independent (reads releases, writes its own
-  // organism_group_stats). Monthly; feeds /analytics/organismos + /analytics/intendencias.
+  // organism_group_stats). Weekly; feeds /analytics/organismos + /analytics/intendencias.
   private organismGroupStatus: CronJobStatus;
   private isOrganismGroupRunning: boolean = false;
   // Product-variant distributions — independent (reads anomalies + releases + scrapes the
@@ -225,8 +225,8 @@ class CronServer {
    * endpoints and the 6-hourly analytics rebuild (dashboard_metrics / spending_trends /
    * top_entities / category_distribution / product_analytics), which self-heal within one
    * cycle. The one exception is `organism_group_stats` (feeds /analytics/intendencias +
-   * /analytics/organismos): its refresh runs MONTHLY, so a correction to an Intendencia
-   * award would sit uncorrected on that flagship page for weeks. Nudge it here, but only
+   * /analytics/organismos): its refresh runs WEEKLY, so a correction to an Intendencia
+   * award would sit uncorrected on that flagship page for days. Nudge it here, but only
    * when corrections were actually applied — a no-op reconcile must not trigger an ~75s
    * full-collection aggregation every hour.
    */
@@ -238,7 +238,7 @@ class CronServer {
       return;
     }
     this.logger.info(
-      `Amendment reconcile corrected ${corrected} release(s) — refreshing organism-group rollups so /analytics/intendencias + /analytics/organismos reflect the adjusted amounts (their own cron is monthly).`
+      `Amendment reconcile corrected ${corrected} release(s) — refreshing organism-group rollups so /analytics/intendencias + /analytics/organismos reflect the adjusted amounts (their own cron is weekly).`
     );
     await this.runOrganismGroupJob().catch((error) =>
       this.logger.error("Post-reconcile organism-group refresh failed (correction still applied):", error)
@@ -1023,7 +1023,7 @@ class CronServer {
 
     // Organism-group spending rollups, Sundays at 03:00 (~85s full-collection aggregation, writes its
     // own collection). Este y los dos que siguen corren el domingo DESPUÉS de la reconciliación de las
-    // 02:00, que corrige montos. Eran mensuales: el 24-12-2026 la serie de evolución publicaba
+    // 02:00, que corrige montos y dura 48 minutos (20-12-2026). Eran mensuales: el 24-12-2026 la serie de evolución publicaba
     // $ 18.905 M para 2004 y la base ya corregida daba $ 7.019 M.
     const organismGroupExpression = "0 3 * * 0";
     cron.schedule(
@@ -1372,8 +1372,7 @@ class CronServer {
     );
     this.logger.info(`Webhook delivery scheduled with expression: ${webhooksExpression} (Uruguay timezone)`);
 
-    // Tender-forecast recurrence rollup, monthly on the 1st at 05:00 — same day as, two hours
-    // after, the organism-group rollup (03:00), its closest monthly sibling; no other job is
+    // Tender-forecast recurrence rollup, monthly on the 1st at 05:00. No other job is
     // scheduled at 05:00 on the 1st, so this never stacks with another full-collection scan.
     // Full-collection scan of releases; writes its own tender_forecast collection, independent
     // of busyWith. Derived, descriptive (no pre-publication signal in the feed).

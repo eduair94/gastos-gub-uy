@@ -1,4 +1,5 @@
-import { containsWords, normalizeText, tokenize } from "./utils/text";
+import { encodeQueryList } from "./utils/query-list";
+import { containsWords, normalizeText, significantWords, tokenize } from "./utils/text";
 
 /**
  * A qué cuerpo del Estado pertenece un organismo comprador, y su sigla.
@@ -23,6 +24,7 @@ const BODIES: Readonly<Record<string, OrganismBody>> = {
   "3": { name: "Ministerio de Defensa Nacional", acronym: "MDN" },
   "4": { name: "Ministerio del Interior" },
   "5": { name: "Ministerio de Economía y Finanzas", acronym: "MEF" },
+  "6": { name: "Ministerio de Relaciones Exteriores", acronym: "MRREE", single: true },
   "7": { name: "Ministerio de Ganadería, Agricultura y Pesca", acronym: "MGAP" },
   "8": { name: "Ministerio de Industria, Energía y Minería", acronym: "MIEM" },
   "9": { name: "Ministerio de Turismo", acronym: "MINTUR" },
@@ -32,11 +34,14 @@ const BODIES: Readonly<Record<string, OrganismBody>> = {
   "13": { name: "Ministerio de Trabajo y Seguridad Social", acronym: "MTSS" },
   "14": { name: "Ministerio de Vivienda y Ordenamiento Territorial", acronym: "MVOT" },
   "15": { name: "Ministerio de Desarrollo Social", acronym: "MIDES" },
+  "19": { name: "Tribunal de lo Contencioso Administrativo", acronym: "TCA", single: true },
   "25": { name: "Administración Nacional de Educación Pública", acronym: "ANEP" },
   "26": { name: "Universidad de la República", acronym: "UDELAR" },
+  "27": { name: "Instituto del Niño y Adolescente del Uruguay", acronym: "INAU", single: true },
   "28": { name: "Banco de Previsión Social", acronym: "BPS", single: true },
   "29": { name: "Administración de Servicios de Salud del Estado", acronym: "ASSE" },
   "31": { name: "Universidad Tecnológica del Uruguay", acronym: "UTEC" },
+  "34": { name: "Junta de Transparencia y Ética Pública", acronym: "JUTEP", single: true },
   "35": { name: "Instituto Nacional de Inclusión Social Adolescente", acronym: "INISA", single: true },
   "36": { name: "Ministerio de Ambiente" },
   "50": { name: "Banco Central del Uruguay", acronym: "BCU", single: true },
@@ -68,9 +73,9 @@ function bodyOf(id: Id): OrganismBody | null {
 }
 
 /** El ministerio o ente del que depende la unidad. Null cuando el nombre propio ya es el del cuerpo. */
-export function parentBody(id: Id): OrganismBody | null {
+export function parentBody(id: Id, name?: string | null | undefined): OrganismBody | null {
   const body = bodyOf(id);
-  return body && !body.single ? body : null;
+  return body && !body.single && normalizeText(name) !== normalizeText(body.name) ? body : null;
 }
 
 /** El nombre para mostrar. Una oficina central sin nombre propio lleva primero su ministerio. */
@@ -79,40 +84,58 @@ export function organismLabel(id: Id, name: string | null | undefined): string {
   return id && UNNAMED_HEAD_OFFICES.includes(id) && own ? `${bodyOf(id)!.name} · ${own}` : own;
 }
 
-/** El nombre para una lista donde se busca escribiendo: suma la sigla. */
-export function organismOptionLabel(id: Id, name: string | null | undefined): string {
-  const label = organismLabel(id, name);
-  const acronym = bodyOf(id)?.acronym;
+/**
+ * El nombre para una lista donde se busca escribiendo: suma la sigla. Un nombre que está en dos
+ * cuerpos va sin sigla: el Instituto Nacional de Alimentación pasó del MTSS al MIDES.
+ */
+export function organismOptionLabel(ids: readonly string[], name: string | null | undefined): string {
+  const label = organismLabel(ids[0], name);
+  const acronyms = new Set(ids.map(id => bodyOf(id)?.acronym));
+  const acronym = acronyms.size === 1 ? [...acronyms][0] : undefined;
   return !acronym || normalizeText(label).includes(normalizeText(acronym)) ? label : `${label} (${acronym})`;
+}
+
+/** `<inciso>-<unidad>`, la forma de `buyer.id`. */
+export function isOrganismId(value: string): boolean {
+  return /^\d{1,3}-\d{1,4}$/.test(value);
+}
+
+/**
+ * El filtro del explorador para un organismo. Va por id: por nombre, la ficha de Salud Pública abría
+ * las compras de ocho ministerios. Sin id queda el nombre, que ya sale listo para la URL.
+ */
+export function organismFilter(id: Id, name: string): { buyerIds: string } | { buyers: string } {
+  return id ? { buyerIds: id } : { buyers: encodeQueryList([name]) };
 }
 
 /** Si el organismo coincide con lo escrito, por su nombre, su ministerio o su sigla. */
 export function organismMatches(id: Id, name: string, query: string): boolean {
-  const body = bodyOf(id);
-  return containsWords(name, query) || (body !== null && restOfQuery(body, query) !== null
-    && containsWords(name, restOfQuery(body, query)!));
+  const inciso = id?.split("-")[0];
+  return containsWords(name, query)
+    || bodiesNamedBy(query).some(body => body.inciso === inciso && containsWords(name, body.rest));
 }
+
+const BODY_WORDS = Object.entries(BODIES).map(([inciso, { name, acronym }]) =>
+  ({ inciso, name: tokenize(name), acronym: tokenize(acronym) }));
 
 /**
- * Lo que queda de la búsqueda después de nombrar al cuerpo. Null si no lo nombra.
+ * Los cuerpos que la búsqueda nombra, con lo que el nombre de la unidad todavía tiene que cumplir.
  *
- * La sigla lo nombra siempre: de «asse rocha» queda «rocha». El nombre lo nombra con dos palabras o
- * más: «salud» sola traería las 85 unidades de ASSE.
+ * La sigla nombra al cuerpo siempre: de «asse rocha» queda «rocha». Las palabras de su nombre lo
+ * nombran cuando la búsqueda tiene dos o más: «salud» sola traería las 85 unidades de ASSE. Así
+ * también se encuentra lo que el sitio muestra, «Ministerio de Salud Pública · Dirección General».
+ *
+ * Si un cuerpo cumple con todo lo escrito, los demás no cuentan: «ministerio del interior» no trae
+ * a las unidades «del interior» de otro ministerio.
  */
-function restOfQuery(body: OrganismBody, query: string): string | null {
-  const words = tokenize(query);
-  const acronym = tokenize(body.acronym);
-  if (acronym.length && acronym.every(word => words.includes(word))) {
-    return words.filter(word => !acronym.includes(word)).join(" ");
-  }
-  const own = tokenize(body.name);
-  return words.length > 1 && words.every(word => own.includes(word)) ? "" : null;
-}
-
-/** Los cuerpos que la búsqueda nombra, con lo que el nombre de la unidad todavía tiene que cumplir. */
 export function bodiesNamedBy(query: string): Array<{ inciso: string; rest: string }> {
-  return Object.entries(BODIES).flatMap(([inciso, body]) => {
-    const rest = restOfQuery(body, query);
-    return rest === null ? [] : [{ inciso, rest }];
+  const words = significantWords(query);
+  const named = BODY_WORDS.flatMap(({ inciso, name, acronym }) => {
+    const byAcronym = acronym.length > 0 && acronym.every(word => words.includes(word));
+    const rest = words.filter(word => !name.includes(word) && !(byAcronym && acronym.includes(word)));
+    const named = byAcronym || (words.length > 1 && rest.length < words.length);
+    return named ? [{ inciso, rest: rest.join(" ") }] : [];
   });
+  const whole = named.filter(body => !body.rest);
+  return whole.length ? whole : named;
 }

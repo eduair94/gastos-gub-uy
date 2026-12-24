@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { isOrganismId, organismMatches } from '#shared/organism-body'
 import { excludesTenderStages, stagesForTenderFilter } from '#shared/utils/release-stages'
+import { containsWords } from '#shared/utils/text'
 
 /**
  * The explorer's filter rail.
@@ -109,13 +111,18 @@ const selectedBuyers = computed(() =>
   [...new Set([...props.modelValue.buyers, ...props.modelValue.buyerIds.map(optionOfId)])])
 
 function patchBuyers(picked: string[]) {
-  const byId = (value: string) => /^\d+-\d+$/.test(value)
   const kept = props.modelValue.buyerIds.filter(id => picked.includes(optionOfId(id)))
   const fromId = new Set(kept.map(optionOfId))
   patch({
-    buyers: picked.filter(value => !byId(value) && !fromId.has(value)),
-    buyerIds: [...new Set([...kept, ...picked.filter(byId)])],
+    buyers: picked.filter(value => !isOrganismId(value) && !fromId.has(value)),
+    buyerIds: [...new Set([...kept, ...picked.filter(isOrganismId)])],
   })
+}
+
+/** Se busca también por ministerio: «Ministerio del Interior» trae a la Dirección de Asuntos Sociales. */
+function matchesBuyer(title: string, query: string, item?: { raw: Option }): boolean {
+  const { ids = [], label = '' } = item?.raw ?? {}
+  return containsWords(title, query) || ids.some(id => organismMatches(id, label, query))
 }
 
 function optLabel(o: Option) {
@@ -222,6 +229,7 @@ function optLabel(o: Option) {
         :items="buyerOptions"
         :item-title="optLabel"
         item-value="value"
+        :custom-filter="matchesBuyer"
         :placeholder="t('filters.buyerPlaceholder')"
         :no-data-text="t('filters.noOptions')"
         multiple

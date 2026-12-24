@@ -5,6 +5,7 @@
  * payer (via /api/pauta over product_analytics). The point is the cross: which
  * public bodies pay for advertising, and which media/agencies collect it.
  */
+import { organismFilter } from '#shared/organism-body'
 import { toQueryListParam } from '#shared/utils/query-list'
 
 const { t } = useI18n()
@@ -149,11 +150,11 @@ useSeo(() => ({
         <ol class="rank">
           <li
             v-for="b in buyers"
-            :key="b.name"
+            :key="b.id || b.name"
             class="rank__row"
           >
             <NuxtLink
-              :to="localePath(`/contracts?buyers=${toQueryListParam(b.name)}`)"
+              :to="localePath({ path: '/contracts', query: organismFilter(b.id, b.name) })"
               class="rank__link"
               :title="t('pauta.viewContracts', { name: b.name })"
             >

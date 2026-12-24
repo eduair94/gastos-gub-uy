@@ -274,7 +274,7 @@ useSeo(() => ({
                   {{ b.name }}
                 </NuxtLink>
                 <span class="ctable__meta">
-                  <template v-if="parentBody(b.buyerId)">{{ parentBody(b.buyerId)?.name }} · </template>
+                  <template v-if="parentBody(b.buyerId, b.name)">{{ parentBody(b.buyerId, b.name)?.name }} · </template>
                   {{ counted('activeYears', b.yearCount) }}
                 </span>
               </td>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organismFilter, organismLabel } from '#shared/organism-body'
 import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * "Panel para postulantes" — the historical award context a company needs before
@@ -44,7 +45,8 @@ const explorerTo = (code: string) => localePath(`/contracts?categoryId=${encodeU
 // a company or organism name is the explorer's list separator and would split
 // the value in two. See shared/utils/query-list.ts.
 const sellerContractsTo = (code: string, name: string) => localePath(`/contracts?categoryId=${encodeURIComponent(code)}&suppliers=${toQueryListParam(name)}`)
-const buyerContractsTo = (code: string, name: string) => localePath(`/contracts?categoryId=${encodeURIComponent(code)}&buyers=${toQueryListParam(name)}`)
+const buyerContractsTo = (code: string, b: RankEntry) =>
+  localePath({ path: '/contracts', query: { categoryId: code, ...organismFilter(b.id, b.name) } })
 
 function supplierTo(s: RankEntry) {
   if (!s.id) return localePath(`/contracts?suppliers=${toQueryListParam(s.name)}`)
@@ -52,7 +54,7 @@ function supplierTo(s: RankEntry) {
 }
 const buyerTo = (b: RankEntry) => b.id
   ? localePath(`/buyers/${encodeURIComponent(b.id)}`)
-  : localePath(`/contracts?buyers=${toQueryListParam(b.name)}`)
+  : localePath({ path: '/contracts', query: organismFilter(b.id, b.name) })
 
 const priceUnitLabel = (pb: PriceBaseline) => [pb.currency, pb.unitName].filter(Boolean).join(' · ')
 </script>
@@ -205,10 +207,10 @@ const priceUnitLabel = (pb: PriceBaseline) => [pb.currency, pb.unitName].filter(
               class="rb__rankrow"
             >
               <NuxtLink
-                :to="buyerContractsTo(b.classificationId, by.name)"
+                :to="buyerContractsTo(b.classificationId, by)"
                 class="rb__ranklink"
               >
-                <span class="rb__rankname u-truncate">{{ by.name }}</span>
+                <span class="rb__rankname u-truncate">{{ organismLabel(by.id, by.name) }}</span>
                 <span class="rb__rankmeta">{{ counted('purchases', by.lines) }}</span>
                 <MoneyAmount
                   :amount="by.spendUYU > 0 ? by.spendUYU : null"

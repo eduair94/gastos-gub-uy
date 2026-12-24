@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organismFilter, organismLabel } from '#shared/organism-body'
 import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * A single catalogue code (classification.id): what it is, who buys it, from whom, over what
@@ -72,7 +73,8 @@ const byYear = computed(() =>
     .sort((a: any, b: any) => a.year - b.year),
 )
 
-const topBuyers = computed(() => (product.value?.topBuyers ?? []).filter((b: any) => b.name))
+const topBuyers = computed(() => (product.value?.topBuyers ?? []).filter((b: any) => b.name)
+  .map((b: any) => ({ ...b, name: organismLabel(b.id, b.name) })))
 const topSuppliers = computed(() => (product.value?.topSuppliers ?? []).filter((s: any) => s.name))
 const priceUnits = computed<any[]>(() => usablePriceUnits(product.value?.priceUnits))
 
@@ -101,14 +103,15 @@ function supplierTo(s: { id?: string, name: string }) {
 function buyerTo(b: { id?: string, name: string }) {
   return b.id
     ? localePath(`/buyers/${encodeURIComponent(b.id)}`)
-    : localePath(`/contracts?buyers=${toQueryListParam(b.name)}`)
+    : localePath({ path: '/contracts', query: organismFilter(b.id, b.name) })
 }
 
 // The rank rows' PRIMARY action: this product's contracts from THIS party, i.e.
 // filtered by product AND supplier/buyer at once (the profile link stays as a
 // secondary affordance where an id exists).
 const sellerContractsTo = (s: { name: string }) => localePath(`/contracts?categoryId=${encodeURIComponent(code.value)}&suppliers=${toQueryListParam(s.name)}`)
-const buyerContractsTo = (b: { name: string }) => localePath(`/contracts?categoryId=${encodeURIComponent(code.value)}&buyers=${toQueryListParam(b.name)}`)
+const buyerContractsTo = (b: { id?: string, name: string }) =>
+  localePath({ path: '/contracts', query: { categoryId: code.value, ...organismFilter(b.id, b.name) } })
 
 // Supplier concentration bars: top suppliers by number of purchases (few = captive market).
 const supplierConcentration = computed(() =>

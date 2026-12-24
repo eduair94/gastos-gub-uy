@@ -237,7 +237,7 @@ export default defineNuxtConfig({
     // Homepage + explorer hot paths.
     '/api/dashboard/**': apiCache(5 * 60),
     '/api/contracts': apiCache(60),
-    '/api/contracts/stats': apiCache(5 * 60),
+    // `/api/contracts/stats` tiene su propia caché: no guarda un resultado incompleto.
     '/api/contracts/filters': apiCache(30 * 60),
     '/api/search': apiCache(60),
     '/api/contactos': apiCache(2 * 60),

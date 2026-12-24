@@ -7,6 +7,7 @@ import {
   layerOf,
   pendingArtifacts,
 } from '../../../../shared/message-spend'
+import { organismLabel } from '../../../../shared/organism-body'
 import { connectToDatabase, mongoose } from '../../utils/database'
 
 /**
@@ -58,7 +59,7 @@ function rollUp(
   const acc = new Map<string, { id: string | null, name: string, total: number }>()
   for (const list of rows) {
     for (const r of list ?? []) {
-      const name = (r.name ?? '').trim()
+      const name = organismLabel(r.id, r.name)
       const key = normName(name)
       if (!key) continue
       const cur = acc.get(key) ?? { id: r.id ?? null, name, total: 0 }

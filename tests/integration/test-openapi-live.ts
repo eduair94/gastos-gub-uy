@@ -19,7 +19,13 @@ async function main(): Promise<void> {
   const deref = (node: Schema | undefined): Schema => {
     let current = node
     while (current?.$ref) current = current.$ref.split('/').slice(1).reduce((at: Schema, key: string) => at[key], spec)
-    return current ?? {}
+    if (!current?.allOf) return current ?? {}
+    const parts: Schema[] = current.allOf.map(deref)
+    return {
+      ...Object.assign({}, ...parts, current),
+      properties: Object.assign({}, ...parts.map(part => part.properties), current.properties),
+      required: [...parts, current].flatMap(part => part.required ?? []),
+    }
   }
 
   const matches: Record<string, (value: unknown) => boolean> = {
@@ -51,10 +57,19 @@ async function main(): Promise<void> {
 
   const problems: string[] = []
   let checked = 0
-  for (const [path, item] of Object.entries<Schema>(spec.paths)) {
-    if (!item.get || item.get.security) continue
+  const plain = Object.entries<Schema>(spec.paths)
+    .filter(([, item]) => item.get && !item.get.security)
+    .map(([path, item]) => ({ path, item, extra: {} as Record<string, string> }))
+  // La respuesta cambia de forma con el filtro: sin él, los totales son null.
+  const filtered = [
+    { path: '/api/contracts/stats', extra: { tag: 'award' } },
+    { path: '/api/contracts/stats', extra: { year: '2024', buyerIds: '98-1', tag: 'award' } },
+    { path: '/api/v1/tenders/changes', extra: { since: '2026-12-01' } },
+    { path: '/api/v1/awards/changes', extra: { since: 'ayer' } },
+  ].map(c => ({ ...c, item: spec.paths[c.path] as Schema }))
+  for (const { path, item, extra } of [...plain, ...filtered]) {
     let url = path
-    const query = new URLSearchParams()
+    const query = new URLSearchParams(extra)
     for (const raw of item.get.parameters ?? []) {
       const param = deref(raw)
       const example = param.example ?? param.schema?.example

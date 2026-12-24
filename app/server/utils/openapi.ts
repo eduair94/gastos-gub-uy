@@ -122,6 +122,23 @@ const okWrapper = (dataRef: object) => ({
   },
 })
 
+const SINCE_PARAM = {
+  name: 'since',
+  in: 'query',
+  description: 'A previous `nextCursor`, or an ISO date (midnight UTC when it has no time). Anything else is a 400.',
+  schema: { type: 'string' },
+} as const
+
+const errorResponse = (description: string) => ({
+  description, content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+})
+
+const CHANGES_RESPONSES = {
+  200: { description: 'A page of changes.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ChangesPage' } } } },
+  400: errorResponse('`since` is not a cursor or an ISO date.'),
+  503: errorResponse('The filter needs too much time. Use a more recent `since`.'),
+}
+
 const paginationParams = [
   { name: 'page', in: 'query', description: 'Page number (1-based).', schema: { type: 'integer', minimum: 1, default: 1 } },
   { name: 'limit', in: 'query', description: 'Items per page.', schema: { type: 'integer', minimum: 1, maximum: 50, default: 20 } },
@@ -205,7 +222,7 @@ export const openApiDocument = {
           { name: 'status', in: 'query', description: 'Tender status. **Weak filter:** `tender.status` is absent from 69% of calls and from every award, and only ever holds `active` or `cancelled`. Repeat for multiple.', schema: { type: 'array', items: { type: 'string', enum: ['active', 'cancelled'] } }, style: 'form', explode: true },
           { name: 'suppliers', in: 'query', description: 'Supplier **name** or id. A bare 12-digit RUT matches every spelling the registry uses for it (`R/211203010017` and `R211203010017`); a full id matches only that record. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['URBITEL SA'] },
           { name: 'supplierIds', in: 'query', description: 'Supplier id — the explicit, index-backed way to filter by supplier. OR-ed with `suppliers`. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['R/211203010017'] },
-          { name: 'buyers', in: 'query', description: 'Buyer name. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
+          { name: 'buyers', in: 'query', description: 'Buyer name, or buyer id such as `12-1`. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'buyerIds', in: 'query', description: 'Buyer id. OR-ed with `buyers`. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'procurementMethodDetails', in: 'query', description: 'The real Uruguayan procedure name — **this is the field you want**. Exact match against a closed set; see `/api/contracts/filters` for the full list with counts. Null on ~69.3% of releases. Repeat for multiple.', schema: { type: 'array', items: { type: 'string', examples: ['Compra Directa', 'Licitación Abreviada', 'Concurso de Precios', 'Compra por Excepción', 'Licitación Pública'] } }, style: 'form', explode: true, example: ['Compra Directa'] },
           { name: 'procurementMethod', in: 'query', description: 'Legacy English OCDS enum. Coarse and rarely what you want — prefer `procurementMethodDetails`. Repeat for multiple.', schema: { type: 'array', items: { type: 'string', enum: ['open', 'direct', 'limited', 'selective'] } }, style: 'form', explode: true },
@@ -368,7 +385,7 @@ export const openApiDocument = {
                       type: 'object',
                       properties: {
                         years: { type: 'array', items: { $ref: '#/components/schemas/FilterOption' }, description: 'Source years above 2000, newest first.' },
-                        statuses: { type: 'array', items: { $ref: '#/components/schemas/FilterOption' }, description: 'Only `active` and `cancelled` exist. Weak filter — populated on ~8.4% of releases.' },
+                        statuses: { type: 'array', items: { $ref: '#/components/schemas/FilterOption' }, description: 'Only `active` and `cancelled` exist. Weak filter — see `meta.statusCoverage`.' },
                         procurementMethods: { type: 'array', items: { $ref: '#/components/schemas/FilterOption' }, description: 'Legacy English OCDS enum. Prefer `procurementMethodDetails`.' },
                         procurementMethodDetails: { type: 'array', items: { $ref: '#/components/schemas/FilterOption' }, description: 'The real Uruguayan procedure names, most common first (Compra Directa, Licitación Abreviada, Concurso de Precios, Compra por Excepción, Licitación Pública, …). 22 non-null values.' },
                         buyers: { type: 'array', items: { $ref: '#/components/schemas/FilterOption' }, description: 'Top buyers by contract count.' },
@@ -943,51 +960,51 @@ export const openApiDocument = {
       get: {
         tags: ['Integration'],
         summary: 'New/updated tenders since a cursor',
-        description: 'Keyset feed of open calls, newest first. Store `nextCursor` and pass it back as `since` next '
-          + 'poll to get only rows you have not seen — no gaps or duplicates. Without `since`, returns the most '
-          + 'recent page plus a cursor to start from. An API key is optional but recommended (higher rate limit).',
+        description: 'Open calls in the order this site first saw them, newest first in each page. Without '
+          + '`since` you get the most recent page and a cursor to start from. Store `nextCursor` and pass it back '
+          + 'as `since` to get only the rows that arrived later. While `hasMore` is true, ask again at once. '
+          + 'A row appears about 5 minutes after it arrives. An API key is optional but recommended (higher rate limit).',
         parameters: [
-          { name: 'since', in: 'query', description: 'Opaque cursor from a previous `nextCursor`.', schema: { type: 'string' } },
+          SINCE_PARAM,
           { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50, default: 25 } },
           { name: 'status', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'category', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'buyer', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
         ],
-        responses: { 200: { description: 'A page of changes.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ChangesPage' } } } } },
+        responses: CHANGES_RESPONSES,
       },
     },
     '/api/v1/anomalies/changes': {
       get: {
         tags: ['Integration'],
         summary: 'New anomalies since a cursor',
-        description: 'Keyset feed of detected anomalies, newest-first by first-seen. Filter by z-score, severity and amount to '
-          + 'drive an "alert on suspicious contracts" trigger.',
+        description: 'Anomalies in the order they were first detected. Works like `/api/v1/tenders/changes`. Filter '
+          + 'by z-score, severity and amount to drive an "alert on suspicious contracts" trigger.',
         parameters: [
-          { name: 'since', in: 'query', schema: { type: 'string' } },
+          SINCE_PARAM,
           { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50, default: 25 } },
           { name: 'minZ', in: 'query', description: 'Minimum |z-score| (`metadata.zScore`).', schema: { type: 'number' } },
           { name: 'severity', in: 'query', schema: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] } },
           { name: 'minAmount', in: 'query', description: 'Minimum `detectedValue`.', schema: { type: 'number' } },
           { name: 'currency', in: 'query', schema: { type: 'string' } },
         ],
-        responses: { 200: { description: 'A page of changes.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ChangesPage' } } } } },
+        responses: CHANGES_RESPONSES,
       },
     },
     '/api/v1/awards/changes': {
       get: {
         tags: ['Integration'],
         summary: 'New awards since a cursor',
-        description: 'Keyset feed of award releases, newest-first by award `date`. Filter by supplier or buyer to power '
-          + '"notify when supplier Z wins". Heaviest feed — sorts on `date` alone, so awards sharing the exact same date '
-          + 'at a page boundary may be skipped; poll frequently.',
+        description: 'Awards in the order this site stored them, which can differ from the award `date`. Works like '
+          + '`/api/v1/tenders/changes`. Filter by supplier or buyer to power "notify when supplier Z wins".',
         parameters: [
-          { name: 'since', in: 'query', schema: { type: 'string' } },
+          SINCE_PARAM,
           { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50, default: 25 } },
           { name: 'supplierId', in: 'query', schema: { type: 'string' } },
           { name: 'buyerId', in: 'query', schema: { type: 'string' } },
           { name: 'minAmount', in: 'query', description: 'Minimum `amount.primaryAmount` (UYU).', schema: { type: 'number' } },
         ],
-        responses: { 200: { description: 'A page of changes.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ChangesPage' } } } } },
+        responses: CHANGES_RESPONSES,
       },
     },
 
@@ -1299,6 +1316,7 @@ export const openApiDocument = {
       NamedBucket: {
         type: 'object',
         properties: {
+          id: { type: ['string', 'null'], description: 'Buyers only: the `buyer.id`.' },
           name: { type: 'string', example: 'Administración Nacional de Puertos' },
           value: { type: 'number', description: 'Summed `amount.primaryAmount` (UYU).' },
           count: { type: 'integer', description: 'Number of contributing releases.' },
@@ -1316,7 +1334,11 @@ export const openApiDocument = {
           },
           executionTimeMs: { type: 'integer', description: 'Always present.', example: 2900 },
           note: { type: 'string', description: 'Unbounded only — explains why value aggregates are null.' },
-          countSource: { type: 'string', description: 'Unbounded only.', enum: ['estimatedDocumentCount'] },
+          degraded: { type: 'boolean', description: 'Present and `true` when the filter is too broad to total. `totalValue` and `avgValue` are `null`.' },
+          complete: { type: 'boolean', description: '`false` when a figure ran out of time and is `null`. Ask again in a minute.' },
+          cached: { type: 'boolean', description: 'Present and `true` when the figures come from the cache.' },
+          cachedAt: { type: 'integer', description: 'With `cached` only — when they were computed, as epoch milliseconds.' },
+          countSource: { type: 'string', description: 'Unbounded only.', enum: ['estimatedDocumentCount', 'releases'] },
           byYearSource: { type: 'string', description: 'Unbounded only.', enum: ['filter_data'] },
           byYearAsOf: { type: ['string', 'null'], format: 'date-time', description: 'Unbounded only — when the `filter_data` year counts were last refreshed.' },
           medianSource: { type: 'string', description: 'Unbounded only. `exact` means a real median, not a sample.', enum: ['exact'] },
@@ -1476,6 +1498,12 @@ export const openApiDocument = {
         properties: {
           value: { oneOf: [{ type: 'string' }, { type: 'number' }] },
           label: { type: 'string', description: 'Display text. Equal to `value` for most facets.' },
+          ids: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Buyers only: the `buyer.id` values behind this option. Several ministries name their head '
+              + 'office «Dirección General de Secretaría»; for those offices `value` is the id.',
+          },
           count: { type: ['integer', 'null'], description: 'Matching releases. May lag the live collection — see `meta`. `null` when unknown.' },
         },
       },
@@ -1795,12 +1823,12 @@ export const openApiDocument = {
       },
       ChangesPage: {
         type: 'object',
-        description: 'A keyset page from a `/api/v1/*/changes` feed.',
+        description: 'A page from a `/api/v1/*/changes` feed, newest row first.',
         properties: {
           success: { type: 'boolean', example: true },
           data: { type: 'array', items: { type: 'object' }, description: 'The rows — shape depends on the feed (OpenCall, Anomaly, or award release).' },
-          nextCursor: { type: ['string', 'null'], description: 'Pass back as `since` on the next poll. `null` when the feed is exhausted.' },
-          hasMore: { type: 'boolean', description: 'Whether another page likely exists (page was full).' },
+          nextCursor: { type: 'string', description: 'The newest row you have seen. Pass it back as `since` on the next poll. Always present, even with no rows.' },
+          hasMore: { type: 'boolean', description: 'Newer rows than `nextCursor` are likely waiting. Always `false` without `since`.' },
         },
       },
     },

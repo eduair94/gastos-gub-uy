@@ -5,7 +5,7 @@ import { OrganismGroupStatsModel } from '../../utils/models'
 /**
  * Organism-group spending — the read side. Serves the precomputed
  * `organism_group_stats` (one doc per group: Intendencias, Ministerios, Salud,
- * Entes, Educación), rebuilt monthly by src/jobs/refresh-organism-groups.ts.
+ * Entes, Educación), rebuilt weekly by src/jobs/refresh-organism-groups.ts.
  * Nothing is aggregated on the request path — the page reads one small array.
  */
 
