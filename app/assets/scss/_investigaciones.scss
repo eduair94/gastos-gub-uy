@@ -227,7 +227,7 @@
 .inv-hubhero::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 40px, rgba(255, 255, 255, 0.02) 40px 41px); pointer-events: none; }
 .inv-hubhero > * { position: relative; z-index: 1; }
 .inv-hubhero h1 { font-family: var(--font-display); font-weight: 800; font-stretch: 112%; font-size: clamp(2.6rem, 7vw, 5.2rem); color: var(--ink-fg-strong); letter-spacing: -0.03em; margin: var(--s-4) 0; max-width: 16ch; line-height: 1.02; }
-.inv-hubstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-4); margin-top: var(--s-7); }
+.inv-hubstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-4); margin-top: var(--s-7); }
 .inv-hubstat { border: 1px solid var(--ink-rule-soft); border-radius: var(--r-md); padding: var(--s-4) var(--s-5); }
 .inv-hubstat b { display: block; font-family: var(--font-display); font-size: 1.85rem; font-weight: 700; color: var(--ink-fg-strong); letter-spacing: -0.02em; line-height: 1; }
 .inv-hubstat span { font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-fg-faint); letter-spacing: 0.03em; margin-top: var(--s-2); display: block; }

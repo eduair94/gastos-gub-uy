@@ -15,7 +15,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { parseItemFeatures } from "../../shared/utils/item-features";
-import { parseOfficialTotal, parseUyCurrency, parseUyNumber } from "../../shared/utils/comprasestatales-total";
+import { parseOfficialTotal, parseUyNumber } from "../../shared/utils/comprasestatales-total";
+import { portalCurrency } from "../../shared/utils/portal-currency";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(here, "..", "fixtures", "comprasestatales-1356720.html"), "utf8");
@@ -36,8 +37,8 @@ console.log("==============================");
 // --- number/currency primitives ---
 near("parseUyNumber 3.522,51", parseUyNumber("$ 3.522,51"), 3522.51);
 near("parseUyNumber 114,7541", parseUyNumber("$ 114,7541"), 114.7541, 0.0001);
-ok("parseUyCurrency $ -> UYU", parseUyCurrency("$ 3.522,51") === "UYU");
-ok("parseUyCurrency U$S -> USD", parseUyCurrency("U$S 4.201,00") === "USD");
+ok("portalCurrency $ -> UYU", portalCurrency("$ 3.522,51") === "UYU");
+ok("portalCurrency U$S -> USD", portalCurrency("U$S 4.201,00") === "USD");
 
 // --- grand total ---
 const total = parseOfficialTotal(html);

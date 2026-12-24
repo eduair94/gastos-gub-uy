@@ -440,7 +440,7 @@ export class ReleaseUploaderNew implements IReleaseUploaderNew {
 
     for (const { release, releaseData } of prepared) {
       try {
-        fillMissingCurrency(release.awards, release.date);
+        const currencyInferred = fillMissingCurrency(release.awards, release.date).length > 0;
         // Calculate total amounts from awards (multicurrency support with conversion)
         const amountData = calculateTotalAmounts(release.awards || [], currencyRates, uyiRate, {
           includeVersionInfo: true,
@@ -454,6 +454,8 @@ export class ReleaseUploaderNew implements IReleaseUploaderNew {
           sourceFileName,
           sourceYear: year, // As requested
           amount: amountData, // As requested
+          currencyInferred,
+          currencyCheckedAt: null,
           // Additional metadata from web fetch
           webFetchDate: new Date(),
           rssTitle: releaseData.title,
@@ -766,7 +768,7 @@ export class ReleaseUploaderNew implements IReleaseUploaderNew {
             }
 
             const awards = ocdsRelease.awards || [];
-            fillMissingCurrency(awards, ocdsRelease.date);
+            const currencyInferred = fillMissingCurrency(awards, ocdsRelease.date).length > 0;
             const amountData = calculateTotalAmounts(awards, currencyRates, uyiRate, {
               includeVersionInfo: true,
               wasVersionUpdate: true,
@@ -784,6 +786,8 @@ export class ReleaseUploaderNew implements IReleaseUploaderNew {
               tender: ocdsRelease.tender || null,
               awards,
               amount: amountData,
+              currencyInferred,
+              currencyCheckedAt: null,
               reconciledAt: new Date(),
             };
 

@@ -6,9 +6,11 @@
  * sumaba como pesos: el dragado de ANP a SDC do Brasil (i456970) figuraba por $ 40,5 millones y la
  * ficha oficial publica U$S 40,5 millones.
  *
- * MEDIDO el 24-12-2026 contra la ficha oficial de 124 compras sin moneda: las de 2013 en adelante son
- * todas dólares. Antes de 2013 aparecen también la unidad de referencia «UAR» y el «PAR», así que ahí
- * la moneda sigue siendo desconocida.
+ * MEDIDO el 24-12-2026 contra la ficha oficial de las 784 compras sin moneda de mayor monto desde 2013:
+ * en 777 el hueco son dólares (99,1 %). Las otras siete tienen guaraníes, pesos argentinos, coronas
+ * suecas, pesetas, dólares neozelandeses o una unidad de cuenta. El USD es entonces una suposición: el
+ * cargador la marca con `currencyInferred` y src/jobs/verify-currencies.ts la confirma contra la ficha.
+ * Antes de 2013 esas otras monedas son más comunes, así que ahí la moneda sigue siendo desconocida.
  */
 export const MISSING_CURRENCY_IS_USD_SINCE = new Date("2013-01-01T00:00:00Z");
 

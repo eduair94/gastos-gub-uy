@@ -214,7 +214,7 @@ export class ReleaseUploader implements IReleaseUploader {
           release.date = new Date(release.date);
         }
 
-        fillMissingCurrency(release.awards, release.date);
+        const currencyInferred = fillMissingCurrency(release.awards, release.date).length > 0;
 
         // Calculate total amounts from awards (multicurrency support with conversion)
         const amountData = calculateTotalAmounts(
@@ -265,9 +265,10 @@ export class ReleaseUploader implements IReleaseUploader {
                       { $literal: incomingAwards || [] }
                     ]
                   },
-                  // El archivo trae otra vez «UYI» donde la ficha dice UR y no trae la reiteración:
-                  // los dos controles tienen que repetirse.
-                  indexUnitCheckedAt: "$$REMOVE",
+                  // El archivo trae otra vez la moneda sin distinguir y no trae la reiteración: los
+                  // dos controles tienen que repetirse.
+                  currencyInferred: { $literal: currencyInferred },
+                  currencyCheckedAt: "$$REMOVE",
                   reiteracionProbedAt: "$$REMOVE",
                   // Never let a re-sync recompute a page-verified total: for a protected
                   // id, always keep the stored amount, regardless of the awards-count

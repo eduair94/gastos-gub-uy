@@ -28,6 +28,17 @@ const { data: casosRes } = await useFetch<any>('/api/casos?summary=1')
 const casoThemes = computed<any[]>(() => casosRes.value?.data?.themes ?? [])
 const casoTotal = computed<number>(() => casosRes.value?.data?.totalAll ?? 0)
 const casoSources = computed<number>(() => casosRes.value?.data?.sourceTotal ?? 0)
+/** Contadores del encabezado. Salen de lo publicado: escritos a mano decían «8» con 23 en la grilla. */
+const stats = computed(() => [
+  { n: formatNumber(series.value.reduce((n, s) => n + s.cards.length, 0)), l: t('invHub.investigations') },
+  ...(casoTotal.value
+    ? [
+        { n: formatNumber(casoTotal.value), l: t('invHub.cases') },
+        { n: formatNumber(casoSources.value), l: t('invHub.sources') },
+      ]
+    : []),
+])
+
 function casoThemeText(th: any) {
   return locale.value === 'en' ? th.en : th.es
 }
@@ -142,7 +153,7 @@ useSeo(() => ({
         </p>
         <div class="inv-hubstats">
           <div
-            v-for="s in c.stats"
+            v-for="s in stats"
             :key="s.l"
             class="inv-hubstat"
           >

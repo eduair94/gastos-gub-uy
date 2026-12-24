@@ -16,6 +16,7 @@ import { load, type CheerioAPI } from "cheerio";
 import { INTEGRATED_BUYERS } from "../../../shared/integrated-buyers";
 import { itemPageUrls } from "../../../shared/utils/item-pages";
 import { parseOfficialTotal, parseUyNumber } from "../../../shared/utils/comprasestatales-total";
+import { portalCurrency } from "../../../shared/utils/portal-currency";
 
 const SITE = "https://www.comprasestatales.gub.uy";
 const OCID_PREFIX = "ocds-yfs5dr-";
@@ -62,19 +63,8 @@ export function portalDate(text: string | null | undefined): string | null {
   return m ? `${m[3]}-${m[2]}-${m[1]}T${m[4] ?? "00"}:${m[5] ?? "00"}:00Z` : null;
 }
 
-/** La moneda de «U$S B 10,00». `undefined` si el portal usa un símbolo que no conocemos. */
-export function portalCurrency(price: string): string | undefined {
-  const symbol = clean(price.replace(/[-\d.,]+/g, " "));
-  if (symbol === "$") return "UYU";
-  if (/^U\$S\s?[BP]?$/.test(symbol)) return "USD";
-  if (symbol === "EUR" || symbol === "€") return "EUR";
-  if (symbol === "UR") return "UYR";
-  if (symbol === "UNIDAD INDEXADA" || symbol === "UI") return "UYI";
-  return undefined;
-}
-
 /** El precio unitario y la moneda de cada ítem de una ficha de adjudicación, integrada o no. */
-export function portalPrices(pages: string[]): Array<{ amount: number; currency: string | undefined }> {
+export function portalPrices(pages: string[]): Array<{ amount: number; currency: string | null }> {
   return pages.flatMap((html) => {
     const $ = load(html);
     return $(".desc-item").toArray().flatMap((node) => {
@@ -113,7 +103,7 @@ const TOTAL_TOLERANCE = 0.01;
  * Es el control contra una ficha leída a medias. Compara con impuestos, como publica los dos la ficha,
  * y sólo cuando todos los renglones están en la moneda del total.
  */
-function assertComplete(html: string, lines: Array<{ amount: number; currency: string | undefined }>): void {
+function assertComplete(html: string, lines: Array<{ amount: number; currency: string | null }>): void {
   const total = parseOfficialTotal(html);
   if (!total || lines.some((line) => line.currency !== total.currency)) return;
   const sum = lines.reduce((acc, line) => acc + line.amount, 0);
@@ -176,7 +166,7 @@ export function parsePortalAward(pages: string[], compraId: string): PortalRelea
   });
 
   const bySupplier = new Map<string, { name: string; items: Array<Record<string, unknown>> }>();
-  const taxedLines: Array<{ amount: number; currency: string | undefined }> = [];
+  const taxedLines: Array<{ amount: number; currency: string | null }> = [];
   const itemsOf = (page: string) => page.slice(page.indexOf("desc-item"), page.indexOf('<div id="pagination">'));
   if (new Set(pages.map(itemsOf)).size !== pages.length) throw new UnreadablePageError("repeated item page");
   const nodes = pages.flatMap((page, i) => {
@@ -202,7 +192,7 @@ export function parsePortalAward(pages: string[], compraId: string): PortalRelea
     if (amount === null || (amount !== 0 && !currency)) throw new UnreadablePageError(`price ${price}`);
 
     const taxed = field($, "Monto total con impuestos", item);
-    taxedLines.push({ amount: (taxed && parseUyNumber(taxed)) || 0, currency: taxed ? portalCurrency(taxed) : undefined });
+    taxedLines.push({ amount: (taxed && parseUyNumber(taxed)) || 0, currency: taxed ? portalCurrency(taxed) : null });
 
     const id = `${prefix}/${doc![2]}`;
     const supplier = bySupplier.get(id) ?? { name, items: [] };

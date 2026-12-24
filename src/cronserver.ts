@@ -1188,7 +1188,7 @@ class CronServer {
 
     // Adjudicaciones que el feed mensual no publica, todas las noches a las 21:30. Termina antes de
     // la analítica de las 00:30 y no coincide con los barridos de oferentes de las 03:20 y 03:50.
-    // Antes, las compras en Unidad Indexada que la ficha publica en Unidad Reajustable. Después, las
+    // Antes, las compras cuya moneda el feed no distingue. Después, las
     // reiteraciones de las compras integradas, que se buscaban con otro nombre de archivo.
     const portalAwardsExpression = "30 21 * * *";
     cron.schedule(
@@ -1200,7 +1200,7 @@ class CronServer {
         }
         this.isPortalSyncRunning = true;
         for (const [job, args] of [
-          ["jobs/verify-index-units", ["--commit", "--limit=700"]],
+          ["jobs/verify-currencies", ["--commit", "--limit=1500"]],
           ["jobs/sync-portal-releases", ["--awards", "--limit=2500"]],
           ["jobs/backfill-reiteracion-docs", ["--integrated", "--limit", "5000", "--concurrency", "2"]],
         ] as const) {

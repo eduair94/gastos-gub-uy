@@ -8,7 +8,7 @@ import {
   parseOfficialTotal,
   parseUyNumber,
 } from "../../src/jobs/lib/comprasestatales-total";
-import { parseUyCurrency } from "../../shared/utils/comprasestatales-total";
+import { portalCurrency } from "../../shared/utils/portal-currency";
 
 // Uruguayan format: dot = thousands, comma = decimals.
 assert.equal(parseUyNumber("4.201,00"), 4201);
@@ -88,8 +88,12 @@ const emptyStrongHtml = `
 assert.equal(parseOfficialTotal(emptyStrongHtml), null);
 
 // La ficha publica también en Unidad Reajustable y en Unidad Indexada (ANP, i459026).
-assert.equal(parseUyCurrency("UR 36.720,00"), "UYR");
-assert.equal(parseUyCurrency("UNIDAD INDEXADA 1.000,00"), "UYI");
-assert.equal(parseUyCurrency("UI 1.000,00"), "UYI");
+assert.equal(portalCurrency("UR 36.720,00"), "UYR");
+assert.equal(portalCurrency("UNIDAD INDEXADA 1.000,00"), "UYI");
+assert.equal(portalCurrency("UI 1.000,00"), "UYI");
+
+// Una sigla que no es de pesos no produce un total en pesos (432064, un stand en Paraguay).
+assert.equal(portalCurrency("GUAR 9.900.000,00"), "PYG");
+assert.equal(parseOfficialTotal('<li>Monto Total de la Compra:</li><li><strong>UAR 3.660.000,00</strong></li>'), null);
 
 console.log("ok: comprasestatales total");

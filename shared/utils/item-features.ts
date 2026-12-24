@@ -14,7 +14,8 @@
  */
 
 import { itemPageUrls } from './item-pages'
-import { parseOfficialTotal, parseUyCurrency, parseUyNumber, type OfficialTotal } from './comprasestatales-total'
+import { parseOfficialTotal, parseUyNumber, type OfficialTotal } from './comprasestatales-total'
+import { portalCurrency } from './portal-currency'
 
 export interface Money {
   amount: number
@@ -105,8 +106,9 @@ function sliceStrong(slice: string, label: string): string | null {
 function parseMoney(raw: string | null): Money | null {
   if (!raw) return null
   const amount = parseUyNumber(raw)
-  if (amount === null) return null
-  return { amount, currency: parseUyCurrency(raw) }
+  const currency = portalCurrency(raw)
+  if (amount === null || !currency) return null
+  return { amount, currency }
 }
 
 /**

@@ -102,24 +102,6 @@ export const INV_CONTENT = {
       "kicker": "Con la tuya, contribuyente · Investigaciones",
       "title": "Adónde fue tu plata",
       "dek": "Investigaciones de datos abiertos sobre el gasto del Estado uruguayo. Cada una arranca en un número del sistema de Compras Estatales, se verifica en la fuente oficial y termina con lo que cualquiera puede volver a chequear. Sin sesgo, con enlaces.",
-      "stats": [
-        {
-          "n": "8",
-          "l": "INVESTIGACIONES"
-        },
-        {
-          "n": "+25",
-          "l": "EMPRESAS SEÑALADAS"
-        },
-        {
-          "n": "+$3.000 M",
-          "l": "EN CONTRATOS ANALIZADOS"
-        },
-        {
-          "n": "~120",
-          "l": "FUENTES CITADAS"
-        }
-      ],
       "serieTag": "Serie",
       "serieTitle": "Casinos del Estado",
       "serieIntro": "La Dirección General de Casinos (Ministerio de Economía y Finanzas) opera el monopolio estatal del juego: cuatro casinos y unas 30 salas. Es rentable —USD 65 M de ganancia en 2024— y por eso mismo su gasto merece control. Estas investigaciones siguen su contratación rubro por rubro.",
@@ -128,7 +110,7 @@ export const INV_CONTENT = {
         "title": "Casinos del Estado: todo el gasto",
         "dek": "11.630 contratos desde 2002. Qué compra, a quién, y cómo: la mayoría por contratación directa, con la licitación pública como rareza. El mapa completo del organismo.",
         "tags": [
-          "$15,4 B ajustado",
+          "$ 15.400 M ajustado",
           "método verificado",
           "concentración"
         ]
@@ -284,7 +266,7 @@ export const INV_CONTENT = {
         "title": "Lo que encontramos nosotros",
         "dek": "Cosas que salieron de medir el registro de compras y que no estaban en ninguna crónica. Cada una dice qué norma pondría en juego, qué falta para poder afirmarlo y quién tiene que responder.",
         "tags": [
-          "4 hallazgos",
+          "32 hallazgos",
           "sin cobertura previa",
           "se vuelven a medir con un comando"
         ]
@@ -384,7 +366,7 @@ export const INV_CONTENT = {
       "dek": "La Dirección General de Casinos hizo 11.630 contratos en 24 años. Este es el mapa completo: cuánto, en qué, a quién y —sobre todo— cómo lo compra.",
       "chips": [
         "11.630 contratos",
-        "≈ $15,4 B ajustado",
+        "≈ $ 15.400 M ajustado",
         "2002–2026",
         "MEF · Inciso 05"
       ],
@@ -584,24 +566,6 @@ export const INV_CONTENT = {
       "kicker": "Con la tuya, contribuyente · Investigations",
       "title": "Where your money went",
       "dek": "Open-data investigations into Uruguayan state spending. Each starts from a number in the state procurement system, is verified against the official source, and ends with something anyone can re-check. No bias, with links.",
-      "stats": [
-        {
-          "n": "8",
-          "l": "INVESTIGATIONS"
-        },
-        {
-          "n": "+25",
-          "l": "COMPANIES FLAGGED"
-        },
-        {
-          "n": "+$3,000 M",
-          "l": "IN CONTRACTS ANALYZED"
-        },
-        {
-          "n": "~120",
-          "l": "SOURCES CITED"
-        }
-      ],
       "serieTag": "Series",
       "serieTitle": "State Casinos",
       "serieIntro": "The Directorate of Casinos (Ministry of Economy) runs the state gambling monopoly: four casinos and ~30 halls. It is profitable — USD 65 M in 2024 — which is exactly why its spending deserves oversight. These investigations follow its contracting rubro by rubro.",
@@ -610,7 +574,7 @@ export const INV_CONTENT = {
         "title": "State Casinos: all the spending",
         "dek": "11,630 contracts since 2002. What it buys, from whom, and how: mostly direct contracting, with public tender the rarity. The full map of the agency.",
         "tags": [
-          "$15.4 B capped",
+          "$15,400 M capped",
           "method verified",
           "concentration"
         ]
@@ -766,7 +730,7 @@ export const INV_CONTENT = {
         "title": "What we found ourselves",
         "dek": "Things that came out of measuring the procurement record and were in no news story. Each one states which law it would engage, what is missing before it can be asserted, and who has to answer.",
         "tags": [
-          "4 findings",
+          "32 findings",
           "no prior coverage",
           "re-measured with one command"
         ]
@@ -866,7 +830,7 @@ export const INV_CONTENT = {
       "dek": "The Directorate of Casinos made 11,630 contracts in 24 years. This is the full map: how much, on what, from whom and — above all — how it buys.",
       "chips": [
         "11,630 contracts",
-        "≈ $15.4 B capped",
+        "≈ $15,400 M capped",
         "2002–2026",
         "MEF · Inciso 05"
       ],

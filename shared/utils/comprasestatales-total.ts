@@ -20,6 +20,8 @@
  * guess.
  */
 
+import { portalCurrency } from "./portal-currency";
+
 const LABEL = "Monto Total de la Compra";
 
 export interface OfficialTotal {
@@ -35,18 +37,6 @@ export function parseUyNumber(raw: string): number | null {
   const normalised = digits.replace(/\./g, "").replace(",", ".");
   const n = Number(normalised);
   return Number.isFinite(n) ? n : null;
-}
-
-/**
- * The currency a gov-printed amount is in: `$` -> UYU, `U$S` -> USD, `€`/`EUR` -> EUR, `UR` -> UYR,
- * `UNIDAD INDEXADA` -> UYI. One UR is about 290 UI: never read either as pesos.
- */
-export function parseUyCurrency(text: string): string {
-  if (/U\$S/i.test(text)) return "USD";
-  if (/€|EUR/i.test(text)) return "EUR";
-  if (/\bUR\b/.test(text)) return "UYR";
-  if (/UNIDAD INDEXADA|\bUI\b/.test(text)) return "UYI";
-  return "UYU";
 }
 
 function escapeRegExp(s: string): string {
@@ -73,6 +63,7 @@ export function parseOfficialTotal(html: string): OfficialTotal | null {
   const text = siblingStrongValue(html, LABEL);
   if (text === null) return null;
   const amount = parseUyNumber(text);
-  if (amount === null) return null;
-  return { amount, currency: parseUyCurrency(text) };
+  const currency = portalCurrency(text);
+  if (amount === null || !currency) return null;
+  return { amount, currency };
 }

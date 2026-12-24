@@ -14,11 +14,12 @@ import { itemPageUrls } from '../../shared/utils/item-pages'
 import { isIntegratedBacklog } from '../../src/jobs/open-calls/sync'
 import { isDayDone, whyDayStaysOpen } from '../../src/jobs/portal/day-rules'
 import { awardsListing, lastDays, parseListing } from '../../src/jobs/portal/listing'
-import { parsePortalAward, parsePortalCall, portalCurrency, portalDate, portalPrices, UnreadablePageError } from '../../src/jobs/portal/parse-release'
+import { parsePortalAward, parsePortalCall, portalDate, portalPrices, UnreadablePageError } from '../../src/jobs/portal/parse-release'
 import { MAX_UNANSWERED_IN_A_ROW, PortalReader } from '../../src/jobs/portal/reader'
 import { PortalSync } from '../../src/jobs/sync-portal-releases'
 import { reiteracionUrl } from '../../src/jobs/releases/reiteracion-probe'
-import { applyOfficialUnits } from '../../src/jobs/verify-index-units'
+import { applyOfficialCurrencies } from '../../src/jobs/verify-currencies'
+import { portalCurrency } from '../../shared/utils/portal-currency'
 import { calculateTotalAmounts, convertToUYU } from '../../src/utils/amount-calculator'
 
 const page = (name: string) => readFileSync(path.join(__dirname, '../fixtures/portal', name), 'utf8')
@@ -43,7 +44,9 @@ assert.deepEqual(['98-1', '61-1', '10-3'].map(losesPurchasesInFeed), [true, fals
 // Moneda y fecha
 assert.deepEqual(['$ 1,00', 'U$S 1,00', 'U$S B 1,00', 'U$S P 1,00', 'EUR 1,00', 'UR 0,34'].map(portalCurrency),
   ['UYU', 'USD', 'USD', 'USD', 'EUR', 'UYR'])
-assert.equal(portalCurrency('PAR 5,00'), undefined, 'un símbolo desconocido no se adivina')
+assert.deepEqual(['U$SF 4.457.270,00', 'U$SP 1,00', 'GUAR 9.900.000,00', 'PAR 1.275.000,00', 'DNEO 1,00', '$COL 5,00'].map(portalCurrency),
+  ['USD', 'USD', 'PYG', 'ARS', 'NZD', 'COP'])
+assert.equal(portalCurrency('UAR 1,00'), null, 'una sigla sin cotización no se lee como pesos')
 assert.equal(portalDate('16/02/2027 14:15hs'), '2027-02-16T14:15:00Z')
 assert.equal(portalDate('sin fecha'), null)
 
@@ -68,10 +71,18 @@ assert.equal(Math.round(calculateTotalAmounts(anp.awards).totalAmounts.UYR!), 36
 assert.ok(convertToUYU(36_720, 'UYR', null, null) > 60_000_000, '36.720 UR son unos 70 millones de pesos')
 
 const inFeed = (amount: number, currency = 'UYI') => [{ items: [{ unit: { value: { amount, currency } } }] }] as never
-assert.deepEqual(applyOfficialUnits(inFeed(0.34), portalPrices([page('adjudicacion-i459026.html')])), ['0.0'])
-assert.deepEqual(applyOfficialUnits(inFeed(0.35), portalPrices([page('adjudicacion-i459026.html')])), [], 'otro precio no se toca')
-assert.deepEqual(applyOfficialUnits(inFeed(0.34, 'UYU'), portalPrices([page('adjudicacion-i459026.html')])), [])
-assert.deepEqual(applyOfficialUnits(inFeed(5), [{ amount: 5, currency: 'UYR' }, { amount: 5, currency: 'UYU' }]), [], 'ambiguo')
+const anpPrices = portalPrices([page('adjudicacion-i459026.html')])
+assert.deepEqual(applyOfficialCurrencies(inFeed(0.34), anpPrices), [{ from: 'UYI', to: 'UYR', lines: ['0.0'] }])
+assert.deepEqual(applyOfficialCurrencies(inFeed(0.35), anpPrices), [], 'otro precio no se toca')
+assert.deepEqual(applyOfficialCurrencies(inFeed(0.34, 'UYU'), anpPrices), [], 'los pesos del feed no se discuten')
+assert.deepEqual(applyOfficialCurrencies(inFeed(5), [{ amount: 5, currency: 'UYR' }, { amount: 5, currency: 'UYU' }]), [], 'ambiguo')
+assert.deepEqual(applyOfficialCurrencies(inFeed(5, 'USD'), [{ amount: 5, currency: 'USD' }]), [], 'la ficha confirma el dólar')
+
+// Un stand en guaraníes que el cargador completó como dólares (432064), y una traducción en UAR (1201780)
+const stand = inFeed(4_950_000, 'USD')
+assert.deepEqual(applyOfficialCurrencies(stand, [{ amount: 4_950_000, currency: 'PYG' }]), [{ from: 'USD', to: 'PYG', lines: ['0.0'] }])
+assert.deepEqual(applyOfficialCurrencies(stand, [{ amount: 4_950_000, currency: 'PYG' }]), [], 'es idempotente')
+assert.deepEqual(applyOfficialCurrencies(inFeed(1, 'USD'), [{ amount: 1, currency: null }]), [{ from: 'USD', to: null, lines: ['0.0'] }])
 
 // Una ficha que cambió de forma corta. No produce un total menor.
 const broken = page('adjudicacion-i470706.html').replace('Precio unitario sin impuestos', 'Precio')

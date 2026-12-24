@@ -35,8 +35,13 @@ export interface TvcLedgerRow {
   supplier: string
   /** Lo que se compró para el canal (classification.description del ítem, o el objeto del llamado). */
   desc: string
-  /** UYU adjudicados. 0 en los llamados sin adjudicación en la base. */
+  /** Total adjudicado en `currency`. 0 en los llamados sin adjudicación en la base. */
   amount: number
+  /**
+   * Pesos si falta. Tres compras están en dólares billete (la ficha dice «U$S B»). El feed no publica esa
+   * moneda, y hasta el 24-12-2026 esta tabla las mostraba como pesos.
+   */
+  currency?: 'USD'
 }
 export interface TvcBudgetLine { key: string, spend: number }
 export interface TvcNewsCase { key: string, amountText: string, source: string, url: string, date: string }
@@ -62,8 +67,6 @@ export const TVC_STATS = {
   dbRecords: 20,
   /** De esos, cuántos resolvieron a una adjudicación con monto (cruzando el llamado con su registro hermano). */
   dbPriced: 5,
-  /** Suma adjudicada de esos 5 (280.400 + 82.314,54 + 66.850 + 12.352,56 + 11.220). */
-  dbTotalUYU: 453137.1,
   yearSpan: '2009–2025',
 }
 
@@ -88,11 +91,11 @@ export const TVC_BUDGET_TOTAL = TVC_BUDGET.reduce((s, b) => s + b.spend, 0)
  * operativo es presupuestal, no de licitación.
  */
 export const TVC_LEDGER: TvcLedgerRow[] = [
+  { kind: 'compra', cat: 'equipamiento', recordId: 'adjudicacion-i341563', date: '2021-12-06', year: 2021, supplier: 'ISBEL S.A.', desc: 'Switcher / equipo de control de estudio para TV Ciudad', amount: 82314.54, currency: 'USD' },
+  { kind: 'compra', cat: 'equipamiento', recordId: 'adjudicacion-i482424', date: '2025-12-26', year: 2025, supplier: 'BANIFOX S.A.', desc: 'Disco duro interno para servidores (NAS) de TV Ciudad', amount: 12352.56, currency: 'USD' },
+  { kind: 'compra', cat: 'equipamiento', recordId: 'adjudicacion-i480983', date: '2025-12-24', year: 2025, supplier: 'MUNDOMAC S.A', desc: '3 computadores de escritorio especiales para TV Ciudad', amount: 11220, currency: 'USD' },
   { kind: 'compra', cat: 'insumos', recordId: 'adjudicacion-i436702', date: '2024-07-15', year: 2024, supplier: 'MERALIR S A', desc: 'Libro «Cocinemos» de TV Ciudad (impresión)', amount: 280400 },
-  { kind: 'compra', cat: 'equipamiento', recordId: 'adjudicacion-i341563', date: '2021-12-06', year: 2021, supplier: 'ISBEL S.A.', desc: 'Switcher / equipo de control de estudio para TV Ciudad', amount: 82314.54 },
   { kind: 'compra', cat: 'insumos', recordId: 'adjudicacion-i430434', date: '2024-05-22', year: 2024, supplier: 'PITTAMIGLIO SCARCHELLI SANTIAGO J.', desc: 'Recetario del programa de TV Ciudad (impresión)', amount: 66850 },
-  { kind: 'compra', cat: 'equipamiento', recordId: 'adjudicacion-i482424', date: '2025-12-26', year: 2025, supplier: 'BANIFOX S.A.', desc: 'Disco duro interno para servidores (NAS) de TV Ciudad', amount: 12352.56 },
-  { kind: 'compra', cat: 'equipamiento', recordId: 'adjudicacion-i480983', date: '2025-12-24', year: 2025, supplier: 'MUNDOMAC S.A', desc: '3 computadores de escritorio especiales para TV Ciudad', amount: 11220 },
   { kind: 'llamado', cat: 'equipamiento', recordId: 'aclar_llamado-i395511-4', date: '2023-06-06', year: 2023, supplier: '', desc: 'Sistema de gestión de medios audiovisuales / servidor de almacenamiento para TV Ciudad', amount: 0 },
   { kind: 'llamado', cat: 'vehiculo', recordId: 'llamado-i453064', date: '2025-10-23', year: 2025, supplier: '', desc: 'Camión doble cabina, destino TV Ciudad', amount: 0 },
   { kind: 'llamado', cat: 'vehiculo', recordId: 'llamado-i453068', date: '2025-02-26', year: 2025, supplier: '', desc: 'Camión cabina simple, destino TV Ciudad', amount: 0 },

@@ -166,6 +166,7 @@ const newsItems = computed(() => TVC_NEWS.map(n => ({
           <MoneyAmount
             v-if="row.amount > 0"
             :amount="row.amount"
+            :currency="row.currency"
             compact
           />
           <span

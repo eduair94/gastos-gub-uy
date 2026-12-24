@@ -4185,5 +4185,10 @@
       "recalculado": "Recalculado el {date}"
     },
     "verifiedSources": "Fuentes verificadas"
+  },
+  "invHub": {
+    "investigations": "investigaciones",
+    "cases": "fichas de caso",
+    "sources": "fuentes citadas en las fichas"
   }
 }
