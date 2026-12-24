@@ -16,6 +16,8 @@
  * en el peor caso, porque se detiene al llegar al tope.
  */
 
+import { rutFromSearch, supplierIdsForRut } from './query'
+
 /** Una palabra con más compras que este tope no sirve para acotar. */
 export const COMMON_WORD_LIMIT = 10_000
 
@@ -39,13 +41,24 @@ export function searchWords(phrase: string): string[] {
 }
 
 /**
- * El ocid de un número de compra pegado desde el sitio oficial: `1397824`, `i509571` o el id de
- * una publicación (`adjudicacion-1397824`). El índice de texto no cubre el ocid: buscar el
- * número devolvía 0 compras.
+ * El ocid de un número de compra pegado desde el sitio oficial. Acepta `1397824`, `i509571`, el id
+ * de una publicación (`adjudicacion-1397824`), el ocid entero y el enlace de la ficha oficial. El
+ * índice de texto no cubre el ocid: buscar el número devolvía 0 compras.
  */
 export function purchaseOcid(phrase: string): string | null {
-  const id = /^(?:[a-z_]+-)?([ai]?\d{5,8})$/i.exec(phrase)?.[1]
+  const id = /^(?:ocds-[a-z0-9]+-|[a-z_]+-|https?:\/\/\S+\/id\/)?([ai]?\d{5,8})\/?$/i.exec(phrase)?.[1]
   return id ? `ocds-yfs5dr-${id.toLowerCase()}` : null
+}
+
+/**
+ * El filtro exacto de una frase que es un identificador: un número de compra o el RUT de un
+ * proveedor. Los dos campos tienen índice. Cualquier otra frase devuelve null.
+ */
+export function identifierClause(phrase: string): Record<string, unknown> | null {
+  const ocid = purchaseOcid(phrase)
+  if (ocid) return { ocid }
+  const rut = rutFromSearch(phrase)
+  return rut ? { 'awards.suppliers.id': { $in: supplierIdsForRut(rut) } } : null
 }
 
 /**

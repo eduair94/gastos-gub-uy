@@ -524,7 +524,7 @@
     "title": "Filters",
     "active": "{n} filter active | {n} filters active",
     "search": "Free text",
-    "searchHelp": "Searches the tender subject, the items, the agency, and the supplier.",
+    "searchHelp": "Searches the tender subject, the items, the agency, and the supplier. A tax ID (RUT) or a purchase number also works.",
     "year": "Year",
     "yearRange": "Year range",
     "yearFrom": "From",

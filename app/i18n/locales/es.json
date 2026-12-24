@@ -524,7 +524,7 @@
     "title": "Filtros",
     "active": "{n} filtro activo | {n} filtros activos",
     "search": "Texto libre",
-    "searchHelp": "Busca en el objeto del llamado, los artículos, el organismo y el proveedor.",
+    "searchHelp": "Busca en el objeto del llamado, los artículos, el organismo y el proveedor. También acepta un RUT o un número de compra.",
     "year": "Año",
     "yearRange": "Rango de años",
     "yearFrom": "Desde",

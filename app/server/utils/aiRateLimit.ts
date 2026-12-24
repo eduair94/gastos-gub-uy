@@ -1,4 +1,4 @@
-import { createError } from 'h3'
+import { tooManyRequests } from './too-many-requests'
 import { getClientId } from '../middleware/rateLimit'
 
 /**
@@ -55,9 +55,9 @@ export function enforcePliegoSummaryLimit(event: any): void {
   const id = getClientId(event)
   if (id === null) return
   if (!perMinute.allow(id)) {
-    throw createError({ statusCode: 429, statusMessage: 'Demasiadas solicitudes. Probá de nuevo en un minuto.', data: { retryAfter: 60 } })
+    throw tooManyRequests(event, 60, 'Demasiadas solicitudes. Probá de nuevo en un minuto.')
   }
   if (!perDay.allow(id)) {
-    throw createError({ statusCode: 429, statusMessage: 'Alcanzaste el límite diario de resúmenes. Probá mañana.', data: { retryAfter: 3600 } })
+    throw tooManyRequests(event, 3600, 'Alcanzaste el límite diario de resúmenes. Probá mañana.')
   }
 }

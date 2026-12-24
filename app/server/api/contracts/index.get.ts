@@ -2,7 +2,7 @@ import { createError, defineEventHandler, getQuery } from 'h3'
 import type { PipelineStage } from 'mongoose'
 import { ReleaseModel } from '../../../../shared/models/release'
 import { connectToDatabase, mongoose } from '../../utils/database'
-import { planSearch, purchaseOcid, searchWords, wordClause, COMMON_WORD_LIMIT } from '../../utils/contract-search'
+import { identifierClause, planSearch, searchWords, wordClause, COMMON_WORD_LIMIT } from '../../utils/contract-search'
 import { isTimeLimitError } from '../../utils/search-contracts'
 import { safeRegex, sanitizeSearch, searchPattern, sourceUrl, toArray, toInt, toNameCandidates, toNumberOrNull, ownValue } from '../../utils/query'
 
@@ -115,7 +115,7 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
     else and.push({ _id: { $in: [] } })
 
     const fullSearchRegex = safeRegex(searchPhrase)
-    const ocid = purchaseOcid(searchPhrase)
+    const identifier = identifierClause(searchPhrase)
     and.push({
       $or: [
         { 'tender.title': fullSearchRegex },
@@ -125,8 +125,8 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
         { 'awards.items.classification.description': fullSearchRegex },
         { 'buyer.name': fullSearchRegex },
         { 'awards.suppliers.name': fullSearchRegex },
-        // The purchase number a reader copies from the government site.
-        ...(ocid ? [{ ocid }] : []),
+        // The purchase number or the RUT a reader copies from the government site.
+        ...(identifier ? [identifier] : []),
       ],
     })
   }
@@ -295,17 +295,17 @@ const WALKABLE_SORTS = new Set(['date', 'sourceYear', 'amount.primaryAmount', 'b
  * Replaces the default text clause with the plan that fits THIS phrase.
  *
  * Returns the word to fall back to when the search walks the sort index, and null when the text
- * index (or the purchase number) leads. The regex already in `and` checks the phrase in both plans,
+ * index (or the identifier) leads. The regex already in `and` checks the phrase in both plans,
  * so the plan changes the time, never the result.
  */
 export async function applySearchPlan(filters: ContractFilters, sortField: string): Promise<string | null> {
   if (!filters.text || !filters.searchPhrase) return null
 
-  // A purchase number that exists IS the answer; its own index finds it in 2 ms.
-  const ocid = purchaseOcid(filters.searchPhrase)
-  if (ocid && await ReleaseModel.exists({ ocid })) {
+  // A purchase number or a RUT that exists IS the answer; its own index finds it in 2 ms.
+  const identifier = identifierClause(filters.searchPhrase)
+  if (identifier && await ReleaseModel.exists(identifier)) {
     filters.text = null
-    filters.and.push({ ocid })
+    filters.and.push(identifier)
     return null
   }
 

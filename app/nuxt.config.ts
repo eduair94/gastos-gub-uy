@@ -217,6 +217,12 @@ export default defineNuxtConfig({
     '/es/**': { redirect: { to: '/**', statusCode: 301 } },
     '/index.html': { redirect: { to: '/', statusCode: 301 } },
 
+    // Direcciones que los lectores de RSS y los iPhone piden sin mirar el HTML.
+    '/feed': { redirect: { to: '/rss/anomalies.xml', statusCode: 301 } },
+    '/rss.xml': { redirect: { to: '/rss/anomalies.xml', statusCode: 301 } },
+    '/apple-touch-icon.png': { redirect: { to: '/apple-touch-icon-180x180.png', statusCode: 301 } },
+    '/apple-touch-icon-precomposed.png': { redirect: { to: '/apple-touch-icon-180x180.png', statusCode: 301 } },
+
     // RSS readers poll frequently. Cache each personalised query independently
     // in the same Redis-backed SWR layer as the public APIs, so subscriptions
     // keep receiving the last good feed through a brief Mongo or deploy blip.

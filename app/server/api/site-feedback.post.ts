@@ -2,6 +2,7 @@ import { createError, defineEventHandler, getRequestHeader, readBody, setRespons
 import { connectToDatabase } from '../utils/database'
 import { assertSameOrigin, getUser } from '../utils/auth'
 import { getClientId } from '../middleware/rateLimit'
+import { tooManyRequests } from '../utils/too-many-requests'
 import {
   createFeedbackLimits,
   createFeedbackMailer,
@@ -70,7 +71,7 @@ export default defineEventHandler(async (event) => {
   )
 
   if (result.status === 'rate_limited') {
-    throw createError({ statusCode: 429, statusMessage: 'Too many messages' })
+    throw tooManyRequests(event, 60, 'Too many messages')
   }
   if (result.status === 'invalid') {
     throw createError({ statusCode: 400, statusMessage: `Invalid feedback: ${result.error}` })

@@ -1,5 +1,6 @@
-import { createError, defineEventHandler, getHeader } from 'h3'
+import { defineEventHandler, getHeader } from 'h3'
 import { isInProcessRequest } from '../utils/request-origin'
+import { tooManyRequests } from '../utils/too-many-requests'
 
 // Simple in-memory rate limiter
 // In production, consider using Redis or a more sophisticated solution
@@ -160,20 +161,12 @@ export default defineEventHandler(async (event) => {
     // key id, separately from the read/write bucket.
     const route = (event.node.req.url || '').split('?')[0].replace(/\/+$/, '')
     if (route.endsWith('/export') && !exportLimiter.isAllowed(`key:${apiKey.id}:export`)) {
-      throw createError({
-        statusCode: 429,
-        statusMessage: 'Too Many Requests - Please slow down',
-        data: { error: 'Rate limit exceeded', retryAfter: 60 },
-      })
+      throw tooManyRequests(event)
     }
     const isWrite = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(event.node.req.method || 'GET')
     const limiter = isWrite ? keyedWriteLimiter : keyedReadLimiter
     if (!limiter.isAllowed(`key:${apiKey.id}`)) {
-      throw createError({
-        statusCode: 429,
-        statusMessage: 'Too Many Requests - Please slow down',
-        data: { error: 'Rate limit exceeded', retryAfter: 60 },
-      })
+      throw tooManyRequests(event)
     }
     return
   }
@@ -185,11 +178,7 @@ export default defineEventHandler(async (event) => {
   // páginas por minuto lo agotaba. El 18-12-2026 unas 8.600 páginas por día contestaron 429.
   if (isInProcessRequest(event.node.req)) {
     if (clientId !== null && !renderLimiter.isAllowed(clientId)) {
-      throw createError({
-        statusCode: 429,
-        statusMessage: 'Too Many Requests - Please slow down',
-        data: { error: 'Rate limit exceeded', retryAfter: 60 },
-      })
+      throw tooManyRequests(event)
     }
     return
   }
@@ -202,13 +191,6 @@ export default defineEventHandler(async (event) => {
   const limiter = getRateLimiter(event.node.req.url)
 
   if (!limiter.isAllowed(clientId)) {
-    throw createError({
-      statusCode: 429,
-      statusMessage: 'Too Many Requests - Please slow down',
-      data: {
-        error: 'Rate limit exceeded',
-        retryAfter: 60, // seconds
-      },
-    })
+    throw tooManyRequests(event)
   }
 })

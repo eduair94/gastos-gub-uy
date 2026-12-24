@@ -58,14 +58,17 @@ async function main(): Promise<void> {
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address() as { port: number }
   const external: number[] = []
+  let retryAfter: string | null = null
   for (let i = 0; i < 61; i++) {
     const res = await fetch(`http://127.0.0.1:${port}/api/ping`, { headers: { 'cf-connecting-ip': '198.51.100.9' } })
     external.push(res.status)
+    retryAfter = res.headers.get('retry-after')
     await res.arrayBuffer()
   }
   server.close()
   assert.equal(external.slice(0, 60).every(s => s === 200), true, 'los primeros 60 pasan')
   assert.equal(external[60], 429, 'el 61 da 429')
+  assert.equal(retryAfter, '60', 'el 429 dice cuánto esperar')
 }
 
 main().then(() => {

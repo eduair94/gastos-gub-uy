@@ -230,7 +230,7 @@ useSeo(() => ({
   description: notFound.value ? t('products.detail.notFound.body') : seoDescription.value,
   path: `/products/${encodeURIComponent(code.value)}`,
   noindex: notFound.value,
-  kicker: 'Producto',
+  kicker: t('products.detail.eyebrow'),
   // Spanish source data in translated chrome: the name, the figures and the item
   // text are identical in /en, so the English twin is a near-duplicate answering
   // no English query. Indexed in es only. See useSeo's defaultLocaleOnly.

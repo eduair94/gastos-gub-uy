@@ -6,7 +6,7 @@
  * La prueba simula el conteo: no necesita Mongo.
  */
 import assert from 'node:assert/strict'
-import { COMMON_WORD_LIMIT, planSearch, purchaseOcid, searchWords, wordClause } from '../../app/server/utils/contract-search'
+import { COMMON_WORD_LIMIT, identifierClause, planSearch, purchaseOcid, searchWords, wordClause } from '../../app/server/utils/contract-search'
 import { nameSearchFilter, safeRegex, sanitizeSearch, searchPattern } from '../../app/server/utils/query'
 
 const counts: Record<string, number> = { servicio: 520_000, limpieza: 48_916, de: 2_000_000, la: 900_000, paz: 1_611, tomógrafo: 40 }
@@ -37,6 +37,19 @@ async function main(): Promise<void> {
   assert.equal(purchaseOcid('I509571'), 'ocds-yfs5dr-i509571')
   assert.equal(purchaseOcid('5/2021'), null)
   assert.equal(purchaseOcid('2024'), null)
+  // El ocid entero y el enlace de la ficha oficial daban 0 compras.
+  assert.equal(purchaseOcid('ocds-yfs5dr-1173128'), 'ocds-yfs5dr-1173128')
+  assert.equal(purchaseOcid('OCDS-yfs5dr-I509571'), 'ocds-yfs5dr-i509571')
+  assert.equal(purchaseOcid('https://www.comprasestatales.gub.uy/consultas/detalle/id/1173128'), 'ocds-yfs5dr-1173128')
+  assert.equal(purchaseOcid('https://example.com/noticias/1173128'), null)
+
+  // Un RUT busca por el id del proveedor, en todas sus grafías. Daba 0 compras.
+  const saceem = { 'awards.suppliers.id': { $in: ['R/210002980010', 'R/210002980010 ', 'R210002980010', '210002980010'] } }
+  for (const typed of ['210002980010', 'R/210002980010', 'R210002980010', '21.000298.0010']) {
+    assert.deepEqual(identifierClause(typed), saceem, typed)
+  }
+  assert.deepEqual(identifierClause('1173128'), { ocid: 'ocds-yfs5dr-1173128' })
+  assert.equal(identifierClause('servicio de limpieza'), null)
 
   // Un conteo que no terminó vale como palabra común. Nunca como «cero compras».
   assert.equal((await planSearch('servicio', async () => null)).kind, 'walk')
