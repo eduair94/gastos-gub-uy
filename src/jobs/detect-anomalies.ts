@@ -48,15 +48,25 @@ import { AnomalyModel, ItemPriceBaselineModel, ReleaseModel, SiceCatalogModel } 
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { canonicalUnit, canonicalUnitExpr } from "../../shared/utils/units";
 import {
+  classifyTimbrePrice,
+  formatTimbreBundle,
   isTimbreClassification,
   nearestOfficialTimbrePrice,
   officialTimbrePrices,
   OfficialTimbreMenu,
   TIMBRE_CURRENCY,
+  TIMBRE_MAX_SEVERITY_RANK,
   TIMBRE_SOURCE,
   TIMBRE_SOURCE_URL,
+  TimbrePriceVerdict,
 } from "../../shared/timbre-values";
-import { BaselineInput, computeBaselineStats, HistogramBin, ScoredFinding, scoreUnitPrice } from "./anomaly-stats";
+import { BaselineInput, computeBaselineStats, HistogramBin, ScoredFinding, scoreUnitPrice, SEVERITY_BY_RANK } from "./anomaly-stats";
+
+/** Lower a finding to `maxRank` when an outside fact limits how severe it can be. Never raises it. */
+function capSeverity(scored: ScoredFinding, maxRank: number): ScoredFinding {
+  const severity = SEVERITY_BY_RANK[maxRank];
+  return severity && scored.severityRank > maxRank ? { ...scored, severity, severityRank: maxRank } : scored;
+}
 
 /** SICE catalog fields the detector attaches to each anomaly for like-for-like context + AI triage. */
 interface CatalogInfo {
@@ -645,15 +655,23 @@ class AnomalyDetector {
         itemsAtOfficialTariff++;
         continue;
       }
+      const timbreVerdict = officialMenu ? classifyTimbrePrice(row.unitPrice, officialMenu) : null;
+      if (timbreVerdict?.kind === "rounding") {
+        itemsAtOfficialTariff++;
+        continue;
+      }
       if (baseline.recurringPrices?.has(row.unitPrice)) {
         itemsAtRecurringPrice++;
         continue;
       }
 
-      const scored = scoreUnitPrice(row.unitPrice, baseline, officialMenu ? { officialPrices: officialMenu.values } : undefined);
-      if (!scored) {
+      const statistical = scoreUnitPrice(row.unitPrice, baseline, officialMenu ? { officialPrices: officialMenu.values } : undefined);
+      if (!statistical) {
         continue;
       }
+      // The baseline pools every denomination, so its z-score measures the distance to the CHEAPEST
+      // stamp. The legal menu caps how severe that distance can be.
+      const scored = timbreVerdict ? capSeverity(statistical, TIMBRE_MAX_SEVERITY_RANK[timbreVerdict.kind]) : statistical;
 
       // Line-total-in-unit-price (heuristic #2): the few records where unit.value.amount actually
       // holds the line TOTAL (not a unit price) are exactly the ones that dominate reported spend.
@@ -670,7 +688,7 @@ class AnomalyDetector {
         releaseId: row.releaseId,
         awardId: row.awardId,
         method: scored.method,
-        doc: this.buildAnomalyDoc(row, scored, baseline, officialMenu),
+        doc: this.buildAnomalyDoc(row, scored, baseline, officialMenu, timbreVerdict),
       };
 
       // One award can contain several anomalous items, but the anomaly upsert key
@@ -764,7 +782,8 @@ class AnomalyDetector {
     row: ScoredRow,
     scored: ScoredFinding,
     baseline: LoadedBaseline,
-    officialMenu: OfficialTimbreMenu | null
+    officialMenu: OfficialTimbreMenu | null,
+    timbreVerdict: TimbrePriceVerdict | null
   ): Record<string, unknown> {
     const cat = this.catalog.get(row.classificationId);
     // Prefer the official catalog name for the human label when we have it.
@@ -797,11 +816,13 @@ class AnomalyDetector {
     let officialTariff: Record<string, unknown> | undefined;
     if (officialMenu) {
       const nearest = nearestOfficialTimbrePrice(row.unitPrice, officialMenu);
-      const aboveLegalMax = row.unitPrice > officialMenu.max;
+      const aboveLegalMax = timbreVerdict?.kind === "above-max";
+      const bundle = timbreVerdict?.bundle;
       expectedRange = { min: officialMenu.min, max: officialMenu.max };
       description =
         `Unit price ${row.unitPrice.toFixed(2)} ${row.currency} for "${label}" matches no official timbre denomination for ${officialMenu.year}-${officialMenu.semester}S` +
         (nearest !== null ? ` (nearest legal value ${nearest})` : "") +
+        (bundle ? `; equals ${formatTimbreBundle(bundle)}, so several stamps may be loaded as one unit` : "") +
         (aboveLegalMax ? `; above the highest legal stamp of ${officialMenu.max}` : "") +
         ` [official DGI schedule]`;
       officialTariff = compact({
@@ -812,6 +833,7 @@ class AnomalyDetector {
         values: [...officialMenu.values].sort((a, b) => a - b),
         nearest,
         aboveLegalMax,
+        bundle,
       });
     }
 

@@ -252,3 +252,86 @@ export function nearestOfficialTimbrePrice(price: number, menu: OfficialTimbreMe
 
 /** Sanity check used by the unit test: every row must carry exactly the nine grupos. */
 export const TIMBRE_GRUPO_COUNT = GRUPO_COUNT;
+
+/** A price this close to a legal value is that value with rounding residue (1500.013, 259.2). */
+export const TIMBRE_ROUNDING_TOLERANCE = 0.005;
+
+/** Largest count read as "several stamps in one line". Above it, almost any round price matches. */
+export const TIMBRE_MAX_BUNDLE_COUNT = 20;
+
+/** One denomination and how many times it enters a price. */
+export interface TimbreBundlePart {
+  value: number;
+  count: number;
+}
+
+/**
+ * How a price that is NOT on the legal menu relates to it.
+ *
+ * - `rounding`: a legal value plus a decimal residue. Not a finding.
+ * - `bundle`: exactly N equal stamps, or exactly one stamp plus another. The likely cause is that the
+ *   organism loaded several stamps as one unit. The match can be a coincidence, so it stays visible
+ *   with a low severity.
+ * - `off-menu`: inside the legal range, equal to no denomination. The datum does not add up, but a
+ *   dearer legal stamp exists, so the price alone proves no overprice.
+ * - `above-max`: dearer than every legal stamp. This is the only case that keeps the statistical
+ *   severity. `bundle` still reports the composition when there is one.
+ */
+export interface TimbrePriceVerdict {
+  kind: "rounding" | "bundle" | "off-menu" | "above-max";
+  bundle?: TimbreBundlePart[] | undefined;
+}
+
+/** The exact composition of `price` with the fewest stamps: N equal ones, or one of each of two. */
+function timbreBundle(price: number, menu: OfficialTimbreMenu): TimbreBundlePart[] | undefined {
+  if (!Number.isInteger(price)) {
+    return undefined;
+  }
+  const descending = [...menu.values].sort((a, b) => b - a);
+  const equalStamps = (min: number, max: number): TimbreBundlePart[] | undefined => {
+    // Descending values give ascending counts, so the first hit uses the fewest stamps.
+    for (const value of descending) {
+      const count = price / value;
+      if (Number.isInteger(count) && count >= min && count <= max) {
+        return [{ value, count }];
+      }
+    }
+    return undefined;
+  };
+  const twoDifferent = (): TimbreBundlePart[] | undefined => {
+    const value = descending.find((v) => price - v > 0 && price - v < v && menu.values.has(price - v));
+    return value === undefined
+      ? undefined
+      : [
+          { value, count: 1 },
+          { value: price - value, count: 1 },
+        ];
+  };
+  return equalStamps(2, 2) ?? twoDifferent() ?? equalStamps(3, TIMBRE_MAX_BUNDLE_COUNT);
+}
+
+/** Classify an off-menu price. The caller has already discarded the exact legal values. */
+export function classifyTimbrePrice(price: number, menu: OfficialTimbreMenu): TimbrePriceVerdict {
+  const nearest = nearestOfficialTimbrePrice(price, menu);
+  if (nearest !== null && Math.abs(price - nearest) <= nearest * TIMBRE_ROUNDING_TOLERANCE) {
+    return { kind: "rounding" };
+  }
+  const bundle = timbreBundle(price, menu);
+  if (price > menu.max) {
+    return { kind: "above-max", bundle };
+  }
+  return bundle ? { kind: "bundle", bundle } : { kind: "off-menu" };
+}
+
+/** Highest severity rank (1 low … 4 critical) each verdict may carry. */
+export const TIMBRE_MAX_SEVERITY_RANK: Readonly<Record<TimbrePriceVerdict["kind"], number>> = {
+  "rounding": 0,
+  "bundle": 1,
+  "off-menu": 2,
+  "above-max": 4,
+};
+
+/** `2 x 160` or `260 + 160`, for a description a reader can check by hand. */
+export function formatTimbreBundle(bundle: ReadonlyArray<TimbreBundlePart>): string {
+  return bundle.map(({ value, count }) => (count > 1 ? `${count} x ${value}` : String(value))).join(" + ");
+}

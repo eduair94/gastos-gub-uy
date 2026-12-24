@@ -83,6 +83,7 @@ const AnomalySchema = new Schema<IAnomaly>(
         values: { type: [Number], default: undefined },
         nearest: { type: Number },
         aboveLegalMax: { type: Boolean },
+        bundle: { type: [{ _id: false, value: { type: Number }, count: { type: Number } }], default: undefined },
       },
     },
     // Second-stage LLM triage. Advisory only — never overrides the statistical

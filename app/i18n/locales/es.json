@@ -1155,6 +1155,11 @@
     "detected": "Se pagó",
     "expected": "Rango habitual",
     "baseline": "vs. {n} comparables",
+    "tariff": {
+      "offMenu": "Precio fijado por ley: no coincide con ningún timbre vigente. El más cercano vale {nearest}.",
+      "bundle": "Precio fijado por ley: equivale a {bundle}. Puede ser más de un timbre cargado como una unidad.",
+      "aboveMax": "Precio fijado por ley: supera al timbre más caro, que vale {max}."
+    },
     "zBadge": "×{z} sobre lo normal",
     "zHelp": "Desvío robusto del precio unitario respecto de lo que se suele pagar por el mismo código de catálogo (comparado contra su propia referencia reciente, así que no lo afecta la inflación entre años).",
     "sort": {

@@ -202,6 +202,20 @@ function baselineN(a: any): number | null {
   return typeof n === 'number' && n > 0 ? n : null
 }
 
+/** What the legal price list says about a stamp (timbre profesional), or null for any other item. */
+function tariffNote(a: any): string | null {
+  const tariff = a?.metadata?.officialTariff
+  if (!tariff) return null
+  if (tariff.aboveLegalMax) return t('anomalies.tariff.aboveMax', { max: formatMoney(a.expectedRange?.max, cur(a)) })
+  if (tariff.bundle?.length) {
+    const bundle = tariff.bundle
+      .map((p: { value: number, count: number }) => (p.count > 1 ? `${p.count} × ${formatNumber(p.value)}` : formatNumber(p.value)))
+      .join(' + ')
+    return t('anomalies.tariff.bundle', { bundle })
+  }
+  return t('anomalies.tariff.offMenu', { nearest: formatMoney(tariff.nearest, cur(a)) })
+}
+
 function unitName(a: any): string | null {
   return a?.metadata?.itemUnit?.name ?? null
 }
@@ -677,6 +691,13 @@ useSeo(() => ({
                   class="u-mono"
                   :datetime="a.sourceDate ?? String(a.sourceYear ?? a.metadata?.year)"
                 > · {{ sourceDateLabel(a) }}</time>
+              </p>
+
+              <p
+                v-if="tariffNote(a)"
+                class="flags__air"
+              >
+                {{ tariffNote(a) }}
               </p>
 
               <!-- Advisory AI verdict, compact. Accent when unexplained (the real signal),

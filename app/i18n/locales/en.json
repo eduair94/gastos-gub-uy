@@ -1155,6 +1155,11 @@
     "detected": "Paid",
     "expected": "Usual range",
     "baseline": "vs. {n} comparable",
+    "tariff": {
+      "offMenu": "Price set by law: it matches no stamp in force. The closest one costs {nearest}.",
+      "bundle": "Price set by law: it equals {bundle}. The line may load several stamps as one unit.",
+      "aboveMax": "Price set by law: it exceeds the most expensive stamp, which costs {max}."
+    },
     "zBadge": "×{z} over normal",
     "zHelp": "Robust deviation of the unit price from what the same catalogue code usually costs (measured against its own recent baseline, so it is not distorted by inflation between years).",
     "sort": {

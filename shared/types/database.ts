@@ -168,6 +168,8 @@ export interface IAnomaly extends Document {
       nearest?: number
       /** True when the price exceeds every legal value in the window — it cannot be a denomination. */
       aboveLegalMax?: boolean
+      /** Legal stamps that add up exactly to the price: several stamps may be loaded as one unit. */
+      bundle?: Array<{ value: number; count: number }>
     }
   }
   createdAt: Date
