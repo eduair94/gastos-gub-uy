@@ -341,7 +341,7 @@ useSeo(() => {
 .sel { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface, transparent); color: inherit; max-width: 260px; }
 .filters__chk { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-sm); color: var(--text-muted); cursor: pointer; }
 .filters__clear { background: none; border: 1px solid var(--rule); border-radius: 8px; padding: 7px 12px; color: inherit; cursor: pointer; font-size: var(--t-sm); }
-.dl { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.dl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
 .dl__label { font-size: var(--t-xs); color: var(--text-muted); }
 .dl__btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; border: 1px solid var(--rule); border-radius: 8px; color: var(--celeste-deep); text-decoration: none; font-size: var(--t-xs); }
 .dl__btn:hover { border-color: var(--celeste-deep); }

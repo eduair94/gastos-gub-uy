@@ -590,6 +590,9 @@ useSeo(() => ({
   gap: var(--s-5) var(--s-6);
 }
 
+/* Sin esto la columna toma el ancho del nombre más largo y empuja la página en el teléfono. */
+.conc__col { min-width: 0; }
+
 .conc__ct {
   margin: 0 0 var(--s-3);
   font-size: var(--t-xs);

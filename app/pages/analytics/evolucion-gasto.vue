@@ -691,11 +691,12 @@ useSeo(() => ({
             :columns="exclusionColumns"
             :rows="exclusionRows"
             :row-key="(r) => r.releaseId"
-            :row-to="(r) => localePath(`/contracts/${r.releaseId}`)"
             min-width="720px"
           >
             <template #cell:title="{ row }">
-              {{ row.title || t('evolucion.events.untitled') }}
+              <CellLink :to="localePath(`/contracts/${row.releaseId}`)">
+                {{ row.title || t('evolucion.events.untitled') }}
+              </CellLink>
             </template>
             <template #cell:nominalUyu="{ row }">
               <MoneyAmount

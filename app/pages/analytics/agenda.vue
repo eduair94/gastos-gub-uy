@@ -75,12 +75,6 @@ function fmtLong(iso: string | null): string {
   }).format(new Date(`${iso}T00:00:00Z`))
 }
 
-function fmtStamp(v: string | Date): string {
-  return new Intl.DateTimeFormat(isEn.value ? 'en-GB' : 'es-UY', {
-    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-  }).format(new Date(v))
-}
-
 /**
  * La serie llega sin los días que no tuvieron NINGÚN registro, y son justamente los domingos: si
  * se dibujan sólo los días presentes, el fin de semana desaparece y la carga parece continua.
@@ -128,7 +122,7 @@ const heroTiles = computed(() => [
 const latestRows = computed<any[]>(() =>
   (registry.value?.latest ?? []).map((r: any) => ({
     ...r,
-    when: fmtStamp(r.date),
+    when: formatDateTime(r.date),
     buyerLabel: r.buyer ?? '—',
     supplierLabel: r.supplier ?? '—',
   })),
