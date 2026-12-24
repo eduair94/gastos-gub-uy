@@ -14,15 +14,12 @@
  *
  * Anything uncertain is SKIPPED and logged. Nothing is ever estimated.
  *
- * TWO-STAGE CANDIDATE CHECK
+ * INCREMENTAL
  *
- * `candidateMatchStage()` is a loose, indexed Mongo pre-filter; it cannot express
- * "at most maxPricedItems priced lines" without an index-hostile $expr, so it can
- * (and does — 8/150 on a live check, one with 18 priced items) return releases
- * `isLumpsumSuspect()` would reject. Every fetched candidate is re-checked with
- * `isLumpsumSuspect()` before we spend an HTTP request on it: a single published
- * total cannot be attributed across several priced lines, so those are skipped
- * (counted separately as `notSuspect`) and never corrected.
+ * Each comparison is remembered in `official_total_checks`. A page already read is
+ * not requested again unless the feed changes the total. The cronserver runs this
+ * job before every analytics rebuild with `--limit`, so a full first pass takes a
+ * few runs and a normal run reads only the new purchases.
  *
  * --force
  *
@@ -48,7 +45,7 @@
  */
 
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
-import { ExchangeRateModel, ReleaseModel } from "../../shared/models";
+import { ExchangeRateModel, OfficialTotalCheckModel, ReleaseModel } from "../../shared/models";
 import { monthKey, toNominalUyu, type RateTable } from "../../shared/utils/real-value";
 import { hasVerifiedOverride, type VerifiedOverride } from "../../shared/utils/verified-override";
 import {
@@ -56,9 +53,19 @@ import {
   fetchOfficialTotal,
   idCompraFromOcid,
 } from "./lib/comprasestatales-total";
-import { candidateMatchStage, isArtifactConfirmed, isLumpsumSuspect, LUMPSUM_DEFAULTS } from "./lib/lumpsum-candidates";
+import {
+  candidateMatchStage,
+  isArtifactConfirmed,
+  isLumpsumSuspect,
+  LUMPSUM_DEFAULTS,
+  needsCheck,
+  storedTotal,
+  type OfficialTotalCheck,
+} from "./lib/lumpsum-candidates";
 
 const DELAY_MS = 1200;
+/** El sitio oficial está caído: seguir sólo demora la analítica que espera detrás. */
+const MAX_FAILURES_IN_A_ROW = 5;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function arg(name: string): string | null {
@@ -99,14 +106,6 @@ async function loadRateTable(): Promise<RateTable> {
   return { byMonth, latestUi };
 }
 
-/** The feed-derived total in the item currency — what the inflated figure came from. */
-function computedTotalIn(release: any, currency: string): number | null {
-  const stored = release?.amount?.totalAmounts;
-  // totalAmounts is a Map in Mongoose but a plain object via .lean().
-  const value = stored instanceof Map ? stored.get(currency) : stored?.[currency];
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
 /**
  * For a --force re-check of an already-overridden release: strip the override
  * and restore the PRE-correction `primaryAmount` (recorded on the override itself)
@@ -118,53 +117,27 @@ function computedTotalIn(release: any, currency: string): number | null {
  */
 function pristineForSuspectCheck(release: any, existingOverride: VerifiedOverride): any {
   if (!release?.amount) return release;
-  const { verifiedOverride, ...restAmount } = release.amount;
+  const { verifiedOverride: _corrected, ...restAmount } = release.amount;
   return { ...release, amount: { ...restAmount, primaryAmount: existingOverride.previousPrimaryAmount } };
 }
 
-/**
- * Cheap, read-only re-derivation of *why* `isLumpsumSuspect()` rejected a
- * release, for diagnostics only — this never gates behavior, `isLumpsumSuspect()`
- * itself stays the single source of truth. Mirrors its checks (see
- * ./lib/lumpsum-candidates.ts) because a hard-coded "too many priced lines"
- * message is wrong for the other four ways the check can fail (wrong tag,
- * amount out of band, zero priced items, no qty>=threshold foreign line) —
- * which matters because `--release=<id>` bypasses candidateMatchStage()
- * entirely, so a mistyped or plain ineligible id lands here too.
- */
+/** Por qué `isLumpsumSuspect()` rechazó el release. Sólo para el log: no decide nada. */
 function describeNotSuspectReason(release: any): string {
-  const o = LUMPSUM_DEFAULTS;
-  const tag = release?.tag;
-  if (!(Array.isArray(tag) && tag.includes("award"))) {
-    return `tag is ${JSON.stringify(tag ?? null)}, not an "award" release`;
-  }
   const primary = release?.amount?.primaryAmount;
-  if (typeof primary !== "number" || !Number.isFinite(primary)) {
-    return "amount.primaryAmount is missing or not a number";
+  if (!Array.isArray(release?.tag) || !release.tag.includes("award")) {
+    return `tag is ${JSON.stringify(release?.tag ?? null)}, not an "award" release`;
   }
-  if (primary < o.suspectMinUyu) {
-    return `primaryAmount ${Math.round(primary).toLocaleString()} UYU is below the ${o.suspectMinUyu.toLocaleString()} suspect floor`;
+  if (typeof primary !== "number" || !Number.isFinite(primary)) return "no numeric primaryAmount";
+  if (primary < LUMPSUM_DEFAULTS.suspectMinUyu) {
+    return `primaryAmount ${Math.round(primary).toLocaleString()} UYU is below the ${LUMPSUM_DEFAULTS.suspectMinUyu.toLocaleString()} floor`;
   }
-  if (primary >= o.maxPlausibleUyu) {
-    return `primaryAmount ${Math.round(primary).toLocaleString()} UYU is at/above the ${o.maxPlausibleUyu.toLocaleString()} plausible ceiling (already excluded from aggregates)`;
-  }
-  const awards = Array.isArray(release?.awards) ? release.awards : [];
-  const priced = awards
-    .flatMap((a: any) => (Array.isArray(a?.items) ? a.items : []))
-    .filter((i: any) => (typeof i?.unit?.value?.amount === "number" ? i.unit.value.amount : 0) > 0);
-  if (priced.length === 0) return "no priced line items";
-  if (priced.length > o.maxPricedItems) {
-    return `${priced.length} priced line items — more than ${o.maxPricedItems}, so one official total cannot be attributed to a single line`;
-  }
-  const hasBulkLine = priced.some((i: any) => {
-    const qty = typeof i?.quantity === "number" ? i.quantity : null;
-    const currency = typeof i?.unit?.value?.currency === "string" ? i.unit.value.currency : "";
-    return qty !== null && qty >= o.qtyThreshold && ["USD", "EUR", "UYU"].includes(currency.toUpperCase());
-  });
-  if (!hasBulkLine) {
-    return `no priced line with quantity >= ${o.qtyThreshold} in an eligible currency (USD/EUR/UYU)`;
-  }
-  return "does not match the lump-sum profile";
+  return "its stored total mixes currencies, so one official total cannot replace it";
+}
+
+/** Los totales ya comparados, por id de release. */
+async function loadChecks(): Promise<Map<string, OfficialTotalCheck>> {
+  const rows = await OfficialTotalCheckModel.find({}, { storedTotal: 1, verified: 1, checkedAt: 1 }).lean();
+  return new Map(rows.map((r) => [r._id, r]));
 }
 
 /**
@@ -233,17 +206,37 @@ async function main(): Promise<void> {
   await connectToDatabase();
 
   const filter: Record<string, unknown> = only ? { id: only } : candidateMatchStage();
-  let query = ReleaseModel.find(filter).sort({ "amount.primaryAmount": -1 });
-  if (limit > 0) query = query.limit(limit);
-  const candidates = await query.lean();
-  console.log(`   candidates: ${candidates.length}`);
+  const pool = (await ReleaseModel
+    .find(filter, { id: 1, ocid: 1, date: 1, tag: 1, amount: 1 })
+    .sort({ "amount.primaryAmount": -1 })
+    .lean()) as any[];
+  // Un release pedido por nombre se compara siempre, aunque ya se haya leído su ficha.
+  const checks = only ? new Map<string, OfficialTotalCheck>() : await loadChecks();
+  // Lo que nunca se va a comparar no gasta lugar del `--limit`.
+  const pending = only ? pool : pool.filter((release) => isLumpsumSuspect(release) && needsCheck(release, checks.get(release.id)));
+  const candidates = limit > 0 ? pending.slice(0, limit) : pending;
+  console.log(`   pool: ${pool.length}, still to compare: ${pending.length}, this run: ${candidates.length}`);
 
   const rateTable = await loadRateTable();
   console.log(`   rate table: ${Object.keys(rateTable.byMonth).length} months`);
 
+  let failuresInARow = 0;
   let corrected = 0, notSuspect = 0, notArtifact = 0, noIdCompra = 0, unverified = 0, noRate = 0, skipped = 0;
 
-  for (const release of candidates as any[]) {
+  /** Recuerda la comparación. Una corrida de prueba no escribe nada. */
+  const remember = async (release: any, official: { amount: number; currency: string } | null, verified: boolean) => {
+    const stored = storedTotal(release);
+    if (!commit || !stored) return;
+    await OfficialTotalCheckModel.replaceOne({ _id: release.id }, {
+      storedTotal: stored.amount,
+      storedCurrency: stored.currency,
+      ...(official ? { officialTotal: official.amount, officialCurrency: official.currency } : {}),
+      verified,
+      checkedAt: new Date(),
+    }, { upsert: true });
+  };
+
+  for (const release of candidates) {
     const id = release.id;
 
     const existingOverride: VerifiedOverride | null = hasVerifiedOverride(release)
@@ -255,10 +248,6 @@ async function main(): Promise<void> {
       continue;
     }
 
-    // isLumpsumSuspect() is the FULL rule — candidateMatchStage() is only a loose
-    // pre-filter that cannot express the priced-item cap. Every candidate MUST be
-    // re-checked before any HTTP request: a single published total cannot be
-    // attributed across several priced lines.
     const suspectSubject = existingOverride ? pristineForSuspectCheck(release, existingOverride) : release;
     if (!isLumpsumSuspect(suspectSubject)) {
       console.warn(`   ? ${id}: does not match the lump-sum profile (${describeNotSuspectReason(suspectSubject)}) — skipping`);
@@ -284,12 +273,18 @@ async function main(): Promise<void> {
     } catch (err) {
       console.warn(`   ? ${id}: ${(err as Error).message}`);
       unverified++;
+      if (++failuresInARow >= MAX_FAILURES_IN_A_ROW) {
+        console.warn(`   the official site failed ${failuresInARow} times in a row, stopping: the next run continues here`);
+        break;
+      }
       await sleep(DELAY_MS);
       continue;
     }
+    failuresInARow = 0;
     if (!official) {
       console.warn(`   ? ${id}: no total on the official page`);
       unverified++;
+      await remember(release, null, false);
       await sleep(DELAY_MS);
       continue;
     }
@@ -299,10 +294,14 @@ async function main(): Promise<void> {
     // release it is the ORIGINAL figure carried on the existing override, never
     // our own previous correction (which would already be close to `official`
     // and trivially fail the artifact-ratio gate below).
-    const computed = existingOverride ? existingOverride.previousComputedTotal : computedTotalIn(release, official.currency);
+    const stored = storedTotal(release);
+    const computed = existingOverride
+      ? existingOverride.previousComputedTotal
+      : stored?.currency === official.currency ? stored.amount : null;
     if (computed === null) {
       console.warn(`   ? ${id}: no stored ${official.currency} total to compare`);
       unverified++;
+      await remember(release, official, false);
       await sleep(DELAY_MS);
       continue;
     }
@@ -316,6 +315,7 @@ async function main(): Promise<void> {
         `   (${official.currency} ${computed.toLocaleString()} vs official ${official.amount.toLocaleString()})`
       );
       notArtifact++;
+      await remember(release, official, true);
       await sleep(DELAY_MS);
       continue;
     }
@@ -412,9 +412,9 @@ async function main(): Promise<void> {
   }
 
   console.log(`\n   corrected     : ${corrected}`);
-  console.log(`   not suspect   : ${notSuspect} (does not match the lump-sum profile — see per-release reasons above; candidateMatchStage is only a pre-filter)`);
+  console.log(`   not suspect   : ${notSuspect} (see the per-release reasons above)`);
   console.log(`   not artifact  : ${notArtifact} (official total agrees — left alone; see the ✓ lines above)`);
-  console.log(`   no id_compra  : ${noIdCompra} (ocid has no numeric purchase id — never scrapeable, distinct from a scrape failure below)`);
+  console.log(`   no id_compra  : ${noIdCompra} (ocid has no usable purchase id)`);
   console.log(`   unverified    : ${unverified} (has an id_compra, but its page fetch/parse failed)`);
   console.log(`   no rate       : ${noRate} (seed exchange_rates for those months)`);
   console.log(`   already done  : ${skipped}`);

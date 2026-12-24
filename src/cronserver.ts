@@ -1551,6 +1551,13 @@ class CronServer {
         this.logger.error("Exchange rate refresh failed (non-fatal):", error);
       });
 
+      // Compara los totales grandes con la ficha oficial antes de sumarlos. Es incremental: una
+      // corrida normal lee sólo las compras nuevas. No es fatal: el sitio oficial puede estar caído.
+      this.logger.info("Checking large totals against the official page...");
+      await this.runJobProcess("jobs/correct-lumpsum-artifacts", ["--commit", "--limit=200"]).catch((error) => {
+        this.logger.error("Official total check failed (non-fatal):", error);
+      });
+
       this.logger.info("Starting analytics refresh...");
       await this.runJobProcess("jobs/refresh-analytics");
 

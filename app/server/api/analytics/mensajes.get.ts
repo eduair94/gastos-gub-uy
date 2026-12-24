@@ -5,6 +5,7 @@ import {
   MESSAGE_LAYERS,
   allLayersFilter,
   layerOf,
+  pendingArtifacts,
 } from '../../../../shared/message-spend'
 import { connectToDatabase, mongoose } from '../../utils/database'
 
@@ -104,8 +105,13 @@ export default defineEventHandler(async () => {
     // --- remove the proven lump-sum artifacts ------------------------------
     // Done before any roll-up so the layer totals, the article ranking and the
     // supplier ranking all see the same corrected numbers.
+    const corrected = await db.collection('releases').distinct('id', {
+      'id': { $in: AMOUNT_ARTIFACTS.map(a => a.releaseId) },
+      'amount.verifiedOverride': { $exists: true },
+    }) as string[]
+    const artifacts = pendingArtifacts(corrected)
     const byCode = new Map<string, PaDoc>(docs.map(d => [d.code, d]))
-    for (const a of AMOUNT_ARTIFACTS) {
+    for (const a of artifacts) {
       const doc = byCode.get(a.code)
       if (!doc) continue
       doc.totalUYU = Math.max(0, (doc.totalUYU ?? 0) - a.amount)
@@ -182,8 +188,8 @@ export default defineEventHandler(async () => {
 
     const data = {
       layers,
-      artifacts: AMOUNT_ARTIFACTS,
-      artifactsTotal: AMOUNT_ARTIFACTS.reduce((s2, a) => s2 + a.amount, 0),
+      artifacts,
+      artifactsTotal: artifacts.reduce((s2, a) => s2 + a.amount, 0),
       content,
       catalogueSize,
       total: layers.reduce((s, l) => s + l.total, 0),

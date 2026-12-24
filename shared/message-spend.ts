@@ -99,9 +99,8 @@ export const CONTENT_PROBES: { term: string; labelEs: string; labelEn: string }[
 /**
  * Lines whose "unit price" is really the price of the whole lot, so the amount
  * calculator multiplied it by the quantity and inflated the figure by orders of
- * magnitude. This is the artifact class documented in docs/superpowers/specs/ —
- * `correct-lumpsum-artifacts` cannot repair these three because each release has
- * more than one priced line, so one official total cannot be attributed to one line.
+ * magnitude. `correct-lumpsum-artifacts` repairs the ones whose official page
+ * publishes the right total; use `pendingArtifacts()` to subtract only the rest.
  *
  * They are excluded from every headline figure and published in full underneath:
  * a suspect source amount stays inspectable, but it never becomes the headline
@@ -175,6 +174,15 @@ export const AMOUNT_ARTIFACTS: AmountArtifact[] = [
     reasonEn: "45,000 payslips at 7,918 pesos each, in 2006. Same pattern.",
   },
 ];
+
+/**
+ * The artifacts still inflated in the data. A release corrected against its official
+ * page is already right in every rollup: subtracting it again would remove real money.
+ */
+export function pendingArtifacts(correctedReleaseIds: Iterable<string>): AmountArtifact[] {
+  const corrected = new Set(correctedReleaseIds);
+  return AMOUNT_ARTIFACTS.filter(a => !corrected.has(a.releaseId));
+}
 
 /** The Mongo filter for one layer. */
 export function layerFilter(layer: MessageLayer): Record<string, unknown> {

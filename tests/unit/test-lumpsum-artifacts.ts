@@ -1,11 +1,14 @@
 // tests/unit/test-lumpsum-artifacts.ts
 import assert from "node:assert";
 import { hasVerifiedOverride } from "../../shared/utils/verified-override";
+import { AMOUNT_ARTIFACTS, pendingArtifacts } from "../../shared/message-spend";
 import { amountPipelineExpr } from "../../src/uploaders/release-uploader";
 import {
+  candidateMatchStage,
   isArtifactConfirmed,
   isLumpsumSuspect,
   LUMPSUM_DEFAULTS,
+  needsCheck,
 } from "../../src/jobs/lib/lumpsum-candidates";
 
 // hasVerifiedOverride: only true when the audit sub-object is actually present.
@@ -68,60 +71,37 @@ assert.deepEqual(unprotectedExpr, {
   ],
 });
 
-// The real SURYPARK shape must be selected.
-const suryparkRelease = {
-  id: "adjudicacion-53193",
-  tag: ["award"],
-  amount: { primaryAmount: 43_823_788_579.956 },
-  awards: [{
-    items: [{
-      quantity: 330000,
-      classification: { id: "27050" },
-      unit: { name: "UNIDAD", value: { amount: 3316, currency: "USD" } },
-    }],
-  }],
-};
-assert.equal(isLumpsumSuspect(suryparkRelease), true);
+// Every award over the floor is compared, whatever its shape. The old shape rules
+// (quantity >= 1000, two priced lines at most, under 50.000 M) hid 51 inflated totals.
+const award = (amount: number, totalAmounts: Record<string, number>, extra = {}) =>
+  ({ id: "adjudicacion-1", tag: ["award"], amount: { primaryAmount: amount, totalAmounts, ...extra } });
 
-// A UYU lump-sum shape IS now selected: the mislabel is not exclusive to foreign
-// currencies (adjudicacion-a6005, 2002: 66.837 units x a stored 56.672 UYU "unit
-// price" = 3.79B UYU, against an official 66.837 UYU total). isLumpsumSuspect only
-// screens structure; whether it is truly inflated is decided later by
-// isArtifactConfirmed against the scraped official total.
-assert.equal(isLumpsumSuspect({
-  ...suryparkRelease,
-  awards: [{ items: [{ quantity: 330000, unit: { name: "UNIDAD", value: { amount: 3316, currency: "UYU" } } }] }],
-}), true);
+const surypark = award(43_823_788_579.956, { USD: 1_094_280_000 });
+assert.equal(isLumpsumSuspect(surypark), true);
+// adjudicacion-49180: 450 slot machines at 61.656.802 each (official total 61.656.802).
+assert.equal(isLumpsumSuspect(award(27_745_560_900, { UYU: 27_745_560_900 })), true);
+// adjudicacion-a30553: over the ceiling of the aggregates, still wrong on its own page.
+assert.equal(isLumpsumSuspect(award(1_290_736_755_000, { UYU: 1_290_736_755_000 })), true);
+// The floor is inclusive; below it a wrong total moves no published figure.
+assert.equal(isLumpsumSuspect(award(1e8, { UYU: 1e8 })), true);
+assert.equal(isLumpsumSuspect(award(5_000_000, { UYU: 5_000_000 })), false);
+// adjudicacion-5484 mixes pesos and dollars: one official total cannot replace both.
+assert.equal(isLumpsumSuspect(award(3_628_000_000, { UYU: 1_499_104_950, USD: 53_159_750 })), false);
+assert.deepEqual(candidateMatchStage()["amount.verifiedOverride"], { $exists: false });
 
-// The real adjudicacion-a6005 shape (UYU, single priced line, in-band) is selected.
-assert.equal(isLumpsumSuspect({
-  id: "adjudicacion-a6005",
-  tag: ["award"],
-  amount: { primaryAmount: 3_787_786_464 },
-  awards: [{ items: [{ quantity: 66837, unit: { name: "pesos", value: { amount: 56672, currency: "UYU" } } }] }],
-}), true);
+// A page already read is not requested again unless the feed changes the total.
+const now = new Date("2026-12-24T00:00:00Z");
+const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000);
+const stored = 1_094_280_000;
+assert.equal(needsCheck(surypark, undefined, now), true);
+assert.equal(needsCheck(surypark, { storedTotal: stored, verified: true, checkedAt: daysAgo(400) }, now), false);
+assert.equal(needsCheck(surypark, { storedTotal: 5, verified: true, checkedAt: daysAgo(1) }, now), true);
+assert.equal(needsCheck(surypark, { storedTotal: stored, verified: false, checkedAt: daysAgo(2) }, now), false);
+assert.equal(needsCheck(surypark, { storedTotal: stored, verified: false, checkedAt: daysAgo(31) }, now), true);
 
-// Small quantity -> a genuinely expensive unit, not a lump sum.
-assert.equal(isLumpsumSuspect({
-  ...suryparkRelease,
-  awards: [{ items: [{ quantity: 2, unit: { value: { amount: 3316, currency: "USD" } } }] }],
-}), false);
-
-// Below the suspect floor -> ordinary spending, leave it alone.
-assert.equal(isLumpsumSuspect({ ...suryparkRelease, amount: { primaryAmount: 5_000_000 } }), false);
-
-// Above the plausibility ceiling -> already excluded from aggregates elsewhere.
-assert.equal(isLumpsumSuspect({ ...suryparkRelease, amount: { primaryAmount: 60e9 } }), false);
-
-// Many priced lines -> the official single total could not be attributed; skip.
-assert.equal(isLumpsumSuspect({
-  ...suryparkRelease,
-  awards: [{ items: [
-    { quantity: 330000, unit: { value: { amount: 3316, currency: "USD" } } },
-    { quantity: 330000, unit: { value: { amount: 3316, currency: "USD" } } },
-    { quantity: 330000, unit: { value: { amount: 3316, currency: "USD" } } },
-  ] }],
-}), false);
+// A corrected release leaves the hand-made subtraction of /analytics/mensajes.
+assert.equal(pendingArtifacts([]).length, AMOUNT_ARTIFACTS.length);
+assert.equal(pendingArtifacts(["adjudicacion-72091"]).some(a => a.releaseId === "adjudicacion-72091"), false);
 
 // Confirmation compares the computed total against the official one.
 assert.equal(isArtifactConfirmed(1_094_280_000, 4201), true);  // ~260,000x -> artifact
@@ -130,55 +110,15 @@ assert.equal(isArtifactConfirmed(9000, 4201), false);          // ~2x -> below r
 assert.equal(isArtifactConfirmed(4201, 0), false);             // guard against divide-by-zero
 assert.equal(LUMPSUM_DEFAULTS.ratioMin, 5);
 
-// FIX 1: an amendment (awardUpdate) carrying an otherwise-perfect lump-sum shape
-// must NOT be selected. Amendment records only ever hold an adjustment, never the
-// full purchase total, so writing the official total onto one would mis-attribute
-// it — this is deliberately left excluded (ajuste_adjudicacion-28580 is the known
-// live example: 60,000 KG x USD 4,492/kg, primaryAmount ~= 10,850,241,558 UYU).
-assert.equal(isLumpsumSuspect({
-  ...suryparkRelease,
-  id: "ajuste_adjudicacion-28580",
-  tag: ["awardUpdate"],
-}), false);
+// An amendment (awardUpdate) holds only an adjustment, never the purchase total:
+// writing the official total onto one would mis-attribute it. Known live example:
+// ajuste_adjudicacion-28580, 60,000 KG x USD 4,492/kg.
+assert.equal(isLumpsumSuspect({ ...surypark, id: "ajuste_adjudicacion-28580", tag: ["awardUpdate"] }), false);
+assert.equal(isLumpsumSuspect({ ...surypark, tag: undefined }), false);
 
-// A release with no tag at all must also be excluded (tag is required, not merely
-// non-blocking) — the schema always carries it, but the guard must not assume so.
-assert.equal(isLumpsumSuspect({
-  ...suryparkRelease,
-  tag: undefined,
-}), false);
+// A release already corrected must not be selected again.
+assert.equal(isLumpsumSuspect(award(43_823_788_579.956, { USD: stored }, { verifiedOverride: { source: "comprasestatales" } })), false);
 
-// FIX 2: a release already corrected (amount.verifiedOverride present) must not be
-// re-selected, mirroring candidateMatchStage's "amount.verifiedOverride": { $exists: false }.
-assert.equal(isLumpsumSuspect({
-  ...suryparkRelease,
-  amount: { primaryAmount: suryparkRelease.amount.primaryAmount, verifiedOverride: { source: "comprasestatales" } },
-}), false);
-
-// FIX 3: more than maxPricedItems (default 2) priced lines -> the single official
-// total cannot be attributed to any one line; candidateMatchStage cannot express
-// this cap, so isLumpsumSuspect is the only place it is enforced. (This differs
-// from the existing "many priced lines" test above only in count: 3 is the
-// smallest case that exceeds the default cap of 2.)
-assert.equal(isLumpsumSuspect({
-  ...suryparkRelease,
-  awards: [{ items: [
-    { quantity: 330000, unit: { value: { amount: 3316, currency: "USD" } } },
-    { quantity: 330000, unit: { value: { amount: 3316, currency: "USD" } } },
-    { quantity: 5, unit: { value: { amount: 10, currency: "USD" } } },
-  ] }],
-}), false);
-
-// FIX 5: exact-boundary cases.
-// quantity === qtyThreshold (1000) -> included (the bound is >=).
-assert.equal(isLumpsumSuspect({
-  ...suryparkRelease,
-  awards: [{ items: [{ quantity: 1000, unit: { value: { amount: 3316, currency: "USD" } } }] }],
-}), true);
-// primaryAmount === suspectMinUyu (1e9) -> included (the bound is >=).
-assert.equal(isLumpsumSuspect({ ...suryparkRelease, amount: { primaryAmount: 1e9 } }), true);
-// primaryAmount === maxPlausibleUyu (50e9) -> EXCLUDED (the bound is strictly <).
-assert.equal(isLumpsumSuspect({ ...suryparkRelease, amount: { primaryAmount: 50e9 } }), false);
 // isArtifactConfirmed at exactly ratioMin (5) -> counts as confirmed (the bound is >=).
 assert.equal(isArtifactConfirmed(5000, 1000), true);
 
