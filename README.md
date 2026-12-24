@@ -389,8 +389,8 @@ curl -H "x-api-key: gk_live_xxx" \
 ```
 
 - **Keys** — created from your account, prefixed `gk_live_`, hashed at rest.
-- **Polling** — `/api/v1/{tenders,awards,anomalies}/changes` are cursor-paginated and designed for
-  Zapier / n8n-style "something new" triggers.
+- **Polling** — `/api/v1/{tenders,awards,anomalies}/changes` return what arrived after `since`: an ISO
+  date or the `nextCursor` of the previous call. Designed for Zapier / n8n-style "something new" triggers.
 - **Webhooks** — subscribe an HTTPS URL, receive HMAC-signed events.
 - **MCP** — [`packages/mcp`](packages/mcp/) exposes the same data as tools to Claude and other MCP clients.
 - **Spec** — [`/openapi.json`](https://conlatuya.checkleaked.cc/openapi.json), rendered with Scalar at
