@@ -651,10 +651,14 @@ useSeo(() => ({
 .pcard__tag { font-size: var(--t-sm); margin: var(--s-2) 0 var(--s-1); }
 .pcard__focus { font-size: var(--t-xs); margin: 0 0 var(--s-1); }
 .pcard__age { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: var(--t-xs); margin: 0 0 var(--s-3); }
-/* Columnas y no una grilla: cada servicio dice lo que tiene, y emparejar los altos
-   dejaba 370px en blanco en la ficha más corta. */
-.pcards { columns: 2; column-gap: var(--s-5); }
-.pcards > .pcard { break-inside: avoid; margin-bottom: var(--s-5); }
+/* Una ficha por fila, con su texto en dos columnas. En una grilla de dos, la ficha
+   más larga dejaba 370px en blanco en la de al lado. */
+.pcards { display: grid; gap: var(--s-4); }
+@media (min-width: 960px) {
+  .pcards > .pcard { columns: 2; column-gap: var(--s-6); }
+  .pcard__head { column-span: all; }
+  .pcard > * { break-inside: avoid; }
+}
 .pcard__plans { list-style: none; padding: 0; }
 .pcard__plans li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); padding: var(--s-1) 0; border-bottom: 1px dashed var(--rule); }
 .pcard__plan { font-family: var(--font-mono); font-size: var(--t-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); min-width: 84px; }
@@ -702,7 +706,6 @@ useSeo(() => ({
 /* Responsive */
 .chero__title { font-size: clamp(1.7rem, 6vw, var(--t-3xl)); }
 @media (max-width: 959px) {
-  .pcards { columns: 1; }
   .cmp__matrix :deep(.v-table__wrapper > table) { display: block; }
   .cmp__matrix :deep(.v-table__wrapper > table > tbody) {
     display: flex;

@@ -53,7 +53,13 @@ async function launchChrome() {
     const gone = child.exitCode === null ? new Promise(resolve => child.once('exit', resolve)) : null
     child.kill()
     await Promise.race([gone, sleep(5000)])
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+    // Los procesos hijos de Chrome siguen escribiendo un momento después de que muere.
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+    }
+    catch (error) {
+      console.warn(`Quedó un perfil temporal: ${error.message}`)
+    }
   }
   const address = await new Promise((resolve, reject) => {
     let out = ''

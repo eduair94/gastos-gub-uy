@@ -2317,7 +2317,7 @@
       "aggregate": "Agregado"
     },
     "conf": {
-      "title": "Cómo NO leer esto (confounders)",
+      "title": "Cómo NO leer esto",
       "size": "Montevideo tiene el 37% de la población y lo gobierna el FA desde 1990: infla cualquier agregado.",
       "geography": "El FA gobierna lo urbano y el PN el interior rural: líneas base distintas.",
       "terms": "Los períodos departamentales no coinciden con los presidenciales.",
