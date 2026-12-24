@@ -182,16 +182,19 @@ async function populateFilterData() {
     console.log('🏛️ Generating buyers filter...')
     const buyersAgg = await ReleaseModel.aggregate([
       {
-        // Ocho ministerios comparten «Dirección General de Secretaría»: esas oficinas van por id.
+        // Ocho ministerios comparten «Dirección General de Secretaría»: esas oficinas van por id. Una
+        // de ellas (15-1) tiene dos nombres en el feed, y es una sola opción.
         $group: {
-          _id: { name: '$buyer.name', head: { $cond: [{ $in: ['$buyer.id', UNNAMED_HEAD_OFFICES] }, '$buyer.id', null] } },
+          _id: { $cond: [{ $in: ['$buyer.id', UNNAMED_HEAD_OFFICES] }, '$buyer.id', '$buyer.name'] },
+          name: { $first: '$buyer.name' },
           ids: { $addToSet: '$buyer.id' },
           count: { $sum: 1 },
         },
       },
       {
         $match: {
-          '_id.name': { $nin: [null, ''] },
+          _id: { $nin: [null, ''] },
+          name: { $nin: [null, ''] },
         },
       },
       {
@@ -200,8 +203,8 @@ async function populateFilterData() {
     ])
 
     const buyersData = buyersAgg.map(item => ({
-      value: item._id.head ?? item._id.name,
-      label: organismOptionLabel(item._id.head ?? item.ids[0], item._id.name),
+      value: item._id,
+      label: organismOptionLabel(item.ids[0], item.name),
       ids: item.ids.filter(Boolean),
       count: item.count,
     }))
