@@ -130,7 +130,6 @@ useSeo(() => {
     <SearchField
       id="contact-q"
       v-model="search"
-      class="directory__find"
       :placeholder="t('contactos.searchPlaceholder')"
     />
 
@@ -307,7 +306,9 @@ useSeo(() => {
 </template>
 
 <style scoped>
-.directory__find { margin-top: var(--s-5); }
+.page { padding-block: var(--s-6) var(--s-8); }
+.page__head { margin-bottom: var(--s-5); }
+.page__lead { margin: var(--s-3) 0 0; }
 .count { color: var(--text-muted); font-size: var(--t-sm); margin: var(--s-3) 0; }
 .filters { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin: var(--s-3) 0; }
 .sel { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface, transparent); color: inherit; max-width: 260px; }
@@ -322,6 +323,8 @@ useSeo(() => {
 .ctable__link { color: var(--celeste-deep); text-decoration: none; display: inline-flex; align-items: center; min-height: 24px; max-width: 100%; }
 .ctable__link:hover { text-decoration: underline; }
 .emails { display: flex; flex-direction: column; gap: 2px; }
+/* En la tabla, la columna de correos se quedaba en 130 px y partía cada dirección. */
+@media (min-width: 761px) { .emails { min-width: 15rem; } }
 .grouptag { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); white-space: nowrap; color: var(--text-muted); }
 .directory__note { font-size: var(--t-xs); margin-top: var(--s-4); }
 </style>

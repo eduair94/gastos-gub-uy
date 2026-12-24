@@ -100,7 +100,8 @@ const anchorId = useId()
 </template>
 
 <style scoped>
-.plist { width: 100%; }
+/* Alto del paginador pegajoso más su separación: ver `scroll-margin-block` en main.scss. */
+.plist { width: 100%; --sticky-extra: 64px; }
 
 .plist__anchor {
   scroll-margin-top: calc(var(--header-h) + var(--s-3));

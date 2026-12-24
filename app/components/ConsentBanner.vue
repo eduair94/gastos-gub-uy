@@ -8,12 +8,21 @@
 const { t } = useI18n()
 const localePath = useLocalePath()
 const { showBanner, accept, reject } = useConsent()
+
+// El aviso flota sobre el final de la ventana. Publica su alto en `--notice-h`:
+// con eso el pie y el foco del teclado no quedan debajo.
+const banner = useTemplateRef<HTMLElement>('banner')
+const { height } = useElementSize(banner, undefined, { box: 'border-box' })
+watch(height, (value) => {
+  document.documentElement.style.setProperty('--notice-h', `${Math.ceil(value)}px`)
+})
 </script>
 
 <template>
   <Transition name="consent">
     <div
       v-if="showBanner"
+      ref="banner"
       class="consent"
       role="region"
       :aria-label="t('consent.aria')"

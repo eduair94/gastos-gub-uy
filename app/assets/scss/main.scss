@@ -44,6 +44,8 @@ body {
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  // Mientras el aviso de cookies está abierto, el pie tiene que poder subir hasta verse.
+  padding-bottom: var(--notice-h, 0px);
 }
 
 // Vuetify paints its own surface colours; bind them to our tokens
@@ -496,6 +498,15 @@ button.chip:disabled { cursor: default; }
   outline: 2px solid var(--focus);
   outline-offset: 2px;
   border-radius: var(--r-sm);
+}
+
+// Al tabular, el navegador acerca el elemento al borde de la ventana. Ahí lo tapan
+// la barra pegajosa, el paginador (`--sticky-extra`, lo fija `PaginatedList`) o el
+// aviso de cookies (`--notice-h`, lo mide `ConsentBanner`).
+:where(a, button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin-block:
+    calc(var(--header-h) + var(--sticky-extra, 0px) + var(--s-3))
+    calc(var(--notice-h, 0px) + var(--s-3));
 }
 
 // Un campo dibujado por su contenedor (icono + input sin borde + botón) lleva el

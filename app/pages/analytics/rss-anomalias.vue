@@ -310,7 +310,7 @@ useSeo(() => ({
           <fieldset class="filter">
             <legend>{{ t('anomalies.severity.label') }}</legend>
             <label class="select-wrap">
-              <span class="sr-only">{{ t('anomalies.severity.label') }}</span>
+              <span class="u-visually-hidden">{{ t('anomalies.severity.label') }}</span>
               <select v-model="severity">
                 <option value="">{{ t('rssAnomalies.filters.anySeverity') }}</option>
                 <option
@@ -327,7 +327,7 @@ useSeo(() => ({
           <fieldset class="filter">
             <legend>{{ t('rssAnomalies.filters.focus') }}</legend>
             <label class="select-wrap">
-              <span class="sr-only">{{ t('rssAnomalies.filters.focus') }}</span>
+              <span class="u-visually-hidden">{{ t('rssAnomalies.filters.focus') }}</span>
               <select v-model="focus">
                 <option value="">{{ t('rssAnomalies.filters.allFlags') }}</option>
                 <option value="unexplained">{{ t('anomalies.ai.filter.unexplained') }}</option>
@@ -340,7 +340,7 @@ useSeo(() => ({
           <fieldset class="filter">
             <legend>{{ t('anomalies.minZ.label') }}</legend>
             <label class="select-wrap">
-              <span class="sr-only">{{ t('anomalies.minZ.label') }}</span>
+              <span class="u-visually-hidden">{{ t('anomalies.minZ.label') }}</span>
               <select v-model.number="minZ">
                 <option
                   v-for="value in MIN_Z_VALUES"
