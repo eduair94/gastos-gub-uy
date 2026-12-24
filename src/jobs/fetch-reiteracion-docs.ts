@@ -22,6 +22,7 @@ import { connectToDatabase, disconnectFromDatabase } from '../../shared/connecti
 import { ReiteracionDocModel } from '../../shared/models/reiteracion_doc'
 import { ReleaseModel } from '../../shared/models/release'
 import { parseReiteracion } from '../../shared/reiteracion'
+import { SITE_USER_AGENT } from './lib/comprasestatales-reader'
 
 const extractor = new WordExtractor()
 
@@ -34,7 +35,6 @@ const refetch = args.includes('--refetch')
 /** Un pedido por segundo. Es el techo, no el objetivo. */
 const PACE_MS = 1000
 const TIMEOUT_MS = 30000
-const UA = 'gastos-gub/1.0 (+https://conlatuya.checkleaked.cc)'
 /** Más allá de esto el texto no aporta y sí infla la colección. */
 const MAX_TEXT_CHARS = 20000
 
@@ -153,7 +153,7 @@ async function main() {
     try {
       const ctrl = new AbortController()
       const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
-      const res = await fetch(t.url, { signal: ctrl.signal, headers: { 'user-agent': UA } })
+      const res = await fetch(t.url, { signal: ctrl.signal, headers: { 'user-agent': SITE_USER_AGENT } })
       clearTimeout(timer)
       httpStatus = res.status
       if (res.ok) {

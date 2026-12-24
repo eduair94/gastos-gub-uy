@@ -27,8 +27,8 @@ import { connectToDatabase, disconnectFromDatabase } from "../../shared/connecti
 import { ActaBiddersModel, ReleaseModel } from "../../shared/models";
 import { parseActaBidders } from "../../shared/acta-bidders";
 import { extractActaText } from "../../shared/acta-pdf-text";
+import { createSiteReader } from "./lib/comprasestatales-reader";
 
-const UA = "gastos-gub acta reader (+https://github.com/eduair94)";
 const DELAY_MS = 800;
 const DEFAULT_LIMIT = 200;
 const FETCH_TIMEOUT_MS = 60_000;
@@ -63,20 +63,6 @@ function parseArgs(argv: string[]): Options {
 
 const compraIdFromOcid = (ocid: string): string => ocid.split("-").pop() ?? "";
 const actaUrl = (compraId: string): string => `https://www.comprasestatales.gub.uy/Resoluciones/acta_${compraId}.pdf`;
-
-async function fetchActa(url: string): Promise<Buffer | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { headers: { "User-Agent": UA }, signal: controller.signal });
-    if (!res.ok) return null;
-    return Buffer.from(await res.arrayBuffer());
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 async function run(options: Options): Promise<void> {
   const started = Date.now();
@@ -130,13 +116,15 @@ async function run(options: Options): Promise<void> {
   let found = 0;
   let sole = 0;
 
+  const read = createSiteReader({ timeoutMs: FETCH_TIMEOUT_MS });
+
   for (const row of candidates) {
     const ocid = row._id;
     const compraId = compraIdFromOcid(ocid);
     if (!compraId) continue;
     const url = actaUrl(compraId);
 
-    const buf = await fetchActa(url);
+    const buf = await read(url);
     await new Promise((r) => setTimeout(r, DELAY_MS));
     if (!buf) {
       missing++;

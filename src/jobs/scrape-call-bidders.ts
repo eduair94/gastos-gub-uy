@@ -30,17 +30,11 @@
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { CallBiddersModel, ReleaseModel } from "../../shared/models";
 import { parseCallBidders } from "../../shared/call-bidders";
+import { createSiteReader } from "./lib/comprasestatales-reader";
 
-const UA = "gastos-gub bidder reader (+https://github.com/eduair94/gastos-gub-uy)";
 const DELAY_MS = 900;
 const DEFAULT_LIMIT = 200;
 const FETCH_TIMEOUT_MS = 45_000;
-/**
- * Rechazos seguidos (403/429) que cortan la corrida. Del 14-10 al 23-12-2026 el sitio contestó 403 a
- * cada pedido. El job siguió mandando 600 por noche y terminó siempre en verde. Un rechazo sostenido
- * es una decisión del sitio: hay que dejar de pedir y avisar.
- */
-const MAX_REFUSALS_IN_A_ROW = 10;
 
 /** En una Compra Directa no hay a qué competir, así que ahí el bloque no responde una pregunta. */
 const COMPETITIVE = ["Licitación Abreviada", "Licitación Pública", "Concurso de Precios"];
@@ -78,21 +72,6 @@ function parseArgs(argv: string[]): Options {
  *  no alcanza con `.pop()`. */
 const compraIdFromOcid = (ocid: string): string => ocid.split("-").slice(2).join("-");
 const detailUrl = (compraId: string): string => `https://www.comprasestatales.gub.uy/consultas/detalle/id/${compraId}`;
-
-async function fetchDetail(url: string): Promise<{ html: string | null; refused: boolean }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { headers: { "User-Agent": UA }, signal: controller.signal, redirect: "follow" });
-    if (!res.ok) return { html: null, refused: res.status === 403 || res.status === 429 };
-    // La página se sirve UTF-8 (verificado: "Genérico" viaja como C3 A9).
-    return { html: await res.text(), refused: false };
-  } catch {
-    return { html: null, refused: false };
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 async function run(options: Options): Promise<void> {
   const started = Date.now();
@@ -163,10 +142,11 @@ async function run(options: Options): Promise<void> {
 
   let fetched = 0;
   let missing = 0;
-  let refusalsInARow = 0;
   let withBidders = 0;
   let sole = 0;
   let totalBidders = 0;
+
+  const read = createSiteReader({ timeoutMs: FETCH_TIMEOUT_MS });
 
   for (const row of candidates) {
     const ocid = row._id;
@@ -174,21 +154,17 @@ async function run(options: Options): Promise<void> {
     if (!compraId) continue;
     const url = detailUrl(compraId);
 
-    const { html, refused } = await fetchDetail(url);
+    const page = await read(url);
     await new Promise((r) => setTimeout(r, DELAY_MS));
 
-    refusalsInARow = refused ? refusalsInARow + 1 : 0;
-    if (refusalsInARow >= MAX_REFUSALS_IN_A_ROW) {
-      throw new Error(`el sitio rechazó ${refusalsInARow} pedidos seguidos (403/429): corto con ${fetched} fichas bajadas`);
-    }
-
-    if (html === null) {
+    if (page === null) {
       missing++;
       continue;
     }
     fetched++;
 
-    const parsed = parseCallBidders(html);
+    // La página se sirve UTF-8 (verificado: "Genérico" viaja como C3 A9).
+    const parsed = parseCallBidders(page.toString("utf8"));
     if (parsed.found) {
       withBidders++;
       totalBidders += parsed.bidders.length;
