@@ -284,10 +284,10 @@
     },
     "opacity": {
       "title": "The opacity, in two numbers",
-      "body": "The state does publish its purchases, but incompletely. Auditing or filtering on this data leaves most records out.",
-      "noStatus": "of tenders don't report how they ended",
-      "noMethod": "don't report which procedure was used",
-      "asOf": "Across {total} records · data as of {date}",
+      "body": "In the open data, the procedure and the status appear only on the call for bids. Most awarded purchases have no call there. To learn how one was bought you have to open its official record.",
+      "noStatus": "of calls for bids don't report their status",
+      "noMethod": "of awarded purchases have no call in the open data: the procedure is missing",
+      "asOf": "Measured on {date} across {purchases} awarded purchases and {calls} calls",
       "source": "See the official source"
     },
     "explore": {

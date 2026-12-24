@@ -32,8 +32,8 @@ const BOUNDS_TTL_MS = 15 * 60 * 1000 // 15 minutes
  *
  * `procurementMethodDetails` holds the Uruguayan procedure names users actually
  * search by; `tender.procurementMethod` only carries the English OCDS enum
- * (open/direct/limited). 23 distinct values exist including null (69.31% of
- * documents are null — the facet covers the remaining 30.69%).
+ * (open/direct/limited). 23 distinct values exist. Todo llamado lo informa y
+ * ninguna adjudicación: ver shared/utils/release-stages.ts.
  */
 const PROCUREMENT_METHOD_DETAILS_SEED: FilterOption[] = [
   { value: 'Compra Directa', label: 'Compra Directa', count: 484778 },
@@ -248,9 +248,10 @@ export default defineEventHandler(async () => {
   try {
     await connectToDatabase()
 
-    const [filterData, amountBounds] = await Promise.all([
+    const [filterData, amountBounds, releases] = await Promise.all([
       getFilterData(),
       getAmountBounds(),
+      ReleaseModel.estimatedDocumentCount(),
     ])
 
     const derived = getDerivedFacets()
@@ -260,6 +261,7 @@ export default defineEventHandler(async () => {
       .sort((a, b) => Number(b.value) - Number(a.value))
 
     const statuses = filterData.get('statuses')?.options || []
+    const withStatus = statuses.reduce((sum, option) => sum + (option.count ?? 0), 0)
     const procurementMethods = filterData.get('procurementMethods')?.options || []
     const buyers = filterData.get('buyers')?.options || []
     const suppliers = filterData.get('suppliers')?.options || []
@@ -297,13 +299,12 @@ export default defineEventHandler(async () => {
               return Number.isFinite(t) && (max === null || t > max) ? t : max
             }, null)
           : null,
-        // tender.status is null on 91.56% of documents and only ever holds
-        // 'active' or 'cancelled' — a very thin facet, flagged for the UI.
+        // El estado es un dato del llamado y sólo vale `active` o `cancelled`. Ninguna adjudicación lo trae.
         statusCoverage: {
-          populated: 183329,
-          total: 2171928,
-          nullRatio: 0.9156,
-          note: 'tender.status is absent from the vast majority of releases',
+          populated: withStatus,
+          total: releases,
+          nullRatio: releases ? Math.round((1 - withStatus / releases) * 10_000) / 10_000 : null,
+          note: 'tender.status belongs to the call stage: no award carries it, and 69% of calls omit it',
         },
         derivedFacets: {
           source: derivedCache.source,

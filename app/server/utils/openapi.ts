@@ -58,12 +58,13 @@ This API republishes source data as-is. Four things matter if you plan to comput
   Consequence: **a sum you compute yourself is not robust.** Prefer \`medianValue\` from
   \`/api/contracts/stats\`. The totals of that endpoint leave these records out and report them in
   \`excluded\`. The lists still include them.
-- **\`tender.status\` is absent from ~91.6% of releases** (populated on 183,329 of 2,171,928) and only
+- **\`tender.status\` is absent from 69% of the calls** and from every award, and only
   ever holds \`active\` or \`cancelled\`. It is a weak filter; do not read a missing status as "unknown
   outcome".
 - **\`tender.procurementMethod\` only carries the English OCDS enum** (\`open\`/\`direct\`/\`limited\`).
   The field with real, useful values is \`tender.procurementMethodDetails\` (\`Compra Directa\`,
-  \`Licitación Abreviada\`, …). It is null on ~69.3% of releases.
+  \`Licitación Abreviada\`, …). Every call (\`tag=tender\`) carries it. No award does, and 70% of the
+  awarded purchases have no call in this feed: their procedure is only on the official page.
 - **The procedure and the amount live on different releases.** \`procurementMethodDetails\` is on the
   call (\`llamado-*\`) releases, which carry no award amount. The amount is on the award
   (\`adjudicacion-*\`) releases, which in this feed carry no \`tender\` object. So a
@@ -201,7 +202,7 @@ export const openApiDocument = {
           { name: 'yearTo', in: 'query', description: 'Inclusive upper bound on source year. Ignored when `year` is set.', schema: { type: 'integer' } },
           { name: 'amountFrom', in: 'query', description: 'Min normalized amount (UYU), inclusive.', schema: { type: 'number' } },
           { name: 'amountTo', in: 'query', description: 'Max normalized amount (UYU), inclusive.', schema: { type: 'number' } },
-          { name: 'status', in: 'query', description: 'Tender status. **Weak filter:** `tender.status` is absent from ~91.6% of releases and only ever holds `active` or `cancelled`. Repeat for multiple.', schema: { type: 'array', items: { type: 'string', enum: ['active', 'cancelled'] } }, style: 'form', explode: true },
+          { name: 'status', in: 'query', description: 'Tender status. **Weak filter:** `tender.status` is absent from 69% of calls and from every award, and only ever holds `active` or `cancelled`. Repeat for multiple.', schema: { type: 'array', items: { type: 'string', enum: ['active', 'cancelled'] } }, style: 'form', explode: true },
           { name: 'suppliers', in: 'query', description: 'Supplier **name** or id. A bare 12-digit RUT matches every spelling the registry uses for it (`R/211203010017` and `R211203010017`); a full id matches only that record. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['URBITEL SA'] },
           { name: 'supplierIds', in: 'query', description: 'Supplier id — the explicit, index-backed way to filter by supplier. OR-ed with `suppliers`. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['R/211203010017'] },
           { name: 'buyers', in: 'query', description: 'Buyer name. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
@@ -346,7 +347,7 @@ export const openApiDocument = {
           + 'one is. `procurementMethodDetails` and `currencies` are not in `filter_data`; they are derived '
           + 'by a background scan refreshed every 6h (`meta.derivedFacets`), seeded from a 2026-07-17 scan '
           + 'so a cold process still serves correct values.\n\n'
-          + '`statuses` covers only ~8.4% of releases — see `meta.statusCoverage`.\n\n'
+          + '`statuses` covers only the calls that report one — see `meta.statusCoverage`.\n\n'
           + '`amountBounds` is derived from `amount.primaryAmount` via two index seeks and may be `null` if '
           + 'unavailable. **`amountBounds.max` is a genuine data outlier**, not a realistic contract value — '
           + 'it comes from a source record with a corrupt quantity. Using it as the top of a slider will '
@@ -796,7 +797,7 @@ export const openApiDocument = {
         tags: ['Analytics'],
         summary: 'Spending per organism group',
         description: 'Precomputed spending rollups per organism group (Intendencias, Ministerios, Salud, Entes, Educación).',
-        responses: { 200: { description: 'Organism-group rollups.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { $ref: '#/components/schemas/OrganismGroup' } }) } } } },
+        responses: { 200: { description: 'Organism-group rollups.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { groups: { type: 'array', items: { $ref: '#/components/schemas/OrganismGroup' } }, calculatedAt: { type: 'string', format: 'date-time' } } }) } } } },
       },
     },
     '/api/analytics/intendencias': {
@@ -804,7 +805,7 @@ export const openApiDocument = {
         tags: ['Analytics'],
         summary: 'Departmental (Intendencias) spending',
         description: 'Spending by departmental government (Intendencia). Corrupt-outlier caveats apply — see the data-quality note.',
-        responses: { 200: { description: 'Per-Intendencia spending.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { type: 'object' } }) } } } },
+        responses: { 200: { description: 'Per-Intendencia spending.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { departments: { type: 'array', items: { $ref: '#/components/schemas/OrganismTotal' } }, byYear: { type: 'array', items: { $ref: '#/components/schemas/OrganismYear' } }, national: { type: 'object', properties: { total: { type: 'number' }, contracts: { type: 'integer' }, avgContract: { type: 'number' } } }, calculatedAt: { type: 'string', format: 'date-time' } } }) } } } },
       },
     },
 
@@ -1087,7 +1088,7 @@ export const openApiDocument = {
             items: {
               type: 'object',
               properties: {
-                id: { type: 'string' },
+                id: { type: ['string', 'integer'], description: 'As published by the source, which mixes both types.' },
                 description: { type: 'string', example: 'Reloj Citizen Quartz BI5051-51A' },
                 quantity: { type: 'number', example: 5 },
                 unit: {
@@ -1161,13 +1162,14 @@ export const openApiDocument = {
           sourceYear: { type: 'integer', description: 'The reliable year field — prefer it over deriving a year from `date`.', example: 2026 },
           buyer: { $ref: '#/components/schemas/Party' },
           tender: {
-            type: 'object',
+            type: ['object', 'null'],
+            description: 'Only on call releases. `null` on an award in the list endpoints.',
             properties: {
               title: { type: 'string', example: 'Compra de relojes institucionales' },
               description: { type: 'string' },
-              status: { type: 'string', description: 'Absent from ~91.6% of releases; only ever `active` or `cancelled`.', enum: ['active', 'cancelled'], example: 'active' },
+              status: { type: 'string', description: 'Absent from 69% of calls and from every award; only ever `active` or `cancelled`.', enum: ['active', 'cancelled'], example: 'active' },
               procurementMethod: { type: 'string', description: 'Legacy English OCDS enum. Prefer `procurementMethodDetails`.', example: 'direct' },
-              procurementMethodDetails: { type: 'string', description: 'The real Uruguayan procedure name. Null on ~69.3% of releases.', example: 'Compra Directa' },
+              procurementMethodDetails: { type: 'string', description: 'The real Uruguayan procedure name. On every call (`tag=tender`), never on an award.', example: 'Compra Directa' },
               procuringEntity: { $ref: '#/components/schemas/Party' },
             },
           },
@@ -1328,9 +1330,9 @@ export const openApiDocument = {
             type: 'object',
             description: 'Why `status` is a weak filter.',
             properties: {
-              populated: { type: 'integer', example: 183329 },
-              total: { type: 'integer', example: 2171928 },
-              nullRatio: { type: 'number', example: 0.9156 },
+              populated: { type: 'integer', example: 193130 },
+              total: { type: 'integer', example: 2240499 },
+              nullRatio: { type: ['number', 'null'], example: 0.9138 },
               note: { type: 'string' },
             },
           },
@@ -1622,10 +1624,27 @@ export const openApiDocument = {
         type: 'object',
         properties: {
           groupKey: { type: 'string', example: 'intendencias' },
-          members: { type: 'array', items: { type: 'string' } },
+          label: { type: 'string', example: 'Intendencias' },
+          members: { type: 'array', items: { $ref: '#/components/schemas/OrganismTotal' } },
           total: { type: 'number' },
-          byYear: { type: 'array', items: { type: 'object' } },
+          contracts: { type: 'integer' },
+          byYear: { type: 'array', items: { $ref: '#/components/schemas/OrganismYear' } },
         },
+      },
+      OrganismTotal: {
+        type: 'object',
+        properties: {
+          buyerId: { type: 'string', example: '98-1' },
+          total: { type: 'number' },
+          contracts: { type: 'integer' },
+          minYear: { type: 'integer' },
+          maxYear: { type: 'integer' },
+          byYear: { type: 'array', items: { $ref: '#/components/schemas/OrganismYear' } },
+        },
+      },
+      OrganismYear: {
+        type: 'object',
+        properties: { year: { type: 'integer' }, total: { type: 'number' }, contracts: { type: 'integer' } },
       },
       Watch: {
         type: 'object',

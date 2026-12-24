@@ -284,10 +284,10 @@
     },
     "opacity": {
       "title": "La opacidad, en dos números",
-      "body": "El Estado publica sus compras, pero incompletas. Auditar o filtrar con estos datos deja afuera a la mayoría de los registros.",
-      "noStatus": "de los llamados no informa en qué estado terminó",
-      "noMethod": "no informa con qué procedimiento se compró",
-      "asOf": "Sobre {total} registros · datos a {date}",
+      "body": "En los datos abiertos, el procedimiento y el estado figuran sólo en el llamado. La mayoría de las compras adjudicadas no tiene ahí su llamado. Para saber cómo se compró hay que abrir la ficha oficial de cada una.",
+      "noStatus": "de los llamados no informa su estado",
+      "noMethod": "de las compras adjudicadas no tiene su llamado en los datos abiertos: falta el procedimiento",
+      "asOf": "Medido el {date} sobre {purchases} compras adjudicadas y {calls} llamados",
       "source": "Ver la fuente oficial"
     },
     "explore": {

@@ -364,7 +364,7 @@ async function ensureIndexes(db: Db, dryRun: boolean): Promise<number> {
  * looks tempting. Measured against the live collection, it is not worth it:
  *
  *   - A null-heavy leading field costs essentially nothing. The live
- *     `tender.status_1_date_-1` index leads with a field that is null in 91.56%
+ *     `tender.status_1_date_-1` index leads with a field that is null in 91%
  *     of documents and occupies 27.3 MB; `sourceYear_1_date_-1`, whose leading
  *     field is populated in ~100% of documents, occupies 27.1 MB. Same size.
  *     WiredTiger prefix-compresses the 1.5M repeated nulls down to near zero,

@@ -14,14 +14,18 @@ const { t } = useI18n()
 const { counted } = useCounted()
 const localePath = useLocalePath()
 
-// Opacity figures verified against the live DB (jul 2026): of 2.172.678
-// releases, tender.status is null on 1.989.234 (91,6%) and
-// procurementMethodDetails on 1.506.026 (69,3%). These are structural
-// data-quality facts, cited with an as-of date rather than recomputed on
-// every request (a null-rate count over 2,17M docs is not free).
-const NULL_STATUS_PCT = 91.6
-const NULL_METHOD_PCT = 69.3
-const DATA_AS_OF = '2026-07-18'
+// Medido el 24-12-2026, por compra (`ocid`) y no por publicación. Hasta ese día la página contaba las
+// adjudicaciones, que nunca repiten el procedimiento ni el estado, y le atribuía al Estado una
+// omisión falsa: los 413.533 llamados informan su procedimiento.
+// El conteo agrupa 2,24 M de publicaciones en 14 s: por eso es una medición con fecha.
+const OPACITY = {
+  measuredOn: '2026-12-24',
+  awardedPurchases: 1_448_613,
+  awardedWithoutCall: 1_020_343,
+  calls: 413_533,
+  callsWithoutStatus: 284_410,
+}
+const percent = (part: number, whole: number) => formatDecimal(Math.round(part / whole * 1000) / 10)
 
 const [
   { data: statsRes },
@@ -447,16 +451,20 @@ useSeo(() => ({
       </p>
       <div class="opac">
         <div class="opac__cell">
-          <span class="opac__n u-mono">{{ formatDecimal(NULL_STATUS_PCT) }}%</span>
-          <span class="opac__l">{{ t('gastos.opacity.noStatus') }}</span>
+          <span class="opac__n u-mono">{{ percent(OPACITY.awardedWithoutCall, OPACITY.awardedPurchases) }}%</span>
+          <span class="opac__l">{{ t('gastos.opacity.noMethod') }}</span>
         </div>
         <div class="opac__cell">
-          <span class="opac__n u-mono">{{ formatDecimal(NULL_METHOD_PCT) }}%</span>
-          <span class="opac__l">{{ t('gastos.opacity.noMethod') }}</span>
+          <span class="opac__n u-mono">{{ percent(OPACITY.callsWithoutStatus, OPACITY.calls) }}%</span>
+          <span class="opac__l">{{ t('gastos.opacity.noStatus') }}</span>
         </div>
       </div>
       <p class="opac__foot u-mono">
-        {{ t('gastos.opacity.asOf', { total: formatNumber(contractCount), date: formatDate(DATA_AS_OF) }) }}
+        {{ t('gastos.opacity.asOf', {
+          date: formatDate(OPACITY.measuredOn),
+          purchases: formatNumber(OPACITY.awardedPurchases),
+          calls: formatNumber(OPACITY.calls),
+        }) }}
         ·
         <a
           :href="govUrl"
