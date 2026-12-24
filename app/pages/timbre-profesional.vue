@@ -219,6 +219,13 @@ useSeo(() => ({
         </v-btn>
       </section>
 
+      <!-- Antes de la serie: en un teléfono la tabla apilada mide 7.000 px y las fuentes quedaban enterradas. -->
+      <SourceList
+        class="block"
+        :title="t('timbre.sources.title')"
+        :sources="sources"
+      />
+
       <section class="block">
         <h2 class="block__h">
           {{ t('timbre.history.title', { from: TIMBRE_YEARS.at(-1), to: latest }) }}
@@ -233,12 +240,6 @@ useSeo(() => ({
           min-width="640px"
         />
       </section>
-
-      <SourceList
-        class="block"
-        :title="t('timbre.sources.title')"
-        :sources="sources"
-      />
     </div>
   </div>
 </template>
