@@ -1,6 +1,6 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { isValidObjectId } from 'mongoose'
-import type { IRelease } from '../../../types'
+import type { IRelease } from '../../../../shared/types/database'
 import { connectToDatabase } from '../../utils/database'
 import { ActaBiddersModel, CallBiddersModel, TcrResolutionModel, ContractItemFeaturesModel, ItemPriceBaselineModel, ReleaseModel } from '../../utils/models'
 import { awardUrl, compraIdFromOcid, ocdsJsonUrl, sourceUrl } from '../../utils/query'

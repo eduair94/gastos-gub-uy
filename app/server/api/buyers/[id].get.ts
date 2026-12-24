@@ -1,5 +1,5 @@
 import { createError, defineEventHandler, getQuery, getRouterParam } from 'h3'
-import type { IBuyerPattern } from '../../../types'
+import type { IBuyerPattern } from '../../../../shared/types/database'
 import { connectToDatabase } from '../../utils/database'
 import { BuyerPatternModel } from '../../utils/models'
 import { toInt } from '../../utils/query'
