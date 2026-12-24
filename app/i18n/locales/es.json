@@ -2616,6 +2616,30 @@
     "accept": "Aceptar",
     "reject": "Rechazar"
   },
+  "infoRequest": {
+    "title": "Pedí los documentos de esta compra",
+    "dek": "La ley 18.381 te da derecho a pedirle al organismo lo que falta en esta ficha. Elegí los documentos y te dejamos el pedido escrito.",
+    "open": "Armar el pedido",
+    "close": "Cerrar",
+    "topicsLabel": "Qué querés pedir",
+    "topic": {
+      "resolucion": "Resolución de adjudicación e informes",
+      "ofertas": "Ofertas y cuadro comparativo",
+      "pliego": "Pliego y aclaraciones",
+      "contrato": "Contrato y ampliaciones",
+      "pagos": "Facturas y órdenes de pago",
+      "cumplimiento": "Constancias de entrega"
+    },
+    "pickOne": "Elegí al menos un documento.",
+    "textLabel": "Texto del pedido",
+    "send": "Enviarlo por quesabes.uy",
+    "copy": "Copiar el pedido",
+    "noteSend": "quesabes.uy es un servicio de DATA Uruguay. Manda el pedido al organismo y publica el pedido, tu nombre y la respuesta.",
+    "noteNoPage": "Este organismo no tiene página en quesabes.uy. Copiá el texto y presentalo por la vía oficial del organismo.",
+    "noteIdentity": "La ley pide tu identificación, tu domicilio y una forma de contacto. Este sitio no los pide ni los guarda.",
+    "noteDeadline": "El organismo tiene veinte días hábiles para contestar. Puede extender el plazo otros veinte, por escrito y con motivos.",
+    "official": "Otras vías para pedir información pública (UAIP)"
+  },
   "leak": {
     "tag": "¿Sabés algo de esto?",
     "title": "Contalo donde te puedan proteger",

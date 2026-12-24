@@ -2616,6 +2616,30 @@
     "accept": "Accept",
     "reject": "Reject"
   },
+  "infoRequest": {
+    "title": "Ask for the documents of this purchase",
+    "dek": "Uruguayan law 18.381 lets you ask the agency for what this record lacks. Pick the documents and we write the request, in Spanish.",
+    "open": "Write the request",
+    "close": "Close",
+    "topicsLabel": "What to ask for",
+    "topic": {
+      "resolucion": "Award decision and reports",
+      "ofertas": "Bids and comparison table",
+      "pliego": "Tender documents and clarifications",
+      "contrato": "Contract and extensions",
+      "pagos": "Invoices and payment orders",
+      "cumplimiento": "Proof of delivery"
+    },
+    "pickOne": "Pick at least one document.",
+    "textLabel": "Text of the request",
+    "send": "Send it through quesabes.uy",
+    "copy": "Copy the request",
+    "noteSend": "quesabes.uy is a service of DATA Uruguay. It sends the request to the agency and publishes the request, your name and the answer.",
+    "noteNoPage": "This agency has no page on quesabes.uy. Copy the text and file it through the agency's official channel.",
+    "noteIdentity": "The law asks for your identification, your address and a way to contact you. This site neither asks for them nor stores them.",
+    "noteDeadline": "The agency has twenty working days to answer. It can extend the term by another twenty, in writing and with reasons.",
+    "official": "Other ways to request public information (UAIP)"
+  },
   "leak": {
     "tag": "Do you know something about this?",
     "title": "Tell it where you can be protected",

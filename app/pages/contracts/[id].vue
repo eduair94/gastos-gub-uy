@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { compraIdFromOcid } from '#shared/utils/ocid'
 import { toQueryListParam } from '#shared/utils/query-list'
 import { canonicalUnit } from '#shared/utils/units'
 
@@ -142,6 +143,20 @@ const awardLink = computed(() =>
     ? ((contract.value as any)?.awardUrl ?? govAwardUrl(contract.value?.ocid))
     : null,
 )
+
+/** What the Ley 18.381 request needs to name this purchase. Null without a purchase number. */
+const infoRequestPurchase = computed(() => {
+  const compraId = compraIdFromOcid(contract.value?.ocid)
+  const organism = contract.value?.buyer?.name
+  if (!compraId || !organism || !officialUrl.value) return null
+  return {
+    compraId,
+    organism,
+    subject: subject.value || title.value,
+    suppliers: suppliers.value.map(s => s.name).filter(Boolean),
+    officialUrl: officialUrl.value,
+  }
+})
 
 // The raw OCDS document we actually parsed — keyed on the release `id`,
 // unlike the human page above which keys on the ocid.
@@ -1587,6 +1602,13 @@ useSeo(() => ({
             :call-bidders="(contract as any)?.callBidders ?? null"
             :acta="(contract as any)?.bidders ?? null"
             :winners="suppliers.map(s => s.name).filter(Boolean)"
+          />
+
+          <!-- ===== Ask the agency for what the record lacks ===== -->
+          <InfoRequest
+            v-if="infoRequestPurchase"
+            :purchase="infoRequestPurchase"
+            :buyer-id="contract?.buyer?.id"
           />
 
           <!-- ===== Resumen: who, then the process facts =====

@@ -30,6 +30,8 @@ export type AnalyticsEvent =
   | 'items_preview_open' // { source }
   | 'raw_json_view'
   | 'content_copy' //       { field }
+  | 'info_request_open' //  reader opened the Ley 18.381 request writer
+  | 'info_request_send' //  went to quesabes.uy with the request prefilled
 
   // ── Account ────────────────────────────────────────────────────────────
   | 'login' //              { method }
