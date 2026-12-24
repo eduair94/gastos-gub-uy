@@ -119,7 +119,7 @@ function drillTo(org: any, key: SignalKey): string | null {
 function signalValue(key: SignalKey, value: number | null): string {
   if (value === null || value === undefined) return t('senales.notMeasurable')
   if (key === 'bursts' || key === 'unexplainedPrices') return String(value)
-  return `${(value * 100).toFixed(1)}%`
+  return `${formatDecimal(value * 100)}%`
 }
 
 /** "supera al 94% de los organismos" — the only honest way to read a level. */

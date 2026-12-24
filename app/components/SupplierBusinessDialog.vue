@@ -13,7 +13,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ retry: [] }>()
 const open = defineModel<boolean>({ required: true })
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const localePath = useLocalePath()
 
 const record = computed(() => props.detail)
@@ -67,11 +67,7 @@ function formattedDate(value: string | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.valueOf())) return value
-  return new Intl.DateTimeFormat(locale.value === 'en' ? 'en-US' : 'es-UY', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date)
+  return formatDate(date)
 }
 
 function ciiuSecondary(value: string): string {

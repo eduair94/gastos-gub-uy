@@ -127,7 +127,7 @@ function fmtVal(v: number): string {
   // millions so a ranked column reads on one scale.
   if (props.format === 'count') return formatNumber(v)
   if (props.format === 'money') return formatMoney(v, 'UYU', { compact: true })
-  return `$ ${(v / 1e6).toFixed(1).replace('.', ',')} M`
+  return `$ ${formatDecimal(v / 1e6)} M`
 }
 
 /** Sin `label`, el lector de pantalla recibe las tres barras más largas en vez de «imagen». */

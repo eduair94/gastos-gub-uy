@@ -106,8 +106,8 @@ function fmtMetric(v: number | null, m: MetricKey = metric.value): string {
   if (v == null) return '—'
   const def = METRICS[m]
   if (def.format === 'money') return formatMoney(v, 'UYU', { compact: true })
-  if (def.format === 'pct') return `${(v * 100).toFixed(v * 100 < 10 ? 1 : 0).replace('.', ',')}%`
-  return v.toFixed(1).replace('.', ',') // per1000
+  if (def.format === 'pct') return `${formatDecimal(v * 100, v * 100 < 10 ? 1 : 0)}%`
+  return formatDecimal(v) // per1000
 }
 
 // ---- Color scales -------------------------------------------------------

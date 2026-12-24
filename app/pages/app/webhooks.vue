@@ -133,7 +133,7 @@ async function remove(row: Hook) {
 }
 
 function fmtDate(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleDateString() : '—'
+  return formatDate(iso)
 }
 </script>
 

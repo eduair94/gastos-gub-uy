@@ -367,7 +367,7 @@ useSeo(() => ({
             class="rank__link"
           >
             <span class="rank__name u-truncate">{{ c.description || c.category }}</span>
-            <span class="rank__meta">{{ t('gastos.categories.share', { pct: `${c.percentage?.toFixed(1)}%` }) }}</span>
+            <span class="rank__meta">{{ t('gastos.categories.share', { pct: `${formatDecimal(c.percentage ?? 0)}%` }) }}</span>
             <MoneyAmount
               :amount="c.totalAmount"
               compact
@@ -445,11 +445,11 @@ useSeo(() => ({
       </p>
       <div class="opac">
         <div class="opac__cell">
-          <span class="opac__n u-mono">{{ NULL_STATUS_PCT.toLocaleString('es-UY') }}%</span>
+          <span class="opac__n u-mono">{{ formatDecimal(NULL_STATUS_PCT) }}%</span>
           <span class="opac__l">{{ t('gastos.opacity.noStatus') }}</span>
         </div>
         <div class="opac__cell">
-          <span class="opac__n u-mono">{{ NULL_METHOD_PCT.toLocaleString('es-UY') }}%</span>
+          <span class="opac__n u-mono">{{ formatDecimal(NULL_METHOD_PCT) }}%</span>
           <span class="opac__l">{{ t('gastos.opacity.noMethod') }}</span>
         </div>
       </div>

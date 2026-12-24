@@ -252,7 +252,7 @@ const exclusionColumns = computed(() => [
 ])
 
 const fmtPct = (v: number | null | undefined, digits = 1) =>
-  v === null || v === undefined || !Number.isFinite(v) ? '—' : `${(v * 100).toFixed(digits).replace('.', ',')}%`
+  v === null || v === undefined || !Number.isFinite(v) ? '—' : `${formatDecimal(v * 100, digits)}%`
 
 const orgLd = useOrgLd()
 useSeo(() => ({
@@ -381,7 +381,7 @@ useSeo(() => ({
               {{ t('evolucion.kpi.longRun', { from: longRun.from, to: longRun.to }) }}
             </p>
             <p class="kpi__v">
-              ×{{ longRun.multiple.toFixed(1).replace('.', ',') }}
+              ×{{ formatDecimal(longRun.multiple) }}
             </p>
             <p class="kpi__s">
               {{ t('evolucion.kpi.longRunSub', { cagr: fmtPct(longRun.cagr) }) }}
@@ -745,7 +745,7 @@ useSeo(() => ({
             v-if="calculatedAt"
             class="ev-method__stamp"
           >
-            {{ t('evolucion.method.updated', { date: new Date(calculatedAt).toLocaleDateString(locale) }) }}
+            {{ t('evolucion.method.updated', { date: formatDate(calculatedAt) }) }}
           </p>
         </section>
       </template>

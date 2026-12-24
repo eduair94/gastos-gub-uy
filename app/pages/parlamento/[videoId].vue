@@ -127,7 +127,7 @@ useSeo(() => ({
         <p class="shero__meta">
           {{ t('parl.sessionMeta', {
             h: Math.round(session.durationSeconds / 3600),
-            words: new Intl.NumberFormat('es-UY').format(session.transcriptWords),
+            words: formatNumber(session.transcriptWords),
           }) }}
         </p>
       </div>

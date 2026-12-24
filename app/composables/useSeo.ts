@@ -72,7 +72,7 @@ export function useSeo(input: MaybeRefOrGetter<SeoInput>) {
   const config = useRuntimeConfig()
   const { locale, t } = useI18n()
 
-  const resolved = computed(() => toValue(input))
+  const resolved = computed(() => withReaderLocale(locale.value, () => toValue(input)))
 
   const siteUrl = (config.public.siteUrl as string) || ''
 

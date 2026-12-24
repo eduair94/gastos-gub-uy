@@ -1,6 +1,7 @@
 // Relative, not `#shared`: tests/unit runs this file with plain tsx, which does
 // not know Nuxt's aliases.
 import { isImplausibleReleaseAmount } from '../../shared/utils/plausible-amount'
+import { readerLocale, type ReaderLocale } from './reader-locale'
 
 /**
  * Reading an OCDS release.
@@ -361,24 +362,28 @@ export function statusTagClass(status?: string | null): string {
  * El mismo defecto en `app/utils/money.ts` era el 21% del CPU de un worker de
  * producción; ver el perfil del 05-09-2026 y `tests/unit/test-money-formatters.ts`.
  *
- * Las tres formas son fijas, así que alcanzan tres constantes: no hace falta
+ * Las tres formas son fijas y hay dos idiomas, así que alcanzan tres pares: no hace falta
  * cachear por clave. `timeZone: 'UTC'` es obligatorio en las tres — leelo arriba.
  */
-const DATE_SHORT = new Intl.DateTimeFormat('es-UY', {
+function dateFormats(options: Intl.DateTimeFormatOptions): Record<ReaderLocale, Intl.DateTimeFormat> {
+  return { 'es-UY': new Intl.DateTimeFormat('es-UY', options), 'en-GB': new Intl.DateTimeFormat('en-GB', options) }
+}
+
+const DATE_SHORT = dateFormats({
   day: '2-digit',
   month: 'short',
   year: 'numeric',
   timeZone: 'UTC',
 })
 
-const DATE_LONG = new Intl.DateTimeFormat('es-UY', {
+const DATE_LONG = dateFormats({
   day: 'numeric',
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',
 })
 
-const DATE_TIME = new Intl.DateTimeFormat('es-UY', {
+const DATE_TIME = dateFormats({
   day: '2-digit',
   month: 'short',
   year: 'numeric',
@@ -392,14 +397,14 @@ export function formatDate(d?: Date | string | null): string {
   if (!d) return '—'
   const date = d instanceof Date ? d : new Date(d)
   if (Number.isNaN(date.getTime())) return '—'
-  return DATE_SHORT.format(date)
+  return DATE_SHORT[readerLocale()].format(date)
 }
 
 export function formatDateLong(d?: Date | string | null): string {
   if (!d) return '—'
   const date = d instanceof Date ? d : new Date(d)
   if (Number.isNaN(date.getTime())) return '—'
-  return DATE_LONG.format(date)
+  return DATE_LONG[readerLocale()].format(date)
 }
 
 /**
@@ -429,7 +434,7 @@ export function formatDateTime(d?: Date | string | null): string {
   const date = d instanceof Date ? d : new Date(d)
   if (Number.isNaN(date.getTime())) return '—'
   if (!hasTimeOfDay(date)) return formatDate(date)
-  return DATE_TIME.format(date)
+  return DATE_TIME[readerLocale()].format(date)
 }
 
 /**

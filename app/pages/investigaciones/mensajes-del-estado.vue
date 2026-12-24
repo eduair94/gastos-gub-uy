@@ -46,7 +46,7 @@ const layerBars = computed(() =>
     .map(l => ({
       label: layerLabel(l),
       value: l.total,
-      sub: `${l.codes} ${isEn.value ? 'codes' : 'códigos'} · ${l.contracts.toLocaleString('es-UY')} ${isEn.value ? 'contracts' : 'contratos'}`,
+      sub: `${l.codes} ${isEn.value ? 'codes' : 'códigos'} · ${formatNumber(l.contracts)} ${isEn.value ? 'contracts' : 'contratos'}`,
     })),
 )
 
@@ -232,7 +232,7 @@ const coverFields = computed(() => {
 const headlineTiles = computed(() => [
   { amount: d.value?.total, label: c.value.tTotal, sub: c.value.tTotalSub },
   { value: '0', tone: 'alerta' as const, label: c.value.tCodes, sub: c.value.tCodesSub },
-  { value: d.value?.contracts?.toLocaleString('es-UY'), label: c.value.tContracts, sub: c.value.tContractsSub },
+  { value: formatNumber(d.value?.contracts), label: c.value.tContracts, sub: c.value.tContractsSub },
   { value: `${adShare.value}%`, label: c.value.tAds, sub: c.value.tAdsSub },
 ])
 
@@ -362,7 +362,7 @@ useSeo(() => ({
             compact
           />
           <p class="msg-layer__meta u-mono">
-            {{ l.codes }} {{ isEn ? 'codes' : 'códigos' }} · {{ l.contracts.toLocaleString('es-UY') }} {{ isEn ? 'contracts' : 'contratos' }}
+            {{ l.codes }} {{ isEn ? 'codes' : 'códigos' }} · {{ formatNumber(l.contracts) }} {{ isEn ? 'contracts' : 'contratos' }}
           </p>
           <p class="msg-layer__note">
             {{ layerNote(l) }}
@@ -470,7 +470,7 @@ useSeo(() => ({
               {{ a.article }} · {{ a.buyer }} · {{ a.year }}
             </NuxtLink>
             <p class="msg-art__calc u-mono">
-              {{ a.quantity.toLocaleString('es-UY') }} × ${{ a.unitPrice.toLocaleString('es-UY') }} {{ c.artEach }}
+              {{ formatNumber(a.quantity) }} × ${{ formatNumber(a.unitPrice) }} {{ c.artEach }}
             </p>
             <p class="msg-art__why">
               {{ isEn ? a.reasonEn : a.reasonEs }}

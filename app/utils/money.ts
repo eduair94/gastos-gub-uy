@@ -1,3 +1,5 @@
+import { readerLocale } from './reader-locale'
+
 // ============================================================
 // The peso scale.
 //
@@ -47,12 +49,13 @@ const CURRENCY_SYMBOL: Record<string, string> = {
  * celda, así que un render son cientos de llamadas.
  *
  * La caché no crece sin control: las claves salen de literales del código y de
- * un único ternario, así que el máximo son seis entradas.
+ * un ternario, y hay dos idiomas: el máximo son dos docenas de entradas.
  */
 const FORMATTERS = new Map<string, Intl.NumberFormat>()
 
 function numberFormat(max?: number, min?: number): Intl.NumberFormat {
-  const key = `${max ?? ''}:${min ?? ''}`
+  const locale = readerLocale()
+  const key = `${locale}:${max ?? ''}:${min ?? ''}`
   const cached = FORMATTERS.get(key)
   if (cached) return cached
 
@@ -60,13 +63,13 @@ function numberFormat(max?: number, min?: number): Intl.NumberFormat {
   if (max !== undefined) opts.maximumFractionDigits = max
   if (min !== undefined) opts.minimumFractionDigits = min
 
-  const created = new Intl.NumberFormat('es-UY', opts)
+  const created = new Intl.NumberFormat(locale, opts)
   FORMATTERS.set(key, created)
   return created
 }
 
 /**
- * Formats an amount the way a Uruguayan reader expects: 1.234.567,89.
+ * Formats an amount the way the reader expects: 1.234.567,89 in Spanish, 1,234,567.89 in English.
  * `compact` gives the short form used in dense tables and tiles.
  */
 export function formatMoney(
@@ -81,7 +84,7 @@ export function formatMoney(
   if (opts.compact && Math.abs(amount) >= 1_000_000) {
     const millions = amount / 1_000_000
     if (Math.abs(amount) >= 1_000_000_000) {
-      return `${symbol} ${numberFormat(2, 0).format(amount / 1_000_000_000)} mil M`
+      return `${symbol} ${numberFormat(2, 0).format(amount / 1_000_000_000)} ${readerLocale() === 'en-GB' ? 'bn' : 'mil M'}`
     }
     return `${symbol} ${numberFormat(millions >= 100 ? 0 : 1, 0).format(millions)} M`
   }
@@ -95,6 +98,11 @@ export function formatNumber(n?: number | null): string {
   return numberFormat().format(n)
 }
 
+/** A number with a fixed count of decimals: a ratio, a percentage. */
+export function formatDecimal(n: number, digits = 1): string {
+  return numberFormat(digits, digits).format(n)
+}
+
 /** Compact integer for tiles: 2.171.928 -> "2,17 M" */
 export function formatCount(n?: number | null): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return '—'
@@ -102,7 +110,7 @@ export function formatCount(n?: number | null): string {
     return `${numberFormat(2).format(n / 1_000_000)} M`
   }
   if (Math.abs(n) >= 10_000) {
-    return `${numberFormat(1).format(n / 1000)} mil`
+    return `${numberFormat(1).format(n / 1000)} ${readerLocale() === 'en-GB' ? 'k' : 'mil'}`
   }
   return numberFormat().format(n)
 }

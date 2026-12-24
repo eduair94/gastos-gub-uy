@@ -23,7 +23,7 @@ const top5Share = computed(() => {
   const s = outlets.value.slice(0, 5).reduce((a, o) => a + (o.share ?? 0), 0)
   return Math.round(s * 100)
 })
-const pct = (v: number) => `${(v * 100).toFixed(1)}%`
+const pct = (v: number) => `${formatDecimal(v * 100)}%`
 
 const orgLd = useOrgLd()
 

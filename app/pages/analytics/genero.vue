@@ -126,7 +126,7 @@ const years = computed<string[]>(() =>
 /** A share this small reads better as "X de cada 10.000 pesos" than as a percentage. */
 function bp(value?: number | null): string {
   if (!value || !Number.isFinite(value)) return '—'
-  return t('genero.bpValue', { n: value.toFixed(1) })
+  return t('genero.bpValue', { n: formatDecimal(value) })
 }
 
 /** Never surface a raw ocid as a record's name: it is an internal handle. */

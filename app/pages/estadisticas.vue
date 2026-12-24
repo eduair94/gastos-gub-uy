@@ -38,7 +38,7 @@ const typesCoverage = computed(() => typesRes.value?.data ?? null)
 const topBuyers = computed<any[]>(() => (buyersRes.value?.data ?? []).slice(0, 8))
 const topSuppliers = computed<any[]>(() => (suppliersRes.value?.data ?? []).slice(0, 8))
 
-const pct = (v: number) => `${(v * 100).toFixed(1)}%`
+const pct = (v: number) => `${formatDecimal(v * 100)}%`
 
 const seoTitle = t('seo.estad.title')
 const seoDescription = t('seo.estad.description')
@@ -197,7 +197,7 @@ useSeo(() => ({
             class="rank__link"
           >
             <span class="rank__name">{{ c.description || c.category }}</span>
-            <span class="rank__meta">{{ c.percentage?.toFixed(1) }}%</span>
+            <span class="rank__meta">{{ formatDecimal(c.percentage ?? 0) }}%</span>
             <MoneyAmount
               :amount="c.totalAmount"
               compact

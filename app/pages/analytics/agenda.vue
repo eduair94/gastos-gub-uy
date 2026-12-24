@@ -351,13 +351,13 @@ const sourceGroups = computed(() =>
           <div>
             <dt>{{ c.fxUsd }}</dt>
             <dd class="u-mono">
-              {{ fx[0].usd?.toFixed(3) ?? '—' }}
+              {{ fx[0].usd == null ? '—' : formatDecimal(fx[0].usd, 3) }}
             </dd>
           </div>
           <div>
             <dt>{{ c.fxUi }}</dt>
             <dd class="u-mono">
-              {{ fx[0].ui?.toFixed(4) ?? '—' }}
+              {{ fx[0].ui == null ? '—' : formatDecimal(fx[0].ui, 4) }}
             </dd>
           </div>
           <div>

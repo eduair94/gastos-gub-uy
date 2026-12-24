@@ -60,7 +60,7 @@ const pct = (v: number | null | undefined) => (v == null ? '—' : `${Math.round
           <span class="scomp__l">{{ t('suppliers.competitionRate') }}</span>
         </div>
         <div class="scomp__kpi">
-          <span class="scomp__v u-mono">{{ (comp.avgRivals ?? 0).toFixed(1) }}</span>
+          <span class="scomp__v u-mono">{{ formatDecimal(comp.avgRivals ?? 0) }}</span>
           <span class="scomp__l">{{ t('suppliers.competitionRivalsAvg') }}</span>
         </div>
         <div

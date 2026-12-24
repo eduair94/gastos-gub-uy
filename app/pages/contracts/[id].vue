@@ -867,7 +867,7 @@ function ratioText(r: PriceRef): string | null {
   if (!r.median || r.median <= 0) return null
   const ratio = r.paid / r.median
   if (!Number.isFinite(ratio) || ratio <= 0) return null
-  const formatted = new Intl.NumberFormat('es-UY', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(ratio)
+  const formatted = formatDecimal(ratio)
   return t('contract.reference.ratio', { ratio: formatted })
 }
 

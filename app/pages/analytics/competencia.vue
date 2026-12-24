@@ -133,7 +133,7 @@ useSeo(() => ({
             md="3"
           >
             <div class="kpi">
-              <span class="kpi__v u-mono">{{ totals.avgBidders ? totals.avgBidders.toFixed(1) : '—' }}</span>
+              <span class="kpi__v u-mono">{{ totals.avgBidders ? formatDecimal(totals.avgBidders) : '—' }}</span>
               <span class="kpi__l">{{ t('competencia.kpi.avg') }}</span>
             </div>
           </v-col>
@@ -241,7 +241,7 @@ useSeo(() => ({
                   class="comp__td comp__td--num u-mono"
                   :data-label="t('competencia.colAvg')"
                 >
-                  {{ r.avgBidders ? r.avgBidders.toFixed(1) : '—' }}
+                  {{ r.avgBidders ? formatDecimal(r.avgBidders) : '—' }}
                 </td>
                 <td
                   class="comp__td comp__td--num u-mono"

@@ -94,7 +94,7 @@ async function revoke(row: KeyRow) {
 
 function fmtDate(iso: string | null): string {
   if (!iso) return t('apiKeys.never')
-  return new Date(iso).toLocaleDateString()
+  return formatDate(iso)
 }
 </script>
 

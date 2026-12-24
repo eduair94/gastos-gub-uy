@@ -112,7 +112,7 @@ const byYear = computed(() =>
 const topMember = computed(() => members.value[0] ?? null)
 function sharePct(m: any): string {
   if (!groupTotal.value) return '—'
-  return `${((m.total / groupTotal.value) * 100).toFixed(1)}%`
+  return `${formatDecimal((m.total / groupTotal.value) * 100)}%`
 }
 // Data-coverage span — the full range of the group, independent of the year filter.
 const groupSpan = computed(() => {

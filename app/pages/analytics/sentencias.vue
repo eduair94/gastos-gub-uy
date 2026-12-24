@@ -191,7 +191,7 @@ useSeo(() => ({
             v-if="growth"
             class="kpi"
           >
-            <span class="kpi__n u-mono">×{{ growth.times.toFixed(1) }}</span>
+            <span class="kpi__n u-mono">×{{ formatDecimal(growth.times) }}</span>
             <span class="kpi__l">{{ t('sentencias.kpi.growth', { from: growth.from, to: growth.to }) }}</span>
           </div>
           <div class="kpi">

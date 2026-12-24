@@ -182,7 +182,7 @@ const sortedRows = computed<Row[]>(() => {
 const tableRows = computed(() => sortedRows.value.map((r, i) => ({
   ...r,
   rank: i + 1,
-  share: nationalTotal.value ? `${((r.total / nationalTotal.value) * 100).toFixed(1)}%` : '—',
+  share: nationalTotal.value ? `${formatDecimal((r.total / nationalTotal.value) * 100)}%` : '—',
   years: r.minYear === r.maxYear ? String(r.minYear) : `${r.minYear}–${r.maxYear}`,
 })))
 
@@ -236,7 +236,7 @@ const belowLine = computed(() => withPC.value.filter(r => (r.perCapita as number
   .sort((a, b) => (a.perCapita as number) - (b.perCapita as number)).slice(0, 6))
 function ratioText(r: Row): string {
   if (r.perCapita == null || !nationalPerCapita.value) return '—'
-  return t('intend.ratio', { x: (r.perCapita / nationalPerCapita.value).toFixed(1).replace('.', ',') })
+  return t('intend.ratio', { x: formatDecimal(r.perCapita / nationalPerCapita.value) })
 }
 
 // Interannual (year view): biggest risers and fallers vs the previous year.
@@ -249,7 +249,7 @@ function pctLabel(v: number | null): string {
   const s = v * 100
   const decimals = Math.abs(s) < 10 ? 1 : 0
   const sign = s > 0 ? '+' : ''
-  return `${sign}${s.toFixed(decimals).replace('.', ',')} %`
+  return `${sign}${formatDecimal(s, decimals)} %`
 }
 
 /** Each row → that Intendencia's contracts, filtered to the active year. */

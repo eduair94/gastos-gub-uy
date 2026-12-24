@@ -9,7 +9,7 @@
  *
  *   <InvRows :items="s.byParty" item-key="party">
  *     <template #fig="{ item }">
- *       <b class="u-mono">{{ item.weightedShareBp.toFixed(1) }}</b><span>{{ c.per10k }}</span>
+ *       <b class="u-mono">{{ formatDecimal(item.weightedShareBp) }}</b><span>{{ c.per10k }}</span>
  *     </template>
  *   </InvRows>
  *

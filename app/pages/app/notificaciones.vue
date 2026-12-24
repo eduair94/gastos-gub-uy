@@ -52,9 +52,7 @@ await useAsyncData('inbox-first', () => load(true))
 
 function fmtBudget(v?: number, currency?: string): string | null {
   if (v == null || !Number.isFinite(v)) return null
-  const cur = (currency ?? 'UYU').toUpperCase()
-  const sym = cur === 'USD' ? 'US$' : '$'
-  return `${sym} ${new Intl.NumberFormat('es-UY', { maximumFractionDigits: 0 }).format(Math.round(v))}`
+  return formatMoney(v, (currency ?? 'UYU').toUpperCase())
 }
 
 function closesIn(end?: string): string | null {
