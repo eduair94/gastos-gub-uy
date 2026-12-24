@@ -48,50 +48,45 @@ export default defineEventHandler(async (event) => {
     const searchRegex = { $regex: safeRegex(q) }
     const limit = toInt(query.limit, DEFAULT_LIMIT, 1, MAX_LIMIT)
 
-    // Search contracts. A rare word makes the regex scan the whole collection and hit
-    // MAX_TIME_MS; searchContracts then retries through the text index instead of
-    // failing the suppliers and buyers that did match. See utils/search-contracts.ts.
-    if (type === 'all' || type === 'contracts') {
-      const { hits, match } = await searchContracts(q, filter =>
-        ReleaseModel.find(filter)
-          .limit(limit)
-          .select('id ocid tender.title buyer.name date')
-          .maxTimeMS(MAX_TIME_MS)
-          .lean())
+    const wants = (group: string) => type === 'all' || type === group
 
-      results.contracts = hits.map(doc => ({
+    // The three groups are independent, so they run together: the answer takes as long as the
+    // slowest one, not as long as the sum.
+    const [contracts, suppliers, buyers] = await Promise.all([
+      wants('contracts')
+        ? searchContracts(q, (filter, maxTimeMs) =>
+            ReleaseModel.find(filter)
+              .limit(limit)
+              .select('id ocid tender.title buyer.name date')
+              .maxTimeMS(maxTimeMs)
+              .lean())
+        : null,
+      wants('suppliers')
+        ? SupplierPatternModel.find({ name: searchRegex })
+            .limit(limit)
+            .select('supplierId name totalContracts totalValue')
+            .maxTimeMS(MAX_TIME_MS)
+            .lean()
+        : null,
+      wants('buyers')
+        ? BuyerPatternModel.find({ name: searchRegex })
+            .limit(limit)
+            .select('buyerId name totalContracts totalSpending')
+            .maxTimeMS(MAX_TIME_MS)
+            .lean()
+        : null,
+    ])
+
+    if (contracts) {
+      results.contracts = contracts.hits.map(doc => ({
         ...doc,
         // ocid, not id — see utils/query.ts#sourceUrl.
         sourceUrl: sourceUrl(doc.ocid),
       }))
-      results.contractsMatch = match
+      results.contractsMatch = contracts.match
     }
-
-    // Search suppliers
-    if (type === 'all' || type === 'suppliers') {
-      const suppliers = await SupplierPatternModel.find({
-        name: searchRegex,
-      })
-        .limit(limit)
-        .select('supplierId name totalContracts totalValue')
-        .maxTimeMS(MAX_TIME_MS)
-        .lean()
-
-      results.suppliers = suppliers
-    }
-
-    // Search buyers
-    if (type === 'all' || type === 'buyers') {
-      const buyers = await BuyerPatternModel.find({
-        name: searchRegex,
-      })
-        .limit(limit)
-        .select('buyerId name totalContracts totalSpending')
-        .maxTimeMS(MAX_TIME_MS)
-        .lean()
-
-      results.buyers = buyers
-    }
+    if (suppliers) results.suppliers = suppliers
+    if (buyers) results.buyers = buyers
 
     return {
       success: true,
