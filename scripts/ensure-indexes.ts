@@ -34,6 +34,7 @@ interface IndexSpec {
   key: IndexKey
   /** Why this index exists — printed in the plan so a reviewer can judge it. */
   rationale: string
+  unique?: true
 }
 
 /**
@@ -44,6 +45,29 @@ interface IndexSpec {
  * instead of doing an in-memory SORT stage.
  */
 const INDEX_SPECS: IndexSpec[] = [
+  // CUIDADO: estos cuatro existían sólo en producción, creados a mano. En una base nueva
+  // `/api/contracts` pasa `hint: { date: -1 }` y Mongo responde error si el índice falta.
+  {
+    name: 'date_-1',
+    key: { date: -1 },
+    rationale: 'Lista sin filtros: el endpoint lo exige con `hint`',
+  },
+  {
+    name: 'id_1',
+    key: { id: 1 },
+    unique: true,
+    rationale: 'Ficha por id, y evita que el ingestor duplique un release',
+  },
+  {
+    name: 'ocid_1',
+    key: { ocid: 1 },
+    rationale: 'Cruces por ocid (reiteración, oferentes, enmiendas)',
+  },
+  {
+    name: 'sourceYear_1_date_-1',
+    key: { sourceYear: 1, date: -1 },
+    rationale: 'Filtro por año + orden por fecha',
+  },
   // `tag` is the lifecycle stage (award / tender / tenderUpdate / …). The
   // explorer defaults to `tag: 'award'` because only award releases carry a
   // supplier and an amount, so this is now on the hot path for the landing
@@ -166,6 +190,52 @@ const INDEX_SPECS: IndexSpec[] = [
   },
 ]
 
+/**
+ * El índice de texto de `releases`. Sin él la búsqueda del explorador responde 500.
+ * Los pesos y `default_language: 'none'` son los de producción: con otros, Mongo rechaza la creación.
+ */
+const RELEASES_TEXT_INDEX = {
+  name: 'comprehensive_text_search_exact',
+  default_language: 'none',
+  weights: {
+    'awards.items.classification.description': 6,
+    'awards.items.description': 8,
+    'awards.suppliers.name': 4,
+    'awards.title': 10,
+    'buyer.name': 4,
+    'ocid': 2,
+    'parties.name': 4,
+    'tender.description': 10,
+    'tender.items.classification.description': 6,
+    'tender.items.description': 8,
+    'tender.procuringEntity.name': 4,
+    'tender.title': 10,
+  },
+}
+
+/**
+ * Índices de las colecciones derivadas que ningún otro bloque crea. Producción los tiene desde que
+ * `autoIndex` estaba prendido. Una base restaurada o de desarrollo no los tenía.
+ */
+const DERIVED_INDEXES: Array<[collection: string, key: IndexKey, unique?: true]> = [
+  ['supplier_patterns', { supplierId: 1 }, true],
+  ['buyer_patterns', { buyerId: 1 }, true],
+  ['buyer_patterns', { name: 1 }],
+  ['buyer_patterns', { totalSpending: -1 }],
+  ['buyer_patterns', { totalContracts: -1 }],
+  ['anomalies', { releaseId: 1 }],
+  ['anomalies', { sourceYear: 1, severityRank: -1 }],
+  ['anomalies', { 'metadata.supplierName': 1 }],
+  ['category_distribution', { year: 1, rank: 1 }],
+  ['top_entities', { entityType: 1, year: 1, rank: 1 }],
+  ['spending_trends', { groupBy: 1, year: 1, month: 1 }],
+  ['dept_indicators', { buyerId: 1, year: 1 }, true],
+  ['item_price_baselines', { classificationId: 1, currency: 1, unitName: 1 }, true],
+  ['exchange_rates', { month: 1 }, true],
+  ['filter_data', { type: 1 }, true],
+  ['dei_companies', { rut: 1 }, true],
+]
+
 /** Ordered [field, direction] pairs. Order matters for compound indexes. */
 function keyEntries(key: Record<string, unknown>): Array<[string, string]> {
   return Object.entries(key).map(([field, dir]) => [field, String(dir)])
@@ -253,6 +323,7 @@ async function ensureIndexes(db: Db, dryRun: boolean): Promise<number> {
       const result = await collection.createIndex(spec.key, {
         name: spec.name,
         background: true,
+        ...(spec.unique ? { unique: true } : {}),
       })
       console.log(`✅ created        ${result} in ${Date.now() - startedAt}ms`)
       created++
@@ -377,6 +448,19 @@ async function main(): Promise<void> {
     // características (see server/api/contracts/[id]/features.get.ts); the
     // unique key is what makes its upsert idempotent.
     if (!dryRun) {
+      const releases = client.db(DB_NAME).collection(COLLECTION)
+      if (!(await releases.indexes()).some(idx => idx.weights)) {
+        const { weights, ...options } = RELEASES_TEXT_INDEX
+        const key = Object.fromEntries(Object.keys(weights).map(field => [field, 'text' as const]))
+        await releases.createIndex(key, { ...options, weights, background: true })
+      }
+      console.log('✅ releases text index ensured (búsqueda del explorador)')
+
+      for (const [name, key, unique] of DERIVED_INDEXES) {
+        await client.db(DB_NAME).collection(name).createIndex(key, { background: true, ...(unique ? { unique } : {}) })
+      }
+      console.log(`✅ ${DERIVED_INDEXES.length} índices de colecciones derivadas ensured`)
+
       await client.db(DB_NAME)
         .collection('contract_item_features')
         .createIndex({ compraId: 1 }, { unique: true, background: true })
