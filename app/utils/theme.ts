@@ -1,3 +1,5 @@
+import { readStored } from './safe-storage'
+
 // Palette mirrors assets/scss/_tokens.scss. Vuetify needs literal hex
 // values, so these two files must move together — tokens is the source
 // of truth for anything CSS can reach.
@@ -79,6 +81,6 @@ export const themeBootCss = `[data-theme="dark"] .v-theme--contribuyente{color-s
 
 /** The stored choice, or the operating system's preference when the reader never chose. */
 export function prefersDark(): boolean {
-  const saved = localStorage.getItem(THEME_STORAGE_KEY)
+  const saved = readStored(THEME_STORAGE_KEY)
   return saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
 }

@@ -164,10 +164,8 @@ async function loginWithGoogle() {
 // (if any) so it applies automatically when the user returns authed.
 function goToLogin() {
   if (import.meta.client && loginPendingVote.value !== null) {
-    try {
-      localStorage.setItem(PENDING_VOTE_KEY, JSON.stringify({ anomalyId: props.anomalyId, vote: loginPendingVote.value }))
-    }
-    catch { /* private mode / quota — the link still works, just no auto-apply */ }
+    // Sin almacenamiento el enlace sirve igual: sólo no se aplica el voto al volver.
+    writeStored(PENDING_VOTE_KEY, JSON.stringify({ anomalyId: props.anomalyId, vote: loginPendingVote.value }))
   }
   navigateTo(`${localePath('/login')}?redirect=${encodeURIComponent(route.fullPath)}`)
 }
@@ -179,13 +177,13 @@ onMounted(() => {
   if (!import.meta.client || !isAuthed.value) return
   let pending: { anomalyId?: string, vote?: number } | null = null
   try {
-    pending = JSON.parse(localStorage.getItem(PENDING_VOTE_KEY) || 'null')
+    pending = JSON.parse(readStored(PENDING_VOTE_KEY) || 'null')
   }
   catch {
     pending = null
   }
   if (!pending || pending.anomalyId !== props.anomalyId) return
-  localStorage.removeItem(PENDING_VOTE_KEY)
+  writeStored(PENDING_VOTE_KEY, null)
   if ((pending.vote === 1 || pending.vote === -1) && myVote.value !== pending.vote) {
     commitVote(pending.vote)
   }
@@ -256,8 +254,9 @@ onMounted(() => {
 
     <!-- Guest login prompt: sign in without leaving the page. Google is one click;
          email / magic-link fall through to the full login page with the vote parked. -->
-    <v-dialog
+    <SiteDialog
       v-model="loginOpen"
+      :label="t('anomalies.feedback.loginTitle')"
       max-width="440"
     >
       <v-card class="fbd">
@@ -305,12 +304,13 @@ onMounted(() => {
           </v-btn>
         </div>
       </v-card>
-    </v-dialog>
+    </SiteDialog>
 
     <!-- Cast / edit a vote with an optional justification. The chosen verdict is
          echoed as the same pill the user clicked, so the dialog confirms which way. -->
-    <v-dialog
+    <SiteDialog
       v-model="voteOpen"
+      :label="t('anomalies.feedback.prompt')"
       max-width="480"
     >
       <v-card class="fbd">
@@ -379,7 +379,7 @@ onMounted(() => {
           </v-btn>
         </div>
       </v-card>
-    </v-dialog>
+    </SiteDialog>
   </div>
 </template>
 

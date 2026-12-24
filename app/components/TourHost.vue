@@ -40,8 +40,9 @@ watch(() => route.fullPath, () => {
 
 <template>
   <ClientOnly>
-    <v-dialog
+    <SiteDialog
       v-model="pickerOpen"
+      :label="t('tour.picker.title')"
       max-width="560"
       persistent
       scrim="rgba(15,34,51,0.55)"
@@ -96,6 +97,6 @@ watch(() => route.fullPath, () => {
           {{ t('tour.picker.dismiss') }}
         </button>
       </div>
-    </v-dialog>
+    </SiteDialog>
   </ClientOnly>
 </template>

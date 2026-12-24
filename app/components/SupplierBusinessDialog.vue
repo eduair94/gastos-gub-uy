@@ -92,8 +92,9 @@ function meaningfulParts(...values: Array<string | null | undefined>): string {
 </script>
 
 <template>
-  <v-dialog
+  <SiteDialog
     v-model="open"
+    :label="identity?.name ?? t('contacts.businessDialog.eyebrow')"
     max-width="1120"
     scrollable
   >
@@ -647,7 +648,7 @@ function meaningfulParts(...values: Array<string | null | undefined>): string {
         </template>
       </v-card-text>
     </v-card>
-  </v-dialog>
+  </SiteDialog>
 </template>
 
 <style scoped>

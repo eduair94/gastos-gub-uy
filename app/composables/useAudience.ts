@@ -17,7 +17,7 @@ export function useAudience() {
   onMounted(() => {
     if (hydrated.value) return
     hydrated.value = true
-    const stored = window.localStorage.getItem(STORAGE_KEY)
+    const stored = readStored(STORAGE_KEY)
     if (stored === 'empresa' || stored === 'ciudadano') {
       audience.value = stored
     }
@@ -26,7 +26,7 @@ export function useAudience() {
   function setAudience(next: Audience) {
     audience.value = next
     if (import.meta.client) {
-      window.localStorage.setItem(STORAGE_KEY, next)
+      writeStored(STORAGE_KEY, next)
     }
   }
 

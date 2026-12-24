@@ -156,8 +156,9 @@ function qtyLabel(it: { quantity?: number | null, unitName?: string }): string {
 </script>
 
 <template>
-  <v-dialog
+  <SiteDialog
     v-model="open"
+    :label="title"
     max-width="860"
     scrollable
   >
@@ -415,7 +416,7 @@ function qtyLabel(it: { quantity?: number | null, unitName?: string }): string {
         </NuxtLink>
       </div>
     </div>
-  </v-dialog>
+  </SiteDialog>
 </template>
 
 <style scoped>

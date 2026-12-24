@@ -92,7 +92,7 @@ const { track } = useAnalytics()
 
 function toggleTheme() {
   applyTheme(!isDark.value)
-  localStorage.setItem(THEME_STORAGE_KEY, isDark.value ? 'dark' : 'light')
+  writeStored(THEME_STORAGE_KEY, isDark.value ? 'dark' : 'light')
   // applyTheme has flipped isDark to the new value already.
   track('theme_toggle', { theme: isDark.value ? 'dark' : 'light' })
 }

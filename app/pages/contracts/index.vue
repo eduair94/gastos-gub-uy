@@ -635,8 +635,9 @@ useSeo(() => ({
         />
       </aside>
 
-      <v-dialog
+      <SiteDialog
         v-model="railOpen"
+        :label="t('filters.title')"
         fullscreen
         transition="dialog-bottom-transition"
       >
@@ -670,7 +671,7 @@ useSeo(() => ({
             </button>
           </div>
         </div>
-      </v-dialog>
+      </SiteDialog>
 
       <div class="explorer__main">
         <!-- ===== Insight strip =====

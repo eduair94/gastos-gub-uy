@@ -2489,8 +2489,9 @@ useSeo(() => ({
         </aside>
       </div>
 
-      <v-dialog
+      <SiteDialog
         v-model="rawOpen"
+        :label="contract.id"
         max-width="900"
         scrollable
       >
@@ -2508,7 +2509,7 @@ useSeo(() => ({
           </div>
           <pre class="rawdlg__pre">{{ JSON.stringify(contract, null, 2) }}</pre>
         </div>
-      </v-dialog>
+      </SiteDialog>
     </template>
   </div>
 </template>
