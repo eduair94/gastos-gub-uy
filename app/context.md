@@ -55,6 +55,7 @@ This file covers `app/` **minus** `app/server/` (the Nitro API), which has its o
 | [assets/geo/uruguay-dept-paths.ts](assets/geo/uruguay-dept-paths.ts) | SVG path per department, keyed by Intendencia `buyer.id` (80-1…98-1). Baked by `npm run build-uruguay-geo`; runtime never fetches geometry. |
 | [i18n/locales/es.json](i18n/locales/es.json), [en.json](i18n/locales/en.json) | 52 top-level keys each, verified identical key order. |
 | [middleware/auth.ts](middleware/auth.ts), [guest.ts](middleware/guest.ts) | Route gates; both bail to `/` when `useAuthEnabled()` is false. |
+| [plugins/array-polyfills.client.ts](plugins/array-polyfills.client.ts) | Agrega `toSorted`, `findLast` y los demás métodos de Array que faltan en Chrome 109, Safari 15 y Firefox 114. Corre antes que todos (`enforce: 'pre'`). Sin él, Vuetify 4 corta el arranque y la página queda en blanco. |
 | [plugins/vuetify.ts](plugins/vuetify.ts) | `createVuetify`: themes `contribuyente`/`contribuyenteDark` (hex mirrors `_tokens.scss`), global component defaults. See Gotchas. |
 | [plugins/analytics.client.ts](plugins/analytics.client.ts) | GA4: consent gate, manual `page_view`, delegated outbound/document-open listener, SHA-256'd user_id. |
 | [plugins/sentry.client.ts](plugins/sentry.client.ts) | Errores del navegador a Sentry (proyecto `gastos-gub`). El SDK se descarga con la primera falla. No envía con la medición rechazada, en localhost ni desde un robot. Las reglas de filtrado y limpieza están en [utils/error-reporting.ts](utils/error-reporting.ts), compartidas con Nitro. |
