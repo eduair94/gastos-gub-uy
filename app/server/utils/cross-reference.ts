@@ -1,10 +1,12 @@
+import { createHash } from 'node:crypto'
 import { createError } from 'h3'
 import type { PipelineStage } from 'mongoose'
 import { ReleaseModel } from '../../../shared/models/release'
-import { buildContractFilters, toMatchDocument } from '../api/contracts/index.get'
+import { buildContractFilters } from '../api/contracts/index.get'
 import { connectToDatabase, mongoose } from './database'
 import { organismRankStages, toRankedOrganisms } from './organism-rank'
 import { sourceUrl } from './query'
+import { createSharedCache } from './shared-cache'
 import { SPENT_AMOUNT } from './spent-amount'
 import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../shared/utils/plausible-amount'
 
@@ -55,7 +57,8 @@ export interface CrossReference {
     buyerName: string | null
     supplier: string | null
     amount: number | null
-    date: Date | null
+    /** Texto ISO cuando el cruce sale del almacén compartido. */
+    date: Date | string | null
     sourceUrl: ReturnType<typeof sourceUrl>
   }>
 }
@@ -69,6 +72,58 @@ export interface CrossReferenceOptions {
 
 const toNamed = (rows: NamedRow[] = []): NamedValue[] =>
   rows.filter(r => typeof r._id === 'string' && r._id).map(r => ({ name: r._id as string, value: r.value ?? 0, count: r.count }))
+
+/**
+ * El libro de contratos, los de mayor monto primero.
+ *
+ * Sale de la misma lectura que los totales. Antes era una segunda consulta, y con una frase
+ * en el filtro Mongo volvía a traer todos los documentos: la ficha tardaba el doble.
+ */
+export function ledgerStages(limit: number): PipelineStage.FacetPipelineStage[] {
+  return [
+    { $sort: { 'amount.primaryAmount': -1 } },
+    { $limit: limit },
+    {
+      $project: {
+        'id': 1,
+        'ocid': 1,
+        'tender.title': 1,
+        'buyer.name': 1,
+        'awards.suppliers.name': 1,
+        'awards.items.description': 1,
+        'awards.items.classification.description': 1,
+        'amount.primaryAmount': 1,
+        'date': 1,
+      },
+    },
+  ]
+}
+
+/**
+ * El cruce guardado una hora. Una frase común tardaba 8 s por visita y a veces cortaba con 500.
+ *
+ * Guarda sólo las cifras. El texto de la ficha y sus fuentes salen del código en cada pedido: una
+ * corrección se ve apenas termina el deploy. Un cruce que falla lanza el error y no se guarda.
+ *
+ * Un cruce vencido se entrega igual y se recalcula por detrás.
+ */
+const cachedCross = createSharedCache<CrossReference>({
+  prefix: 'cross-reference:v1',
+  freshMs: 60 * 60 * 1000,
+  keepMs: 24 * 60 * 60 * 1000,
+  store: () => useStorage('apiCache'),
+})
+
+/** Una clave por filtro y por forma del resultado. Es un hash: algunos filtros nombran cientos de organismos. */
+export function crossReferenceKey(
+  queryParams: Record<string, unknown>,
+  { ledgerLimit, withBuyers = false }: CrossReferenceOptions,
+): string {
+  const params = Object.entries(queryParams)
+    .filter(([, value]) => value != null)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+  return createHash('sha256').update(JSON.stringify([params, ledgerLimit, withBuyers])).digest('hex')
+}
 
 /** Abre la conexión o corta con 503. */
 export async function requireDatabase(): Promise<void> {
@@ -84,10 +139,17 @@ export async function requireDatabase(): Promise<void> {
  */
 export async function runCrossReference(
   queryParams: Record<string, unknown>,
+  options: CrossReferenceOptions,
+): Promise<CrossReference> {
+  const { data } = await cachedCross(crossReferenceKey(queryParams, options), () => computeCrossReference(queryParams, options))
+  return data
+}
+
+async function computeCrossReference(
+  queryParams: Record<string, unknown>,
   { ledgerLimit, withBuyers = false }: CrossReferenceOptions,
 ): Promise<CrossReference> {
   const filters = buildContractFilters(queryParams)
-  const match = toMatchDocument(filters)
 
   // $text (cuando la consulta trae una frase) tiene que encabezar el pipeline.
   const pre: PipelineStage[] = []
@@ -138,28 +200,12 @@ export async function runCrossReference(
   if (withBuyers) {
     facets.buyers = organismRankStages(SPENT_AMOUNT, 8)
   }
+  facets.ledger = ledgerStages(ledgerLimit)
 
   const [aggResult] = await ReleaseModel.aggregate([...pre, { $facet: facets }], {
     allowDiskUse: false,
     maxTimeMS: MAX_TIME_MS,
   })
-
-  const items = await ReleaseModel
-    .find(match, {
-      'id': 1,
-      'ocid': 1,
-      'tender.title': 1,
-      'buyer.name': 1,
-      'awards.suppliers.name': 1,
-      'awards.items.description': 1,
-      'awards.items.classification.description': 1,
-      'amount.primaryAmount': 1,
-      'date': 1,
-    })
-    .sort({ 'amount.primaryAmount': -1 })
-    .limit(ledgerLimit)
-    .maxTimeMS(MAX_TIME_MS)
-    .lean() as LeanRelease[]
 
   const totals = aggResult?.totals?.[0] ?? { count: 0, totalValue: 0 }
 
@@ -177,7 +223,7 @@ export async function runCrossReference(
     categories: (aggResult?.categories ?? [])
       .filter((c: { _id: unknown }) => typeof c._id === 'string' && c._id)
       .map((c: { _id: string, value: number, contracts: number }) => ({ name: c._id, value: c.value ?? 0, contracts: c.contracts })),
-    ledger: items.map((doc) => {
+    ledger: ((aggResult?.ledger ?? []) as LeanRelease[]).map((doc) => {
       const firstAward = doc.awards?.[0]
       const firstItem = firstAward?.items?.[0]
       return {
