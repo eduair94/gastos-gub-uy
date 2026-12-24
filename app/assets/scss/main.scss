@@ -232,6 +232,13 @@ h3 { font-size: var(--t-lg); letter-spacing: -0.01em; }
   border-radius: 1px;
 }
 
+// El alto contraste del sistema borra los fondos: sin esto la barra desaparece.
+@media (forced-colors: active) {
+  .money__rule { background: GrayText; }
+  .money__rule::after { background: CanvasText; }
+  .money__rule, .money__rule::after { forced-color-adjust: none; }
+}
+
 // Currency that is not the local peso is annotated, never
 // silently folded into a peso total.
 .money__fx {

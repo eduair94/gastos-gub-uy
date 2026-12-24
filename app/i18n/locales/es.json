@@ -1352,6 +1352,7 @@
     "generic": {
       "title": "No pudimos cargar estos datos",
       "body": "La consulta falló. Reintentá; si sigue fallando, es un problema nuestro.",
+      "offline": "No hay conexión a internet. La lista se carga sola cuando vuelva.",
       "action": "Reintentar",
       "partial": "Una parte de esta página no cargó. Lo que falta abajo no es un cero ni un «no hay»."
     },

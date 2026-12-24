@@ -6,13 +6,19 @@
  * existía. Mientras está en pantalla, `LoadErrorNotice` se calla.
  */
 const { t } = useI18n()
+
+// Sin conexión la falla no es nuestra, y la lista se pide sola cuando la conexión vuelve.
+const online = useOnline()
+watch(online, (isOnline) => {
+  if (isOnline) void refreshNuxtData()
+})
 </script>
 
 <template>
   <StatePanel
     class="load-error"
     :title="t('errors.generic.title')"
-    :body="t('errors.generic.body')"
+    :body="online ? t('errors.generic.body') : t('errors.generic.offline')"
     :action-label="t('errors.generic.action')"
     @action="() => refreshNuxtData()"
   />

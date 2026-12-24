@@ -1352,6 +1352,7 @@
     "generic": {
       "title": "This data didn't load",
       "body": "The query failed. Retry; if it keeps failing, it's on us.",
+      "offline": "There is no internet connection. The list loads by itself when it returns.",
       "action": "Retry",
       "partial": "Part of this page did not load. What is missing below is not a zero or a “none”."
     },
