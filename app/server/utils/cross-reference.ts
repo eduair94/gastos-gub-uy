@@ -1,6 +1,6 @@
 import { createError } from 'h3'
 import type { PipelineStage } from 'mongoose'
-import { supplierShares } from '../../../shared/utils/award-amounts'
+import { itemScale, supplierShares, UNWOUND_ITEM_UYU } from '../../../shared/utils/award-amounts'
 import { ReleaseModel } from '../../../shared/models/release'
 import { buildContractFilters, toMatchDocument } from '../api/contracts/index.get'
 import { connectToDatabase, mongoose } from './database'
@@ -117,16 +117,16 @@ export async function runCrossReference(
       { $group: { _id: '$awards.suppliers.name' } },
       { $count: 'n' },
     ],
-    // Gasto por rubro desde las líneas (cantidad x precio unitario) en la moneda
-    // del contrato. Vale para fichas de una sola moneda; una ficha con varias
-    // monedas necesitaría separar por moneda.
+    // Cada rubro suma su parte del total en pesos. Sumar cantidad por precio mezclaba dólares con
+    // pesos y volvía a traer los totales que el corrector ya había arreglado.
     categories: [
+      { $addFields: { _fx: itemScale(SPENT_AMOUNT) } },
       { $unwind: '$awards' },
       { $unwind: '$awards.items' },
       {
         $group: {
           _id: '$awards.items.classification.description',
-          value: { $sum: { $multiply: [{ $ifNull: ['$awards.items.quantity', 0] }, { $ifNull: ['$awards.items.unit.value.amount', 0] }] } },
+          value: { $sum: UNWOUND_ITEM_UYU },
           releases: { $addToSet: '$_id' },
         },
       },

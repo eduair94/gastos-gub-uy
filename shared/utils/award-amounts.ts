@@ -38,13 +38,15 @@ const RELEASE_RAW_TOTAL = {
   $sum: { $map: { input: { $ifNull: ["$awards", []] }, as: "award", in: awardRawValue("$$award") } },
 };
 
-/** Lo que lleva un renglón a pesos. Va en un `$addFields: { _fx }` ANTES del primer `$unwind`. */
-export const FX_SCALE = {
+/** Lo que lleva un renglón a `total`. Va en un `$addFields: { _fx }` ANTES del primer `$unwind`. */
+export const itemScale = (total: unknown) => ({
   $let: {
     vars: { raw: RELEASE_RAW_TOTAL },
-    in: { $cond: [{ $gt: ["$$raw", 0] }, { $divide: ["$amount.primaryAmount", "$$raw"] }, 0] },
+    in: { $cond: [{ $gt: ["$$raw", 0] }, { $divide: [total, "$$raw"] }, 0] },
   },
-};
+});
+
+export const FX_SCALE = itemScale("$amount.primaryAmount");
 
 /** El renglón en curso, en pesos. Necesita `_fx`. */
 export const UNWOUND_ITEM_UYU = { $multiply: [UNWOUND_ITEM_RAW, "$_fx"] };
