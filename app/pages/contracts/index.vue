@@ -721,6 +721,12 @@ useSeo(() => ({
           </div>
 
           <p
+            v-if="canTotal && filters.suppliers.length"
+            class="strip__hint strip__hint--wide"
+          >
+            {{ t('contracts.sharedAwards') }}
+          </p>
+          <p
             v-if="excluded"
             class="strip__hint strip__hint--wide"
           >
