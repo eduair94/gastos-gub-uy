@@ -1197,6 +1197,24 @@ class CronServer {
     );
     this.logger.info(`Court of Accounts scrape scheduled with expression: ${tcrExpression} (Uruguay timezone)`);
 
+    // Fichas de caso armadas desde el gasto reiterado y el Tribunal de Cuentas, los domingos a las
+    // 05:10. Nadie las corría: el 24-12-2026 seguían siendo las del 17-08. Cada armador tarda 2 s.
+    const derivedCasosExpression = "10 5 * * 0";
+    cron.schedule(
+      derivedCasosExpression,
+      async () => {
+        for (const job of ["jobs/build-derived-casos", "jobs/build-tcr-casos"]) {
+          try {
+            await this.runJobProcess(job);
+          } catch (error) {
+            this.logger.error(`${job} failed:`, error instanceof Error ? error : String(error));
+          }
+        }
+      },
+      { timezone: "America/Montevideo" }
+    );
+    this.logger.info(`Derived case files scheduled with expression: ${derivedCasosExpression} (Uruguay timezone)`);
+
     // Cifras de los canales del directorio de YouTube, cada día a las 05:50.
     //
     // Sólo remide lo que envejece —suscriptores, videos, vistas, último video y de
