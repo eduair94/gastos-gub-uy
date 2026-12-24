@@ -147,6 +147,8 @@ export function buildNav(localePath: (path: string) => string): NavNode[] {
             // su fecha. Va primero de la sección porque es la única superficie que cambia a diario.
             { key: 'agenda', to: localePath('/analytics/agenda'), icon: 'mdi-calendar-today' },
             { key: 'evolucion', to: localePath('/analytics/evolucion-gasto'), icon: 'mdi-chart-timeline-variant' },
+            // Las cuentas completas del Estado: ubica el registro de compras dentro del gasto total.
+            { key: 'cuentas', to: localePath('/analytics/cuentas-publicas'), icon: 'mdi-cash-multiple' },
             { key: 'estadisticas', to: localePath('/estadisticas'), icon: 'mdi-chart-box-outline' },
             { key: 'anticipacion', to: localePath('/analytics/anticipacion'), icon: 'mdi-crystal-ball' },
             // Lo único del sitio que no sale del corpus: mediciones de terceros, publicadas con

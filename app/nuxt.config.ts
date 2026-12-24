@@ -409,6 +409,7 @@ export default defineNuxtConfig({
     // The base path had no rule at all; `/**` covers the per-year route.
     '/api/analytics/spending-trend': apiCache(60 * 60),
     '/api/analytics/spending-trend/**': apiCache(60 * 60),
+    '/api/analytics/public-accounts': apiCache(60 * 60),
 
     // Lee los feeds públicos de YouTube, que son de un tercero. El handler ya
     // tiene su propia caché de una hora; esta la comparte entre los dos workers

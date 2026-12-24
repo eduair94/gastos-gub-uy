@@ -1,0 +1,1130 @@
+{
+  "source": {
+    "page": "https://www.gub.uy/ministerio-economia-finanzas/datos-y-estadisticas/estadisticas/informacion-resultados-del-sector-publico",
+    "file": "https://www.gub.uy/ministerio-economia-finanzas/sites/ministerio-economia-finanzas/files/2026-11/Resultados%20Sector%20P%C3%BAblico%20Octubre%202026.xlsx",
+    "lastMonth": "2026-10",
+    "readAt": "2026-12-24"
+  },
+  "years": [
+    {
+      "year": 1999,
+      "months": 12,
+      "gc": {
+        "ingresos": 66926,
+        "dgi": 34536,
+        "bps": 17475,
+        "comercioExterior": 2242,
+        "aportesEmpresas": 2764,
+        "libreDisponibilidad": 4089,
+        "otrosIngresos": 5820,
+        "egresos": 76178,
+        "remuneraciones": 13140,
+        "pasividades": 29940,
+        "gastosNoPersonales": 10503,
+        "transferencias": 12257,
+        "inversiones": 6177,
+        "intereses": 4162,
+        "resultado": -9252
+      },
+      "ep": {
+        "ingresos": 0,
+        "remuneraciones": 0,
+        "compras": 0,
+        "intereses": 0,
+        "inversiones": 0
+      },
+      "dgi": {
+        "iva": 20068,
+        "imesi": 6917,
+        "irpf": 0,
+        "iass": 0,
+        "irnr": 0,
+        "irae": 5312,
+        "patrimonio": 1657,
+        "otros": 2866,
+        "bruto": 36820,
+        "devoluciones": 2255
+      }
+    },
+    {
+      "year": 2000,
+      "months": 12,
+      "gc": {
+        "ingresos": 67057,
+        "dgi": 34869,
+        "bps": 17679,
+        "comercioExterior": 1967,
+        "aportesEmpresas": 3138,
+        "libreDisponibilidad": 3663,
+        "otrosIngresos": 5741,
+        "egresos": 75675,
+        "remuneraciones": 13347,
+        "pasividades": 30875,
+        "gastosNoPersonales": 8788,
+        "transferencias": 13125,
+        "inversiones": 4526,
+        "intereses": 5014,
+        "resultado": -8618
+      },
+      "ep": {
+        "ingresos": 0,
+        "remuneraciones": 0,
+        "compras": 0,
+        "intereses": 0,
+        "inversiones": 0
+      },
+      "dgi": {
+        "iva": 19815,
+        "imesi": 7593,
+        "irpf": 0,
+        "iass": 0,
+        "irnr": 0,
+        "irae": 5361,
+        "patrimonio": 1762,
+        "otros": 2870,
+        "bruto": 37401,
+        "devoluciones": 2350
+      }
+    },
+    {
+      "year": 2001,
+      "months": 12,
+      "gc": {
+        "ingresos": 68286,
+        "dgi": 36560,
+        "bps": 16960,
+        "comercioExterior": 2424,
+        "aportesEmpresas": 3648,
+        "libreDisponibilidad": 3344,
+        "otrosIngresos": 5350,
+        "egresos": 79452,
+        "remuneraciones": 13985,
+        "pasividades": 31535,
+        "gastosNoPersonales": 10336,
+        "transferencias": 13005,
+        "inversiones": 4453,
+        "intereses": 6139,
+        "resultado": -11166
+      },
+      "ep": {
+        "ingresos": 37896,
+        "remuneraciones": 4089,
+        "compras": 10983,
+        "intereses": 829,
+        "inversiones": 4439
+      },
+      "dgi": {
+        "iva": 20422,
+        "imesi": 7884,
+        "irpf": 0,
+        "iass": 0,
+        "irnr": 0,
+        "irae": 5017,
+        "patrimonio": 1585,
+        "otros": 4293,
+        "bruto": 39201,
+        "devoluciones": 2770
+      }
+    },
+    {
+      "year": 2002,
+      "months": 12,
+      "gc": {
+        "ingresos": 70594,
+        "dgi": 37995,
+        "bps": 15229,
+        "comercioExterior": 2730,
+        "aportesEmpresas": 4487,
+        "libreDisponibilidad": 3526,
+        "otrosIngresos": 6627,
+        "egresos": 83599,
+        "remuneraciones": 14219,
+        "pasividades": 32191,
+        "gastosNoPersonales": 9569,
+        "transferencias": 13347,
+        "inversiones": 3681,
+        "intereses": 10592,
+        "resultado": -13005
+      },
+      "ep": {
+        "ingresos": 41505,
+        "remuneraciones": 4136,
+        "compras": 13286,
+        "intereses": 740,
+        "inversiones": 2716
+      },
+      "dgi": {
+        "iva": 20348,
+        "imesi": 6990,
+        "irpf": 0,
+        "iass": 0,
+        "irnr": 0,
+        "irae": 4597,
+        "patrimonio": 2237,
+        "otros": 6641,
+        "bruto": 40813,
+        "devoluciones": 3113
+      }
+    },
+    {
+      "year": 2003,
+      "months": 12,
+      "gc": {
+        "ingresos": 82776,
+        "dgi": 48075,
+        "bps": 15091,
+        "comercioExterior": 3780,
+        "aportesEmpresas": 2804,
+        "libreDisponibilidad": 4547,
+        "otrosIngresos": 8479,
+        "egresos": 97190,
+        "remuneraciones": 15300,
+        "pasividades": 33346,
+        "gastosNoPersonales": 12305,
+        "transferencias": 14315,
+        "inversiones": 4120,
+        "intereses": 17803,
+        "resultado": -14414
+      },
+      "ep": {
+        "ingresos": 54675,
+        "remuneraciones": 4117,
+        "compras": 19128,
+        "intereses": 1015,
+        "inversiones": 4245
+      },
+      "dgi": {
+        "iva": 26544,
+        "imesi": 7718,
+        "irpf": 0,
+        "iass": 0,
+        "irnr": 0,
+        "irae": 4735,
+        "patrimonio": 3279,
+        "otros": 9369,
+        "bruto": 51645,
+        "devoluciones": 3460
+      }
+    },
+    {
+      "year": 2004,
+      "months": 12,
+      "gc": {
+        "ingresos": 99359,
+        "dgi": 60206,
+        "bps": 17370,
+        "comercioExterior": 4956,
+        "aportesEmpresas": 4563,
+        "libreDisponibilidad": 5469,
+        "otrosIngresos": 6795,
+        "egresos": 108950,
+        "remuneraciones": 17608,
+        "pasividades": 35927,
+        "gastosNoPersonales": 14988,
+        "transferencias": 16110,
+        "inversiones": 5671,
+        "intereses": 18646,
+        "resultado": -9591
+      },
+      "ep": {
+        "ingresos": 68661,
+        "remuneraciones": 4250,
+        "compras": 29904,
+        "intereses": 714,
+        "inversiones": 4156
+      },
+      "dgi": {
+        "iva": 33957,
+        "imesi": 9224,
+        "irpf": 0,
+        "iass": 0,
+        "irnr": 0,
+        "irae": 8561,
+        "patrimonio": 3769,
+        "otros": 10525,
+        "bruto": 66036,
+        "devoluciones": 5820
+      }
+    },
+    {
+      "year": 2005,
+      "months": 12,
+      "gc": {
+        "ingresos": 110159,
+        "dgi": 67585,
+        "bps": 21425,
+        "comercioExterior": 5195,
+        "aportesEmpresas": 3838,
+        "libreDisponibilidad": 6391,
+        "otrosIngresos": 5725,
+        "egresos": 116699,
+        "remuneraciones": 19415,
+        "pasividades": 38936,
+        "gastosNoPersonales": 16938,
+        "transferencias": 17942,
+        "inversiones": 5520,
+        "intereses": 17947,
+        "resultado": -6540
+      },
+      "ep": {
+        "ingresos": 74943,
+        "remuneraciones": 4613,
+        "compras": 35436,
+        "intereses": 684,
+        "inversiones": 4259
+      },
+      "dgi": {
+        "iva": 39041,
+        "imesi": 10257,
+        "irpf": 0,
+        "iass": 0,
+        "irnr": 0,
+        "irae": 10889,
+        "patrimonio": 4696,
+        "otros": 10193,
+        "bruto": 75076,
+        "devoluciones": 7492
+      }
+    },
+    {
+      "year": 2006,
+      "months": 12,
+      "gc": {
+        "ingresos": 127137,
+        "dgi": 79103,
+        "bps": 25155,
+        "comercioExterior": 5995,
+        "aportesEmpresas": 3318,
+        "libreDisponibilidad": 6722,
+        "otrosIngresos": 6844,
+        "egresos": 131516,
+        "remuneraciones": 21790,
+        "pasividades": 42446,
+        "gastosNoPersonales": 19950,
+        "transferencias": 20823,
+        "inversiones": 6626,
+        "intereses": 19881,
+        "resultado": -4378
+      },
+      "ep": {
+        "ingresos": 84660,
+        "remuneraciones": 5097,
+        "compras": 46056,
+        "intereses": 777,
+        "inversiones": 5594
+      },
+      "dgi": {
+        "iva": 46485,
+        "imesi": 11216,
+        "irpf": 0,
+        "iass": 0,
+        "irnr": 0,
+        "irae": 13226,
+        "patrimonio": 4773,
+        "otros": 11161,
+        "bruto": 86861,
+        "devoluciones": 7022
+      }
+    },
+    {
+      "year": 2007,
+      "months": 12,
+      "gc": {
+        "ingresos": 143774,
+        "dgi": 90564,
+        "bps": 28485,
+        "comercioExterior": 7077,
+        "aportesEmpresas": 3698,
+        "libreDisponibilidad": 7642,
+        "otrosIngresos": 6308,
+        "egresos": 152090,
+        "remuneraciones": 25291,
+        "pasividades": 46547,
+        "gastosNoPersonales": 22870,
+        "transferencias": 28139,
+        "inversiones": 8507,
+        "intereses": 20736,
+        "resultado": -8317
+      },
+      "ep": {
+        "ingresos": 94868,
+        "remuneraciones": 5731,
+        "compras": 48743,
+        "intereses": 725,
+        "inversiones": 7604
+      },
+      "dgi": {
+        "iva": 56198,
+        "imesi": 11966,
+        "irpf": 0,
+        "iass": 0,
+        "irnr": 0,
+        "irae": 11550,
+        "patrimonio": 5121,
+        "otros": 9475,
+        "bruto": 94310,
+        "devoluciones": 8064
+      }
+    },
+    {
+      "year": 2008,
+      "months": 12,
+      "gc": {
+        "ingresos": 165528,
+        "dgi": 108731,
+        "bps": 34778,
+        "comercioExterior": 7103,
+        "aportesEmpresas": 4352,
+        "libreDisponibilidad": 8455,
+        "otrosIngresos": 2109,
+        "egresos": 172519,
+        "remuneraciones": 29218,
+        "pasividades": 52638,
+        "gastosNoPersonales": 24405,
+        "transferencias": 36330,
+        "inversiones": 11616,
+        "intereses": 18311,
+        "resultado": -6990
+      },
+      "ep": {
+        "ingresos": 118403,
+        "remuneraciones": 6229,
+        "compras": 82223,
+        "intereses": 620,
+        "inversiones": 9619
+      },
+      "dgi": {
+        "iva": 65130,
+        "imesi": 11085,
+        "irpf": 12091,
+        "iass": 568,
+        "irnr": 1025,
+        "irae": 16089,
+        "patrimonio": 6453,
+        "otros": 5483,
+        "bruto": 117924,
+        "devoluciones": 8796
+      }
+    },
+    {
+      "year": 2009,
+      "months": 12,
+      "gc": {
+        "ingresos": 187796,
+        "dgi": 120933,
+        "bps": 42922,
+        "comercioExterior": 7042,
+        "aportesEmpresas": 6080,
+        "libreDisponibilidad": 8848,
+        "otrosIngresos": 1971,
+        "egresos": 198825,
+        "remuneraciones": 35470,
+        "pasividades": 61678,
+        "gastosNoPersonales": 25911,
+        "transferencias": 45128,
+        "inversiones": 11197,
+        "intereses": 19441,
+        "resultado": -11028
+      },
+      "ep": {
+        "ingresos": 108780,
+        "remuneraciones": 7401,
+        "compras": 66989,
+        "intereses": 973,
+        "inversiones": 13011
+      },
+      "dgi": {
+        "iva": 70320,
+        "imesi": 12853,
+        "irpf": 12413,
+        "iass": 1693,
+        "irnr": 1783,
+        "irae": 18104,
+        "patrimonio": 8354,
+        "otros": 5696,
+        "bruto": 131216,
+        "devoluciones": 10255
+      }
+    },
+    {
+      "year": 2010,
+      "months": 12,
+      "gc": {
+        "ingresos": 217317,
+        "dgi": 137307,
+        "bps": 49742,
+        "comercioExterior": 8478,
+        "aportesEmpresas": 6391,
+        "libreDisponibilidad": 10353,
+        "otrosIngresos": 5046,
+        "egresos": 226353,
+        "remuneraciones": 39213,
+        "pasividades": 71001,
+        "gastosNoPersonales": 29370,
+        "transferencias": 54078,
+        "inversiones": 13509,
+        "intereses": 19182,
+        "resultado": -9036
+      },
+      "ep": {
+        "ingresos": 114818,
+        "remuneraciones": 8182,
+        "compras": 54263,
+        "intereses": 1089,
+        "inversiones": 15104
+      },
+      "dgi": {
+        "iva": 78695,
+        "imesi": 15965,
+        "irpf": 14495,
+        "iass": 2201,
+        "irnr": 1660,
+        "irae": 21339,
+        "patrimonio": 8690,
+        "otros": 5941,
+        "bruto": 148986,
+        "devoluciones": 11075
+      }
+    },
+    {
+      "year": 2011,
+      "months": 12,
+      "gc": {
+        "ingresos": 250377,
+        "dgi": 158430,
+        "bps": 59930,
+        "comercioExterior": 10543,
+        "aportesEmpresas": 6001,
+        "libreDisponibilidad": 11281,
+        "otrosIngresos": 4192,
+        "egresos": 255520,
+        "remuneraciones": 44943,
+        "pasividades": 80684,
+        "gastosNoPersonales": 31747,
+        "transferencias": 62112,
+        "inversiones": 13590,
+        "intereses": 22444,
+        "resultado": -5142
+      },
+      "ep": {
+        "ingresos": 143320,
+        "remuneraciones": 8830,
+        "compras": 89272,
+        "intereses": 768,
+        "inversiones": 11042
+      },
+      "dgi": {
+        "iva": 89444,
+        "imesi": 18792,
+        "irpf": 18129,
+        "iass": 2565,
+        "irnr": 2584,
+        "irae": 21742,
+        "patrimonio": 9779,
+        "otros": 6805,
+        "bruto": 169840,
+        "devoluciones": 12406
+      }
+    },
+    {
+      "year": 2012,
+      "months": 12,
+      "gc": {
+        "ingresos": 280092,
+        "dgi": 175319,
+        "bps": 72601,
+        "comercioExterior": 11670,
+        "aportesEmpresas": 4264,
+        "libreDisponibilidad": 12444,
+        "otrosIngresos": 3794,
+        "egresos": 301116,
+        "remuneraciones": 51966,
+        "pasividades": 92857,
+        "gastosNoPersonales": 36828,
+        "transferencias": 80251,
+        "inversiones": 15074,
+        "intereses": 24140,
+        "resultado": -21023
+      },
+      "ep": {
+        "ingresos": 167979,
+        "remuneraciones": 10123,
+        "compras": 113600,
+        "intereses": 767,
+        "inversiones": 14053
+      },
+      "dgi": {
+        "iva": 100782,
+        "imesi": 20701,
+        "irpf": 22359,
+        "iass": 3198,
+        "irnr": 2048,
+        "irae": 23845,
+        "patrimonio": 10999,
+        "otros": 7151,
+        "bruto": 191083,
+        "devoluciones": 15361
+      }
+    },
+    {
+      "year": 2013,
+      "months": 12,
+      "gc": {
+        "ingresos": 329437,
+        "dgi": 201270,
+        "bps": 86012,
+        "comercioExterior": 13020,
+        "aportesEmpresas": 8206,
+        "libreDisponibilidad": 13590,
+        "otrosIngresos": 7339,
+        "egresos": 347173,
+        "remuneraciones": 58236,
+        "pasividades": 105402,
+        "gastosNoPersonales": 43255,
+        "transferencias": 95751,
+        "inversiones": 16571,
+        "intereses": 27959,
+        "resultado": -17736
+      },
+      "ep": {
+        "ingresos": 159485,
+        "remuneraciones": 11535,
+        "compras": 88063,
+        "intereses": 1308,
+        "inversiones": 23838
+      },
+      "dgi": {
+        "iva": 111058,
+        "imesi": 22253,
+        "irpf": 25699,
+        "iass": 3952,
+        "irnr": 2676,
+        "irae": 32001,
+        "patrimonio": 12464,
+        "otros": 7361,
+        "bruto": 217464,
+        "devoluciones": 16406
+      }
+    },
+    {
+      "year": 2014,
+      "months": 12,
+      "gc": {
+        "ingresos": 366787,
+        "dgi": 220452,
+        "bps": 100993,
+        "comercioExterior": 15167,
+        "aportesEmpresas": 8568,
+        "libreDisponibilidad": 14418,
+        "otrosIngresos": 7189,
+        "egresos": 397552,
+        "remuneraciones": 66950,
+        "pasividades": 120020,
+        "gastosNoPersonales": 49235,
+        "transferencias": 112647,
+        "inversiones": 18439,
+        "intereses": 30260,
+        "resultado": -30764
+      },
+      "ep": {
+        "ingresos": 166604,
+        "remuneraciones": 13020,
+        "compras": 89035,
+        "intereses": 2094,
+        "inversiones": 24568
+      },
+      "dgi": {
+        "iva": 125886,
+        "imesi": 25098,
+        "irpf": 30714,
+        "iass": 4812,
+        "irnr": 3225,
+        "irae": 28958,
+        "patrimonio": 15136,
+        "otros": 8229,
+        "bruto": 242058,
+        "devoluciones": 21645
+      }
+    },
+    {
+      "year": 2015,
+      "months": 12,
+      "gc": {
+        "ingresos": 396099,
+        "dgi": 241777,
+        "bps": 109282,
+        "comercioExterior": 15440,
+        "aportesEmpresas": 6175,
+        "libreDisponibilidad": 16048,
+        "otrosIngresos": 7377,
+        "egresos": 434697,
+        "remuneraciones": 72667,
+        "pasividades": 137104,
+        "gastosNoPersonales": 51806,
+        "transferencias": 121623,
+        "inversiones": 17939,
+        "intereses": 33558,
+        "resultado": -38598
+      },
+      "ep": {
+        "ingresos": 166429,
+        "remuneraciones": 14537,
+        "compras": 77647,
+        "intereses": 2498,
+        "inversiones": 15752
+      },
+      "dgi": {
+        "iva": 133624,
+        "imesi": 28978,
+        "irpf": 34653,
+        "iass": 5744,
+        "irnr": 3873,
+        "irae": 34162,
+        "patrimonio": 16094,
+        "otros": 9387,
+        "bruto": 266515,
+        "devoluciones": 24644
+      }
+    },
+    {
+      "year": 2016,
+      "months": 12,
+      "gc": {
+        "ingresos": 442245,
+        "dgi": 270308,
+        "bps": 119101,
+        "comercioExterior": 15384,
+        "aportesEmpresas": 13128,
+        "libreDisponibilidad": 17382,
+        "otrosIngresos": 6942,
+        "egresos": 497798,
+        "remuneraciones": 81817,
+        "pasividades": 152273,
+        "gastosNoPersonales": 58785,
+        "transferencias": 140617,
+        "inversiones": 21700,
+        "intereses": 42606,
+        "resultado": -55553
+      },
+      "ep": {
+        "ingresos": 173380,
+        "remuneraciones": 15674,
+        "compras": 75563,
+        "intereses": 2673,
+        "inversiones": 17184
+      },
+      "dgi": {
+        "iva": 143409,
+        "imesi": 30274,
+        "irpf": 39573,
+        "iass": 6575,
+        "irnr": 4521,
+        "irae": 45064,
+        "patrimonio": 17936,
+        "otros": 10022,
+        "bruto": 297374,
+        "devoluciones": 27291
+      }
+    },
+    {
+      "year": 2017,
+      "months": 12,
+      "gc": {
+        "ingresos": 492217,
+        "dgi": 302833,
+        "bps": 131545,
+        "comercioExterior": 17198,
+        "aportesEmpresas": 14504,
+        "libreDisponibilidad": 18277,
+        "otrosIngresos": 7860,
+        "egresos": 542779,
+        "remuneraciones": 89007,
+        "pasividades": 170535,
+        "gastosNoPersonales": 62695,
+        "transferencias": 152119,
+        "inversiones": 22455,
+        "intereses": 45969,
+        "resultado": -50562
+      },
+      "ep": {
+        "ingresos": 189723,
+        "remuneraciones": 16429,
+        "compras": 87044,
+        "intereses": 2616,
+        "inversiones": 13452
+      },
+      "dgi": {
+        "iva": 157269,
+        "imesi": 35367,
+        "irpf": 52970,
+        "iass": 8450,
+        "irnr": 5000,
+        "irae": 50479,
+        "patrimonio": 18506,
+        "otros": 11074,
+        "bruto": 339115,
+        "devoluciones": 35643
+      }
+    },
+    {
+      "year": 2018,
+      "months": 12,
+      "gc": {
+        "ingresos": 559715,
+        "dgi": 329220,
+        "bps": 162972,
+        "comercioExterior": 20878,
+        "aportesEmpresas": 14940,
+        "libreDisponibilidad": 16550,
+        "otrosIngresos": 15155,
+        "egresos": 597979,
+        "remuneraciones": 97843,
+        "pasividades": 188083,
+        "gastosNoPersonales": 69358,
+        "transferencias": 164264,
+        "inversiones": 26884,
+        "intereses": 51546,
+        "resultado": -38264
+      },
+      "ep": {
+        "ingresos": 207210,
+        "remuneraciones": 17138,
+        "compras": 100202,
+        "intereses": 2920,
+        "inversiones": 14483
+      },
+      "dgi": {
+        "iva": 167635,
+        "imesi": 36528,
+        "irpf": 59403,
+        "iass": 10009,
+        "irnr": 5287,
+        "irae": 55624,
+        "patrimonio": 18563,
+        "otros": 14715,
+        "bruto": 367764,
+        "devoluciones": 38715
+      }
+    },
+    {
+      "year": 2019,
+      "months": 12,
+      "gc": {
+        "ingresos": 593354,
+        "dgi": 349199,
+        "bps": 174733,
+        "comercioExterior": 22124,
+        "aportesEmpresas": 18545,
+        "libreDisponibilidad": 19203,
+        "otrosIngresos": 9550,
+        "egresos": 653926,
+        "remuneraciones": 109542,
+        "pasividades": 207201,
+        "gastosNoPersonales": 77330,
+        "transferencias": 178673,
+        "inversiones": 29216,
+        "intereses": 51965,
+        "resultado": -60573
+      },
+      "ep": {
+        "ingresos": 216330,
+        "remuneraciones": 18593,
+        "compras": 107401,
+        "intereses": 3360,
+        "inversiones": 20206
+      },
+      "dgi": {
+        "iva": 182067,
+        "imesi": 39174,
+        "irpf": 64248,
+        "iass": 11184,
+        "irnr": 5627,
+        "irae": 57454,
+        "patrimonio": 20805,
+        "otros": 15704,
+        "bruto": 396263,
+        "devoluciones": 46105
+      }
+    },
+    {
+      "year": 2020,
+      "months": 12,
+      "gc": {
+        "ingresos": 609832,
+        "dgi": 372871,
+        "bps": 163751,
+        "comercioExterior": 23099,
+        "aportesEmpresas": 20513,
+        "libreDisponibilidad": 19864,
+        "otrosIngresos": 9734,
+        "egresos": 724046,
+        "remuneraciones": 117905,
+        "pasividades": 227111,
+        "gastosNoPersonales": 88452,
+        "transferencias": 201896,
+        "inversiones": 28635,
+        "intereses": 60048,
+        "resultado": -114214
+      },
+      "ep": {
+        "ingresos": 224148,
+        "remuneraciones": 19140,
+        "compras": 109671,
+        "intereses": 3456,
+        "inversiones": 16214
+      },
+      "dgi": {
+        "iva": 196701,
+        "imesi": 40948,
+        "irpf": 67209,
+        "iass": 12085,
+        "irnr": 6179,
+        "irae": 60993,
+        "patrimonio": 21764,
+        "otros": 17457,
+        "bruto": 423336,
+        "devoluciones": 49266
+      }
+    },
+    {
+      "year": 2021,
+      "months": 12,
+      "gc": {
+        "ingresos": 686317,
+        "dgi": 432281,
+        "bps": 174407,
+        "comercioExterior": 29923,
+        "aportesEmpresas": 17115,
+        "libreDisponibilidad": 22065,
+        "otrosIngresos": 10526,
+        "egresos": 784019,
+        "remuneraciones": 124856,
+        "pasividades": 246599,
+        "gastosNoPersonales": 115670,
+        "transferencias": 210459,
+        "inversiones": 30360,
+        "intereses": 56073,
+        "resultado": -97702
+      },
+      "ep": {
+        "ingresos": 292090,
+        "remuneraciones": 19809,
+        "compras": 155272,
+        "intereses": 3404,
+        "inversiones": 18635
+      },
+      "dgi": {
+        "iva": 232966,
+        "imesi": 47067,
+        "irpf": 74700,
+        "iass": 13718,
+        "irnr": 8230,
+        "irae": 70912,
+        "patrimonio": 23771,
+        "otros": 19560,
+        "bruto": 490924,
+        "devoluciones": 59813
+      }
+    },
+    {
+      "year": 2022,
+      "months": 12,
+      "gc": {
+        "ingresos": 765303,
+        "dgi": 483601,
+        "bps": 199053,
+        "comercioExterior": 33304,
+        "aportesEmpresas": 19378,
+        "libreDisponibilidad": 19424,
+        "otrosIngresos": 10543,
+        "egresos": 853104,
+        "remuneraciones": 134473,
+        "pasividades": 263796,
+        "gastosNoPersonales": 113687,
+        "transferencias": 232069,
+        "inversiones": 45480,
+        "intereses": 63599,
+        "resultado": -87801
+      },
+      "ep": {
+        "ingresos": 319734,
+        "remuneraciones": 21079,
+        "compras": 172606,
+        "intereses": 2864,
+        "inversiones": 23587
+      },
+      "dgi": {
+        "iva": 267538,
+        "imesi": 53042,
+        "irpf": 86004,
+        "iass": 14893,
+        "irnr": 10712,
+        "irae": 80671,
+        "patrimonio": 27322,
+        "otros": 23225,
+        "bruto": 563407,
+        "devoluciones": 80042
+      }
+    },
+    {
+      "year": 2023,
+      "months": 12,
+      "gc": {
+        "ingresos": 806850,
+        "dgi": 501680,
+        "bps": 218436,
+        "comercioExterior": 31341,
+        "aportesEmpresas": 20019,
+        "libreDisponibilidad": 22010,
+        "otrosIngresos": 13364,
+        "egresos": 902369,
+        "remuneraciones": 149354,
+        "pasividades": 290511,
+        "gastosNoPersonales": 103995,
+        "transferencias": 251873,
+        "inversiones": 36231,
+        "intereses": 70405,
+        "resultado": -95520
+      },
+      "ep": {
+        "ingresos": 305297,
+        "remuneraciones": 22865,
+        "compras": 162622,
+        "intereses": 3696,
+        "inversiones": 27494
+      },
+      "dgi": {
+        "iva": 280104,
+        "imesi": 53853,
+        "irpf": 92962,
+        "iass": 15328,
+        "irnr": 11963,
+        "irae": 81625,
+        "patrimonio": 29914,
+        "otros": 22937,
+        "bruto": 588686,
+        "devoluciones": 86927
+      }
+    },
+    {
+      "year": 2024,
+      "months": 12,
+      "gc": {
+        "ingresos": 888387,
+        "dgi": 532871,
+        "bps": 240759,
+        "comercioExterior": 35675,
+        "aportesEmpresas": 38461,
+        "libreDisponibilidad": 23604,
+        "otrosIngresos": 17017,
+        "egresos": 992368,
+        "remuneraciones": 163115,
+        "pasividades": 321134,
+        "gastosNoPersonales": 114202,
+        "transferencias": 274333,
+        "inversiones": 40534,
+        "intereses": 79050,
+        "resultado": -103981
+      },
+      "ep": {
+        "ingresos": 317503,
+        "remuneraciones": 24496,
+        "compras": 158305,
+        "intereses": 4590,
+        "inversiones": 27320
+      },
+      "dgi": {
+        "iva": 306892,
+        "imesi": 58120,
+        "irpf": 98497,
+        "iass": 15106,
+        "irnr": 13225,
+        "irae": 84021,
+        "patrimonio": 31602,
+        "otros": 23797,
+        "bruto": 631260,
+        "devoluciones": 97330
+      }
+    },
+    {
+      "year": 2025,
+      "months": 12,
+      "gc": {
+        "ingresos": 963213,
+        "dgi": 573844,
+        "bps": 270851,
+        "comercioExterior": 39824,
+        "aportesEmpresas": 40054,
+        "libreDisponibilidad": 25326,
+        "otrosIngresos": 13314,
+        "egresos": 1092983,
+        "remuneraciones": 174498,
+        "pasividades": 347036,
+        "gastosNoPersonales": 135444,
+        "transferencias": 301927,
+        "inversiones": 51404,
+        "intereses": 82673,
+        "resultado": -129770
+      },
+      "ep": {
+        "ingresos": 323602,
+        "remuneraciones": 25346,
+        "compras": 156606,
+        "intereses": 4046,
+        "inversiones": 21752
+      },
+      "dgi": {
+        "iva": 329536,
+        "imesi": 60047,
+        "irpf": 105893,
+        "iass": 15351,
+        "irnr": 13734,
+        "irae": 89299,
+        "patrimonio": 31523,
+        "otros": 25979,
+        "bruto": 671362,
+        "devoluciones": 98521
+      }
+    },
+    {
+      "year": 2026,
+      "months": 10,
+      "gc": {
+        "ingresos": 831127,
+        "dgi": 505488,
+        "bps": 229332,
+        "comercioExterior": 33545,
+        "aportesEmpresas": 26885,
+        "libreDisponibilidad": 22117,
+        "otrosIngresos": 13760,
+        "egresos": 939258,
+        "remuneraciones": 148681,
+        "pasividades": 309371,
+        "gastosNoPersonales": 113838,
+        "transferencias": 254450,
+        "inversiones": 42554,
+        "intereses": 70363,
+        "resultado": -108132
+      },
+      "ep": {
+        "ingresos": 290640,
+        "remuneraciones": 21799,
+        "compras": 140865,
+        "intereses": 2871,
+        "inversiones": 21890
+      },
+      "dgi": {
+        "iva": 290546,
+        "imesi": 49301,
+        "irpf": 95603,
+        "iass": 13323,
+        "irnr": 12563,
+        "irae": 78618,
+        "patrimonio": 28183,
+        "otros": 22150,
+        "bruto": 590287,
+        "devoluciones": 84904
+      }
+    }
+  ]
+}

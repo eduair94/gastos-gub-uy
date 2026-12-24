@@ -26,6 +26,7 @@
     "providerLoadErrors": "Suppliers with errors",
     "intendencias": "Intendencias",
     "partidos": "Procurement by party",
+    "cuentas": "Income, spending and coverage",
     "evolucion": "Spending over time",
     "organismos": "Spending by agency",
     "mapa": "Spending blocks",
@@ -1401,6 +1402,89 @@
       "action": "See spending over time"
     }
   },
+  "cuentas": {
+    "kicker": "Analysis",
+    "title": "What comes in, what goes out and what you see here",
+    "dek": "The full accounts of the State, as the Ministry of Economy reports them: where the money comes from, where it goes and which part of that spending appears on this site. This site records purchases. The State also pays salaries, pensions, transfers and interest.",
+    "yearLabel": "Year",
+    "partialOpt": "{year} ({n} months)",
+    "partialNote": "{year} has {n} published months. Do not compare it with a full year.",
+    "kpi": {
+      "ingresos": "income in {year}",
+      "egresos": "spending in {year}",
+      "gcHint": "Central government and social security (BPS)",
+      "resultado": "balance of {year}",
+      "resultadoHint": "Income minus spending",
+      "cobertura": "of what the State buys is on this site",
+      "coberturaHint": "That is {total} of all spending",
+      "coberturaNone": "We do not calculate the visible part for this year. The calculation starts in 2015 and only uses full years."
+    },
+    "slice": {
+      "compras": "Purchases, works and investment",
+      "pasividades": "Pensions",
+      "transferencias": "Transfers",
+      "remuneraciones": "Salaries",
+      "intereses": "Debt interest"
+    },
+    "cobertura": {
+      "title": "Which part of public spending you see on this site",
+      "intro": "A purchasing record can only show what the State buys: goods, services, works and investment. That is why we give two percentages. The first one compares against purchases. The second one compares against all spending.",
+      "result": "In {year} this site records {visible} in awards by the bodies the ministry consolidates. The ministry reports {purchasable} in purchases and investment. The visible part is {ofPurchasable} of purchases and {ofTotal} of all spending.",
+      "slicesTitle": "Where the spending of {year} went",
+      "slicesHelp": "Central government, BPS and public companies: {total}. The gold bar is the only part a purchasing record can show.",
+      "seriesTitle": "The visible part, year by year",
+      "seriesHelp": "Awarded amount on this site over the spending the ministry reports.",
+      "ofPurchasable": "over purchases",
+      "ofTotal": "over all spending"
+    },
+    "limits": {
+      "title": "Limits of this calculation",
+      "universe": "The ministry consolidates the central government, BPS, AFE, ANP, ANCAP, ANTEL, ANV, OSE and UTE. Departmental governments, state banks, the postal service and Colonización are outside. This site does record purchases by those bodies, and here we subtract them.",
+      "cash": "The ministry counts money when it is paid, taxes included. This site counts a purchase when it is awarded, without taxes. A three-year work adds its full amount in the year of the award. The percentage is an approximation.",
+      "feed": "The rise of the series does not measure a change in spending. The official record carried few priced awards in the first years.",
+      "double": "We leave out the taxes, BPS contributions and dividends of the public companies. They are payments from one pocket of the State to another."
+    },
+    "ingresos": {
+      "title": "Where the money comes from",
+      "intro": "Income of the central government and BPS, in current pesos of each year.",
+      "sourcesTitle": "Income of {year} by origin",
+      "sourcesHelp": "Percentage of total income. DGI collection is net of refunds.",
+      "taxesTitle": "Which taxes the DGI collects in {year}",
+      "taxesHelp": "Percentage of gross collection. Of that total, the State returns {refunds} in certificates."
+    },
+    "income": {
+      "dgi": "DGI (taxes)",
+      "bps": "BPS (contributions)",
+      "aportesEmpresas": "Transfers from public companies",
+      "comercioExterior": "Foreign trade",
+      "libreDisponibilidad": "Own resources of State bodies",
+      "otrosIngresos": "Other income"
+    },
+    "tax": {
+      "iva": "VAT (IVA)",
+      "irpf": "Personal income (IRPF)",
+      "irae": "Business income (IRAE)",
+      "imesi": "Excise (IMESI)",
+      "patrimonio": "Wealth",
+      "iass": "Pensions (IASS)",
+      "irnr": "Non-residents (IRNR)",
+      "otros": "Other taxes"
+    },
+    "series": {
+      "title": "Income and spending over GDP",
+      "help": "Central government and BPS, full years only. In current pesos the series would mostly show inflation.",
+      "ingresos": "Income",
+      "egresos": "Spending"
+    },
+    "sources": {
+      "title": "Sources",
+      "mef": "Public sector results, workbook with data up to {month}",
+      "mefPage": "Public sector results, ministry page",
+      "ocds": "Public purchases in OCDS format",
+      "gdp": "Uruguay GDP at current prices",
+      "footer": "The ministry marks the figures since January 2024 as preliminary. To read public purchasing without inflation:"
+    }
+  },
   "evolucion": {
     "kicker": "Analysis",
     "title": "Did spending rise, or did the peso just fall?",
@@ -1559,6 +1643,10 @@
       "providerLoadErrors": {
         "title": "Suppliers with errors",
         "dek": "Which providers and agencies repeat the same data-load errors."
+      },
+      "cuentas": {
+        "title": "Public accounts",
+        "dek": "How much the State collects and spends, and which part of that spending is on this site."
       },
       "evolucion": {
         "title": "Spending over time",
@@ -2291,6 +2379,10 @@
     "comoReportar": {
       "title": "How to report an error in public-procurement data",
       "description": "A guide to reporting a data-load error on Compras Estatales: who corrects the data, who to notify and what to include."
+    },
+    "cuentas": {
+      "title": "Uruguay public income and spending, year by year",
+      "description": "How much the Uruguayan State collects and spends since 1999, from the Ministry of Economy: taxes, social security, salaries, pensions and purchases. And which part of it this site shows."
     },
     "evolucion": {
       "title": "Uruguay public procurement over time, year by year",

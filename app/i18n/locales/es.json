@@ -26,6 +26,7 @@
     "providerLoadErrors": "Proveedores con errores",
     "intendencias": "Intendencias",
     "partidos": "Compras por partido",
+    "cuentas": "Ingresos, gasto y cobertura",
     "evolucion": "Evolución del gasto",
     "organismos": "Gasto por organismo",
     "mapa": "Bloques del gasto",
@@ -1401,6 +1402,89 @@
       "action": "Ver la evolución del gasto"
     }
   },
+  "cuentas": {
+    "kicker": "Análisis",
+    "title": "Cuánto entra, cuánto sale y cuánto se ve acá",
+    "dek": "Las cuentas completas del Estado según el Ministerio de Economía: de dónde viene la plata, a dónde va y qué parte de ese gasto aparece en este sitio. Este sitio registra compras. El Estado además paga sueldos, jubilaciones, transferencias e intereses.",
+    "yearLabel": "Año",
+    "partialOpt": "{year} ({n} meses)",
+    "partialNote": "{year} tiene {n} meses publicados. No lo compares con un año completo.",
+    "kpi": {
+      "ingresos": "ingresos en {year}",
+      "egresos": "egresos en {year}",
+      "gcHint": "Gobierno central y BPS",
+      "resultado": "resultado de {year}",
+      "resultadoHint": "Ingresos menos egresos",
+      "cobertura": "de las compras del Estado se ve en este sitio",
+      "coberturaHint": "Es el {total} de todo el gasto",
+      "coberturaNone": "No calculamos la parte visible de este año. El cálculo empieza en 2015 y sólo usa años completos."
+    },
+    "slice": {
+      "compras": "Compras, obras e inversión",
+      "pasividades": "Jubilaciones y pensiones",
+      "transferencias": "Transferencias",
+      "remuneraciones": "Sueldos",
+      "intereses": "Intereses de deuda"
+    },
+    "cobertura": {
+      "title": "Qué parte del gasto público ves en este sitio",
+      "intro": "Un registro de compras sólo puede mostrar lo que el Estado compra: bienes, servicios, obras e inversión. Por eso damos dos porcentajes. El primero compara contra las compras. El segundo compara contra todo el gasto.",
+      "result": "En {year} este sitio registra {visible} en adjudicaciones de los organismos que consolida el ministerio. El ministerio informa {purchasable} en compras e inversión. La parte visible es el {ofPurchasable} de las compras y el {ofTotal} de todo el gasto.",
+      "slicesTitle": "A dónde fue el gasto de {year}",
+      "slicesHelp": "Gobierno central, BPS y empresas públicas: {total}. La barra dorada es la única parte que un registro de compras puede mostrar.",
+      "seriesTitle": "La parte visible, año por año",
+      "seriesHelp": "Monto adjudicado que registra este sitio sobre el gasto que informa el ministerio.",
+      "ofPurchasable": "sobre las compras",
+      "ofTotal": "sobre todo el gasto"
+    },
+    "limits": {
+      "title": "Límites de este cálculo",
+      "universe": "El ministerio consolida el gobierno central, BPS, AFE, ANP, ANCAP, ANTEL, ANV, OSE y UTE. Las intendencias, los bancos del Estado, el Correo y Colonización quedan afuera. Este sitio sí registra compras de esos organismos, y acá las restamos.",
+      "cash": "El ministerio cuenta la plata cuando se paga y con impuestos. Este sitio cuenta la compra cuando se adjudica y sin impuestos. Una obra de tres años suma entera en el año de la adjudicación. El porcentaje es una aproximación.",
+      "feed": "La suba de la serie no mide un cambio en el gasto. El registro oficial traía pocas adjudicaciones con precio en los primeros años.",
+      "double": "No sumamos los impuestos, los aportes al BPS ni los dividendos de las empresas públicas. Son pagos de una caja del Estado a otra."
+    },
+    "ingresos": {
+      "title": "De dónde viene la plata",
+      "intro": "Ingresos del gobierno central y del BPS, en pesos corrientes de cada año.",
+      "sourcesTitle": "Ingresos de {year} por origen",
+      "sourcesHelp": "Porcentaje sobre el total de ingresos. La recaudación de la DGI va neta de devoluciones.",
+      "taxesTitle": "Qué impuestos recauda la DGI en {year}",
+      "taxesHelp": "Porcentaje sobre la recaudación bruta. De ese total, el Estado devuelve {refunds} en certificados."
+    },
+    "income": {
+      "dgi": "DGI (impuestos)",
+      "bps": "BPS (aportes)",
+      "aportesEmpresas": "Aportes de empresas públicas",
+      "comercioExterior": "Comercio exterior",
+      "libreDisponibilidad": "Recursos de libre disponibilidad",
+      "otrosIngresos": "Otros ingresos"
+    },
+    "tax": {
+      "iva": "IVA",
+      "irpf": "IRPF",
+      "irae": "IRAE",
+      "imesi": "IMESI",
+      "patrimonio": "Patrimonio",
+      "iass": "IASS",
+      "irnr": "IRNR",
+      "otros": "Otros impuestos"
+    },
+    "series": {
+      "title": "Ingresos y egresos sobre el PIB",
+      "help": "Gobierno central y BPS, sólo años completos. En pesos corrientes la serie mostraría sobre todo la inflación.",
+      "ingresos": "Ingresos",
+      "egresos": "Egresos"
+    },
+    "sources": {
+      "title": "Fuentes",
+      "mef": "Resultados del Sector Público, planilla con datos hasta {month}",
+      "mefPage": "Información de resultados del sector público",
+      "ocds": "Compras públicas en formato OCDS",
+      "gdp": "PIB de Uruguay a precios corrientes",
+      "footer": "El ministerio marca como preliminares los datos desde enero de 2024. Para leer la compra pública sin inflación:"
+    }
+  },
   "evolucion": {
     "kicker": "Análisis",
     "title": "¿Aumentó el gasto, o solo bajó el peso?",
@@ -1559,6 +1643,10 @@
       "providerLoadErrors": {
         "title": "Proveedores con errores",
         "dek": "Qué proveedores y organismos repiten los mismos errores de carga."
+      },
+      "cuentas": {
+        "title": "Cuentas públicas",
+        "dek": "Cuánto recauda y cuánto gasta el Estado, y qué parte de ese gasto se ve en este sitio."
       },
       "evolucion": {
         "title": "Evolución del gasto",
@@ -2291,6 +2379,10 @@
     "comoReportar": {
       "title": "Cómo reportar un error en los datos de compras públicas",
       "description": "Guía para reportar un error de carga en Compras Estatales: quién corrige los datos, a quién avisar y qué incluir."
+    },
+    "cuentas": {
+      "title": "Ingresos y gasto público de Uruguay, año por año",
+      "description": "Cuánto recauda y cuánto gasta el Estado uruguayo desde 1999 según el MEF: impuestos, BPS, sueldos, jubilaciones y compras. Y qué parte de ese gasto se ve en este sitio."
     },
     "evolucion": {
       "title": "Evolución del gasto público uruguayo, año por año",

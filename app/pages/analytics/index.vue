@@ -44,6 +44,7 @@ const CARD_EMOJI: Record<string, string> = {
   partidos: '🗳️',
   pauta: '📣',
   evolucion: '📈',
+  cuentas: '🏦',
   estadisticas: '📊',
   anticipacion: '🔮',
   agenda: '🗓️',
