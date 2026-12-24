@@ -30,7 +30,7 @@ const query = computed(() => ({
   includeExpired: includeExpired.value ? '1' : undefined,
 }))
 
-const { data, pending, error, refresh } = await useFetch<{ data: { calls: Array<Record<string, unknown> & { buyer?: { name?: string } }>, pagination: { total: number | null, hasMore: boolean } } }>(
+const { data, pending, error } = await useFetch<{ data: { calls: Array<Record<string, unknown> & { buyer?: { name?: string } }>, pagination: { total: number | null, hasMore: boolean } } }>(
   '/api/open-calls',
   { query },
 )
@@ -210,13 +210,7 @@ useSeo(() => ({
       :total-pages="totalPages"
       :nofollow="isFiltered"
     >
-      <StatePanel
-        v-if="error"
-        :title="t('errors.generic.title')"
-        :body="t('errors.generic.body')"
-        :action-label="t('errors.generic.action')"
-        @action="() => refresh()"
-      />
+      <LoadError v-if="error" />
       <div
         v-else-if="pending"
         class="llamados__grid"

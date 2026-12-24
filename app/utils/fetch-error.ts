@@ -10,6 +10,16 @@ export function fetchErrorStatus(error: unknown): number {
 }
 
 /**
+ * Si un error de `useFetch` dejó a la página sin un dato que existe.
+ *
+ * No cuentan los 4xx que son una respuesta: pedido inválido, sin sesión, sin permiso o inexistente.
+ * Cada página ya los muestra a su manera. El 429 sí cuenta: el dato existe y no llegó.
+ */
+export function isLoadFailure(error: unknown): boolean {
+  return Boolean(error) && ![400, 401, 403, 404, 410].includes(fetchErrorStatus(error))
+}
+
+/**
  * Qué código tiene que contestar una página de detalle después de pedir su dato a la API.
  *
  * UN 5xx NO ES UN 404. Contestá 404 sólo en tres casos: la API dijo 404, la API dijo 400 porque

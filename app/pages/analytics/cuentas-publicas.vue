@@ -153,11 +153,7 @@ useSeo(() => ({
     </header>
 
     <div class="u-container cp-body">
-      <StatePanel
-        v-if="error || !selected"
-        :title="t('errors.generic.title')"
-        :body="t('errors.generic.body')"
-      />
+      <LoadError v-if="error || !selected" />
 
       <template v-else>
         <section>

@@ -4,7 +4,8 @@ import { ReleaseModel } from '../../../../shared/models/release'
 import { connectToDatabase, mongoose } from '../../utils/database'
 import { identifierClause, planSearch, searchWords, wordClause, COMMON_WORD_LIMIT } from '../../utils/contract-search'
 import { isTimeLimitError } from '../../utils/search-contracts'
-import { safeRegex, sanitizeSearch, searchPattern, sourceUrl, toArray, toInt, toNameCandidates, toNumberOrNull, ownValue } from '../../utils/query'
+import { isSupplierId } from '../../../../shared/utils/supplier-id'
+import { safeRegex, sanitizeSearch, searchPattern, sourceUrl, supplierIdsForRut, toArray, toInt, toNameCandidates, toNumberOrNull, ownValue } from '../../utils/query'
 
 /** Fields that may be sorted on. All are indexed except `title`. */
 const SORT_FIELDS: Record<string, string> = {
@@ -188,18 +189,16 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
   // Explicit id param — the supported way to filter by supplier id.
   const supplierIds = toArray(query.supplierIds)
 
-  // Backward compatibility: callers used to pass ids inside `suppliers`, and
-  // this endpoint sniffed them out with `includes('/')`. Real ids look like
-  // `R/211203010017`, so the sniff mostly worked, but a company name with a
-  // slash would be misrouted. Kept only as a legacy fallback; `supplierIds`
-  // is the explicit path.
-  const legacySupplierIds = rawSuppliers.filter(s => /^[A-Z]\/\d+$/i.test(s))
-  const supplierNames = rawSuppliers.filter(s => !/^[A-Z]\/\d+$/i.test(s))
+  // `suppliers` también acepta ids: así enlazan la ficha del proveedor y el filtro del explorador.
+  // Un RUT sin prefijo busca todas sus grafías. Un id completo busca sólo ese registro.
+  const idsInSuppliers = rawSuppliers.filter(isSupplierId)
+    .flatMap(id => /^\d{12}$/.test(id) ? supplierIdsForRut(id) : [id])
+  const supplierNames = rawSuppliers.filter(s => !isSupplierId(s))
 
   const supplierNameFilter = nameFilter('awards.suppliers.name', supplierNames)
   if (supplierNameFilter) supplierClauses.push(supplierNameFilter)
 
-  const allSupplierIds = [...supplierIds, ...legacySupplierIds]
+  const allSupplierIds = [...supplierIds, ...idsInSuppliers]
   if (allSupplierIds.length) supplierClauses.push({ 'awards.suppliers.id': { $in: allSupplierIds } })
 
   const supplierClause = anyOf(supplierClauses)

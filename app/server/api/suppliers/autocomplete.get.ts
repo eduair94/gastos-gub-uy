@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { SupplierPatternModel } from '../../utils/models'
-import { supplierSearchFilter, toInt } from '../../utils/query'
+import { supplierIdsForRut, supplierSearchFilter, toInt } from '../../utils/query'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
     // Build search filter
     const filter: Record<string, unknown> = {}
     if (ids.length) {
-      filter.supplierId = { $in: ids.slice(0, 100) }
+      filter.supplierId = { $in: ids.slice(0, 100).flatMap(id => /^\d{12}$/.test(id) ? supplierIdsForRut(id) : [id]) }
     }
     else {
       Object.assign(filter, supplierSearchFilter(search))

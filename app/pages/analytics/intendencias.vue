@@ -352,12 +352,7 @@ useSeo(() => ({
         </p>
       </v-card>
 
-      <StatePanel
-        v-if="error"
-        :title="t('errors.generic.title')"
-        :body="t('errors.generic.body')"
-        level="p"
-      />
+      <LoadError v-if="error" />
 
       <v-skeleton-loader
         v-else-if="pending && !rows.length"

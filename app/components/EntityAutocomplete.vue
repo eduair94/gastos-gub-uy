@@ -17,10 +17,11 @@
  *                             used as its own chip title.
  *
  * v-model is `string[]` of the chosen values — the exact strings the server
- * filter matches on. See ProductAutocomplete (codes) and AnomalyFacetAutocomplete
- * (names) for the two wrappers in use.
+ * filter matches on. See ProductAutocomplete (codes), SupplierAutocomplete (RUT)
+ * and AnomalyFacetAutocomplete (names) for the wrappers in use.
  */
 import { debounce } from 'lodash-es'
+import { normalizeText } from '#shared/utils/text'
 
 export interface EntityOption { value: string, title: string, sub?: string }
 
@@ -51,7 +52,11 @@ const search = ref('')
 /** value -> label, so a selected value always has a chip title. */
 const labels = ref<Record<string, string>>({})
 
+/** Sólo cuenta la última búsqueda: una respuesta lenta anterior pisaba las opciones nuevas. */
+let lastSearch = 0
+
 const runSearch = debounce(async (q: string) => {
+  const thisSearch = ++lastSearch
   if (!q || q.trim().length < props.minChars) {
     items.value = []
     loading.value = false
@@ -60,11 +65,12 @@ const runSearch = debounce(async (q: string) => {
   loading.value = true
   try {
     const opts = await props.fetchOptions(q.trim())
+    if (thisSearch !== lastSearch) return
     for (const o of opts) labels.value[o.value] = o.title
     items.value = opts
   }
-  catch { items.value = [] }
-  finally { loading.value = false }
+  catch { if (thisSearch === lastSearch) items.value = [] }
+  finally { if (thisSearch === lastSearch) loading.value = false }
 }, 300)
 
 function onSearch(v: string) {
@@ -101,6 +107,15 @@ const mergedItems = computed<EntityOption[]>(() => {
   return [...map.values()]
 })
 
+/**
+ * El servidor ya eligió: su resultado se muestra aunque el título no contenga lo escrito. Pasa con
+ * un RUT, un código o una palabra sin tilde. Los valores elegidos antes sí se filtran por título.
+ */
+function matches(value: string, query: string, item?: any): boolean {
+  const key = item?.raw?.value ?? item?.value
+  return items.value.some(o => o.value === key) || normalizeText(value).includes(normalizeText(query))
+}
+
 function onModel(v: string[]) {
   // A picked value, not a removed chip or a cleared field — and never the
   // as-you-type queries, which are keystrokes, not decisions.
@@ -128,6 +143,7 @@ function subtitleOf(item: any): string | undefined {
     item-title="title"
     item-value="value"
     :search="search"
+    :custom-filter="matches"
     :placeholder="placeholder"
     :no-data-text="search.length < minChars ? (placeholder ?? t('filters.noOptions')) : (noDataText ?? t('filters.noOptions'))"
     multiple

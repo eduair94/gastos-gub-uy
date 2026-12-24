@@ -1350,7 +1350,8 @@
     "generic": {
       "title": "This data didn't load",
       "body": "The query failed. Retry; if it keeps failing, it's on us.",
-      "action": "Retry"
+      "action": "Retry",
+      "partial": "Part of this page did not load. What is missing below is not a zero or a “none”."
     },
     "timeout": {
       "title": "The query took too long",
@@ -1987,7 +1988,7 @@
     "title": "What the State pays for losing lawsuits",
     "lead": "When a public body loses a lawsuit, the damages come out of the budget. Uruguay's national budget breaks spending down by expense object, and seven of those objects name a judicial cause: court judgments, judicial settlements and health injunctions. This is what was set aside to pay them, year by year and body by body.",
     "caveat": "The budget names no cases and no people. No figure on this page says whom the State compensated or why; it says how much money was set aside under an expense object whose official name is a judgment, a judicial settlement or an injunction. The case-by-case record is not public data: judgments sit as prose in the National Jurisprudence Database, and the registry that does hold the amounts, RUJE, is not published.",
-    "notComputed": "Judicial spending has not been loaded yet. Run the load-judicial-spending job.",
+    "notComputed": "Judicial spending is not published yet. Check back in a few days.",
     "kpi": {
       "latest": "budgeted for judicial causes in {year}",
       "total": "total {from}-{to}, in today's pesos",
@@ -2276,7 +2277,6 @@
       "body": "Each indicator is shown two ways: the median of departments (every department counts once, size-neutral) and the size-weighted aggregate. Party is public electoral record — who governed that year — never an attribution of the spending.",
       "percapita": "Population: {source} ({year}), for spend per resident."
     },
-    "notReady": "Per-department indicators haven't been computed yet. Run the refresh-dept-indicators job.",
     "mode": { "party": "Party", "metric": "Indicator" },
     "metricLabel": "Indicator",
     "yearLabel": "Year",
@@ -2362,7 +2362,7 @@
     "updated": "Calculated on {date}",
     "notReady": {
       "title": "Anticipation isn't available yet",
-      "body": "This is built by a monthly job; if it hasn't run yet, there's no data to show."
+      "body": "This is recalculated once a month, and none is published yet."
     },
     "noMatches": {
       "title": "We couldn't find any upcoming tenders for that selection",

@@ -44,7 +44,6 @@ const props = defineProps<{
   options: {
     years?: Option[]
     buyers?: Option[]
-    suppliers?: Option[]
     procurementMethodDetails?: Option[]
     statuses?: Option[]
     currencies?: Option[]
@@ -199,19 +198,9 @@ function optLabel(o: Option) {
         class="rail__label"
         for="f-supplier"
       >{{ t('filters.supplier') }}</label>
-      <v-autocomplete
+      <SupplierAutocomplete
         id="f-supplier"
         :model-value="modelValue.suppliers"
-        :items="options?.suppliers ?? []"
-        :item-title="optLabel"
-        item-value="value"
-        :placeholder="t('filters.supplierPlaceholder')"
-        :no-data-text="t('filters.noOptions')"
-        multiple
-        chips
-        closable-chips
-        density="compact"
-        :loading="loading"
         @update:model-value="v => patch({ suppliers: v })"
       />
     </section>

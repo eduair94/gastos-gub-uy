@@ -316,11 +316,7 @@ useSeo(() => ({
       v-model:page="page"
       :total-pages="pagination?.totalPages ?? 1"
     >
-      <StatePanel
-        v-if="error"
-        :title="t('errors.generic.title')"
-        :body="t('errors.generic.body')"
-      />
+      <LoadError v-if="error" />
 
       <SkeletonList
         v-else-if="pending && !flags.length"

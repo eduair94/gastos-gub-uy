@@ -215,13 +215,7 @@ useSeo(() => ({
       :total-pages="totalPages"
       @update:page="page = $event"
     >
-      <StatePanel
-        v-if="error"
-        :title="t('errors.generic.title')"
-        :body="t('errors.generic.body')"
-        :action-label="t('errors.generic.action')"
-        @action="() => refreshNuxtData()"
-      />
+      <LoadError v-if="error" />
 
       <SkeletonList
         v-else-if="pending && !all.length"

@@ -266,12 +266,7 @@ useSeo(() => ({
         </p>
       </v-card>
 
-      <StatePanel
-        v-if="error"
-        :title="t('errors.generic.title')"
-        :body="t('partidos.notReady')"
-        level="p"
-      />
+      <LoadError v-if="error" />
 
       <v-skeleton-loader
         v-else-if="pending && !allRows.length"

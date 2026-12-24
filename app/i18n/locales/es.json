@@ -1350,7 +1350,8 @@
     "generic": {
       "title": "No pudimos cargar estos datos",
       "body": "La consulta falló. Reintentá; si sigue fallando, es un problema nuestro.",
-      "action": "Reintentar"
+      "action": "Reintentar",
+      "partial": "Una parte de esta página no cargó. Lo que falta abajo no es un cero ni un «no hay»."
     },
     "timeout": {
       "title": "La consulta tardó demasiado",
@@ -1987,7 +1988,7 @@
     "title": "Lo que el Estado paga por perder juicios",
     "lead": "Cuando un organismo público pierde un juicio, la indemnización sale del presupuesto. El presupuesto nacional abre el gasto por objeto, y siete de esos objetos nombran una causa judicial: sentencias, acuerdos judiciales y amparos de salud. Esto es lo que se reservó para pagarlos, año por año y organismo por organismo.",
     "caveat": "El presupuesto no nombra causas ni personas. Ninguna cifra de esta página dice a quién indemnizó el Estado ni por qué; dice cuánto dinero se reservó bajo un objeto del gasto cuyo nombre oficial es una sentencia, un acuerdo judicial o un amparo. El caso a caso no existe como dato público: las sentencias están en prosa en la Base de Jurisprudencia Nacional, y el registro que sí tiene los montos, el RUJE, no se publica.",
-    "notComputed": "Todavía no cargamos el gasto judicial. Corré el job load-judicial-spending.",
+    "notComputed": "Todavía no publicamos el gasto judicial. Volvé a mirar en unos días.",
     "kpi": {
       "latest": "de crédito para causas judiciales en {year}",
       "total": "acumulado {from}-{to}, en pesos de hoy",
@@ -2276,7 +2277,6 @@
       "body": "Cada indicador se muestra en dos lentes: la mediana de los departamentos (cada departamento cuenta igual, neutral al tamaño) y el agregado ponderado por tamaño. El partido es registro público electoral —quién gobernaba ese año—, nunca una atribución del gasto.",
       "percapita": "Población: {source} ({year}), para el gasto por habitante."
     },
-    "notReady": "Los indicadores por departamento todavía no se calcularon. Corré el job refresh-dept-indicators.",
     "mode": { "party": "Partido", "metric": "Indicador" },
     "metricLabel": "Indicador",
     "yearLabel": "Año",
@@ -2362,7 +2362,7 @@
     "updated": "Calculado el {date}",
     "notReady": {
       "title": "La anticipación todavía no está disponible",
-      "body": "El cálculo se arma con un job mensual; si nunca corrió, todavía no hay datos para mostrar."
+      "body": "El cálculo se actualiza una vez por mes y todavía no hay uno publicado."
     },
     "noMatches": {
       "title": "No encontramos llamados próximos para esa selección",

@@ -18,12 +18,7 @@
  * `noindex` to `useSeo()` — a soft 404 is worse than a hard one if it is
  * indexed.
  *
- *   <StatePanel
- *     :title="t('errors.generic.title')"
- *     :body="t('errors.generic.body')"
- *     :action-label="t('errors.generic.action')"
- *     @action="refreshNuxtData()"
- *   />
+ * Una carga que falló usa `LoadError`, que ya trae los textos y el botón.
  */
 withDefaults(defineProps<{
   /**

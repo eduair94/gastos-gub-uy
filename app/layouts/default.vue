@@ -939,6 +939,7 @@ const exploreLinks = computed<NavLeaf[]>(() => {
 
     <v-main>
       <div id="contenido">
+        <LoadErrorNotice />
         <slot />
       </div>
 
