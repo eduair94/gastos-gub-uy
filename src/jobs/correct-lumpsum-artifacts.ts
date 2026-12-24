@@ -18,7 +18,7 @@
  *
  * La ficha multiplica igual que el feed, así que a veces repite el error. Cuando la ficha coincide con
  * el feed, el job lee la resolución adjunta (la de reiteración y después la de adjudicación). Si el
- * documento dice un total cien veces menor, vale el documento. La regla está en lib/stated-total.ts.
+ * documento dice un total cincuenta veces menor, vale el documento. La regla está en lib/stated-total.ts.
  *
  * INCREMENTAL
  *

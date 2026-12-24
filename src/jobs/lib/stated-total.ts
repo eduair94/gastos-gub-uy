@@ -32,7 +32,10 @@ export function statedTotal(text: string): StatedTotal | null {
 }
 
 /**
- * Desde cuántas veces el importe de la resolución se corrige. Es alto a propósito: el total rotulado
- * puede ser parcial, y una resolución que cubre un renglón de cinco no explica un factor de cien.
+ * Desde cuántas veces el importe de la resolución corrige el total.
+ *
+ * MEDIDO el 24-12-2026 sobre 347 resoluciones de compras de más de 100 M: 270 coinciden con el feed
+ * (entre 0,4 y 2 veces), 48 no declaran el total y 29 lo contradicen por 53 veces o más. Entre 2 y 53 no
+ * hay ninguna. El margen cubre un total parcial: un renglón de cinco no explica un factor de cincuenta.
  */
-export const STATED_RATIO_MIN = 100;
+export const STATED_RATIO_MIN = 50;
