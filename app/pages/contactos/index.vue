@@ -127,42 +127,12 @@ useSeo(() => {
       </p>
     </header>
 
-    <div class="toolbar">
-      <form
-        class="find"
-        role="search"
-        @submit.prevent
-      >
-        <label
-          class="u-visually-hidden"
-          for="contact-q"
-        >{{ t('common.search') }}</label>
-        <v-icon
-          class="find__icon"
-          size="20"
-        >
-          mdi-magnify
-        </v-icon>
-        <input
-          id="contact-q"
-          v-model="search"
-          class="find__input"
-          type="search"
-          :placeholder="t('contactos.searchPlaceholder')"
-        >
-        <button
-          v-if="search"
-          class="find__x"
-          type="button"
-          :aria-label="t('common.clear')"
-          @click="() => (search = '')"
-        >
-          <v-icon size="18">
-            mdi-close
-          </v-icon>
-        </button>
-      </form>
-    </div>
+    <SearchField
+      id="contact-q"
+      v-model="search"
+      class="directory__find"
+      :placeholder="t('contactos.searchPlaceholder')"
+    />
 
     <!-- ===== Filters ===== -->
     <div class="filters">
@@ -337,6 +307,7 @@ useSeo(() => {
 </template>
 
 <style scoped>
+.directory__find { margin-top: var(--s-5); }
 .count { color: var(--text-muted); font-size: var(--t-sm); margin: var(--s-3) 0; }
 .filters { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin: var(--s-3) 0; }
 .sel { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface, transparent); color: inherit; max-width: 260px; }

@@ -1261,7 +1261,6 @@ const exploreLinks = computed<NavLeaf[]>(() => {
 .topsearch__input::placeholder { color: var(--text-muted); }
 
 .topsearch__input:focus {
-  outline: none;
   border-color: var(--celeste);
   background: var(--surface);
 }
@@ -1394,7 +1393,6 @@ const exploreLinks = computed<NavLeaf[]>(() => {
 }
 
 .drawer__searchinput:focus {
-  outline: none;
   border-color: var(--celeste);
   background: var(--surface);
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check-layout-guards — five mechanical rules the site cannot see
+ * check-layout-guards — six mechanical rules the site cannot see
  * itself breaking, because each one fails *silently*: the page still renders,
  * it just renders wrong, and only on a phone.
  *
@@ -36,6 +36,11 @@
  *    catches `.x:hover { background: var(--celeste-deep) }` when `.x` fixes a
  *    white label. Use `--cta-fill` + `--cta-fg` (or the `.u-cta` class), or
  *    `--alerta` + `--alerta-fg`. This shipped on /apoyar and on three hovers.
+ *
+ * 6. LOST FOCUS RING — `outline: none` with no `:focus-visible` rule for the
+ *    same class. The keyboard reader stops seeing where they are. A field drawn
+ *    by its wrapper takes `.u-fieldring`, which needs no `outline: none` in the
+ *    page. This shipped on the search box of /products and of the mobile menu.
  *
  * Every check is a text scan, so it costs nothing and runs without a browser.
  */
@@ -156,6 +161,20 @@ for (const file of files) {
       "flipping-fill",
       `"${b.sel}" paints a fill that turns light in the dark theme under a label fixed to white`,
       "pair --cta-fill with --cta-fg (or use .u-cta); pair --alerta with --alerta-fg",
+    )
+  }
+
+  // ---- 6. focus ring removed and not replaced ---------------------------
+  for (const b of blocks) {
+    if (!/(^|;|\s)outline\s*:\s*(none|0)\s*(;|$)/.test(b.body)) continue
+    const cls = b.sel.match(/\.[\w-]+(?=[^.]*$)/)?.[0]
+    const replaced = cls && blocks.some((o) => o.sel.includes(`${cls}:focus-visible`) && /(outline|stroke|box-shadow)\s*:/.test(o.body) && !/outline\s*:\s*(none|0)\s*(;|$)/.test(o.body))
+    if (replaced) continue
+    add(
+      rel(file),
+      "lost-focus-ring",
+      `"${b.sel}" removes the outline and nothing puts a visible focus back`,
+      "drop the outline: none, or put .u-fieldring on the wrapper that draws the field",
     )
   }
 

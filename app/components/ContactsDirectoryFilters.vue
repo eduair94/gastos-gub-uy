@@ -122,7 +122,7 @@ const activeFilterCount = computed(() => [
           class="field__label"
           for="contact-q"
         >{{ t('common.search') }}</label>
-        <div class="find__control">
+        <div class="find__control u-fieldring">
           <v-icon
             class="find__icon"
             size="20"
@@ -392,12 +392,6 @@ const activeFilterCount = computed(() => [
   transition: border-color var(--dur) var(--ease);
 }
 
-.find__control:focus-within {
-  border-color: var(--focus);
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
 .find__icon { color: var(--text-muted); flex: none; }
 
 .find__input {
@@ -411,7 +405,6 @@ const activeFilterCount = computed(() => [
   font-size: var(--t-base);
 }
 
-.find__input:focus { outline: none; }
 .find__input::placeholder { color: var(--text-muted); }
 .find__input::-webkit-search-cancel-button { display: none; }
 

@@ -152,7 +152,7 @@ useSeo(() => ({
           </p>
 
           <form
-            class="bigsearch u-rise u-rise-2"
+            class="bigsearch u-fieldring u-rise u-rise-2"
             role="search"
             data-tour="hero-search"
             @submit.prevent="submit"
@@ -527,7 +527,6 @@ useSeo(() => ({
   font-size: var(--t-md);
 }
 
-.bigsearch__input:focus { outline: none; }
 .bigsearch__input::placeholder { color: var(--text-muted); }
 
 .bigsearch__go {

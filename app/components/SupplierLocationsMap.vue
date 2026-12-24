@@ -416,7 +416,7 @@ onBeforeUnmount(() => {
   <div class="supplier-map-shell">
     <div class="supplier-map-tools">
       <form
-        class="place-search"
+        class="place-search u-fieldring"
         role="search"
         :aria-label="t('contacts.map.searchLabel')"
         @submit.prevent="searchLocation"
@@ -573,8 +573,6 @@ onBeforeUnmount(() => {
   background: var(--surface);
 }
 
-.place-search:focus-within { border-color: var(--celeste); }
-
 .place-search__icon {
   flex: none;
   margin-left: var(--s-3);
@@ -586,7 +584,6 @@ onBeforeUnmount(() => {
   min-width: 0;
   padding: var(--s-3);
   border: 0;
-  outline: 0;
   background: transparent;
   color: var(--text);
   font: var(--t-sm)/1.3 var(--font-body);

@@ -179,29 +179,12 @@ useSeo(() => ({
 
     <!-- ===== Toolbar ===== -->
     <div class="toolbar">
-      <form
-        class="finder"
-        role="search"
-        @submit.prevent
-      >
-        <label
-          class="u-visually-hidden"
-          for="buyer-q"
-        >{{ t('common.search') }}</label>
-        <v-icon
-          class="finder__icon"
-          size="18"
-        >
-          mdi-magnify
-        </v-icon>
-        <input
-          id="buyer-q"
-          v-model="search"
-          class="finder__input"
-          type="search"
-          :placeholder="t('buyers.table.name')"
-        >
-      </form>
+      <SearchField
+        id="buyer-q"
+        v-model="search"
+        class="toolbar__find"
+        :placeholder="t('buyers.table.name')"
+      />
 
       <p class="toolbar__count u-mono">
         {{ counted('buyers', sorted.length) }}
@@ -364,34 +347,7 @@ useSeo(() => ({
   margin-bottom: var(--s-4);
 }
 
-.finder {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  flex: 0 1 340px;
-  padding: var(--s-2) var(--s-3);
-  background: var(--surface);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--r-md);
-  transition: border-color var(--dur) var(--ease);
-}
-
-.finder:focus-within { border-color: var(--celeste); }
-
-.finder__icon { color: var(--text-muted); flex: none; }
-
-.finder__input {
-  flex: 1 1 auto;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: var(--t-sm);
-}
-
-.finder__input:focus { outline: none; }
-.finder__input::placeholder { color: var(--text-muted); }
+.toolbar__find { flex: 0 1 340px; }
 
 .toolbar__count {
   margin: 0;
@@ -486,7 +442,7 @@ useSeo(() => ({
     gap: var(--s-3);
   }
 
-  .finder { flex: 1 1 100%; }
+  .toolbar__find { flex: 1 1 100%; max-width: none; }
   .toolbar__sort { margin-left: 0; }
   .toolbar__count { order: 3; }
 }

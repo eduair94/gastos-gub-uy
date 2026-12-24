@@ -324,7 +324,7 @@ function qtyLabel(it: { quantity?: number | null, unitName?: string }): string {
         <!-- In-dialog search: a big contract can list hundreds of lines. -->
         <div
           v-if="allItems.length > 6"
-          class="idlg__filter"
+          class="idlg__filter u-fieldring"
         >
           <v-icon
             size="16"
@@ -546,7 +546,6 @@ function qtyLabel(it: { quantity?: number | null, unitName?: string }): string {
   border-radius: var(--r-md);
   background: var(--surface-sunken);
 }
-.idlg__filter:focus-within { border-color: var(--celeste-deep); }
 .idlg__filtericon { flex: none; color: var(--text-muted); }
 .idlg__filterinput {
   flex: 1 1 auto;
@@ -556,7 +555,6 @@ function qtyLabel(it: { quantity?: number | null, unitName?: string }): string {
   color: var(--text);
   font-family: var(--font-body);
   font-size: var(--t-sm);
-  outline: none;
 }
 .idlg__filtercount { flex: none; font-size: var(--t-xs); color: var(--text-muted); }
 

@@ -136,21 +136,13 @@ useSeo(() => ({
     </section>
 
     <div class="bar">
-      <div class="search">
-        <v-icon
-          class="search__i"
-          size="18"
-        >
-          mdi-magnify
-        </v-icon>
-        <input
-          v-model="search"
-          class="search__in"
-          type="search"
-          :placeholder="t('products.searchPlaceholder')"
-          :aria-label="t('products.searchPlaceholder')"
-        >
-      </div>
+      <SearchField
+        id="product-q"
+        v-model="search"
+        class="bar__find"
+        :placeholder="t('products.searchPlaceholder')"
+        :label="t('products.searchPlaceholder')"
+      />
       <p
         v-if="totalProducts"
         class="bar__n u-mono"
@@ -294,31 +286,6 @@ useSeo(() => ({
   margin: var(--s-6) 0 var(--s-3);
 }
 
-.search {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  flex: 1;
-  max-width: 420px;
-  padding: var(--s-2) var(--s-3);
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-md);
-}
-
-.search__i { color: var(--text-muted); }
-
-.search__in {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: var(--t-sm);
-  outline: none;
-}
-
 .bar__n {
   font-size: var(--t-sm);
   color: var(--text-muted);
@@ -404,6 +371,6 @@ useSeo(() => ({
 
 @media (max-width: 560px) {
   .bar { flex-direction: column; align-items: stretch; }
-  .search { max-width: none; }
+  .bar__find { max-width: none; }
 }
 </style>

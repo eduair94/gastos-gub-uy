@@ -264,40 +264,13 @@ useSeo(() => {
 
     <!-- ===== Toolbar: search + sort ===== -->
     <div class="toolbar">
-      <form
-        class="find"
-        role="search"
-        @submit.prevent
-      >
-        <label
-          class="u-visually-hidden"
-          for="supplier-q"
-        >{{ t('common.search') }}</label>
-        <v-icon
-          class="find__icon"
-          size="20"
-        >
-          mdi-magnify
-        </v-icon>
-        <input
-          id="supplier-q"
-          v-model="search"
-          class="find__input"
-          type="search"
-          :placeholder="t('filters.supplierPlaceholder')"
-        >
-        <button
-          v-if="search"
-          class="find__x"
-          type="button"
-          :aria-label="t('common.clear')"
-          @click="clearSearch"
-        >
-          <v-icon size="18">
-            mdi-close
-          </v-icon>
-        </button>
-      </form>
+      <SearchField
+        id="supplier-q"
+        v-model="search"
+        class="toolbar__find"
+        :placeholder="t('filters.supplierPlaceholder')"
+        @clear="clearSearch"
+      />
 
       <v-select
         v-model="sort"
@@ -508,57 +481,6 @@ useSeo(() => {
   margin-bottom: var(--s-3);
 }
 
-.find {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 420px;
-  padding: var(--s-1) var(--s-3);
-  background: var(--surface);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--r-md);
-  transition: border-color var(--dur) var(--ease);
-}
-
-.find:focus-within { border-color: var(--celeste); }
-
-.find__icon {
-  color: var(--text-muted);
-  flex: none;
-}
-
-.find__input {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: var(--s-2) 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: var(--t-sm);
-}
-
-.find__input:focus { outline: none; }
-.find__input::placeholder { color: var(--text-muted); }
-.find__input::-webkit-search-cancel-button { display: none; }
-
-.find__x {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.find__x:hover { color: var(--text); }
-
 .toolbar__vsel { flex: 0 0 auto; max-width: 220px; margin-left: auto; }
 
 /* ---- DEI filters ---- */
@@ -722,7 +644,7 @@ useSeo(() => {
 /* ---- Responsive ---- */
 @media (max-width: 640px) {
   .toolbar { flex-direction: column; align-items: stretch; }
-  .find { max-width: none; }
+  .toolbar__find { max-width: none; }
   .toolbar__vsel { max-width: none; margin-left: 0; }
 }
 </style>
