@@ -15,7 +15,7 @@ const { locale, t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const page = computed(() => Math.max(1, Number.parseInt(String(route.query.page ?? '1'), 10) || 1))
+const page = computed(() => pageFromQuery(route.query.page))
 const lane = computed(() => (typeof route.query.carril === 'string' ? route.query.carril : ''))
 
 const { data: res } = await useFetch<any>('/api/investigaciones/diario', {

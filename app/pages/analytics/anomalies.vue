@@ -54,7 +54,7 @@ const product = ref<string[]>(toArr(route.query.product))
 // One contract year — still a single drill-down from the recurrence-by-year chart, no in-page
 // control, so it stays a clearable chip in the banner.
 const year = ref((route.query.year as string) ?? '')
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 
 /** The active single-value drill-downs, for the clearable banner (year only — the multi-select
  *  filters show their own removable chips inside the advanced panel). */

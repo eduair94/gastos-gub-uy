@@ -68,7 +68,7 @@ function fromRoute(): FilterState {
 }
 
 const filters = ref<FilterState>(fromRoute())
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 const sort = ref((route.query.sort as string) ?? 'dateDesc')
 
 const SORTS: Record<string, { sortBy: string, sortOrder: string }> = {
@@ -237,7 +237,7 @@ watch(() => route.query, () => {
   if (sameQuery(route.query, urlQueryNow())) return
   const next = fromRoute()
   if (JSON.stringify(next) !== JSON.stringify(filters.value)) filters.value = next
-  const nextPage = Number(route.query.page ?? 1)
+  const nextPage = pageFromQuery(route.query.page)
   if (nextPage !== page.value) page.value = nextPage
   const nextSort = (route.query.sort as string) ?? 'dateDesc'
   if (nextSort !== sort.value) sort.value = nextSort
@@ -404,13 +404,15 @@ const byYear = computed(() =>
     .sort((a: any, b: any) => a.year - b.year),
 )
 
+/** El tope de paginado de la API: 2.500 filas de a 25. Pasado el tope responde 400. */
+const MAX_PAGES = 100
 const totalPages = computed(() => {
   const p = pagination.value
-  if (!p) return 1
+  if (!p) return error.value?.statusCode === 400 ? MAX_PAGES : 1
   // Sin conteo (una búsqueda muy común), la API dice al menos si hay una página más.
   if (typeof p.total !== 'number') return Math.max(1, p.estimatedTotalPages ?? 1)
   // The API caps deep pagination; don't advertise pages we refuse to serve.
-  return Math.max(1, Math.ceil(Math.min(p.total, 2500) / (p.limit ?? 25)))
+  return Math.min(MAX_PAGES, Math.max(1, Math.ceil(p.total / (p.limit ?? 25))))
 })
 
 function clearAll() {
@@ -550,7 +552,7 @@ useSeo(() => ({
   title: t('seo.contracts.title'),
   description: t('seo.contracts.description'),
   path: '/contracts',
-  pages: pagination.value ? totalPages.value : null,
+  pages: pagination.value || error.value?.statusCode === 400 ? totalPages.value : null,
   // A filtered permutation is not its own page — every combination
   // canonicalises to the bare explorer so we don't ask a crawler to
   // index an infinite query space.

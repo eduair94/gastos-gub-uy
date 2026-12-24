@@ -74,7 +74,7 @@ const { track } = useAnalytics()
 // A search or a page is the thing someone pastes into a message; keeping
 // it in the query string makes every view linkable and reloadable.
 const search = ref((route.query.search as string) ?? '')
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 const sort = ref((route.query.sort as string) ?? 'totalDesc')
 
 // ---- DEI cross-reference filters (also live in the URL) ----

@@ -18,7 +18,7 @@ const route = useRoute()
 const router = useRouter()
 const { track } = useAnalytics()
 
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 watch(page, () => {
   router.replace({ query: page.value > 1 ? { page: String(page.value) } : {} })
 })

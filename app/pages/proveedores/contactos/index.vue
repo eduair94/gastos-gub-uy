@@ -138,7 +138,7 @@ const { track } = useAnalytics()
 
 // ---- Filter state lives in the URL (linkable / reloadable) ----
 const search = ref((route.query.search as string) ?? '')
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 const rubro = ref((route.query.rubro as string) ?? '')
 const departamento = ref((route.query.departamento as string) ?? '')
 const tamano = ref((route.query.tamano as string) ?? '')

@@ -26,7 +26,7 @@ const minFlags = ref(Number(route.query.minFlags) || 0)
 const rubro = ref((route.query.rubro as string) ?? '')
 const currency = ref((route.query.currency as string) ?? '')
 const captive = ref(route.query.captive === 'true')
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 const ITEMS_PER_PAGE = 20
 
 // The alerts-list scope every drill from this page inherits: the load-error bucket.

@@ -31,7 +31,7 @@ const actCols = computed<DataColumn[]>(() => [
 const sort = ref((route.query.sort as string) ?? 'fines')
 const search = ref((route.query.search as string) ?? '')
 const onlyFines = ref(route.query.onlyFines === 'true')
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 const ITEMS_PER_PAGE = 25
 
 watch([sort, search, onlyFines], () => {

@@ -35,7 +35,7 @@ const buyerId = ref(route.query.buyerId ? String(route.query.buyerId) : '')
 const party = ref(route.query.party ? String(route.query.party) : '')
 const sort = ref(route.query.sort ? String(route.query.sort) : 'amount')
 const rejected = ref(route.query.rejected === '1')
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 
 watch([year, category, buyerId, party, sort, rejected], () => {
   page.value = 1

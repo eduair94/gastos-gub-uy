@@ -226,7 +226,14 @@ function land(y: number | null) {
       <span class="pager__bt">{{ t('common.previous') }}</span>
     </button>
 
-    <span class="pager__n">
+    <span
+      v-if="page > totalPages"
+      class="pager__n"
+    >{{ t('common.pageBeyond.short', { last: formatNumber(totalPages) }) }}</span>
+    <span
+      v-else
+      class="pager__n"
+    >
       {{ t('common.page') }} <strong>{{ formatNumber(page) }}</strong> {{ t('common.of') }} {{ formatNumber(totalPages) }}
     </span>
 

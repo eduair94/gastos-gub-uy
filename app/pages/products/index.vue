@@ -15,7 +15,7 @@ const { track } = useAnalytics()
 
 const search = ref((route.query.search as string) ?? '')
 const sort = ref((route.query.sort as string) ?? 'spend')
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 // SICE rubro-node filter (set by the product-page breadcrumb links).
 const rubro = ref((route.query.rubro as string) ?? '')
 const rubroLabel = ref('')

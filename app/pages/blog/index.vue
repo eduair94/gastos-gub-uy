@@ -40,7 +40,7 @@ interface BlogResponse {
   }
 }
 
-const page = computed(() => Math.max(1, Number(route.query.page) || 1))
+const page = computed(() => pageFromQuery(route.query.page))
 const { data: response, status } = await useFetch<BlogResponse>('/api/blog', {
   query: computed(() => ({ page: page.value, limit: 12 })),
   watch: [page],

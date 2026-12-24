@@ -13,7 +13,7 @@ const grupo = ref((route.query.grupo as string) ?? '')
 const hasEmail = ref(route.query.hasEmail === '1')
 const hasPhone = ref(route.query.hasPhone === '1')
 const sort = ref((route.query.sort as string) ?? 'calls')
-const page = ref(Number(route.query.page ?? 1) || 1)
+const page = ref(pageFromQuery(route.query.page))
 const searchDebounced = refDebounced(search, 350)
 const searchTerm = computed(() => searchDebounced.value.trim())
 

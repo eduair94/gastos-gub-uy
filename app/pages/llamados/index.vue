@@ -13,7 +13,7 @@ const DEFAULT_SORT = 'deadline'
 
 const q = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const sort = ref(typeof route.query.sort === 'string' ? route.query.sort : DEFAULT_SORT)
-const page = ref(Math.max(1, Math.trunc(Number(route.query.page)) || 1))
+const page = ref(pageFromQuery(route.query.page))
 /** `?buyer=<id>` llega desde la ficha del organismo. */
 const buyer = ref(typeof route.query.buyer === 'string' ? route.query.buyer : '')
 // Off by default: the list hides calls whose reception deadline already passed

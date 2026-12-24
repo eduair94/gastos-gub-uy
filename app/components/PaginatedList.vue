@@ -22,7 +22,7 @@
  *     …table / cards / loading + empty states…
  *   </PaginatedList>
  */
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   page: number
   totalPages: number
   /** Render the bottom pager too. */
@@ -42,6 +42,15 @@ withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{ 'update:page': [value: number] }>()
+
+const { t } = useI18n()
+
+/**
+ * Una página que la lista no tiene: un enlace viejo o un número escrito a mano. La lista llega vacía
+ * y su mensaje («no hay resultados con esos filtros») miente. Con `totalPages` en 1 el total puede
+ * no haber llegado, así que ahí decide la página.
+ */
+const beyond = computed(() => props.totalPages > 1 && props.page > props.totalPages)
 
 // SSR-stable id so the pagers can bring the results anchor back under the
 // header on a page change (see DataPager's scrollTargetId).
@@ -68,10 +77,17 @@ const anchorId = useId()
       @update:page="emit('update:page', $event)"
     />
 
-    <slot />
+    <StatePanel
+      v-if="beyond"
+      :title="t('common.pageBeyond.title', { page: formatNumber(page) })"
+      :body="t('common.pageBeyond.body', { last: formatNumber(totalPages) })"
+      :action-label="t('common.pageBeyond.action')"
+      @action="emit('update:page', totalPages)"
+    />
+    <slot v-else />
 
     <DataPager
-      v-if="foot && totalPages > 1"
+      v-if="foot && totalPages > 1 && !beyond"
       class="plist__foot"
       :page="page"
       :total-pages="totalPages"

@@ -48,7 +48,7 @@ const PAGE_SIZE = 25
 // it in the query string makes every view linkable and reloadable.
 const search = ref((route.query.search as string) ?? '')
 const sort = ref((route.query.sort as string) ?? 'totalDesc')
-const page = ref(Number(route.query.page ?? 1) || 1)
+const page = ref(pageFromQuery(route.query.page))
 
 const { data, pending, error } = await useFetch('/api/buyers', {
   query: { limit: 400 },

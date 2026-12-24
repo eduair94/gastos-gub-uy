@@ -20,7 +20,7 @@ const router = useRouter()
 
 const search = ref((route.query.search as string) ?? '')
 const organismo = ref((route.query.organismo as string) ?? '')
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 const ITEMS_PER_PAGE = 50
 
 watch([search, organismo], () => {

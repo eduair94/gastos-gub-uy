@@ -24,7 +24,7 @@ const router = useRouter()
 
 const year = ref((route.query.year as string) ?? '')
 const category = ref((route.query.category as string) ?? '')
-const page = ref(Number(route.query.page ?? 1))
+const page = ref(pageFromQuery(route.query.page))
 const ITEMS_PER_PAGE = 25
 
 watch([year, category], () => {

@@ -134,6 +134,12 @@
     "previous": "Anterior",
     "searchSite": "Buscar en todo el sitio",
     "pagerTop": "Páginas, arriba de la lista",
+    "pageBeyond": {
+      "short": "La última página es la {last}",
+      "title": "La página {page} no existe",
+      "body": "La lista termina en la página {last}.",
+      "action": "Ir a la última página"
+    },
     "pagerFoot": "Páginas, al pie de la lista",
     "hBarsLabel": "Barras de mayor a menor: {top}. Son {n} en total.",
     "yearBarsLabel": "Barras por año, de {from} a {to}. El valor más alto es el de {year}: {value}.",
@@ -2336,7 +2342,6 @@
     "noAmount": "sin dato de precio",
     "evidence": "Últimos llamados de este rubro",
     "resultsCount": "{n} llamados esperados",
-    "showingCaveat": "Mostrando los {n} próximos de {total} en total",
     "windowUnknown": "Fecha no disponible",
     "coverage": "Cobertura: solo organismo × rubro con al menos 3 llamados históricos comparables. No incluye compras centralizadas, convenios marco ni prórrogas de contratos vigentes.",
     "updated": "Calculado el {date}",

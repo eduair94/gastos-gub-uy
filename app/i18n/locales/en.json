@@ -134,6 +134,12 @@
     "previous": "Previous",
     "searchSite": "Search the whole site",
     "pagerTop": "Pages, above the list",
+    "pageBeyond": {
+      "short": "The last page is {last}",
+      "title": "Page {page} does not exist",
+      "body": "The list ends at page {last}.",
+      "action": "Go to the last page"
+    },
     "pagerFoot": "Pages, below the list",
     "hBarsLabel": "Bars, largest first: {top}. {n} in total.",
     "yearBarsLabel": "Bars by year, {from} to {to}. The highest is {year}: {value}.",
@@ -2336,7 +2342,6 @@
     "noAmount": "no price data",
     "evidence": "Recent tenders in this category",
     "resultsCount": "{n} expected tenders",
-    "showingCaveat": "Showing the next {n} of {total} total",
     "windowUnknown": "Date unavailable",
     "coverage": "Coverage: only agency × category pairs with at least 3 comparable historical tenders. Excludes centralized purchases, framework agreements and contract extensions.",
     "updated": "Calculated on {date}",
