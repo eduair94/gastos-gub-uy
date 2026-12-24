@@ -169,7 +169,7 @@ useSeo(() => ({
     <section class="u-container sec">
       <div class="sec__head">
         <h2>{{ t('casos.themesTitle') }}</h2>
-        <p>{{ t('casos.themesLead') }}</p>
+        <p>{{ t('casos.themesLead', { n: themes.length }) }}</p>
       </div>
       <div class="tgrid">
         <NuxtLink
@@ -276,12 +276,16 @@ useSeo(() => ({
     </section>
 
     <!-- Results -->
-    <section
-      id="casos-results"
-      class="u-container sec"
-    >
-      <template v-if="items.length">
-        <div class="cgrid">
+    <section class="u-container sec">
+      <PaginatedList
+        v-model:page="page"
+        :total-pages="totalPages"
+        :nofollow="hasFilters"
+      >
+        <div
+          v-if="items.length"
+          class="cgrid"
+        >
           <CasoCard
             v-for="i in items"
             :key="i.slug"
@@ -290,22 +294,14 @@ useSeo(() => ({
             :theme-label="themeById[i.theme] ? themeText(themeById[i.theme]).label : undefined"
           />
         </div>
-        <DataPager
-          v-if="totalPages > 1"
-          v-model:page="page"
-          :total-pages="totalPages"
-          :nofollow="hasFilters"
-          scroll-target-id="casos-results"
-          class="pager"
+        <StatePanel
+          v-else
+          :title="t('casos.filters.empty')"
+          level="p"
+          :action-label="t('casos.filters.emptyAction')"
+          @action="clearFilters"
         />
-      </template>
-      <StatePanel
-        v-else
-        :title="t('casos.filters.empty')"
-        level="p"
-        :action-label="t('casos.filters.emptyAction')"
-        @action="clearFilters"
-      />
+      </PaginatedList>
     </section>
 
     <!-- Method -->
@@ -465,7 +461,6 @@ useSeo(() => ({
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: var(--s-5);
 }
-.pager { margin-top: var(--s-6); }
 .method {
   padding: clamp(var(--s-5), 4vw, var(--s-6));
   background: var(--surface-sunken);

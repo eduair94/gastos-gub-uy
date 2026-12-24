@@ -3908,7 +3908,7 @@
       "count": "{n} files",
       "sourcesTotal": "{n} sources cited",
       "themesTitle": "By topic",
-      "themesLead": "Fourteen fronts where Uruguay's public money is argued over.",
+      "themesLead": "{n} fronts where Uruguay's public money is argued over.",
       "allThemes": "All topics",
       "filters": {
         "title": "Filter",
@@ -4015,7 +4015,7 @@
       "relatedTitle": "Read next",
       "readInvestigation": "Read the full investigation",
       "themePageLead": "{n} files on this topic.",
-      "themeAllCta": "See all fourteen topics",
+      "themeAllCta": "See all {n} topics",
       "notFound": {
         "title": "We could not find that file",
         "body": "The link may be mistyped, or the file may have moved.",

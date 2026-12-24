@@ -65,11 +65,9 @@ for (const unit of used) {
 }
 
 // Una lista paginada sin `<PaginatedList>` muestra su mensaje de lista vacía en `?page=999`.
-// Las dos excepciones guardan la página en estado local: su URL nunca pide una página que no existe.
-const localState = ['investigaciones/casos/index.vue', 'investigaciones/temas/[tema].vue']
 const bare = vueFiles(join(APP, 'pages'))
   .filter(f => /^\s*<DataPager$/m.test(readFileSync(f, 'utf8')))
   .map(f => f.slice(join(APP, 'pages').length + 1).replace(/\\/g, '/'))
-assert.deepEqual(bare.sort(), localState, 'usá <PaginatedList>, no <DataPager>, en una lista con ?page=')
+assert.deepEqual(bare.sort(), [], 'usá <PaginatedList>, no <DataPager>, en una lista con ?page=')
 
 console.log('counted: OK')

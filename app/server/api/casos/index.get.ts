@@ -1,5 +1,6 @@
 import { defineEventHandler, getQuery } from 'h3'
 import { CASO_THEMES, casoThemeCountsAsync, listAllCasoDefs } from '../../utils/casos'
+import { casoMatcher } from '../../utils/casos/search'
 
 /**
  * The caso index — metadata only, NO database.
@@ -32,7 +33,7 @@ export default defineEventHandler(async (event) => {
   const page = Math.max(1, Number(q.page ?? 1) || 1)
   const perPage = Math.min(60, Math.max(1, Number(q.perPage ?? 24) || 24))
   const kind = typeof q.kind === 'string' && q.kind ? q.kind : null
-  const needle = typeof q.q === 'string' ? q.q.trim().toLowerCase() : ''
+  const matchesText = casoMatcher(q.q)
 
   const defs = await listAllCasoDefs()
   // Los tres filtros se aplican ACÁ y no en el cliente. Antes la lista entera viajaba y el
@@ -42,9 +43,7 @@ export default defineEventHandler(async (event) => {
   const matching = defs.filter((c) => {
     if (theme && c.theme !== theme) return false
     if (kind && c.statusKind !== kind) return false
-    if (!needle) return true
-    const hay = `${c.es.title} ${c.es.dek} ${c.en.title} ${c.en.dek} ${c.organisms.join(' ')} ${(c.suppliersNamed ?? []).join(' ')} ${c.amountReported ?? ''}`.toLowerCase()
-    return hay.includes(needle)
+    return matchesText(c)
   })
   const start = (page - 1) * perPage
   const items = summary
@@ -80,6 +79,8 @@ export default defineEventHandler(async (event) => {
       perPage,
       totalPages: Math.max(1, Math.ceil(matching.length / perPage)),
       sourceTotal: defs.reduce((a, c) => a + c.sources.length, 0),
+      /** Las fuentes de todo lo que pasó el filtro, no de la página a la vista. */
+      matchingSourceTotal: matching.reduce((a, c) => a + c.sources.length, 0),
       themes: CASO_THEMES.map(t => ({
         key: t.key,
         emoji: t.emoji,

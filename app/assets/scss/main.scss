@@ -500,6 +500,12 @@ button.chip:disabled { cursor: default; }
   border-radius: var(--r-sm);
 }
 
+// El destino de un enlace con `#` queda debajo de la barra pegajosa. Sin esto, el enlace
+// a la alerta de precio de una ficha escondía su título.
+:where([id]) {
+  scroll-margin-top: calc(var(--header-h) + var(--s-3));
+}
+
 // Al tabular, el navegador acerca el elemento al borde de la ventana. Ahí lo tapan
 // la barra pegajosa, el paginador (`--sticky-extra`, lo fija `PaginatedList`) o el
 // aviso de cookies (`--notice-h`, lo mide `ConsentBanner`).

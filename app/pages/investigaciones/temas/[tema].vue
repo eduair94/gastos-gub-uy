@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * One theme of the caso collection — fourteen of these, one per front where
+ * One theme of the caso collection, one per front where
  * Uruguay's public money gets argued over.
  *
  * It exists so each subject has an indexable page of its own: a reader who
@@ -11,15 +11,20 @@
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const route = useRoute()
+const router = useRouter()
 const tema = computed(() => String(route.params.tema))
 
 // PAGINA, y no es opcional. El endpoint devuelve 24 fichas por página, así que sin paginador
 // un tema grande mostraba 24 y escondía el resto sin decirlo. Los catorce temas curados tienen
 // diez fichas cada uno, pero los temas ARMADOS tienen cientos.
 const PER_PAGE = 24
-const page = ref(1)
+// La página va en la URL: «Atrás» desde una ficha vuelve a su página.
+const page = ref(pageFromQuery(route.query.page))
 watch(tema, () => {
   page.value = 1
+})
+watch(page, (value) => {
+  router.replace({ query: { ...route.query, page: value > 1 ? String(value) : undefined } })
 })
 
 const { data: res, error } = await useFetch<any>('/api/casos', {
@@ -43,7 +48,7 @@ const otherThemeItems = computed(() => others.value.map((th: any) => ({
   meta: th.count,
 })))
 
-const sourceTotal = computed(() => items.value.reduce((a: number, i: any) => a + (i.sourceCount ?? 0), 0))
+const sourceTotal = computed<number>(() => res.value?.data?.matchingSourceTotal ?? 0)
 
 const siteUrl = useRuntimeConfig().public.siteUrl as string
 const orgLd = useOrgLd()
@@ -63,6 +68,7 @@ useSeo(() => ({
   path: `/investigaciones/temas/${tema.value}`,
   kicker: 'Investigaciones',
   noindex: !theme.value,
+  pages: res.value ? totalPages.value : null,
   jsonLd: theme.value
     ? [
         {
@@ -107,25 +113,30 @@ useSeo(() => ({
         </p>
       </RecordHero>
 
-      <section
-        id="tema-fichas"
-        class="u-container sec"
-      >
-        <div class="cgrid">
-          <CasoCard
-            v-for="i in items"
-            :key="i.slug"
-            :item="i"
-          />
-        </div>
-        <DataPager
-          v-if="totalPages > 1"
+      <section class="u-container sec">
+        <PaginatedList
           v-model:page="page"
           :total-pages="totalPages"
-          :page-query-key="null"
-          scroll-target-id="tema-fichas"
-          class="pager"
-        />
+        >
+          <!-- Un tema de una sola página con `?page=9`: la lista no sabe si el total ya llegó. -->
+          <StatePanel
+            v-if="!items.length"
+            :title="t('common.pageBeyond.title', { page })"
+            :body="t('common.pageBeyond.body', { last: totalPages })"
+            :action-label="t('common.pageBeyond.action')"
+            @action="page = totalPages"
+          />
+          <div
+            v-else
+            class="cgrid"
+          >
+            <CasoCard
+              v-for="i in items"
+              :key="i.slug"
+              :item="i"
+            />
+          </div>
+        </PaginatedList>
       </section>
 
       <section class="u-container sec">
@@ -137,7 +148,7 @@ useSeo(() => ({
           :to="localePath('/investigaciones/casos')"
           class="sec__cta"
         >
-          {{ t('casos.themeAllCta') }}
+          {{ t('casos.themeAllCta', { n: themes.length }) }}
           <v-icon size="16">
             mdi-arrow-right
           </v-icon>
@@ -180,8 +191,6 @@ useSeo(() => ({
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: var(--s-5);
 }
-
-.pager { margin-top: var(--s-6); }
 
 @media (max-width: 640px) {
   .cgrid { grid-template-columns: minmax(0, 1fr); }

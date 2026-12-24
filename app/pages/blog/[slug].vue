@@ -507,7 +507,7 @@ useSeo(() => ({
 .section__head h2 { margin: var(--s-2) 0 var(--s-3); font-family: var(--font-display); font-size: var(--t-2xl); line-height: 1.15; }
 .section__head > p:not(.u-eyebrow) { color: var(--text-muted); line-height: 1.6; }
 .ledger { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule-strong); }
-.ledger__row { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: start; gap: var(--s-4); padding: var(--s-5) 0; border-bottom: 1px solid var(--rule); scroll-margin-top: var(--s-6); }
+.ledger__row { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: start; gap: var(--s-4); padding: var(--s-5) 0; border-bottom: 1px solid var(--rule); }
 .ledger__rank { color: var(--text-muted); font-size: var(--t-sm); }
 .ledger__identity { display: grid; gap: var(--s-1); min-width: 0; }
 .ledger__identity a { color: var(--text); font-weight: 700; line-height: 1.35; text-decoration: none; }

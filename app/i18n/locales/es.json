@@ -3908,7 +3908,7 @@
       "count": "{n} fichas",
       "sourcesTotal": "{n} fuentes citadas",
       "themesTitle": "Por tema",
-      "themesLead": "Catorce frentes donde se discute el dinero público uruguayo.",
+      "themesLead": "{n} frentes donde se discute el dinero público uruguayo.",
       "allThemes": "Todos los temas",
       "filters": {
         "title": "Filtrar",
@@ -4015,7 +4015,7 @@
       "relatedTitle": "Seguí leyendo",
       "readInvestigation": "Leer la investigación completa",
       "themePageLead": "{n} fichas sobre este tema.",
-      "themeAllCta": "Ver los catorce temas",
+      "themeAllCta": "Ver los {n} temas",
       "notFound": {
         "title": "No encontramos esa ficha",
         "body": "El enlace puede estar mal escrito o la ficha puede haber cambiado de dirección.",
