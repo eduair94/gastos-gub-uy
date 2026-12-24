@@ -719,6 +719,7 @@ useSeo(() => ({
               <p
                 v-if="aiOf(a)?.reason"
                 class="flags__air"
+                lang="es"
               >
                 {{ aiOf(a)!.reason }}
               </p>
@@ -758,6 +759,7 @@ useSeo(() => ({
                   <p
                     v-if="aiOf(a)!.analysis"
                     class="aidet__analysis"
+                    lang="es"
                   >
                     {{ aiOf(a)!.analysis }}
                   </p>

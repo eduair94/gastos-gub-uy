@@ -154,6 +154,7 @@ async function generate() {
       <p
         v-if="s.objeto"
         class="pliego__objeto"
+        lang="es"
       >
         {{ s.objeto }}
       </p>
@@ -163,7 +164,7 @@ async function generate() {
         class="pliego__block"
       >
         <h3>{{ t('llamados.summaryRequisitos') }}</h3>
-        <ul>
+        <ul lang="es">
           <li
             v-for="(r, i) in s.requisitosClave"
             :key="`req-${i}`"
@@ -178,7 +179,7 @@ async function generate() {
         class="pliego__block"
       >
         <h3>{{ t('llamados.summaryDocumentacion') }}</h3>
-        <ul>
+        <ul lang="es">
           <li
             v-for="(dq, i) in s.documentacionRequerida"
             :key="`doc-${i}`"
@@ -193,7 +194,7 @@ async function generate() {
         class="pliego__block"
       >
         <h3>{{ t('llamados.summaryCotizacion') }}</h3>
-        <p>{{ s.formaCotizacion }}</p>
+        <p lang="es">{{ s.formaCotizacion }}</p>
       </div>
 
       <div
@@ -201,7 +202,7 @@ async function generate() {
         class="pliego__block"
       >
         <h3>{{ t('llamados.summaryCriterios') }}</h3>
-        <ul>
+        <ul lang="es">
           <li
             v-for="(c, i) in s.criteriosEvaluacion"
             :key="`cri-${i}`"
@@ -216,7 +217,7 @@ async function generate() {
         class="pliego__block"
       >
         <h3>{{ t('llamados.summaryPlazoEjecucion') }}</h3>
-        <p>{{ s.plazoEjecucion }}</p>
+        <p lang="es">{{ s.plazoEjecucion }}</p>
       </div>
 
       <div
@@ -224,7 +225,7 @@ async function generate() {
         class="pliego__block"
       >
         <h3>{{ t('llamados.summaryGarantias') }}</h3>
-        <p>{{ s.garantias }}</p>
+        <p lang="es">{{ s.garantias }}</p>
       </div>
 
       <div
@@ -232,7 +233,7 @@ async function generate() {
         class="pliego__block"
       >
         <h3>{{ t('llamados.summaryMonto') }}</h3>
-        <p>{{ s.montoReferencia }}</p>
+        <p lang="es">{{ s.montoReferencia }}</p>
       </div>
 
       <div
@@ -240,7 +241,7 @@ async function generate() {
         class="pliego__block"
       >
         <h3>{{ t('llamados.summaryObservaciones') }}</h3>
-        <ul>
+        <ul lang="es">
           <li
             v-for="(o, i) in s.observaciones"
             :key="`obs-${i}`"
@@ -251,7 +252,7 @@ async function generate() {
       </div>
 
       <p class="pliego__disc u-muted">
-        {{ s.disclaimer || t('llamados.summaryDisclaimer') }}
+        {{ t('llamados.summaryDisclaimer') }}
       </p>
       <p
         v-if="s.unreadableDocs?.length"

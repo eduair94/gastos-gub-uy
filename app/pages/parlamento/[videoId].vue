@@ -118,10 +118,16 @@ useSeo(() => ({
         <p class="u-eyebrow shero__eyebrow">
           {{ t(`parl.chamber.${session.chamber}`) }} · {{ formatDate(session.sessionDate) }}
         </p>
-        <h1 class="shero__title">
+        <h1
+          class="shero__title"
+          lang="es"
+        >
           {{ session.headline }}
         </h1>
-        <p class="shero__lead">
+        <p
+          class="shero__lead"
+          lang="es"
+        >
           {{ session.summary }}
         </p>
         <p class="shero__meta">
@@ -191,7 +197,10 @@ useSeo(() => ({
             </a>
             <div class="topic__body">
               <div class="chip-row topic__head">
-                <h3 class="topic__title">
+                <h3
+                  class="topic__title"
+                  lang="es"
+                >
                   {{ topic.title }}
                 </h3>
                 <span
@@ -202,7 +211,10 @@ useSeo(() => ({
                   {{ t(`parl.outcome.${topic.outcome}`) }}
                 </span>
               </div>
-              <p class="topic__text">
+              <p
+                class="topic__text"
+                lang="es"
+              >
                 {{ topic.explanation }}
               </p>
               <p
@@ -210,7 +222,7 @@ useSeo(() => ({
                 class="topic__why"
               >
                 <span class="topic__whylabel">{{ t('parl.whyLabel') }}</span>
-                {{ topic.whyItMatters }}
+                <span lang="es">{{ topic.whyItMatters }}</span>
               </p>
 
               <!-- El recuento. Cada uno abre el video donde se cantó. -->
@@ -245,7 +257,10 @@ useSeo(() => ({
                     </span>
                     <span class="vote__tally">{{ t('parl.voteTally', { inFavor: v.inFavor, present: v.present }) }}</span>
                     <span class="vote__maj">{{ t(`parl.majority.${v.majority}`) }}</span>
-                    <span class="vote__subject">{{ v.subject }}</span>
+                    <span
+                      class="vote__subject"
+                      lang="es"
+                    >{{ v.subject }}</span>
                   </li>
                 </ul>
               </div>
@@ -274,7 +289,7 @@ useSeo(() => ({
                       <v-icon size="12">mdi-play-circle-outline</v-icon>
                       {{ formatTimestamp(f.t) }}
                     </a>
-                    <span>{{ f.sentence }}</span>
+                    <span lang="es">{{ f.sentence }}</span>
                   </li>
                 </ul>
               </div>
@@ -319,7 +334,10 @@ useSeo(() => ({
             </span>
             <span class="vote__tally">{{ t('parl.voteTally', { inFavor: v.inFavor, present: v.present }) }}</span>
             <span class="vote__maj">{{ t(`parl.majority.${v.majority}`) }}</span>
-            <span class="vote__subject">{{ v.subject }}</span>
+            <span
+              class="vote__subject"
+              lang="es"
+            >{{ v.subject }}</span>
           </li>
         </ul>
         <p
@@ -352,8 +370,8 @@ useSeo(() => ({
             :key="g.term"
             class="gloss__row"
           >
-            <dt>{{ g.term }}</dt>
-            <dd>{{ g.meaning }}</dd>
+            <dt lang="es">{{ g.term }}</dt>
+            <dd lang="es">{{ g.meaning }}</dd>
           </div>
         </dl>
       </section>
@@ -366,7 +384,10 @@ useSeo(() => ({
             :to="localePath(`/parlamento/${prev.videoId}`)"
           >
             <span class="neigh__dir">{{ t('parl.prev') }}</span>
-            <span class="neigh__title">{{ prev.headline }}</span>
+            <span
+              class="neigh__title"
+              lang="es"
+            >{{ prev.headline }}</span>
           </NuxtLink>
           <NuxtLink
             v-if="next"
@@ -374,7 +395,10 @@ useSeo(() => ({
             :to="localePath(`/parlamento/${next.videoId}`)"
           >
             <span class="neigh__dir">{{ t('parl.next') }}</span>
-            <span class="neigh__title">{{ next.headline }}</span>
+            <span
+              class="neigh__title"
+              lang="es"
+            >{{ next.headline }}</span>
           </NuxtLink>
         </div>
       </section>

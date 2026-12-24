@@ -59,6 +59,7 @@ function when(iso: string | null): string {
             target="_blank"
             rel="noopener nofollow"
             class="news__title"
+            lang="es"
           >{{ n.title }}</a>
           <span class="news__meta u-mono">
             {{ n.source }}<span v-if="n.publishedAt"> · {{ when(n.publishedAt) }}</span>

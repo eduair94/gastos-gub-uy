@@ -1534,12 +1534,14 @@ useSeo(() => ({
               <p
                 v-if="aiVerdict.analysis"
                 class="airev__analysis"
+                lang="es"
               >
                 {{ aiVerdict.analysis }}
               </p>
               <p
                 v-else-if="aiVerdict.reason"
                 class="airev__analysis"
+                lang="es"
               >
                 {{ aiVerdict.reason }}
               </p>
@@ -1556,7 +1558,7 @@ useSeo(() => ({
                 <p class="airev__h">
                   {{ t('anomalies.ai.evidence') }}
                 </p>
-                <ul>
+                <ul lang="es">
                   <li
                     v-for="(e, i) in aiEvidence"
                     :key="`aie${i}`"

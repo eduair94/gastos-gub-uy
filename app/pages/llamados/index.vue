@@ -146,6 +146,7 @@ useSeo(() => ({
         <v-text-field
           v-model="q"
           :placeholder="t('llamados.searchPlaceholder')"
+          :aria-label="t('llamados.searchPlaceholder')"
           prepend-inner-icon="mdi-magnify"
           hide-details
           density="comfortable"

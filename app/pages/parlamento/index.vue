@@ -198,13 +198,19 @@ useSeo(() => ({
               </template>
             </p>
             <h2 class="scard__title">
-              <NuxtLink :to="localePath(`/parlamento/${s.videoId}`)">
+              <NuxtLink
+                :to="localePath(`/parlamento/${s.videoId}`)"
+                lang="es"
+              >
                 {{ s.headline }}
               </NuxtLink>
             </h2>
           </header>
 
-          <p class="scard__summary">
+          <p
+            class="scard__summary"
+            lang="es"
+          >
             {{ s.summary }}
           </p>
 
@@ -218,7 +224,7 @@ useSeo(() => ({
               class="chip-row"
             >
               <span class="scard__at">{{ formatTimestamp(topic.t) }}</span>
-              <span>{{ topic.title }}</span>
+              <span lang="es">{{ topic.title }}</span>
               <span
                 v-if="topic.outcome && topic.outcome !== 'sin-votacion'"
                 class="vchip"

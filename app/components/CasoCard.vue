@@ -68,7 +68,10 @@ const text = computed(() => (locale.value === 'en' ? props.item.en : props.item.
       class="ccard__reported"
     >
       <span class="ccard__reportedl">{{ t('casos.card.reported') }}</span>
-      <span class="ccard__reportedv">{{ item.amountReported }}</span>
+      <span
+        class="ccard__reportedv"
+        lang="es"
+      >{{ item.amountReported }}</span>
     </p>
 
     <div class="ccard__foot">

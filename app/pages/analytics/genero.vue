@@ -628,6 +628,7 @@ useSeo(() => ({
               <span
                 v-if="row.ai?.reason"
                 class="rowsub rowsub--why"
+                lang="es"
               >{{ row.ai.reason }}</span>
             </template>
             <!-- Organism + governing administration. `.chip-row` is mandatory:
