@@ -128,7 +128,7 @@ export async function startPliegoSummaryGeneration(compraId: string): Promise<St
         },
       },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).select('_id').lean()
 
   if (!acquired) return { started: false }

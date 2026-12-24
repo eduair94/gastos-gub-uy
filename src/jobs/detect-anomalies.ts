@@ -1072,9 +1072,11 @@ class AnomalyDetector {
     const missing = await AnomalyModel.countDocuments({ firstDetectedAt: { $exists: false } });
     if (missing === 0) return;
 
-    const result = await AnomalyModel.updateMany({ firstDetectedAt: { $exists: false } }, [
-      { $set: { firstDetectedAt: { $ifNull: ["$detectedAt", "$createdAt"] } } },
-    ]);
+    const result = await AnomalyModel.updateMany(
+      { firstDetectedAt: { $exists: false } },
+      [{ $set: { firstDetectedAt: { $ifNull: ["$detectedAt", "$createdAt"] } } }],
+      { updatePipeline: true },
+    );
     console.log(`   🕓 firstDetectedAt backfilled: ${result.modifiedCount} pre-existing anomalies`);
   }
 

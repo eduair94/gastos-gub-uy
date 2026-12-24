@@ -229,7 +229,7 @@ export async function main(): Promise<DispatchSummary | void> {
       const doc = await CampaignSendModel.findOneAndUpdate(
         { campaignId: campaignKey, status: "queued" },
         { $set: { status: "sending", claimedAt: new Date() } },
-        { new: true },
+        { returnDocument: "after" },
       ).lean() as unknown as ClaimRow | null;
       if (!doc) break;
       claimed.push(doc);

@@ -605,7 +605,7 @@ async function runTopic(topic: SpendingTopic, opts: Options): Promise<void> {
         },
       },
     },
-  ]);
+  ], { updatePipeline: true });
 
   // A contract the rules no longer match (a term was tightened, a guard added) must
   // stop counting — otherwise the published total only ever grows. Full runs only:

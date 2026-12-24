@@ -6,8 +6,8 @@
 // Guarantees:
 //  - Single-flight: a lockfile mutex stops two deploys/builds overlapping and
 //    corrupting .output (the incident's ↺20 crash storm).
-//  - The build runs on a Nuxt-supported Node (18/20/22); it refuses/relocates
-//    off Node >=23 (the original outage trigger).
+//  - The build runs on a Nuxt-supported LTS Node (node-support.mjs); it relocates
+//    off any other version (the original outage trigger).
 //  - A failed or broken build NEVER touches the live .output — the site stays up.
 //  - The old cluster workers keep serving during the atomic swap + rolling reload.
 //  - Every swap/rollback restores a serving .output if any single step fails.
@@ -18,6 +18,7 @@
 //   node scripts/deploy-dashboard.mjs --dry-run  # build+verify+smoke only
 
 import { spawnSync, spawn } from 'node:child_process'
+import { isDeployBuildNode, supportsNuxt } from './node-support.mjs'
 import {
   existsSync, openSync, closeSync, writeSync, readFileSync,
   cpSync, rmSync, renameSync, unlinkSync, readdirSync, statSync, lstatSync,
@@ -154,20 +155,19 @@ function releaseLock() {
 
 // --------------------------------------------------------------- node resolver
 function resolveBuildNode() {
-  const major = Number(process.versions.node.split('.')[0])
-  if (major >= 18 && major <= 22) return process.execPath
+  if (isDeployBuildNode(process.versions.node)) return process.execPath
 
-  warn(`current Node ${process.versions.node} is unsupported by Nuxt 3.x (needs 18/20/22). Locating Node 22…`)
+  warn(`the build does not run on Node ${process.versions.node}. Locating a supported Node 22…`)
   if (process.env.DEPLOY_NODE && existsSync(process.env.DEPLOY_NODE)) {
     log(`using DEPLOY_NODE=${process.env.DEPLOY_NODE}`)
     return process.env.DEPLOY_NODE
   }
   const found = findNvmNode22()
   if (found) { log(`using Node 22 at ${found}`); return found }
-  die('no Node 22 found. Install it (nvm install 22) or set DEPLOY_NODE to a node 22 binary.')
+  die('no supported Node 22 found (>= 22.22.3). Install it (nvm install 22) or set DEPLOY_NODE to its binary.')
 }
 
-// Scan known version-manager stores for the highest v22.x node binary.
+// Scan known version-manager stores for the highest v22.x node binary Nuxt supports.
 function findNvmNode22() {
   const roots = []
   if (process.env.NVM_HOME) roots.push(process.env.NVM_HOME)                       // nvm-windows (custom path)
@@ -182,7 +182,7 @@ function findNvmNode22() {
     try { entries = readdirSync(root) } catch { continue }
     for (const name of entries) {
       const m = /^v?(22)\.(\d+)\.(\d+)$/.exec(name)
-      if (!m) continue
+      if (!m || !supportsNuxt(name)) continue
       const bin = IS_WIN ? join(root, name, 'node.exe') : join(root, name, 'bin', 'node')
       if (existsSync(bin)) hits.push({ minor: Number(m[2]), patch: Number(m[3]), bin })
     }

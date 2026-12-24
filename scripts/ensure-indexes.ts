@@ -19,7 +19,7 @@ import { MongoClient } from 'mongodb'
 import type { Db, IndexDirection } from 'mongodb'
 import { TenderForecastModel } from '../shared/models'
 
-config()
+config({ quiet: true })
 
 const MONGO_URI = process.env.MONGODB_URI || process.env.MONGO_URI
 const DB_NAME = 'gastos_gub'

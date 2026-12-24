@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 import type { Mailer, MailMessage, MailResult } from "./mailer";
 
 /**
@@ -9,7 +9,7 @@ import type { Mailer, MailMessage, MailResult } from "./mailer";
  * runs never crash — same contract as createMailer().
  */
 export class ColdMailer implements Mailer {
-  constructor(private transport: nodemailer.Transporter, private from: string, private replyTo?: string) {}
+  constructor(private transport: Transporter, private from: string, private replyTo?: string) {}
   async send(msg: MailMessage): Promise<MailResult> {
     try {
       const info = await this.transport.sendMail({

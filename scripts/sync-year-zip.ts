@@ -9,7 +9,7 @@ import { FileService } from "../src/services/file-service";
 import { Logger } from "../src/services/logger-service";
 import { ReleaseUploader } from "../src/uploaders/release-uploader";
 
-config();
+config({ quiet: true });
 
 async function main(): Promise<void> {
   const year = process.argv[2];

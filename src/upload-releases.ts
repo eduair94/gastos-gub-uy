@@ -7,7 +7,7 @@ import { Logger } from "./services/logger-service";
 import { ReleaseUploader } from "./uploaders/release-uploader";
 
 // Load environment variables
-config();
+config({ quiet: true });
 
 const DATA_DIR = path.join(__dirname, "..", "db");
 

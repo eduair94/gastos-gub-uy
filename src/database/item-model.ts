@@ -1,4 +1,4 @@
-import mongoose, { Document, Schema } from 'mongoose';
+import mongoose, { Document, type Model, Schema } from 'mongoose';
 
 interface IItem extends Document {
   // Release metadata
@@ -191,13 +191,12 @@ ItemSchema.index({ 'itemClassification.id': 1, sourceYear: 1 });
 ItemSchema.index({ awardDate: 1 });
 
 // Pre-save middleware to update lastUpdated
-ItemSchema.pre('save', function(next) {
+ItemSchema.pre('save', function() {
   this.lastUpdated = new Date();
-  next();
 });
 
 // Static method to create or update item
-ItemSchema.statics.createOrUpdate = async function(itemData: Partial<IItem>) {
+ItemSchema.statics.createOrUpdate = async function(this: Model<IItem>, itemData: Partial<IItem> & Pick<IItem, 'uniqueItemId'>) {
   const result = await this.findOneAndUpdate(
     { uniqueItemId: itemData.uniqueItemId },
     { 
@@ -208,7 +207,7 @@ ItemSchema.statics.createOrUpdate = async function(itemData: Partial<IItem>) {
     },
     { 
       upsert: true, 
-      new: true,
+      returnDocument: 'after',
       runValidators: true 
     }
   );

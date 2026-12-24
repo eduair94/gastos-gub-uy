@@ -40,7 +40,7 @@
 
 import fs from "fs";
 import path from "path";
-import type { PipelineStage } from "mongoose";
+import type { PipelineStage, Types } from "mongoose";
 import { AnomalyModel, ContractItemFeaturesModel, ReleaseModel } from "../../shared/models";
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { claudeRungFromEnv, ProviderRotator } from "../../shared/ai/rotator";
@@ -1133,7 +1133,7 @@ async function main(): Promise<void> {
 // ---- Loosely-typed lean-doc shapes (only the fields this job reads) ----
 
 interface AnomalyDoc {
-  _id: unknown;
+  _id: Types.ObjectId;
   releaseId: string;
   awardId?: string | null;
   severity: string;

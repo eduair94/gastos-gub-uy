@@ -198,15 +198,18 @@ export default defineNuxtConfig({
     ],
   },
 
-  // Installable PWA + the service worker that receives Web Push. injectManifest
-  // (not generateSW) because we ship a custom SW with push/notificationclick
-  // handlers. Runtime caching is deliberately NOT configured: only the hashed
+  // Installable PWA + the service worker that receives Web Push. buildSW (not
+  // generateSW) because we ship a custom SW with push/notificationclick
+  // handlers, written in TypeScript. @vite-pwa/nuxt 2 split the old
+  // injectManifest in two: that name is now only for an SW that needs no build. Runtime caching is deliberately NOT configured: only the hashed
   // build assets are precached, so SSR pages and /api responses always hit the
   // network and are never served stale.
   pwa: {
-    strategies: 'injectManifest',
-    srcDir: 'service-worker',
-    filename: 'sw.ts',
+    strategies: 'buildSW',
+    // Los navegadores ya tienen registrado /sw.js como script clásico. Otro nombre u otro tipo
+    // dejaría vivo el service worker viejo al lado del nuevo.
+    filename: 'sw.js',
+    swType: 'classic',
     registerType: 'autoUpdate',
     injectRegister: 'auto',
     manifest: {
@@ -227,10 +230,11 @@ export default defineNuxtConfig({
         { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
       ],
     },
-    injectManifest: {
+    // The Nuxt client entry chunk can exceed the 2 MiB default.
+    maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+    buildSW: {
+      swSrc: 'service-worker/sw.ts',
       globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
-      // The Nuxt client entry chunk can exceed the 2 MiB default.
-      maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
     },
     // The SW is off in `nuxt dev` — a caching SW over the HMR dev server is the
     // classic stale-asset trap. Test installability against a production preview.
@@ -262,11 +266,9 @@ export default defineNuxtConfig({
       { code: 'es', language: 'es-UY', name: 'Español', file: 'es.json', dir: 'ltr' },
       { code: 'en', language: 'en', name: 'English', file: 'en.json', dir: 'ltr' },
     ],
-    lazy: true,
     // The audience is Uruguayan and the data is Spanish. Never let a
     // browser Accept-Language header bounce a visitor to /en.
     detectBrowserLanguage: false,
-    bundle: { optimizeTranslationDirective: false },
     baseUrl: siteUrl,
   },
 

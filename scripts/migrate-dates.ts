@@ -2,7 +2,7 @@ import * as dotenv from 'dotenv';
 import { MongoClient } from 'mongodb';
 import type { IRelease } from '../shared/types/database';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/gastos_gub';
 const dbName = process.env.MONGODB_DB || 'gastos_gub';

@@ -12,7 +12,7 @@ router.get('/suppliers', async (req, res): Promise<any> => {
     }
 
     const suppliers = await SupplierPatternModel.find({
-      name: { $regex: query, $options: 'i' }
+      name: { $regex: String(query), $options: 'i' }
     })
     .select('supplierId name totalValue totalContracts')
     .limit(Number(limit))
@@ -41,7 +41,7 @@ router.get('/buyers', async (req, res): Promise<any> => {
     }
 
     const buyers = await BuyerPatternModel.find({
-      name: { $regex: query, $options: 'i' }
+      name: { $regex: String(query), $options: 'i' }
     })
     .select('buyerId name totalSpending totalContracts')
     .limit(Number(limit))

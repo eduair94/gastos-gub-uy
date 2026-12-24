@@ -5,6 +5,6 @@ import { config } from "dotenv";
 // Windows user env var was overriding the paid key in .env, forcing every AI-triage call onto the
 // 20 RPM free quota (429s). .env is this project's single source of truth (prod Mongo creds live
 // there too), so it must win.
-config({ override: true });
+config({ override: true, quiet: true });
 export const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://localhost:27017/gastos_gub'
 export const mongoDatabase = process.env.MONGODB_DB || process.env.MONGO_DATABASE || 'gastos_gub'

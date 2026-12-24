@@ -4,7 +4,7 @@ import app from "./api/server";
 import { Logger } from "./services/logger-service";
 
 // Load environment variables
-config();
+config({ quiet: true });
 
 const logger = new Logger();
 const PORT = process.env.PORT || 3600;

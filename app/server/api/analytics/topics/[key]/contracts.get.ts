@@ -1,4 +1,4 @@
-import type { FilterQuery } from 'mongoose'
+import type { QueryFilter } from 'mongoose'
 import { createError, defineEventHandler, getQuery, getRouterParam } from 'h3'
 import type { ITopicContract } from '../../../../../../shared/models'
 import { getTopic } from '../../../../../../shared/spending-topics'
@@ -37,7 +37,7 @@ export default defineEventHandler(async (event) => {
   const sortKey = (String(q.sort || 'amount') in SORTS ? String(q.sort) : 'amount') as keyof typeof SORTS
   const rejected = q.rejected === '1' || q.rejected === 'true'
 
-  const filter: FilterQuery<ITopicContract> = {
+  const filter: QueryFilter<ITopicContract> = {
     topicKey: topic.key,
     inTopic: !rejected,
   }

@@ -5,7 +5,7 @@ Vuetify 4 foundation and the custom primitives.
 
 ## Runtime contract
 
-- Nuxt 3 and Vue 3 render public pages SSR-first.
+- Nuxt 4 and Vue 3 render public pages SSR-first.
 - Vuetify 4 components are auto-resolved by `vite-plugin-vuetify`.
 - Do not add `import * as components from 'vuetify/components'`.
 - Directives stay eagerly registered because templates reference them by name.

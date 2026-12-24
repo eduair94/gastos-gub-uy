@@ -5,6 +5,7 @@
  *
  * Run:  npx tsx src/jobs/deadline-reminders.ts
  */
+import type { Types } from "mongoose";
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { SavedCallModel } from "../../shared/models/saved_call";
 import { OpenCallModel } from "../../shared/models/open_call";
@@ -41,7 +42,7 @@ async function main(): Promise<void> {
     .lean();
   const callMap = new Map(calls.map(c => [c.compraId, c as unknown as IOpenCall]));
 
-  interface Eligible { savedId: unknown; userId: string; compraId: string; daysBefore: number; call: IOpenCall }
+  interface Eligible { savedId: Types.ObjectId; userId: string; compraId: string; daysBefore: number; call: IOpenCall }
   const eligible: Eligible[] = [];
   for (const s of saved) {
     const call = callMap.get(s.compraId);

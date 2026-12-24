@@ -1,6 +1,6 @@
-# app/ — Nuxt 3 dashboard (frontend)
+# app/ — Nuxt 4 dashboard (frontend)
 
-The public and signed-in web UI of "Con la tuya, contribuyente". The stack is Nuxt 3.21.11 SSR: Vue 3, Vuetify 4, Pinia and `@nuxtjs/i18n` (es/en). It renders Uruguayan OCDS procurement data: explorers, anomaly and analytics surfaces, long-form investigations, an open-call ("llamados") monitor and an authenticated `/app` area.
+The public and signed-in web UI of "Con la tuya, contribuyente". The stack is Nuxt 4.7.1 SSR: Vue 3, Vuetify 4, Pinia and `@nuxtjs/i18n` (es/en). It renders Uruguayan OCDS procurement data: explorers, anomaly and analytics surfaces, long-form investigations, an open-call ("llamados") monitor and an authenticated `/app` area.
 
 Read the inline comments in [nuxt.config.ts](nuxt.config.ts) before you "simplify" it. Almost every block is measured performance surgery — see [Gotchas](#gotchas).
 

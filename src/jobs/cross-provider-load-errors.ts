@@ -56,9 +56,9 @@ import { Logger } from '../services/logger-service'
 /** The canonical "load error" marker: the second-stage AI classified the extreme price as a
  *  data-entry mistake (wrong quantity/decimals or wrong currency), not a real overprice. */
 const LOAD_ERROR = {
-  'aiVerdict.explainable': 'yes',
-  'aiVerdict.category': { $in: LOAD_ERROR_CATEGORIES as unknown as string[] },
-} as const
+  'aiVerdict.explainable': 'yes' as const,
+  'aiVerdict.category': { $in: [...LOAD_ERROR_CATEGORIES] },
+}
 const BULK_BATCH = 500
 const TOP_BUYERS_PER_PROVIDER = 8
 const TOP_RUBROS_PER_PROVIDER = 6

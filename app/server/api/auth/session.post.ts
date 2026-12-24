@@ -68,7 +68,7 @@ export default defineEventHandler(async (event) => {
   const user = await UserModel.findOneAndUpdate(
     { uid: decoded.uid },
     update,
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: 'after' },
   ).lean()
 
   setCookie(event, SESSION_COOKIE, sessionCookie, {

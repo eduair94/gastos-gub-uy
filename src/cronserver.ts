@@ -5,7 +5,7 @@ import cron from "node-cron";
 import { promisify } from "util";
 // Load .env as early as possible so process.env values are available
 import dotenv from "dotenv";
-dotenv.config();
+dotenv.config({ quiet: true });
 
 import { DatabaseService } from "./services/database-service";
 import { Logger } from "./services/logger-service";
@@ -818,7 +818,6 @@ class CronServer {
         await this.runDailyUploadJob();
       },
       {
-        scheduled: true,
         timezone: "America/Montevideo", // Uruguay timezone
       }
     );
@@ -835,7 +834,7 @@ class CronServer {
       async () => {
         await this.runAnalyticsJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Analytics job scheduled with expression: ${analyticsExpression} (Uruguay timezone)`);
 
@@ -847,7 +846,7 @@ class CronServer {
       async () => {
         await this.runAnomalyJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Anomaly job scheduled with expression: ${anomalyExpression} (Uruguay timezone)`);
 
@@ -860,7 +859,7 @@ class CronServer {
       async () => {
         await this.runRecentAnomalyAiBatch(true);
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`AI anomaly retry/backfill scheduled with expression: ${anomalyAiExpression} (Uruguay timezone)`);
 
@@ -873,7 +872,6 @@ class CronServer {
         await this.runReconcileJob();
       },
       {
-        scheduled: true,
         timezone: "America/Montevideo",
       }
     );
@@ -890,7 +888,7 @@ class CronServer {
       async () => {
         await this.runOpenCallsJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Open-calls sync scheduled with expression: ${openCallsExpression} (Uruguay timezone)`);
 
@@ -901,7 +899,7 @@ class CronServer {
       async () => {
         await this.runRemindersJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Deadline reminders scheduled with expression: ${remindersExpression} (Uruguay timezone)`);
 
@@ -912,7 +910,7 @@ class CronServer {
       async () => {
         await this.runDigestJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Alert digest scheduled with expression: ${digestExpression} (Uruguay timezone)`);
 
@@ -925,7 +923,7 @@ class CronServer {
       async () => {
         await this.runNewsletterJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Weekly newsletter scheduled with expression: ${newsletterExpression} (Uruguay timezone)`);
 
@@ -939,7 +937,7 @@ class CronServer {
       async () => {
         await this.runDailyInvestigationJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Daily investigation scheduled with expression: ${dailyInvestigationExpression} (Uruguay timezone)`);
 
@@ -952,7 +950,7 @@ class CronServer {
       async () => {
         await this.runDailyNewsletterJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Daily newsletter scheduled with expression: ${dailyNewsletterExpression} (Uruguay timezone)`);
 
@@ -980,7 +978,7 @@ class CronServer {
           this.isPliegoSummaryRunning = false;
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Pliego AI summary scheduled with expression: ${pliegoSummaryExpression} (Uruguay timezone)`);
 
@@ -993,7 +991,7 @@ class CronServer {
       async () => {
         await this.runCatalogImportJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`SICE catalog import scheduled with expression: ${catalogExpression} (Uruguay timezone)`);
 
@@ -1006,7 +1004,7 @@ class CronServer {
       async () => {
         await this.runCrossProviderJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Provider anomaly cross-reference scheduled with expression: ${crossProviderExpression} (Uruguay timezone)`);
 
@@ -1019,7 +1017,7 @@ class CronServer {
       async () => {
         await this.runLoadErrorProviderJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Provider load-error cross-reference scheduled with expression: ${loadErrorProviderExpression} (Uruguay timezone)`);
 
@@ -1031,7 +1029,7 @@ class CronServer {
       async () => {
         await this.runOrganismGroupJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Organism-group refresh scheduled with expression: ${organismGroupExpression} (Uruguay timezone)`);
 
@@ -1050,7 +1048,7 @@ class CronServer {
           this.logger.error("Dept-indicators refresh failed:", error instanceof Error ? error : String(error));
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Dept-indicators refresh scheduled with expression: ${deptIndicatorsExpression} (Uruguay timezone)`);
 
@@ -1070,7 +1068,7 @@ class CronServer {
           this.logger.error("Integrity-signals refresh failed:", error instanceof Error ? error : String(error));
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Integrity-signals refresh scheduled with expression: ${integritySignalsExpression} (Uruguay timezone)`);
 
@@ -1088,7 +1086,7 @@ class CronServer {
           this.logger.error("JUTEP omisos load failed:", error instanceof Error ? error : String(error));
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`JUTEP omisos load scheduled with expression: ${jutepExpression} (Uruguay timezone)`);
 
@@ -1108,7 +1106,7 @@ class CronServer {
           this.logger.error("UDECO sanctions load failed:", error instanceof Error ? error : String(error));
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`UDECO sanctions load scheduled with expression: ${udecoExpression} (Uruguay timezone)`);
 
@@ -1128,7 +1126,7 @@ class CronServer {
           this.logger.error("Judicial spending load failed:", error instanceof Error ? error : String(error));
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Judicial spending load scheduled with expression: ${judicialExpression} (Uruguay timezone)`);
 
@@ -1149,7 +1147,7 @@ class CronServer {
           this.logger.error("Acta bidder extraction failed:", error instanceof Error ? error : String(error));
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Acta bidder extraction scheduled with expression: ${actaBiddersExpression} (Uruguay timezone)`);
 
@@ -1173,7 +1171,7 @@ class CronServer {
           this.logger.error("HTML bidder scrape failed:", error instanceof Error ? error : String(error));
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`HTML bidder scrape scheduled with expression: ${callBiddersExpression} (Uruguay timezone)`);
 
@@ -1195,7 +1193,7 @@ class CronServer {
           this.logger.error("Court of Accounts resolution scrape failed:", error instanceof Error ? error : String(error));
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Court of Accounts scrape scheduled with expression: ${tcrExpression} (Uruguay timezone)`);
 
@@ -1219,7 +1217,7 @@ class CronServer {
           this.logger.error("YouTube channel stats refresh failed:", error instanceof Error ? error : String(error));
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`YouTube channel stats scheduled with expression: ${youtubeChannelsExpression} (Uruguay timezone)`);
 
@@ -1249,7 +1247,7 @@ class CronServer {
           this.logger.error("Parlamento session summaries failed:", error instanceof Error ? error : String(error));
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Parlamento summaries scheduled with expression: ${parlamentoExpression} (Uruguay timezone)`);
 
@@ -1269,7 +1267,7 @@ class CronServer {
           this.logger.error("Organism news refresh failed:", error instanceof Error ? error : String(error));
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Organism news refresh scheduled with expression: ${organismNewsExpression} (Uruguay timezone)`);
 
@@ -1289,7 +1287,7 @@ class CronServer {
           this.logger.error("Spending-trend refresh failed:", error instanceof Error ? error : String(error));
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Spending-trend refresh scheduled with expression: ${spendingTrendExpression} (Uruguay timezone)`);
 
@@ -1309,7 +1307,7 @@ class CronServer {
           this.logger.error("Purchasing-contacts refresh failed:", error instanceof Error ? error : String(error));
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Purchasing-contacts refresh scheduled with expression: ${contactsExpression} (Uruguay timezone)`);
 
@@ -1323,7 +1321,7 @@ class CronServer {
       async () => {
         await this.runProductVariantsJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Product-variant refresh scheduled with expression: ${productVariantsExpression} (Uruguay timezone)`);
 
@@ -1337,7 +1335,7 @@ class CronServer {
       async () => {
         await this.runTopicSpendingJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Topic-spending refresh scheduled with expression: ${topicSpendingExpression} (Uruguay timezone)`);
 
@@ -1350,7 +1348,7 @@ class CronServer {
       async () => {
         await this.runWebhooksJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Webhook delivery scheduled with expression: ${webhooksExpression} (Uruguay timezone)`);
 
@@ -1365,7 +1363,7 @@ class CronServer {
       async () => {
         await this.runTenderForecastJob();
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`Tender-forecast refresh scheduled with expression: ${tenderForecastExpression} (Uruguay timezone)`);
 
@@ -1395,7 +1393,7 @@ class CronServer {
           this.logger.error("RUPE registry refresh failed:", error instanceof Error ? error : String(error));
         }
       },
-      { scheduled: true, timezone: "America/Montevideo" }
+      { timezone: "America/Montevideo" }
     );
     this.logger.info(`RUPE registry refresh scheduled with expression: ${rupeExpression} (Uruguay timezone)`);
   }
