@@ -4,11 +4,11 @@
 export const lightPalette = {
   'primary': '#37658f', // celeste-deep — clears AA on paper AND on every tint
   'secondary': '#536672', // grafito — was #64757f, three percent off the token
-  'accent': '#8a6318', // sol-deep. Reserved for money.
+  'accent': '#835e17', // sol-deep. Reserved for money.
   'error': '#b2423b', // alerta
   'info': '#5e93c4', // celeste
   'success': '#37705a', // verde — clears AA as a tonal chip label too
-  'warning': '#8a6318',
+  'warning': '#835e17',
   'background': '#eef1f2', // paper
   'surface': '#ffffff',
   'surface-variant': '#e2e7e9',

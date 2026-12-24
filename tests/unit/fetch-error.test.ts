@@ -22,6 +22,7 @@ assert.equal(fetchErrorStatus(null), 0, 'sin error → 0')
 
 // 404 sólo cuando la API lo dice, o cuando contestó bien sin dato.
 assert.equal(detailFetchStatus({ statusCode: 404 }, false), 404, 'la API dijo 404')
+assert.equal(detailFetchStatus({ statusCode: 400 }, false), 404, 'identificador mal formado → 404')
 assert.equal(detailFetchStatus(null, false), 404, 'respuesta vacía → 404')
 
 // Un fallo transitorio NUNCA es 404: el rastreador sacaría del índice una página que existe.

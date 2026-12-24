@@ -10,7 +10,7 @@ colors:
   celeste: "#5e93c4"
   celesteDeep: "#3c6d9c"
   celesteWash: "#dce8f3"
-  money: "#8a6318"
+  money: "#835e17"
   moneyRule: "#d9a441"
   alert: "#b2423b"
   active: "#3c7860"

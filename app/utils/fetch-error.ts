@@ -12,8 +12,9 @@ export function fetchErrorStatus(error: unknown): number {
 /**
  * Qué código tiene que contestar una página de detalle después de pedir su dato a la API.
  *
- * UN 5xx NO ES UN 404. Contestá 404 sólo en dos casos: la API dijo 404, o la API contestó bien
- * y no trajo nada. Cualquier otro fallo es transitorio y sale con su propio código, o con 503
+ * UN 5xx NO ES UN 404. Contestá 404 sólo en tres casos: la API dijo 404, la API dijo 400 porque
+ * el identificador de la URL no tiene forma válida, o la API contestó bien y no trajo nada.
+ * Cualquier otro fallo es transitorio y sale con su propio código, o con 503
  * cuando no trae código.
  *
  * POR QUÉ IMPORTA. Un 404 le dice al rastreador que la página ya no existe, y la saca del
@@ -24,7 +25,7 @@ export function fetchErrorStatus(error: unknown): number {
  */
 export function detailFetchStatus(error: unknown, hasData: boolean): number | null {
   const status = fetchErrorStatus(error)
-  if (status === 404 || (!error && !hasData)) return 404
+  if (status === 404 || status === 400 || (!error && !hasData)) return 404
   if (!error) return null
   return status >= 400 ? status : 503
 }

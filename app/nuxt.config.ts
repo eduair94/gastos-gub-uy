@@ -197,6 +197,16 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    // Sin `X-Frame-Options`, otro sitio puede meter el área con sesión en un marco y robar clics.
+    '/**': {
+      headers: {
+        'X-Frame-Options': 'SAMEORIGIN',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Strict-Transport-Security': 'max-age=15552000',
+      },
+    },
+
     // RSS readers poll frequently. Cache each personalised query independently
     // in the same Redis-backed SWR layer as the public APIs, so subscriptions
     // keep receiving the last good feed through a brief Mongo or deploy blip.
