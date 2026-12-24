@@ -12,8 +12,15 @@
 export const SITE_USER_AGENT = "gastos-gub/1.0 (+https://conlatuya.checkleaked.cc)";
 export const MAX_REFUSALS_IN_A_ROW = 10;
 
-/** Devuelve el contenido, o null si el archivo no está o el pedido falla. Lanza si el sitio rechaza en serie. */
-export type SiteReader = (url: string) => Promise<Buffer | null>;
+export interface SiteFile {
+  /** El contenido, o null si el sitio no lo entregó. */
+  body: Buffer | null;
+  /** El sitio contestó 404: el archivo no existe. Un corte o un rechazo no dicen eso. */
+  notFound: boolean;
+}
+
+/** Lanza si el sitio rechaza en serie. */
+export type SiteReader = (url: string) => Promise<SiteFile>;
 
 export function createSiteReader(options: { timeoutMs: number; fetchImpl?: typeof fetch }): SiteReader {
   const doFetch = options.fetchImpl ?? fetch;
@@ -30,13 +37,13 @@ export function createSiteReader(options: { timeoutMs: number; fetchImpl?: typeo
       status = res.status;
       if (res.ok) body = Buffer.from(await res.arrayBuffer());
     } catch {
-      return null;
+      return { body: null, notFound: false };
     }
 
     refusalsInARow = status === 403 || status === 429 ? refusalsInARow + 1 : 0;
     if (refusalsInARow >= MAX_REFUSALS_IN_A_ROW) {
       throw new Error(`comprasestatales.gub.uy rechazó ${refusalsInARow} pedidos seguidos (HTTP ${status})`);
     }
-    return body;
+    return { body, notFound: status === 404 };
   };
 }

@@ -154,7 +154,7 @@ async function run(options: Options): Promise<void> {
     if (!compraId) continue;
     const url = detailUrl(compraId);
 
-    const page = await read(url);
+    const { body: page } = await read(url);
     await new Promise((r) => setTimeout(r, DELAY_MS));
 
     if (page === null) {

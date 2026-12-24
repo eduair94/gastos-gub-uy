@@ -16,7 +16,10 @@
  *
  * BE GENTLE WITH THE SOURCE. comprasestatales.gub.uy is the same host the pliego and reiteración
  * probes hit, and a previous session throttled it by grinding. Serial, delayed, resumable: every
- * probed call is recorded (including the silent ones) so a re-run never re-fetches.
+ * probed call is recorded (including the silent ones) so a re-run never re-fetches. Una compra sin
+ * acta publicada también queda anotada (`published: false`) y se vuelve a mirar a los
+ * MISSING_RETRY_DAYS. Sin esa anotación, 194 de 382 pedidos de la cola del 24-12-2026 eran actas
+ * inexistentes que el job pedía otra vez cada noche.
  *
  * Usage:
  *   npx tsx src/jobs/extract-acta-bidders.ts --limit=200
@@ -32,6 +35,7 @@ import { createSiteReader } from "./lib/comprasestatales-reader";
 const DELAY_MS = 800;
 const DEFAULT_LIMIT = 200;
 const FETCH_TIMEOUT_MS = 60_000;
+const MISSING_RETRY_DAYS = 30;
 
 /**
  * Only competitive procedures. On a Compra Directa there is nothing to compete for, so "who else
@@ -64,10 +68,24 @@ function parseArgs(argv: string[]): Options {
 const compraIdFromOcid = (ocid: string): string => ocid.split("-").pop() ?? "";
 const actaUrl = (compraId: string): string => `https://www.comprasestatales.gub.uy/Resoluciones/acta_${compraId}.pdf`;
 
+/** Anota que la compra no tiene acta publicada. Nunca pisa los oferentes de un acta ya leída. */
+async function saveMissing(ocid: string, compraId: string, url: string): Promise<void> {
+  await ActaBiddersModel.updateOne(
+    { ocid },
+    {
+      $set: { probedAt: new Date(), published: false },
+      $setOnInsert: { compraId, actaUrl: url, found: false, count: null, bidders: [], marker: null, excerpt: null, textChars: 0 },
+    },
+    { upsert: true }
+  );
+}
+
 async function run(options: Options): Promise<void> {
   const started = Date.now();
   if (!process.env.MONGO_SOCKET_TIMEOUT_MS) process.env.MONGO_SOCKET_TIMEOUT_MS = String(30 * 60 * 1000);
   await connectToDatabase();
+
+  const retryMissingBefore = new Date(started - MISSING_RETRY_DAYS * 24 * 60 * 60 * 1000);
 
   // Competitive calls that already have an award, minus the ones already probed.
   const match: Record<string, unknown> = options.ocid
@@ -97,6 +115,7 @@ async function run(options: Options): Promise<void> {
                 from: "acta_bidders",
                 localField: "_id",
                 foreignField: "ocid",
+                pipeline: [{ $match: { $or: [{ published: { $ne: false } }, { probedAt: { $gte: retryMissingBefore } }] } }],
                 as: "seen",
               },
             },
@@ -124,10 +143,11 @@ async function run(options: Options): Promise<void> {
     if (!compraId) continue;
     const url = actaUrl(compraId);
 
-    const buf = await read(url);
+    const { body: buf, notFound } = await read(url);
     await new Promise((r) => setTimeout(r, DELAY_MS));
     if (!buf) {
       missing++;
+      if (notFound && !options.dryRun) await saveMissing(ocid, compraId, url);
       continue;
     }
     fetched++;
@@ -151,6 +171,7 @@ async function run(options: Options): Promise<void> {
           compraId,
           actaUrl: url,
           probedAt: new Date(),
+          published: true,
           found: Boolean(parsed),
           count: parsed?.count ?? null,
           bidders: parsed?.bidders ?? [],

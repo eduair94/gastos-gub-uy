@@ -18,9 +18,19 @@
  */
 import zlib from "node:zlib";
 
-/** Every stream in the file: inflated when deflated, raw when not. */
-function streams(buf: Buffer): string[] {
-  const out: string[] = [];
+/** ¿El diccionario del objeto que contiene este `stream` declara una imagen? */
+function isImageStream(buf: Buffer, streamAt: number, previousEnd: number): boolean {
+  const objectAt = Math.max(buf.lastIndexOf(" obj", streamAt), previousEnd);
+  return /\/Subtype\s*\/Image\b/.test(buf.toString("latin1", objectAt, streamAt));
+}
+
+/**
+ * Every non-image stream in the file, one at a time: inflated when deflated, raw when not.
+ *
+ * NO LEAS LAS IMÁGENES. Un acta escaneada ocupa cientos de MB descomprimida: la 1125212 pesa 58 MB y
+ * sus 19 imágenes suman 449 MB. Leerlas como texto agotó los 2 GB del job el 24-12-2026.
+ */
+function* streams(buf: Buffer): Generator<string> {
   let idx = 0;
   while (true) {
     const start = buf.indexOf("stream", idx);
@@ -31,7 +41,9 @@ function streams(buf: Buffer): string[] {
     const end = buf.indexOf("endstream", from);
     if (end === -1) break;
     const raw = buf.subarray(from, end);
+    const isImage = isImageStream(buf, start, idx);
     idx = end + 9;
+    if (isImage) continue;
     let text: string;
     try {
       text = zlib.inflateSync(raw).toString("latin1");
@@ -42,9 +54,8 @@ function streams(buf: Buffer): string[] {
         text = raw.toString("latin1");
       }
     }
-    out.push(text);
+    yield text;
   }
-  return out;
 }
 
 /**

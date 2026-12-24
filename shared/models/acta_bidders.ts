@@ -21,6 +21,8 @@ export interface IActaBidders {
   actaUrl: string;
   /** When the acta was last fetched and parsed. Present even when nothing was found. */
   probedAt: Date;
+  /** `false`: la compra no tiene acta publicada (404). Ausente en las filas anteriores al 24-12-2026, que sí la tenían. */
+  published?: boolean | undefined;
   /** Did the acta enumerate the offers, or state there was exactly one? */
   found: boolean;
   /** Offers the acta accounts for. Null when it said nothing. */
@@ -41,6 +43,7 @@ const ActaBiddersSchema = new Schema<IActaBidders>(
     compraId: { type: String, required: true },
     actaUrl: { type: String, required: true },
     probedAt: { type: Date, required: true },
+    published: { type: Boolean },
     found: { type: Boolean, required: true, default: false },
     count: { type: Number, default: null },
     bidders: { type: [String], default: [] },
