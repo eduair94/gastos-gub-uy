@@ -36,3 +36,15 @@ export function authError(e: unknown, t: (key: string) => string): string {
 
   return t(MESSAGE_KEYS[code] ?? 'auth.genericError')
 }
+
+/** Los códigos que dicen si un email tiene cuenta. Un extraño no tiene que poder averiguarlo. */
+const REVEALS_ACCOUNT = new Set(['auth/user-not-found', 'auth/user-disabled'])
+
+/**
+ * El mensaje para un pedido de contraseña nueva que falló, o `null` si hay que mostrar el mismo
+ * aviso que en el éxito. Sin esto, un email vacío o sin conexión leía «te enviamos instrucciones».
+ */
+export function resetError(error: unknown, t: (key: string) => string): string | null {
+  const code = (error as { code?: string } | null)?.code ?? ''
+  return REVEALS_ACCOUNT.has(code) ? null : authError(error, t)
+}

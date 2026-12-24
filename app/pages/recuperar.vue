@@ -16,16 +16,17 @@ const error = ref('')
 async function doReset() {
   error.value = ''
   loading.value = true
-  // Measured on the request, not the outcome: the handler reports success either way
-  // so it never reveals whether the address has an account.
+  // Measured on the request, not the outcome.
   track('password_reset_request')
   try {
     await sendReset(email.value)
     sent.value = true
   }
-  catch {
-    // Never reveal whether the email exists.
-    sent.value = true
+  catch (e) {
+    // Never reveal whether the email exists; any other failure is told as it is.
+    const message = resetError(e, t)
+    if (message) error.value = message
+    else sent.value = true
   }
   finally {
     loading.value = false

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { authError } from '../../app/utils/auth-error'
+import { authError, resetError } from '../../app/utils/auth-error'
 import { safeRedirect } from '../../app/utils/safe-redirect'
 
 const locale = (code: string) => JSON.parse(readFileSync(resolve(__dirname, `../../app/i18n/locales/${code}.json`), 'utf8'))
@@ -34,6 +34,12 @@ assert.equal(authError({ code: 'auth/user-not-found' }, t), authError({ code: 'a
 assert.equal(authError({ code: 'auth/popup-closed-by-user' }, t), '', 'ventana cerrada → nada')
 // El mensaje del servidor gana.
 assert.equal(authError({ data: { statusMessage: 'Cuenta deshabilitada' } }, t), 'Cuenta deshabilitada', 'mensaje del servidor')
+
+// Contraseña nueva: el email vacío y la falta de conexión se dicen; que no haya cuenta, no.
+assert.equal(resetError({ code: 'auth/missing-email' }, t), 'auth.errors.email', 'email vacío')
+assert.equal(resetError({ code: 'auth/network-request-failed' }, t), 'auth.errors.network', 'sin conexión')
+assert.equal(resetError({ code: 'auth/user-not-found' }, t), null, 'no revela que no hay cuenta')
+assert.equal(resetError({ code: 'auth/user-disabled' }, t), null, 'no revela que la cuenta existe')
 
 assert.equal(safeRedirect('/app/alertas?new=1', '/app'), '/app/alertas?new=1', 'ruta del sitio')
 assert.equal(safeRedirect('/', '/app'), '/', 'portada')
