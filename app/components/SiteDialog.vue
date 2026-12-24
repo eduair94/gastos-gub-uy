@@ -14,25 +14,27 @@ defineProps<{ label: string }>()
 let trigger: HTMLElement | null = null
 
 // `sync`: hay que leer el foco antes de que Vuetify lo mueva adentro del diálogo.
-watch(open, (isOpen) => {
-  if (!isOpen || import.meta.server) return
-  const active = document.activeElement
-  trigger = active instanceof HTMLElement && active !== document.body ? active : null
-}, { flush: 'sync', immediate: true })
-
-function restoreFocus() {
+watch(open, async (isOpen) => {
+  if (import.meta.server) return
+  if (isOpen) {
+    const active = document.activeElement
+    trigger = active instanceof HTMLElement && active !== document.body ? active : null
+    return
+  }
   const target = trigger
   trigger = null
-  // Una acción del diálogo pudo llevar el foco a otra parte: ahí se queda.
-  if (document.activeElement === document.body && target?.isConnected) target.focus({ preventScroll: true })
-}
+  await nextTick()
+  // Una acción del diálogo pudo llevar el foco a otra parte de la página: ahí se queda.
+  const active = document.activeElement
+  const lost = !active || active === document.body || active.closest('.v-overlay')
+  if (lost && target?.isConnected) target.focus({ preventScroll: true })
+}, { flush: 'sync', immediate: true })
 </script>
 
 <template>
   <v-dialog
     v-model="open"
     :aria-label="label"
-    @after-leave="restoreFocus"
   >
     <slot />
   </v-dialog>
