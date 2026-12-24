@@ -15,6 +15,9 @@ spending analytics), sourced from [comprasestatales.gub.uy](https://www.comprase
 releases. **Read endpoints need no authentication**; a free API key raises your rate limit and unlocks
 your account features (alerts, saved calls) for Zapier / MCP integrations — see **Authentication** below.
 
+Every read endpoint sends \`Access-Control-Allow-Origin: *\`, so a web page or a notebook can call it directly from the
+browser. Writes do not: call them from a server, where your key stays private.
+
 Use it freely to build dashboards, run research, or check public spending. 💛
 
 ### Quick start
