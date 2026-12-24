@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import vuetify, { transformAssetUrls } from 'vite-plugin-vuetify'
+import { themeBootCss, themeBootScript } from './utils/theme'
 
 // The public origin. Needed by sitemap/robots and to emit absolute
 // canonical + og:url tags, which must never be relative.
@@ -509,6 +510,9 @@ export default defineNuxtConfig({
 
     head: {
       htmlAttrs: { lang: 'es-UY' },
+      // El tema oscuro se decide antes del primer pintado. Ver utils/theme.ts.
+      script: [{ key: 'theme-boot', innerHTML: themeBootScript, tagPriority: 'critical' }],
+      style: [{ key: 'theme-boot', innerHTML: themeBootCss, tagPriority: 'critical' }],
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },

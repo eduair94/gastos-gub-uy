@@ -73,8 +73,9 @@ function showSectionHeads(n: NavNode): boolean {
   return (n.sections?.length ?? 0) > 1
 }
 
-// Theme is a preference, so it survives reloads. First visit follows the
-// OS rather than assuming light.
+// Theme is a preference, so it survives reloads. Until the reader chooses,
+// the page follows the OS. The head script in utils/theme.ts paints the same
+// answer before mount; this only brings Vuetify's theme in line with it.
 const isDark = ref(false)
 
 function applyTheme(dark: boolean) {
@@ -82,19 +83,16 @@ function applyTheme(dark: boolean) {
   theme.change(dark ? 'contribuyenteDark' : 'contribuyente')
   if (import.meta.client) {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-    localStorage.setItem('cltc-theme', dark ? 'dark' : 'light')
   }
 }
 
-onMounted(() => {
-  const saved = localStorage.getItem('cltc-theme')
-  applyTheme(saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches)
-})
+onMounted(() => applyTheme(prefersDark()))
 
 const { track } = useAnalytics()
 
 function toggleTheme() {
   applyTheme(!isDark.value)
+  localStorage.setItem(THEME_STORAGE_KEY, isDark.value ? 'dark' : 'light')
   // applyTheme has flipped isDark to the new value already.
   track('theme_toggle', { theme: isDark.value ? 'dark' : 'light' })
 }
