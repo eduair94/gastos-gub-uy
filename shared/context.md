@@ -40,6 +40,7 @@ Barrel: [models/index.ts](models/index.ts) exports 32 of 39 models. Import the o
 | [dept_indicators.ts](models/dept_indicators.ts) | `dept_indicators` | PRECOMPUTED per `{buyerId,year}` for /analytics/partidos. Weekly `refresh-dept-indicators`. |
 | [email_campaign.ts](models/email_campaign.ts) | `email_campaigns` | Cold-email campaign definition. |
 | [email_suppression.ts](models/email_suppression.ts) | `email_suppressions` | Ley 18.331 opt-out store, unique email. |
+| [cron_run.ts](models/cron_run.ts) | `cron_runs` | Last run of each cron job that resumes after a deploy. No `finishedAt` = the process died. |
 | [data_repair.ts](models/data_repair.ts) | `data_repairs` | One doc per finished one-pass data repair. `_id` = repair name. |
 | [portal_day.ts](models/portal_day.ts) | `portal_days` | One doc per day of portal awards already stored. A missing day is pending. Feeds the notice in `PortalGapNotice.vue`. |
 | [official_total_check.ts](models/official_total_check.ts) | `official_total_checks` | One doc per award already compared with the official page. Makes `correct-lumpsum-artifacts` incremental. `_id` = release id. |

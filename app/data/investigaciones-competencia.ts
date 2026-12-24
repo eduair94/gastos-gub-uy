@@ -272,6 +272,7 @@ export const EXTERNAL_SOURCES = [
   {
     key: 'antecedente',
     items: [
+      { label: 'Tribunal de Cuentas — E.E. 6159/21, medida preparatoria sobre la Licitación Pública 102394 (09/03/2022)', url: 'https://www.tcr.gub.uy/resoluciones_busqueda.php?id=38183' },
       { label: 'Brecha — El Tribunal de Cuentas alerta presunta colusión en licitaciones de ANTEL (20/05/2022)', url: 'https://brecha.com.uy/acuerdo-de-precios-el-tribunal-de-cuentas-alerta-presunta-colusion-en-licitaciones-de-antel/' },
       { label: 'la diaria — Antel analizará presuntos sobrecostos en licitaciones de fibra óptica (11/2021)', url: 'https://ladiaria.com.uy/politica/articulo/2021/11/autoridades-de-antel-analizaran-presuntos-sobrecostos-en-licitaciones-para-la-instalacion-de-fibra-optica/' },
     ],
@@ -327,7 +328,7 @@ export const COMPETENCIA_CONTENT = {
     precedenteTitle: 'Ya pasó acá, y hace poco',
     precedente: [
       'A fines de 2021 ANTEL adjudicó siete licitaciones para instalar fibra óptica en distintas zonas del país. El Tribunal de Cuentas remitió esos siete expedientes a la Comisión de Promoción y Defensa de la Competencia para que analizara si se configuraban prácticas prohibidas. Según la crónica de Brecha, entre las empresas que participaron figuran Saceem, Stiler, Ciemsa, CEI, Gofinal, Montelecnor, Electrosistemas, SIE y Oritecno, y lo que llamó la atención fue que empresas competidoras en un llamado aparecieran consorciadas en otro. En paralelo, un director de ANTEL planteó sobrecostos por unos diez millones de dólares atribuidos al cambio de mecanismo de adjudicación.',
-      'La aclaración va entera, no achicada: remitir un expediente no es una condena, no nos consta que haya habido sanción, y no pudimos leer el documento del Tribunal —nuestra base de resoluciones está vacía—, así que lo anterior se apoya en la prensa citada al pie. Se cuenta porque una de las empresas que aparece más abajo en este trabajo, Electrosistemas S.A., figura en esa lista. Que el nombre aparezca en los dos lados no dice nada sobre los llamados de UTE de 2025 que medimos acá: dice que la pregunta ya se la hizo un organismo de control.',
+      'La aclaración va entera, no achicada: remitir un expediente no es una condena, no nos consta que haya habido sanción, y lo anterior se apoya en la prensa citada al pie. El archivo del Tribunal confirma una parte: el expediente E.E. 6159/21, del 9 de marzo de 2022, registra que la Comisión comunicó el inicio de una medida preparatoria «a fin de estudiar las condiciones de competencia en la Licitación Pública Nº 102394», de fibra óptica en Cerro Largo, Treinta y Tres y Lavalleja. La resolución completa es un escaneo y no la citamos. Se cuenta porque una de las empresas que aparece más abajo en este trabajo, Electrosistemas S.A., figura en esa lista. Que el nombre aparezca en los dos lados no dice nada sobre los llamados de UTE de 2025 que medimos acá: dice que la pregunta ya se la hizo un organismo de control.',
     ],
 
     verifTag: 'Verificación',
@@ -453,7 +454,7 @@ export const COMPETENCIA_CONTENT = {
     precedenteTitle: 'It already happened here, recently',
     precedente: [
       'In late 2021 the state telecom company ANTEL awarded seven tenders to install fibre optic networks around the country. The Court of Auditors referred those seven files to the Competition Commission to assess whether prohibited practices had occurred. According to Brecha, the firms involved include Saceem, Stiler, Ciemsa, CEI, Gofinal, Montelecnor, Electrosistemas, SIE and Oritecno, and what drew attention was that companies competing in one tender appeared as consortium partners in another. Separately, an ANTEL director raised alleged cost overruns of about ten million dollars attributed to a change in the award mechanism.',
-      'The caveat goes in whole, not trimmed: referring a file is not a conviction, we have no record of any sanction, and we could not read the Court\'s document — our resolutions collection is empty — so the above rests on the press cited below. We report it because one of the companies appearing further down in this piece, Electrosistemas S.A., is on that list. Its name appearing in both places says nothing about the 2025 tenders we measured here: it says an oversight body has already asked the question.',
+      'The caveat goes in whole, not trimmed: referring a file is not a conviction, we have no record of any sanction, and the above rests on the press cited below. The Court\'s archive confirms part of it: file E.E. 6159/21, of 9 March 2022, records that the Commission opened a preparatory measure to study the conditions of competition in Public Tender 102394, for fibre in Cerro Largo, Treinta y Tres and Lavalleja. The full ruling is a scan and we do not quote it. We report it because one of the companies appearing further down in this piece, Electrosistemas S.A., is on that list. Its name appearing in both places says nothing about the 2025 tenders we measured here: it says an oversight body has already asked the question.',
     ],
 
     verifTag: 'Verification',

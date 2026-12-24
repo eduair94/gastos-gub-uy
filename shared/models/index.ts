@@ -92,6 +92,8 @@ export * from "./official_total_check";
 
 // Reparaciones de datos ya terminadas (data_repairs)
 export * from "./data_repair";
+// La última corrida de los trabajos que se retoman tras un deploy (cron_runs)
+export * from "./cron_run";
 
 // Días de adjudicaciones incorporados desde el portal (portal_days)
 export * from "./portal_day";

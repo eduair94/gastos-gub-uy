@@ -187,7 +187,7 @@ npm run lint     # eslint src --ext .ts
 | `5 * * * *` | ingest (`ReleaseUploaderNew`, in-process) → `jobs/reconcile-award-amendments --since-days=10` → organism-groups only if `corrected > 0` |
 | `20 * * * *` | `jobs/sync-open-calls` |
 | `*/2 * * * *` | `jobs/webhooks/run` |
-| `30 */6 * * *` | `jobs/refresh-exchange-rates` → `jobs/refresh-analytics` → `populate-filters` → `jobs/refresh-product-analytics` |
+| `30 */6 * * *` (and one minute after a restart that cut it, see `cron_runs`) | `jobs/refresh-exchange-rates` → `jobs/refresh-analytics` → `populate-filters` → `jobs/refresh-product-analytics` |
 | `15 4 * * *` | `jobs/detect-anomalies` → `jobs/score-anomalies-ai --rpm=N` |
 | `0 5 * * *` / `0 6 * * *` / `0 8 * * *` | deadline-reminders / cross-provider-anomalies / alert-digest |
 | `0 2 * * 0` / `0 7 * * 0` | weekly `reconcileNonFinalReleases` + full reconcile / `jobs/refresh-product-variants` |

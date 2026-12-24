@@ -7,11 +7,18 @@ import { promisify } from "util";
 import dotenv from "dotenv";
 dotenv.config({ quiet: true });
 
+import { markFinished, markStarted, wasInterrupted } from "./jobs/lib/cron-run";
 import { DatabaseService } from "./services/database-service";
 import { Logger } from "./services/logger-service";
 import { ReleaseUploaderNew } from "./uploaders/release-uploader-new";
 
 const execAsync = promisify(exec);
+
+/** El nombre de la analítica en `cron_runs`. */
+const ANALYTICS_RUN = "analytics";
+/** Espera tras arrancar: varios deploys seguidos no lanzan una corrida cada uno. */
+const RESUME_DELAY_MS = 60_000;
+const RESUME_ATTEMPTS = 30;
 
 interface CronJobStatus {
   lastRun: Date | null;
@@ -1575,6 +1582,7 @@ class CronServer {
     this.analyticsStatus.status = "running";
     this.analyticsStatus.lastRun = new Date();
     this.analyticsStatus.lastError = null;
+    await markStarted(ANALYTICS_RUN).catch((error) => this.logger.warn("Could not record the analytics start:", error));
 
     try {
       // BCU monthly rates (USD/EUR/UI) power the "en pesos de hoy" real-value
@@ -1628,8 +1636,19 @@ class CronServer {
       this.analyticsStatus.failedRuns++;
       this.logger.error("Analytics refresh failed:", errorMessage);
     } finally {
+      await markFinished(ANALYTICS_RUN).catch((error) => this.logger.warn("Could not record the analytics end:", error));
       this.isAnalyticsRunning = false;
     }
+  }
+
+  /** Vuelve a correr la analítica que un reinicio cortó. Sus pasos son incrementales o se reemplazan enteros. */
+  private async resumeAnalytics(): Promise<void> {
+    if (!(await wasInterrupted(ANALYTICS_RUN))) return;
+    this.logger.info("The last analytics refresh was interrupted: resuming it");
+    for (let attempt = 0; attempt < RESUME_ATTEMPTS && this.busyWith(); attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, RESUME_DELAY_MS));
+    }
+    await this.runAnalyticsJob();
   }
 
   /** Rebuilds item price baselines, then rescores recent releases against them. */
@@ -2199,6 +2218,10 @@ class CronServer {
       this.logger.info("Health endpoint: http://localhost:" + port + "/health");
       this.logger.info("Cron status endpoint: http://localhost:" + port + "/cron/status");
       this.logger.info("Manual trigger endpoint: GET/POST http://localhost:" + port + "/cron/trigger");
+      // Sólo en producción: un cronserver de desarrollo no recalcula nada por arrancar.
+      if (process.env.NODE_ENV === "production") setTimeout(() => {
+        this.resumeAnalytics().catch((error) => this.logger.error("Could not resume the analytics refresh:", error));
+      }, RESUME_DELAY_MS);
     });
   }
 }

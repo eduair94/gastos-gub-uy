@@ -302,7 +302,7 @@ export const INV_CONTENT = {
       "cardMonopolios": {
         "eyebrow": "Investigación propia · Monopolios",
         "title": "Los monopolios estatales, de los dos lados del mostrador",
-        "dek": "Nueve empresas públicas con monopolio legal le facturaron al resto del Estado 32.983 millones de pesos. Comprando, adjudicaron 734.993 millones: veintidós veces más, y ahí sí puede haber competencia.",
+        "dek": "Nueve empresas públicas con monopolio legal le facturaron al resto del Estado 32.983 millones de pesos. Comprando, adjudicaron cerca de 651.800 millones: veinte veces más, y ahí sí puede haber competencia.",
         "tags": [
           "2,00 % vendiendo",
           "44,66 % comprando",
@@ -784,7 +784,7 @@ export const INV_CONTENT = {
       "cardMonopolios": {
         "eyebrow": "Own investigation · Monopolies",
         "title": "State monopolies, from both sides of the counter",
-        "dek": "Nine state companies with a legal monopoly billed the rest of the state 32,983 million pesos. As buyers they awarded 734,993 million: twenty-two times more, and that is where competition is possible.",
+        "dek": "Nine state companies with a legal monopoly billed the rest of the state 32,983 million pesos. As buyers they awarded about 651,800 million: twenty times more, and that is where competition is possible.",
         "tags": [
           "2.00% selling",
           "44.66% buying",

@@ -88,7 +88,7 @@ const indice = computed(() => c.value.casos.map(k => ({ key: k.key, sigla: k.sig
 
 const leakFacts = computed(() => [
   'Las nueve empresas públicas con monopolio legal le facturaron al resto del Estado 32.983 millones de pesos entre 2002 y 2026, el 2,00% del gasto registrado.',
-  'Las mismas nueve, comprando, adjudicaron 734.993 millones: el 44,66% del gasto registrado, y ANCAP sola el 28,67%.',
+  'Las mismas nueve, comprando, adjudicaron cerca de 651.800 millones, sin contar 83.176 millones mal cargados en el portal.',
   'El 69,1% de lo que facturan se lo paga otra empresa pública. El eje es ANCAP vendiéndole combustible a UTE, y el 94% de esa relación es del año 2023.',
 ])
 </script>
