@@ -43,7 +43,7 @@ const dryRun = process.argv.includes("--dry-run");
 
 async function run(): Promise<void> {
   const started = Date.now();
-  // El universo recorre `releases` entero agrupando por buyer.id, que NO tiene índice.
+  // El universo recorre `releases` entero agrupando por buyer.id.
   // Es un collscan largo a propósito: por eso esto es un job nocturno y no un endpoint.
   if (!process.env.MONGO_SOCKET_TIMEOUT_MS) process.env.MONGO_SOCKET_TIMEOUT_MS = String(60 * 60 * 1000);
   await connectToDatabase();

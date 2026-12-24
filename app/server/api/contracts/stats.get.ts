@@ -204,16 +204,18 @@ const broadStats = createSharedCache<ContractStats>({
   ...cacheOptions, prefix: 'contract-stats-broad:v3', freshMs: 60 * 60 * 1000, keepMs: 7 * 24 * 60 * 60 * 1000,
 })
 
+/** Un filtro que siempre tarda de más se vuelve a intentar cada 2 minutos: cada intento cuesta hasta 10 s de Mongo. */
 const filteredStats = createSharedCache<ContractStats>({
-  ...cacheOptions, prefix: 'contract-stats:v1', freshMs: 5 * 60 * 1000, keepMs: 24 * 60 * 60 * 1000,
+  ...cacheOptions, prefix: 'contract-stats:v1', freshMs: 5 * 60 * 1000, keepMs: 24 * 60 * 60 * 1000, retryMs: 2 * 60 * 1000,
 })
 
 /**
  * La clave es el filtro que corre, no los parámetros que lo piden. Con los parámetros, `hasReiteracion`
- * y `hasAmount=true,` compartían cifras con otra vista. Una regex se escribe entera: JSON la vacía.
+ * y `hasAmount=true,` compartían cifras con otra vista. JSON vacía una regex: se escribe entera, y como objeto para no
+ * confundirla con un nombre que diga lo mismo.
  */
 function cacheKey(filters: ContractFilters): string {
-  return JSON.stringify(filters.and, (_key, value) => value instanceof RegExp ? String(value) : value)
+  return JSON.stringify(filters.and, (_key, value) => value instanceof RegExp ? { regex: String(value) } : value)
 }
 
 /** Un cálculo que no llegó a tiempo es desconocido. Cualquier otra falla se propaga. */
@@ -301,7 +303,8 @@ function commonWordStats(): ContractStats {
     meta: {
       unbounded: true,
       degraded: true,
-      complete: true,
+      // Una palabra también cuenta como común cuando Mongo no llegó a contarla.
+      complete: false,
       note: 'Every word of this search is too common to total within the time budget. Add a rarer word or another filter.',
     },
   }
@@ -464,7 +467,18 @@ async function summarizeOrDegrade(query: Record<string, unknown>, filters: Contr
   }
   catch (error) {
     if (!isTimeLimitError(error)) throw error
-    return degradedStats(query, filters)
+    const data = await degradedStats(query, filters)
+    // Faltan las sumas porque Mongo tardó, no porque el filtro no las admita: nunca reemplaza a un total.
+    return { ...data, meta: { ...data.meta, complete: false } }
+  }
+}
+
+/** Sólo el cálculo necesita la base: con Mongo caído, lo guardado se sigue entregando. */
+function connected(compute: () => Promise<ContractStats>): () => Promise<ContractStats> {
+  return async () => {
+    await connectToDatabase()
+    if (mongoose.connection.readyState !== 1) throw new Error('Database connection not ready')
+    return compute()
   }
 }
 
@@ -474,18 +488,12 @@ export default defineEventHandler(async (event) => {
   const filters = buildContractFilters(query)
 
   try {
-    await connectToDatabase()
-
-    if (mongoose.connection.readyState !== 1) {
-      throw new Error('Database connection not ready')
-    }
-
     // La clave se arma antes de calcular: el plan de búsqueda modifica `filters`.
     const key = cacheKey(filters)
     // `tag` solo no acota: la portada (`tag=award`) deja 1,4 M de compras, y sumarlas no entra en el tope.
     const { data, at, cached } = isSelective(query) && filters.hasFilters
-      ? await filteredStats(key, () => summarizeOrDegrade(query, filters))
-      : await broadStats(key, () => filters.hasFilters ? degradedStats(query, filters) : unboundedStats())
+      ? await filteredStats(key, connected(() => summarizeOrDegrade(query, filters)))
+      : await broadStats(key, connected(() => filters.hasFilters ? degradedStats(query, filters) : unboundedStats()))
 
     return {
       success: true,

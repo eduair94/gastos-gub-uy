@@ -8,7 +8,7 @@ import { BidderCompetitionModel, CallBiddersModel } from '../../utils/models'
  *
  * Lee el rollup `bidder_competition` (src/jobs/refresh-bidder-competition.ts) — un find
  * plano, sin agregación en vivo: el universo por organismo se cuenta agrupando `releases`
- * por `buyer.id`, que NO tiene índice, y eso no puede vivir en un request.
+ * por `buyer.id`, y ese recorrido completo no puede vivir en un request.
  *
  * Devuelve SIEMPRE los tres números juntos (universo, sondeadas, publicadas) y el
  * porcentaje sólo cuando la muestra lo sostiene. Un "% de oferente único" sin denominador

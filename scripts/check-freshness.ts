@@ -23,7 +23,7 @@ const LIMITS: Array<{ name: string; field: string; days: number }> = [
   { name: "dept_indicators", field: "calculatedAt", days: 9 },
   { name: "spending_trend", field: "calculatedAt", days: 9 },
   { name: "topic_spending", field: "calculatedAt", days: 9 },
-  { name: "sice_catalog", field: "updatedAt", days: 9 },
+  { name: "sice_import_state", field: "checkedAt", days: 9 },
   { name: "derived_casos", field: "builtAt", days: 9 },
   { name: "rupe_registry", field: "loadedAt", days: 33 },
   { name: "tender_forecast", field: "generatedAt", days: 33 },

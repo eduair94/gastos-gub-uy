@@ -46,6 +46,7 @@ import { createHash } from "crypto";
 import type { PipelineStage } from "mongoose";
 import { AnomalyModel, ItemPriceBaselineModel, ReleaseModel, SiceCatalogModel } from "../../shared/models";
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
+import { organismLabel } from "../../shared/organism-body";
 import { canonicalUnit, canonicalUnitExpr } from "../../shared/utils/units";
 import {
   classifyTimbrePrice,
@@ -584,6 +585,7 @@ class AnomalyDetector {
           awardId: "$awards.id",
           sourceYear: "$sourceYear",
           releaseDate: "$date",
+          buyerId: "$buyer.id",
           buyerName: "$buyer.name",
           supplierName: { $arrayElemAt: ["$awards.suppliers.name", 0] },
           sourceFileName: "$sourceFileName",
@@ -749,7 +751,8 @@ class AnomalyDetector {
       awardId: asString(raw.awardId),
       sourceYear,
       releaseDate,
-      buyerName: asString(raw.buyerName),
+      // Ocho ministerios comparten nombre de oficina central: el nombre guardado dice cuál es.
+      buyerName: organismLabel(asString(raw.buyerId), asString(raw.buyerName)) || null,
       supplierName: asString(raw.supplierName),
       sourceFileName: asString(raw.sourceFileName),
       classificationId: asString(raw.classificationId) ?? "UNKNOWN",

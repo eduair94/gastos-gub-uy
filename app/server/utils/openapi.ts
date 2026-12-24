@@ -125,7 +125,7 @@ const okWrapper = (dataRef: object) => ({
 const SINCE_PARAM = {
   name: 'since',
   in: 'query',
-  description: 'A previous `nextCursor`, or an ISO date (midnight UTC when it has no time). Anything else is a 400.',
+  description: 'A previous `nextCursor`, or an ISO date (UTC unless it has an offset). Anything else is a 400.',
   schema: { type: 'string' },
 } as const
 
@@ -1335,7 +1335,7 @@ export const openApiDocument = {
           executionTimeMs: { type: 'integer', description: 'Always present.', example: 2900 },
           note: { type: 'string', description: 'Unbounded only — explains why value aggregates are null.' },
           degraded: { type: 'boolean', description: 'Present and `true` when the filter is too broad to total. `totalValue` and `avgValue` are `null`.' },
-          complete: { type: 'boolean', description: '`false` when a figure ran out of time and is `null`. Ask again in a minute.' },
+          complete: { type: 'boolean', description: '`false` when a figure is `null` because reading it took too long. A later request may have it.' },
           cached: { type: 'boolean', description: 'Present and `true` when the figures come from the cache.' },
           cachedAt: { type: 'integer', description: 'With `cached` only — when they were computed, as epoch milliseconds.' },
           countSource: { type: 'string', description: 'Unbounded only.', enum: ['estimatedDocumentCount', 'releases'] },

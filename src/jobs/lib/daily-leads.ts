@@ -15,9 +15,11 @@
  * publican es la medición y la pregunta que abre, nunca el veredicto.
  *
  * COSTO. Todo carril filtra por fecha primero, para que trabaje el índice `{tag:1, date:-1}`.
- * `buyer.id` NO tiene índice en este corpus: se agrupa por él sólo después de que la ventana
- * de fechas ya recortó el conjunto.
+ *
+ * ORGANISMO. Se agrupa por id: ocho ministerios comparten «Dirección General de Secretaría». El
+ * 22-08-2026 una pista les sumó $ 1.016 M como si fueran uno, y el verificador la rechazó.
  */
+import { organismLabel } from "../../../shared/organism-body";
 import { AnomalyModel } from "../../../shared/models/anomaly";
 import { CallBiddersModel } from "../../../shared/models/call_bidders";
 import { mongoose } from "../../../shared/connection/database";
@@ -101,6 +103,14 @@ function dec(x: number, digits = 1): string {
   return x.toFixed(digits).replace(".", ",");
 }
 
+/** Lo que identifica al organismo en un `$group`. */
+const ORGANISM_KEY = { $ifNull: ["$buyer.id", "$buyer.name"] };
+
+/** El filtro del explorador que muestra las mismas compras que la pista. */
+function organismQuery(id: string | null, name: string): { buyerIds: string[] } | { buyers: string[] } {
+  return id ? { buyerIds: [id] } : { buyers: [name] };
+}
+
 function money(uyu: number): string {
   if (uyu >= 1e9) return `$ ${dec(uyu / 1e9)} mil millones`;
   if (uyu >= 1e6) return `$ ${dec(uyu / 1e6)} millones`;
@@ -173,6 +183,7 @@ export async function leadsPicoOrganismo(now: Date): Promise<Lead[]> {
 
   const rows = await ReleaseModel.aggregate<{
     _id: string;
+    buyerId: string | null;
     buyerName: string;
     recent: number;
     recentCount: number;
@@ -194,7 +205,8 @@ export async function leadsPicoOrganismo(now: Date): Promise<Lead[]> {
     { $replaceWith: "$doc" },
     {
       $group: {
-        _id: { buyer: "$buyer.name", month: { $dateToString: { format: "%Y-%m", date: "$date", timezone: "America/Montevideo" } } },
+        _id: { buyer: ORGANISM_KEY, month: { $dateToString: { format: "%Y-%m", date: "$date", timezone: "America/Montevideo" } } },
+        buyerId: { $first: "$buyer.id" },
         buyerName: { $first: "$buyer.name" },
         total: { $sum: "$amount.primaryAmount" },
         n: { $sum: 1 },
@@ -207,6 +219,7 @@ export async function leadsPicoOrganismo(now: Date): Promise<Lead[]> {
     {
       $group: {
         _id: "$_id.buyer",
+        buyerId: { $first: "$buyerId" },
         buyerName: { $first: "$buyerName" },
         monthly: { $push: "$total" },
         recent: { $sum: { $cond: [{ $eq: ["$isRecent", 1] }, "$total", 0] } },
@@ -231,11 +244,12 @@ export async function leadsPicoOrganismo(now: Date): Promise<Lead[]> {
       .flat()
       .sort((a, b) => b.amount - a.amount);
     const topOcids = flat.slice(0, 12).map(o => o.ocid);
+    const organism = organismLabel(row.buyerId, row.buyerName);
 
     out.push({
       lane: "pico-organismo",
-      subjectKey: slugSubject("organismo", row.buyerName),
-      subjectLabel: row.buyerName,
+      subjectKey: slugSubject("organismo", organism),
+      subjectLabel: organism,
       score: Math.min(ratio, 60) * Math.log10(Math.max(row.recent, 10)),
       amountUyu: row.recent,
       contractCount: row.recentCount,
@@ -247,10 +261,10 @@ export async function leadsPicoOrganismo(now: Date): Promise<Lead[]> {
         { label: "Veces la mediana", value: `${dec(ratio)}×`, raw: Number(ratio.toFixed(1)), provenance: "cociente entre las dos filas anteriores" },
         { label: "Adjudicaciones en la ventana", value: String(row.recentCount), raw: row.recentCount, provenance: "cantidad de ocid distintos con award en los últimos 30 días" },
       ],
-      query: { buyers: [row.buyerName], yearFrom: windowStart.getUTCFullYear(), yearTo: windowEnd.getUTCFullYear() },
+      query: { ...organismQuery(row.buyerId, row.buyerName), yearFrom: windowStart.getUTCFullYear(), yearTo: windowEnd.getUTCFullYear() },
       ocids: topOcids,
       ...NORM_PICO,
-      pressOrganism: row.buyerName,
+      pressOrganism: organism,
       reproduce: `npx tsx src/jobs/daily-investigation.ts --lane=pico-organismo --dry-run`,
     });
   }
@@ -547,12 +561,12 @@ export async function leadsOferenteUnico(now: Date): Promise<Lead[]> {
         { label: "Procedimiento", value: String(method), provenance: "releases.tender.procurementMethodDetails" },
         { label: "Ofertas publicadas", value: "1", raw: 1, provenance: "call_bidders.count, leído del bloque «Proveedores participantes» de la ficha oficial" },
         { label: "Monto adjudicado", value: money(amount), raw: Math.round(amount), provenance: "releases.amount.primaryAmount" },
-        { label: "Organismo", value: String(release.buyer?.name ?? "sin dato"), provenance: "releases.buyer.name" },
+        { label: "Organismo", value: organismLabel(release.buyer?.id, release.buyer?.name) || "sin dato", provenance: "releases.buyer.name" },
       ],
       query: { ocids: [cb.ocid], allStages: true },
       ocids: [cb.ocid],
       ...NORM_UNICO,
-      pressOrganism: release.buyer?.name ?? null,
+      pressOrganism: organismLabel(release.buyer?.id, release.buyer?.name) || null,
       reproduce: `npx tsx src/jobs/daily-investigation.ts --lane=oferente-unico --dry-run`,
     });
     if (out.length >= 20) break;
@@ -713,6 +727,8 @@ export async function leadsDirectaRepetida(now: Date): Promise<Lead[]> {
 
   const rows = await ReleaseModel.aggregate<{
     _id: { buyer: string; supplier: string; code: string };
+    buyerId: string | null;
+    buyerName: string;
     supplierName: string;
     codeDesc: string;
     n: number;
@@ -739,7 +755,9 @@ export async function leadsDirectaRepetida(now: Date): Promise<Lead[]> {
     { $match: { "awards.items.classification.id": { $nin: [null, ""] }, "buyer.name": { $nin: [null, ""] } } },
     {
       $group: {
-        _id: { buyer: "$buyer.name", supplier: "$awards.suppliers.id", code: "$awards.items.classification.id" },
+        _id: { buyer: ORGANISM_KEY, supplier: "$awards.suppliers.id", code: "$awards.items.classification.id" },
+        buyerId: { $first: "$buyer.id" },
+        buyerName: { $first: "$buyer.name" },
         supplierName: { $first: "$awards.suppliers.name" },
         codeDesc: { $first: "$awards.items.classification.description" },
         ocidSet: { $addToSet: "$ocid" },
@@ -764,27 +782,28 @@ export async function leadsDirectaRepetida(now: Date): Promise<Lead[]> {
     const directas = known.filter(m => /directa/i.test(m.method)).length;
     const share = directas / known.length;
     if (share < 0.6) continue;
+    const organism = organismLabel(row.buyerId, row.buyerName);
 
     out.push({
       lane: "directa-repetida",
-      subjectKey: slugSubject("directa", row._id.buyer, claveProveedor(row._id.supplier, row.supplierName), row._id.code),
-      subjectLabel: `${row._id.buyer} · ${row.supplierName} · ${row.codeDesc ?? row._id.code}`,
+      subjectKey: slugSubject("directa", organism, claveProveedor(row._id.supplier, row.supplierName), row._id.code),
+      subjectLabel: `${organism} · ${row.supplierName} · ${row.codeDesc ?? row._id.code}`,
       score: row.n * 3 + Math.log10(Math.max(row.total, 10)) * 6,
       amountUyu: row.total,
       contractCount: row.n,
       periodFrom: new Date(Date.UTC(year, 0, 1)),
       periodTo: now,
       facts: [
-        { label: `Compras al mismo proveedor por el mismo artículo en ${year}`, value: String(row.n), raw: row.n, provenance: "ocid distintos agrupados por buyer.name + awards.suppliers.id + awards.items.classification.id" },
+        { label: `Compras al mismo proveedor por el mismo artículo en ${year}`, value: String(row.n), raw: row.n, provenance: "ocid distintos agrupados por buyer.id + awards.suppliers.id + awards.items.classification.id" },
         { label: "De la muestra revisada, compras directas", value: `${directas} de ${known.length}`, raw: directas, provenance: "tender.procurementMethodDetails de la etapa tender de cada ocid" },
         { label: "Total adjudicado", value: money(row.total), raw: Math.round(row.total), provenance: "releases.amount.primaryAmount, un registro por ocid" },
         { label: "Promedio por compra", value: money(row.total / Math.max(row.n, 1)), raw: Math.round(row.total / Math.max(row.n, 1)), provenance: "cociente entre las dos filas anteriores" },
         { label: "Artículo", value: String(row.codeDesc ?? row._id.code), provenance: "awards.items.classification.description" },
       ],
-      query: { buyers: [row._id.buyer], supplierIds: [row._id.supplier], categoryId: [row._id.code], yearFrom: year, yearTo: year },
+      query: { ...organismQuery(row.buyerId, row.buyerName), supplierIds: [row._id.supplier], categoryId: [row._id.code], yearFrom: year, yearTo: year },
       ocids: row.ocids.slice(0, 12),
       ...NORM_DIRECTA,
-      pressOrganism: row._id.buyer,
+      pressOrganism: organism,
       reproduce: `npx tsx src/jobs/daily-investigation.ts --lane=directa-repetida --dry-run`,
     });
     if (out.length >= 20) break;

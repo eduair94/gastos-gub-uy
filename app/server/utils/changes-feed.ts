@@ -15,7 +15,7 @@ import { isTimeLimitError } from './search-contracts'
 /**
  * Las filas recientes esperan. Un job sella todas sus filas con la hora en que arranca y las escribe
  * después: sin esta espera, un sondeo a mitad del job deja atrás las que faltan. La sincronización
- * de llamados tarda 10 s y la detección de anomalías un minuto.
+ * de llamados tarda 10 s y la detección de anomalías 40 s (20-12-2026).
  */
 const SETTLE_MS = 5 * 60 * 1000
 

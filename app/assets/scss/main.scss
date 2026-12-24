@@ -237,6 +237,12 @@ h3 { font-size: var(--t-lg); letter-spacing: -0.01em; }
   .money__rule { background: GrayText; }
   .money__rule::after { background: CanvasText; }
   .money__rule, .money__rule::after { forced-color-adjust: none; }
+
+  // Lo mismo para toda marca que es sólo color: barras, puntos de leyenda y muestras. Sin ellas el mapa
+  // de partidos no dice qué color es cada uno. Nombrá la marca nueva con uno de estos finales.
+  [class*="__bar"], [class*="__fill"], [class*="__track"], [class*="__dot"], [class*="__swatch"], [class*="__ramp"] {
+    forced-color-adjust: none;
+  }
 }
 
 // Currency that is not the local peso is annotated, never

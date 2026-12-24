@@ -85,9 +85,14 @@ export class SiceCatalogImporter {
   private async saveWatermark(meta: RemoteMeta, counts: Record<string, number>): Promise<void> {
     await mongoose.connection.db!.collection(STATE_COLLECTION).updateOne(
       { _id: "catalog" as any },
-      { $set: { etag: meta.etag ?? null, lastModified: meta.lastModified ?? null, url: meta.url, importedAt: new Date(), dataVersion: this.dataVersion, counts } },
+      { $set: { etag: meta.etag ?? null, lastModified: meta.lastModified ?? null, url: meta.url, importedAt: new Date(), checkedAt: new Date(), dataVersion: this.dataVersion, counts } },
       { upsert: true },
     );
+  }
+
+  /** Un archivo sin cambios no escribe artículos. Esta fecha dice que el job igual llegó a la fuente. */
+  private async markChecked(): Promise<void> {
+    await mongoose.connection.db!.collection(STATE_COLLECTION).updateOne({ _id: "catalog" as any }, { $set: { checkedAt: new Date() } });
   }
 
   private async download(url: string): Promise<Buffer> {
@@ -242,6 +247,7 @@ export class SiceCatalogImporter {
     const unchanged = prev && ((meta.etag && prev.etag === meta.etag) || (meta.lastModified && prev.lastModified === meta.lastModified));
     if (unchanged && !force) {
       this.logger.info(`Catalog unchanged (etag ${meta.etag ?? "?"} / ${meta.lastModified ?? "?"}); skipping. Use --force to re-import.`);
+      await this.markChecked();
       return;
     }
 

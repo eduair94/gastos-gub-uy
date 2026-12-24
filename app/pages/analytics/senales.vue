@@ -112,7 +112,7 @@ function drillTo(org: any, key: SignalKey): string | null {
     )
   }
   if (key === 'unexplainedPrices' && org.buyerName) {
-    return localePath(`/analytics/anomalies?ai=unexplained&buyer=${encodeURIComponent(org.buyerName)}`)
+    return localePath(`/analytics/anomalies?ai=unexplained&buyer=${encodeURIComponent(organismLabel(org.buyerId, org.buyerName))}`)
   }
   return null
 }

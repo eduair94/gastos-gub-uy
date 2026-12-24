@@ -32,10 +32,11 @@ ok("el histograma de un filtro amplio cuenta ese filtro", /\$match: match[\s\S]*
 
 // Un filtro que filtra y no está en la clave mezcla dos vistas en la caché. Pasó con `hasReiteracion`,
 // `ocids` y `hasAmount=true,`. La clave sale del filtro armado, no de los parámetros.
-ok("la clave de la caché es el filtro que corre", /const key = cacheKey\(filters\)/.test(stats) && /filteredStats\(key, /.test(stats) && /broadStats\(key, /.test(stats) && /JSON\.stringify\(filters\.and/.test(stats));
+ok("la clave de la caché es el filtro que corre", /const key = cacheKey\(filters\)/.test(stats) && stats.includes('{ regex: String(value) }') && /filteredStats\(key, /.test(stats) && /broadStats\(key, /.test(stats) && /JSON\.stringify\(filters\.and/.test(stats));
 
 // La caché de las rutas guardaba 5 minutos, y hasta un día como respaldo, un resumen sin mediana.
 const config = readFileSync(join(SERVER, "..", "nuxt.config.ts"), "utf8");
+ok("un resumen cortado por tiempo sale como incompleto", /summarizeOrDegrade[\s\S]{0,600}complete: false/.test(stats));
 ok("el resumen no pasa por la caché de las rutas", !config.includes("'/api/contracts/stats':"));
 
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => {

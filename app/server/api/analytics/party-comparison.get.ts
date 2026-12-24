@@ -10,7 +10,7 @@ import { mandateForBuyer } from '../../../../shared/political-mandates'
  * Reads the precomputed `dept_indicators` rollup (rebuilt weekly by
  * src/jobs/refresh-dept-indicators.ts) and attaches, per (dept, year), the party in
  * office via mandateForBuyer — a deterministic lookup, so nothing is aggregated over
- * `releases` on the request path (buyer.id is unindexed there). Returns EVERY
+ * `releases` on the request path. Returns EVERY
  * dept×year row once (~350, small) so the page switches year/metric client-side
  * without refetching, and computes the per-party views (median / sum / per-capita)
  * itself with the census population it already holds.

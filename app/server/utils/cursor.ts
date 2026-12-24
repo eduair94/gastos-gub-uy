@@ -8,6 +8,9 @@ export interface Cursor { t: number, id: string }
 /** Menor que cualquier `_id`: desde el instante, inclusive. */
 export const FIRST_ID = '0'.repeat(24)
 
+/** El último instante que entra en un `_id`: 7-2-2106. Una fecha posterior volvería a 1970. */
+const MAX_ID_TIME = 2 ** 32 * 1000
+
 export function encodeCursor(c: Cursor): string {
   return Buffer.from(`${c.t}:${c.id}`, 'utf8').toString('base64url')
 }
@@ -20,7 +23,7 @@ export function decodeCursor(s: string): Cursor | null {
 }
 
 /**
- * Lee `since`: un `nextCursor` anterior, o una fecha ISO (sin hora, medianoche UTC).
+ * Lee `since`: un `nextCursor` anterior, o una fecha ISO. Sin huso, la fecha es UTC.
  *
  * Un valor ilegible responde 400. Antes se ignoraba y la respuesta era la primera página: quien
  * escribía `?since=2026-07-01`, como decía el README, recibía otra cosa sin enterarse.
@@ -30,8 +33,9 @@ export function parseSince(raw: unknown): Cursor | null {
   if (typeof raw === 'string') {
     const cursor = decodeCursor(raw)
     if (cursor) return cursor
-    const t = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2})?)?$/.test(raw) ? Date.parse(raw) : Number.NaN
-    if (t >= 0) return { t, id: FIRST_ID }
+    const [, date, time = 'T00:00', zone = 'Z'] = /^(\d{4}-\d{2}-\d{2})(T[\d:.]+)?(Z|[+-]\d{2}:\d{2})?$/.exec(raw) ?? []
+    const t = date ? Date.parse(date + time + zone) : Number.NaN
+    if (t >= 0 && t < MAX_ID_TIME) return { t, id: FIRST_ID }
   }
   throw createError({
     statusCode: 400,
