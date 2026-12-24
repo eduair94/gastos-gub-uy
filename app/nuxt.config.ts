@@ -325,6 +325,9 @@ export default defineNuxtConfig({
           '/recuperar',
           '/unsubscribe',
           '/newsletter/**',
+          // Son `noindex` a propósito. Un sitemap que las lista se contradice y Search Console lo marca.
+          '/proveedores/contactos',
+          '/proveedores/contactos/**',
         ],
       },
       // `chunks: true` only on the three that need it. The others sit far under

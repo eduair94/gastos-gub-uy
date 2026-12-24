@@ -29,6 +29,8 @@
  *
  * - 2026: DGI, "Valor de los timbres" (período 01/01/2026–31/12/2026), nine concepts.
  *   https://www.gub.uy/direccion-general-impositiva/datos-y-estadisticas/datos/valor-timbres
+ * - 2027: CJPPU, "Comparativo 2027" (período 01/01/2027–31/12/2027), publicado en el Diario Oficial
+ *   N° 32045 del 20/11/2026.  https://www.cjppu.org.uy/download.php?m=timgrs&i=102
  * - 2005–2025: CJPPU, "Timbres profesionales — valores históricos (período 2005-2025)", nine grupos
  *   × 21 years × 2 semesters.  https://www.cjppu.org.uy/timbres.php → Valores históricos
  *
@@ -41,8 +43,8 @@
  *
  * ## Maintenance
  *
- * DGI republishes twice a year. `tests/unit/test-timbre-values.ts` FAILS when the current semester
- * is missing from `TIMBRE_VALUES_BY_SEMESTER`, which is the forcing function — a silently stale
+ * Since 2026 there is ONE update per year (Ley 20.410). The CJPPU publishes the next year's PDF in
+ * December. `tests/unit/test-timbre-values.ts` FAILS when the current semester is missing from `TIMBRE_VALUES_BY_SEMESTER`, which is the forcing function — a silently stale
  * table is the failure mode that matters. Add the new row; never extrapolate. An unknown year makes
  * `officialTimbrePrices()` return null and the detector then behaves exactly as it did before this
  * file existed.
@@ -114,6 +116,7 @@ export const TIMBRE_VALUES_BY_SEMESTER: Readonly<Record<number, readonly [readon
   // DGI publishes ONE schedule for the whole of 2026 (01/01–31/12), so both semesters carry it. If a
   // mid-year decree raises the 2do semestre, replace the second row — do not average the two.
   2026: [[270, 170, 44, 3690, 650, 4320, 6540, 1690, 16870], [270, 170, 44, 3690, 650, 4320, 6540, 1690, 16870]],
+  2027: [[290, 180, 47, 3920, 690, 4590, 6940, 1790, 17910], [290, 180, 47, 3920, 690, 4590, 6940, 1790, 17910]],
 };
 
 export const TIMBRE_SOURCE_URL = "https://www.gub.uy/direccion-general-impositiva/datos-y-estadisticas/datos/valor-timbres";

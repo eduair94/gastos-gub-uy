@@ -50,6 +50,7 @@ const CARD_EMOJI: Record<string, string> = {
   agenda: '🗓️',
   encuestas: '📋',
   sentenciasJudiciales: '💸',
+  timbre: '📜',
 }
 /** The two surfaces worth a double-width card. */
 const FEATURED = new Set(['erroresCarga', 'evolucion'])

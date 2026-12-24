@@ -150,6 +150,8 @@ export function buildNav(localePath: (path: string) => string): NavNode[] {
             // Las cuentas completas del Estado: ubica el registro de compras dentro del gasto total.
             { key: 'cuentas', to: localePath('/analytics/cuentas-publicas'), icon: 'mdi-cash-multiple' },
             { key: 'estadisticas', to: localePath('/estadisticas'), icon: 'mdi-chart-box-outline' },
+            // Un valor oficial con su serie, no un gasto. Entra acá porque la serie es lo que muestra.
+            { key: 'timbre', to: localePath('/timbre-profesional'), icon: 'mdi-file-sign' },
             { key: 'anticipacion', to: localePath('/analytics/anticipacion'), icon: 'mdi-crystal-ball' },
             // Lo único del sitio que no sale del corpus: mediciones de terceros, publicadas con
             // su ficha técnica. Va última porque es la más lejana al registro de compras.

@@ -52,6 +52,7 @@ contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 - [Competencia en las compras](${site}/analytics/competencia): cuántos oferentes se presentan de verdad.
 - [Sanciones UDECO](${site}/analytics/sanciones) y [Tribunal de Cuentas](${site}/analytics/tribunal-cuentas).
 - [Errores de carga](${site}/analytics/errores-carga): registros oficiales con datos imposibles, señalados en vez de ocultados.
+- [Valor del timbre profesional](${site}/timbre-profesional): cuánto vale cada timbre por acto, los valores del año que viene y la serie desde 2005.
 - [Estadísticas generales](${site}/estadisticas) y [mapa del gasto](${site}/analytics/mapa).
 
 ## Investigaciones

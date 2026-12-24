@@ -1,4 +1,5 @@
 import type { UseHeadInput } from '@unhead/vue'
+import { titleWithBrand } from '~/utils/seo-title'
 
 /** The one person behind the project — reused by the article byline and the Person graph. */
 export const AUTHOR = {
@@ -112,12 +113,11 @@ export function useSeo(input: MaybeRefOrGetter<SeoInput>) {
 
   const brand = computed(() => t('brand.name'))
 
-  // The site name is already in the brand-level title; repeating it on
-  // every page just eats the SERP character budget.
-  const fullTitle = computed(() => {
-    const base = resolved.value.title
-    return base.includes(brand.value) ? base : `${base} · ${brand.value}`
-  })
+  const fullTitle = computed(() => titleWithBrand(resolved.value.title, brand.value, {
+    // Las fichas de compra, organismo y proveedor conservan el sufijo: hay experimentos de CTR
+    // abiertos sobre sus títulos hasta el 31-12-2026 (revenue-loop, gastos-20261222-1 y 20261223-1).
+    always: resolved.value.defaultLocaleOnly,
+  }))
 
   const image = computed(() => {
     if (resolved.value.image) return `${siteUrl}${resolved.value.image}`

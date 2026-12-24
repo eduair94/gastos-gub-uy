@@ -171,7 +171,8 @@ console.log("\n📊 officialTimbrePrices window (-2 / +1 semesters)");
     check("…rejects 8643.14 (a real off-menu flag)", !menu.values.has(8643.14));
     check("…rejects 24480 (a real off-menu flag)", !menu.values.has(24480));
     check("…min is the cheapest legal value in the window", menu.min === 42, String(menu.min));
-    check("…max is the dearest legal value in the window", menu.max === 16870, String(menu.max));
+    // The +1 semester lookahead reaches 2027-1S, whose Grupo 9 is 17910.
+    check("…max is the dearest legal value in the window", menu.max === 17910, String(menu.max));
   }
 
   // The December-award-at-January's-price case the lookahead exists for.
