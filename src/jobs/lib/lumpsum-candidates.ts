@@ -82,8 +82,11 @@ export function isLumpsumSuspect(release: AnyRelease, o: LumpsumOptions = {}): b
   return primary !== null && primary >= opts.suspectMinUyu && storedTotal(release) !== null;
 }
 
+/** Una cantidad de relleno menor no infla nada, o es de verdad: 1 lote, 12 meses. */
+const FILLER_MIN_QUANTITY = 1_000;
+
 /**
- * El feed repite una misma cantidad en casi todos los renglones: es de relleno.
+ * El feed repite una misma cantidad enorme en casi todos los renglones: es de relleno.
  *
  * Decide junto con `isPriceList`. Los medicamentos de la compra centralizada (adjudicacion-1074933) tampoco
  * publican cantidad en la ficha, pero el feed trae una distinta por renglón: es la que se compra.
@@ -92,7 +95,8 @@ export function hasFillerQuantity(release: AnyRelease): boolean {
   const quantities = (release.awards ?? []).flatMap((a) => (a.items ?? []).map((i) => i.quantity));
   const times = new Map<unknown, number>();
   for (const quantity of quantities) times.set(quantity, (times.get(quantity) ?? 0) + 1);
-  return quantities.length >= 5 && Math.max(...times.values()) / quantities.length >= 0.9;
+  const [filler, repeats] = [...times.entries()].sort((a, b) => b[1] - a[1])[0] ?? [0, 0];
+  return quantities.length >= 5 && Number(filler) >= FILLER_MIN_QUANTITY && repeats / quantities.length >= 0.9;
 }
 
 /** Lo que el job recuerda de una comparación, para no releer la ficha en cada corrida. */

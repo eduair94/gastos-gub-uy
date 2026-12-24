@@ -141,8 +141,8 @@ export const EMP_CASES: EmpCase[] = [
   {
     key: 'saturno', company: 'Frigorífico Saturno (Abasto de Carnes Saturno)', sector: 'defensa', flag: 'investigacion',
     deepDive: 'frigorifico-saturno',
-    db: { inData: true, supplierId: 'R/110175450017', contracts: 283, years: '2012–2026',
-      note: { es: 'Gran proveedor de carne del Estado: 283 contratos por ~$1.140 M, con INDA, el Ejército, la Armada, la Fuerza Aérea y Sanidad Militar. El caso penal recae sobre las compras de la Armada.', en: 'A major State meat supplier: 283 contracts for ~$1,140 M, with INDA, the Army, the Navy, the Air Force and Military Health. The criminal case concerns the Navy\'s purchases.' } },
+    db: { inData: true, supplierId: 'R/110175450017', contracts: 333, years: '2012–2026',
+      note: { es: 'Gran proveedor de carne del Estado: 333 contratos por ~$ 894 M, con INDA, el Ejército, la Armada, la Fuerza Aérea y Sanidad Militar. El caso penal recae sobre las compras de la Armada.', en: 'A major State meat supplier: 333 contracts for ~$894 M, with INDA, the Army, the Navy, the Air Force and Military Health. The criminal case concerns the Navy\'s purchases.' } },
     amount: { es: 'Faltante de ~57 toneladas (~$8,4 M) entre las licitaciones 28/2021 y 28/2022 de la Armada', en: 'Shortfall of ~57 tonnes (~$8.4 M) between the Navy\'s tenders 28/2021 and 28/2022' },
     allegation: { es: 'Proveedor de carne de la Armada desde 2013. En la causa por decenas de toneladas «desaparecidas» se detectaron sobreprecios y cortes no licitados: se encargaba lomo pese a que la adjudicación era por bondiola, y el frigorífico fijaba precios muy por encima del mercado descontándolos de entregas pendientes. Se hallaron 26 remitos con sellos y firmas irregulares.', en: 'A Navy meat supplier since 2013. In the case over dozens of "disappeared" tonnes, over-prices and un-tendered cuts were found: officers ordered sirloin though the award was for shoulder, and the plant set well-above-market prices, deducting them from pending deliveries. 26 delivery notes had irregular stamps and signatures.' },
     status: { es: 'Investigación de la Fiscalía de Delitos Económicos y Complejos (fiscal Sandra Fleitas); denuncia penal de la Armada (fines de 2022); 12 oficiales citados.', en: 'Investigation by the Economic & Complex Crimes Prosecutor (Sandra Fleitas); Navy criminal complaint (late 2022); 12 officers summoned.' },
@@ -469,30 +469,26 @@ export const ITHG_STATS = {
   usdTres: 20, // ~US$20 M en 3 años
   concentracionPct: 96.47, // del gasto del SAME 105
   ambulanciaUSD: 800000, // por una ambulancia con un traslado cada 2 días
-  solidarFichas: 49, // JD&A SAS
+  solidarFichas: 64, // JD&A SAS, 24-12-2026
   denunciaAnio: 2026,
 }
 
 /* ============================================================================
  *  DEEP-DIVE 2 — Frigorífico Saturno · la carne de las FF.AA.
  * ========================================================================== */
-export const SATURNO_BY_YEAR: { year: number, n: number, spend: number }[] = [
-  { year: 2012, n: 2, spend: 2627313 }, { year: 2013, n: 1, spend: 1937440 }, { year: 2014, n: 1, spend: 6138000 },
-  { year: 2016, n: 5, spend: 7528969 }, { year: 2017, n: 6, spend: 11870129 }, { year: 2018, n: 14, spend: 29439479 },
-  { year: 2019, n: 10, spend: 31396859 }, { year: 2020, n: 2, spend: 1330844 }, { year: 2021, n: 19, spend: 61487452 },
-  { year: 2022, n: 18, spend: 210874633 }, { year: 2023, n: 29, spend: 59375161 }, { year: 2024, n: 26, spend: 242798379 },
-  { year: 2025, n: 78, spend: 216412061 }, { year: 2026, n: 72, spend: 255142672 },
-]
-
+/**
+ * Medido el 24-12-2026. En una compra con varios ganadores, cuentan sólo los renglones de Saturno. Antes se
+ * le sumaba la compra entera: $ 1.138 M en 283 contratos.
+ */
 export const SATURNO_BY_BUYER: { buyer: string, n: number, spend: number, force: boolean }[] = [
-  { buyer: 'Instituto Nacional de Alimentación (INDA)', n: 4, spend: 572094817, force: false },
-  { buyer: 'Comando General del Ejército', n: 8, spend: 206011403, force: true },
-  { buyer: 'Comando General de la Armada', n: 26, spend: 141040829, force: true },
-  { buyer: 'Comando General de la Fuerza Aérea', n: 19, spend: 93132887, force: true },
-  { buyer: 'Dirección Nacional de Sanidad de las FF.AA.', n: 3, spend: 41937939, force: true },
-  { buyer: 'INAU', n: 1, spend: 23369087, force: false },
-  { buyer: 'Estado Mayor de la Defensa', n: 18, spend: 6811669, force: true },
-  { buyer: 'Otros (hospitales, comuna)', n: 174, spend: 53000000, force: false },
+  { buyer: 'Instituto Nacional de Alimentación (INDA)', n: 4, spend: 445333067, force: false },
+  { buyer: 'Comando General del Ejército', n: 8, spend: 168621689, force: true },
+  { buyer: 'Comando General de la Armada', n: 26, spend: 121822707, force: true },
+  { buyer: 'Comando General de la Fuerza Aérea', n: 19, spend: 78234380, force: true },
+  { buyer: 'Dirección Nacional de Sanidad de las FF.AA.', n: 3, spend: 29129820, force: true },
+  { buyer: 'INAU', n: 1, spend: 10212582, force: false },
+  { buyer: 'Estado Mayor de la Defensa', n: 18, spend: 3741489, force: true },
+  { buyer: 'Otros (hospitales, comuna)', n: 254, spend: 36580959, force: false },
 ]
 
 /** Las compras de carne PORCINA (bondiola) de la Armada — el corazón de la causa penal. */
@@ -506,13 +502,13 @@ export const SATURNO_ARMADA_LEDGER: EmpLedgerRow[] = [
 ]
 
 export const SATURNO_STATS = {
-  contracts: 283,
-  totalUYU: 1138359389,
-  buyers: 32,
+  contracts: 333,
+  totalUYU: 893676693,
+  buyers: 36,
   firstYear: 2012,
   lastYear: 2026,
   armadaFichas: 26,
-  armadaUYU: 141040829,
+  armadaUYU: 121822707,
   faltanteKg: 57398,
   faltanteUYU: 8405690,
   remitosIrregulares: 26,

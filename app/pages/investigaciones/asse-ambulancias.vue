@@ -132,7 +132,7 @@ const gapBars = computed(() => [
 
 const headlineTiles = computed(() => [
   { amount: ITHG_STATS.visibleUYU, label: c.value.tVisible, sub: c.value.tVisibleSub },
-  { value: `${ITHG_STATS.concentracionPct}%`, label: c.value.tConc, sub: c.value.tConcSub },
+  { value: `${formatDecimal(ITHG_STATS.concentracionPct, 2)}%`, label: c.value.tConc, sub: c.value.tConcSub },
   { value: `US$ ${ITHG_STATS.usdTres} M`, label: c.value.tDoc, sub: c.value.tDocSub },
   { value: 'US$ 800 k', label: c.value.tAmb, sub: c.value.tAmbSub },
 ])

@@ -129,17 +129,21 @@ export function tagTone(tag?: string | null): string {
   return TAG_TONE[tag as ReleaseTag] ?? 'tag--neutral'
 }
 
-/** The peso figure to display. Pre-normalised upstream to UYU. */
+/**
+ * The peso figure to display. Pre-normalised upstream to UYU. The pipeline stores 0 when the source states
+ * no price, so 0 reads as "no amount": a list must not print it as a real "$ 0".
+ */
 export function contractAmount(c?: ContractLike | null): number | null {
   const a = c?.amount?.primaryAmount
-  return typeof a === 'number' && Number.isFinite(a) ? a : null
+  return typeof a === 'number' && Number.isFinite(a) && a !== 0 ? a : null
 }
 
 /** El aviso de cada corrección. Las demás razones usan el texto general. */
-const VERIFIED_HELP_KEYS: Record<string, string> = {
-  'renewal-repeats-contract': 'contract.verifiedRenewalHelp',
-  'price-list': 'contract.verifiedPriceListHelp',
+const VERIFIED_NOTICE: Record<string, { badgeKey: string, helpKey: string }> = {
+  'renewal-repeats-contract': { badgeKey: 'contract.verifiedTotalBadge', helpKey: 'contract.verifiedRenewalHelp' },
+  'price-list': { badgeKey: 'contract.verifiedPriceListBadge', helpKey: 'contract.verifiedPriceListHelp' },
 }
+const DEFAULT_NOTICE = { badgeKey: 'contract.verifiedTotalBadge', helpKey: 'contract.verifiedTotalHelp' }
 
 /**
  * The audit record left when a release's header total was corrected against
@@ -158,7 +162,8 @@ export function contractVerifiedOverride(c?: ContractLike | null): {
   officialTotal: number
   officialCurrency: string
   previousPrimaryAmount: number | null
-  /** Clave de i18n: por qué el total publicado no es el del feed. */
+  /** Claves de i18n: por qué el total publicado no es el del feed. */
+  badgeKey: string
   helpKey: string
 } | null {
   const v = c?.amount?.verifiedOverride as Record<string, unknown> | null | undefined
@@ -169,7 +174,7 @@ export function contractVerifiedOverride(c?: ContractLike | null): {
     officialCurrency: String(v.officialCurrency ?? ''),
     previousPrimaryAmount:
       typeof v.previousPrimaryAmount === 'number' ? v.previousPrimaryAmount : null,
-    helpKey: VERIFIED_HELP_KEYS[String(v.reason)] ?? 'contract.verifiedTotalHelp',
+    ...(VERIFIED_NOTICE[String(v.reason)] ?? DEFAULT_NOTICE),
   }
 }
 

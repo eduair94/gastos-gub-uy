@@ -341,7 +341,9 @@ async function main(): Promise<void> {
 
     let sourceUrl = byHand?.url ?? detalleUrl(idCompra);
     let reason: VerifiedOverride["reason"] = byHand?.reason ?? (priceList ? "price-list" : "lumpsum-in-unit-price");
-    const confirmed = otherCurrency ? inflatedInPesos : isArtifactConfirmed(computed, official.amount);
+    // La ficha que era una nómina ahora publica un total: con --force, ese total reemplaza al cero.
+    const statedSincePriceList = existingOverride?.reason === "price-list" && !priceList;
+    const confirmed = statedSincePriceList || (otherCurrency ? inflatedInPesos : isArtifactConfirmed(computed, official.amount));
 
     if (!byHand && !priceList && !confirmed) {
       let stated: Awaited<ReturnType<typeof readStatedTotal>>;
@@ -448,10 +450,10 @@ async function main(): Promise<void> {
       hasConvertedAmounts: release.amount?.hasConvertedAmounts,
       version: release.amount?.version,
       updatedAt: new Date().toISOString(),
-      totalAmounts: { [official.currency]: official.amount },
+      totalAmounts: official.amount > 0 ? { [official.currency]: official.amount } : {},
       // [id].get.ts derives the native currency from this list; a stale multi-entry
       // list would make it fall back to the nominal figure.
-      currencies: [official.currency],
+      currencies: official.amount > 0 ? [official.currency] : [],
       hasAmounts: official.amount > 0,
       primaryAmount,
       primaryCurrency: "UYU",

@@ -95,7 +95,7 @@ function claimTone(estado: string) {
 
 const leakFacts = computed(() => [
   'El convenio de la construcción baja la jornada de 44 a 40 horas semanales entre 2027 y 2030, sin pérdida de salario.',
-  'En el mayor contrato de obra del registro público —OSE, Licitación Pública 24711/2023— el ajuste paramétrico y las leyes sociales son el 20,59% del lado en pesos.',
+  'En el saneamiento de OSE —Licitación Pública 24711/2023— el ajuste paramétrico y las leyes sociales son el 20,59% del lado en pesos.',
   'El Estado adjudicó 163.513 millones de pesos en rubros de obra entre 2019 y 2026; siete contratos concentran el 69,96%.',
 ])
 </script>

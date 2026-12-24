@@ -581,7 +581,8 @@ const taxRowsCoverAllLines = computed(() => {
 
 const taxBreakdown = computed<{ total: number, subtotalNet: number | null, impuestos: number | null, currency: string } | null>(() => {
   const total = compraTotal.value
-  if (!total) return null
+  // Un monto corregido ya es el oficial. La ficha de esa compra puede repetir el error.
+  if (!total || verifiedOverride.value) return null
   let subtotal = 0
   let sawAny = false
   let mixed = false
@@ -1305,7 +1306,7 @@ useSeo(() => ({
                      contrast against. A corrected amount is the official
                      total, taxes included. -->
                 <p class="head__moneyl">
-                  {{ taxBreakdown && !verifiedOverride ? t('contract.awardedNet') : t('contract.awarded') }}
+                  {{ taxBreakdown ? t('contract.awardedNet') : t('contract.awarded') }}
                 </p>
                 <!-- No decimals on the headline figures: at this size the
                      ",00" is noise on almost every contract, and the exact
@@ -1395,7 +1396,7 @@ useSeo(() => ({
                 :title="t(verifiedOverride.helpKey)"
               >
                 <v-icon size="12">mdi-check-decagram</v-icon>
-                {{ t('contract.verifiedTotalBadge') }}
+                {{ t(verifiedOverride.badgeKey) }}
               </span>
               <p class="head__verifiedhelp">
                 {{ t(verifiedOverride.helpKey) }}

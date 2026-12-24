@@ -73,8 +73,8 @@ const DEEP_DIVES = [
     eyebrow: { es: 'Defensa · FF.AA.', en: 'Defense · Armed forces' },
     title: { es: 'Saturno: la carne de los cuarteles', en: 'Saturno: the barracks’ meat' },
     dek: {
-      es: '283 contratos por $1.140 M con las tres fuerzas y el INDA. En la Armada, un faltante de 57 toneladas terminó en la Fiscalía.',
-      en: '283 contracts for $1,140 M with all three forces and INDA. In the Navy, a 57-tonne shortfall ended up with prosecutors.',
+      es: '333 contratos por $ 894 M con las tres fuerzas y el INDA. En la Armada, un faltante de 57 toneladas terminó en la Fiscalía.',
+      en: '333 contracts for $894 M with all three forces and INDA. In the Navy, a 57-tonne shortfall ended up with prosecutors.',
     },
   },
 ]

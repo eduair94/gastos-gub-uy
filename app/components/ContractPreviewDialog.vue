@@ -294,7 +294,7 @@ function qtyLabel(it: { quantity?: number | null, unitName?: string }): string {
             <v-icon size="12">
               mdi-check-decagram
             </v-icon>
-            {{ t('contract.verifiedTotalBadge') }}
+            {{ t(verifiedOverride.badgeKey) }}
           </span>
           <p class="idlg__verifiedhelp">
             {{ t(verifiedOverride.helpKey) }}

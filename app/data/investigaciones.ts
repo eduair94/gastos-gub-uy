@@ -16,19 +16,15 @@ export interface CortesiaContract { date: string, ocid: string, idc: string, sup
 export interface RubroMap { code: string, key: string, dgc: number, cat: 'competitivo' | 'lockin' | 'hospitalidad', verif: string, id: string }
 export interface DgcSupplier { name: string, spend: number, awards: number }
 
-export const CORTESIA_CONTRACTS: CortesiaContract[] = [{"date":"2021-08-31","ocid":"ocds-yfs5dr-888124","idc":"888124","sup":"VIDEST S A","qty":12,"unit":88798,"tot":1065574},{"date":"2021-09-09","ocid":"ocds-yfs5dr-893881","idc":"893881","sup":"CODIGO DE BARRAS SRL","qty":12,"unit":211749,"tot":2540984},{"date":"2021-09-10","ocid":"ocds-yfs5dr-888481","idc":"888481","sup":"HERNANDEZ RODALES MARIA GIMENA","qty":12,"unit":70833,"tot":850000},{"date":"2022-01-12","ocid":"ocds-yfs5dr-924591","idc":"924591","sup":"COSTA MARTINEZ EVER MARCELO","qty":1,"unit":30000,"tot":30000},{"date":"2022-02-17","ocid":"ocds-yfs5dr-927561","idc":"927561","sup":"COSTA MARTINEZ EVER MARCELO","qty":12,"unit":73333,"tot":880000},{"date":"2022-03-15","ocid":"ocds-yfs5dr-931843","idc":"931843","sup":"COSTA MARTINEZ EVER MARCELO","qty":12,"unit":37500,"tot":450000},{"date":"2022-03-18","ocid":"ocds-yfs5dr-899479","idc":"899479","sup":"NIFELAR S A","qty":12,"unit":61475,"tot":737705},{"date":"2022-04-21","ocid":"ocds-yfs5dr-930765","idc":"930765","sup":"ALEMAN GARCIA FATIMA NOEMI","qty":12,"unit":47814,"tot":573770},{"date":"2022-06-24","ocid":"ocds-yfs5dr-954897","idc":"954897","sup":"ALEMAN GARCIA FATIMA NOEMI","qty":1,"unit":35246,"tot":35246},{"date":"2022-07-14","ocid":"ocds-yfs5dr-954898","idc":"954898","sup":"ALEMAN GARCIA FATIMA NOEMI","qty":1,"unit":35246,"tot":35246},{"date":"2023-03-09","ocid":"ocds-yfs5dr-993991","idc":"993991","sup":"NIFELAR S A","qty":13,"unit":56747,"tot":737705},{"date":"2023-04-11","ocid":"ocds-yfs5dr-972066","idc":"972066","sup":"CAFE DEL CENTRO SRL","qty":36,"unit":16697,"tot":601093},{"date":"2023-06-29","ocid":"ocds-yfs5dr-1039251","idc":"1039251","sup":"RODRIGUEZ CARDOZO MATIAS GERMAN","qty":36,"unit":81967,"tot":2950820},{"date":"2023-06-29","ocid":"ocds-yfs5dr-1050203","idc":"1050203","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":36,"unit":47814,"tot":1721311},{"date":"2023-07-19","ocid":"ocds-yfs5dr-1021823","idc":"1021823","sup":"TRIBINO BRUM CARLOS ROBERTO","qty":12,"unit":37568,"tot":450820},{"date":"2023-07-20","ocid":"ocds-yfs5dr-984499","idc":"984499","sup":"CODIGO DE BARRAS SRL","qty":12,"unit":211749,"tot":2540984},{"date":"2023-07-28","ocid":"ocds-yfs5dr-1049284","idc":"1049284","sup":"EULA BENTANCUR ANDRES ALEJANDRO","qty":36,"unit":8333,"tot":300000},{"date":"2023-07-31","ocid":"ocds-yfs5dr-1021083","idc":"1021083","sup":"MENDEZ MARTINEZ MARIA CRISTINA","qty":36,"unit":58333,"tot":2100000},{"date":"2023-07-31","ocid":"ocds-yfs5dr-1026839","idc":"1026839","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":12,"unit":27322,"tot":327869},{"date":"2023-07-31","ocid":"ocds-yfs5dr-1026613","idc":"1026613","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":12,"unit":51230,"tot":614754},{"date":"2023-08-09","ocid":"ocds-yfs5dr-984496","idc":"984496","sup":"ALEMAN GARCIA FATIMA NOEMI","qty":12,"unit":47814,"tot":573771},{"date":"2023-11-14","ocid":"ocds-yfs5dr-1024135","idc":"1024135","sup":"VIDEST S A","qty":12,"unit":26639,"tot":319672},{"date":"2023-11-29","ocid":"ocds-yfs5dr-1083532","idc":"1083532","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":12,"unit":58060,"tot":696721},{"date":"2023-12-19","ocid":"ocds-yfs5dr-1099250","idc":"1099250","sup":"VIDEST S A","qty":2,"unit":61475,"tot":122951},{"date":"2023-12-28","ocid":"ocds-yfs5dr-1103368","idc":"1103368","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":1,"unit":32787,"tot":32787},{"date":"2023-12-28","ocid":"ocds-yfs5dr-1103295","idc":"1103295","sup":"EULA BENTANCUR ANDRES ALEJANDRO","qty":1,"unit":11000,"tot":11000},{"date":"2023-12-28","ocid":"ocds-yfs5dr-1103242","idc":"1103242","sup":"HERNANDEZ RODALES MARIA GIMENA","qty":1,"unit":19080,"tot":19080},{"date":"2024-01-08","ocid":"ocds-yfs5dr-1102936","idc":"1102936","sup":"PASWIR  S.A","qty":1,"unit":28689,"tot":28689},{"date":"2024-01-08","ocid":"ocds-yfs5dr-1102912","idc":"1102912","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":1,"unit":12295,"tot":12295},{"date":"2024-01-23","ocid":"ocds-yfs5dr-1083551","idc":"1083551","sup":"CARDOSO RODRIGUEZ MATIAS SANTIAGO","qty":36,"unit":45833,"tot":1650000},{"date":"2024-04-01","ocid":"ocds-yfs5dr-1115465","idc":"1115465","sup":"RAMIREZ DEVICENTI NATALIA SOLEDAD","qty":12,"unit":54645,"tot":655738},{"date":"2024-04-18","ocid":"ocds-yfs5dr-1124657","idc":"1124657","sup":"CODIGO DE BARRAS SRL","qty":4,"unit":211749,"tot":846994},{"date":"2024-04-29","ocid":"ocds-yfs5dr-1114853","idc":"1114853","sup":"CODIGO DE BARRAS SRL","qty":12,"unit":211749,"tot":2540984},{"date":"2024-05-23","ocid":"ocds-yfs5dr-1114854","idc":"1114854","sup":"NIFELAR S A","qty":12,"unit":61475,"tot":737705},{"date":"2024-05-23","ocid":"ocds-yfs5dr-1109288","idc":"1109288","sup":"DURANTE MONTES DE OCA ALEJANDRO MANUEL","qty":12,"unit":68306,"tot":819672},{"date":"2024-05-29","ocid":"ocds-yfs5dr-1102891","idc":"1102891","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":1,"unit":28689,"tot":28689},{"date":"2024-09-10","ocid":"ocds-yfs5dr-1162260","idc":"1162260","sup":"GONZALEZ VIGLIANTE GERMAN CONO","qty":36,"unit":115437,"tot":4155738},{"date":"2024-10-14","ocid":"ocds-yfs5dr-1164929","idc":"1164929","sup":"HERNANDEZ KUSTER SARA LILIAN","qty":48,"unit":29167,"tot":1400000},{"date":"2024-11-06","ocid":"ocds-yfs5dr-1181116","idc":"1181116","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":12,"unit":58060,"tot":696721},{"date":"2024-11-15","ocid":"ocds-yfs5dr-1181111","idc":"1181111","sup":"DEL CAMPO MARTINEZ ESTEBAN FABIAN","qty":12,"unit":58333,"tot":700000},{"date":"2024-12-27","ocid":"ocds-yfs5dr-1206985","idc":"1206985","sup":"RAMIREZ DEVICENTI NATALIA SOLEDAD","qty":12,"unit":54645,"tot":655738},{"date":"2024-12-27","ocid":"ocds-yfs5dr-1206784","idc":"1206784","sup":"NIFELAR S A","qty":12,"unit":61475,"tot":737705},{"date":"2025-01-10","ocid":"ocds-yfs5dr-1208456","idc":"1208456","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":1,"unit":32459,"tot":32459},{"date":"2025-01-10","ocid":"ocds-yfs5dr-1206977","idc":"1206977","sup":"RODRIGUEZ CARDOZO MATIAS GERMAN","qty":1,"unit":122951,"tot":122951},{"date":"2025-01-13","ocid":"ocds-yfs5dr-1205251","idc":"1205251","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":1,"unit":24590,"tot":24590},{"date":"2025-01-13","ocid":"ocds-yfs5dr-1206978","idc":"1206978","sup":"CARDOSO RODRIGUEZ MATIAS SANTIAGO","qty":1,"unit":32000,"tot":32000},{"date":"2025-04-15","ocid":"ocds-yfs5dr-1219789","idc":"1219789","sup":"HERNANDEZ KUSTER SARA LILIAN","qty":36,"unit":68306,"tot":2459016},{"date":"2025-05-06","ocid":"ocds-yfs5dr-1219789","idc":"1219789","sup":"HERNANDEZ KUSTER SARA LILIAN","qty":36,"unit":68306,"tot":2527322},{"date":"2025-05-06","ocid":"ocds-yfs5dr-1219789","idc":"1219789","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":0,"unit":68306,"tot":2527322},{"date":"2025-05-19","ocid":"ocds-yfs5dr-1225693","idc":"1225693","sup":"COSTA MARTINEZ EVER MARCELO","qty":36,"unit":27322,"tot":983607},{"date":"2025-06-05","ocid":"ocds-yfs5dr-1220218","idc":"1220218","sup":"COSTA MARTINEZ EVER MARCELO","qty":12,"unit":60109,"tot":721311},{"date":"2025-06-20","ocid":"ocds-yfs5dr-1237511","idc":"1237511","sup":"GONZALEZ VIGLIANTE GERMAN CONO","qty":36,"unit":21630,"tot":778689},{"date":"2025-09-29","ocid":"ocds-yfs5dr-1281229","idc":"1281229","sup":"DE LOS SANTOS COLMAN JUAN CARLOS","qty":18,"unit":45833,"tot":824994},{"date":"2025-11-06","ocid":"ocds-yfs5dr-1286230","idc":"1286230","sup":"DE LOS SANTOS COLMAN JUAN CARLOS","qty":10,"unit":30000,"tot":300000},{"date":"2025-11-18","ocid":"ocds-yfs5dr-1290627","idc":"1290627","sup":"NIFELAR S A","qty":12,"unit":68306,"tot":819672},{"date":"2025-12-29","ocid":"ocds-yfs5dr-1303626","idc":"1303626","sup":"DE LOS SANTOS COLMAN JUAN CARLOS","qty":1,"unit":20000,"tot":20000},{"date":"2026-03-09","ocid":"ocds-yfs5dr-1290691","idc":"1290691","sup":"RAMIREZ DEVICENTI NATALIA SOLEDAD","qty":12,"unit":57377,"tot":688525},{"date":"2026-05-20","ocid":"ocds-yfs5dr-1341660","idc":"1341660","sup":"DI MATTIA TROPIANO PABLO HUMBERTO","qty":5,"unit":23411,"tot":117055},{"date":"2026-05-25","ocid":"ocds-yfs5dr-1307206","idc":"1307206","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":36,"unit":141667,"tot":5100000},{"date":"2026-05-25","ocid":"ocds-yfs5dr-1307284","idc":"1307284","sup":"HERNANDEZ KUSTER SARA LILIAN","qty":36,"unit":87500,"tot":3150000},{"date":"2026-06-17","ocid":"ocds-yfs5dr-1326091","idc":"1326091","sup":"MENDEZ MARTINEZ MARIA CRISTINA","qty":36,"unit":50205,"tot":1807377},{"date":"2026-06-17","ocid":"ocds-yfs5dr-1306730","idc":"1306730","sup":"GONZALEZ VIGLIANTE GERMAN CONO","qty":24,"unit":64891,"tot":1557377},{"date":"2026-07-03","ocid":"ocds-yfs5dr-1333220","idc":"1333220","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":36,"unit":64549,"tot":2323771}]
+export const CORTESIA_CONTRACTS: CortesiaContract[] = [{"date":"2021-08-31","ocid":"ocds-yfs5dr-888124","idc":"888124","sup":"VIDEST S A","qty":12,"unit":88798,"tot":1065574},{"date":"2021-09-09","ocid":"ocds-yfs5dr-893881","idc":"893881","sup":"CODIGO DE BARRAS SRL","qty":12,"unit":211749,"tot":2540984},{"date":"2021-09-10","ocid":"ocds-yfs5dr-888481","idc":"888481","sup":"HERNANDEZ RODALES MARIA GIMENA","qty":12,"unit":70833,"tot":850000},{"date":"2022-01-12","ocid":"ocds-yfs5dr-924591","idc":"924591","sup":"COSTA MARTINEZ EVER MARCELO","qty":1,"unit":30000,"tot":30000},{"date":"2022-02-17","ocid":"ocds-yfs5dr-927561","idc":"927561","sup":"COSTA MARTINEZ EVER MARCELO","qty":12,"unit":73333,"tot":880000},{"date":"2022-03-15","ocid":"ocds-yfs5dr-931843","idc":"931843","sup":"COSTA MARTINEZ EVER MARCELO","qty":12,"unit":37500,"tot":450000},{"date":"2022-03-18","ocid":"ocds-yfs5dr-899479","idc":"899479","sup":"NIFELAR S A","qty":12,"unit":61475,"tot":737705},{"date":"2022-04-21","ocid":"ocds-yfs5dr-930765","idc":"930765","sup":"ALEMAN GARCIA FATIMA NOEMI","qty":12,"unit":47814,"tot":573770},{"date":"2022-06-24","ocid":"ocds-yfs5dr-954897","idc":"954897","sup":"ALEMAN GARCIA FATIMA NOEMI","qty":1,"unit":35246,"tot":35246},{"date":"2022-07-14","ocid":"ocds-yfs5dr-954898","idc":"954898","sup":"ALEMAN GARCIA FATIMA NOEMI","qty":1,"unit":35246,"tot":35246},{"date":"2023-03-09","ocid":"ocds-yfs5dr-993991","idc":"993991","sup":"NIFELAR S A","qty":13,"unit":56747,"tot":737705},{"date":"2023-04-11","ocid":"ocds-yfs5dr-972066","idc":"972066","sup":"CAFE DEL CENTRO SRL","qty":36,"unit":16697,"tot":601093},{"date":"2023-06-29","ocid":"ocds-yfs5dr-1039251","idc":"1039251","sup":"RODRIGUEZ CARDOZO MATIAS GERMAN","qty":36,"unit":81967,"tot":2950820},{"date":"2023-06-29","ocid":"ocds-yfs5dr-1050203","idc":"1050203","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":36,"unit":47814,"tot":1721311},{"date":"2023-07-19","ocid":"ocds-yfs5dr-1021823","idc":"1021823","sup":"TRIBINO BRUM CARLOS ROBERTO","qty":12,"unit":37568,"tot":450820},{"date":"2023-07-20","ocid":"ocds-yfs5dr-984499","idc":"984499","sup":"CODIGO DE BARRAS SRL","qty":12,"unit":211749,"tot":2540984},{"date":"2023-07-28","ocid":"ocds-yfs5dr-1049284","idc":"1049284","sup":"EULA BENTANCUR ANDRES ALEJANDRO","qty":36,"unit":8333,"tot":300000},{"date":"2023-07-31","ocid":"ocds-yfs5dr-1021083","idc":"1021083","sup":"MENDEZ MARTINEZ MARIA CRISTINA","qty":36,"unit":58333,"tot":2100000},{"date":"2023-07-31","ocid":"ocds-yfs5dr-1026839","idc":"1026839","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":12,"unit":27322,"tot":327869},{"date":"2023-07-31","ocid":"ocds-yfs5dr-1026613","idc":"1026613","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":12,"unit":51230,"tot":614754},{"date":"2023-08-09","ocid":"ocds-yfs5dr-984496","idc":"984496","sup":"ALEMAN GARCIA FATIMA NOEMI","qty":12,"unit":47814,"tot":573771},{"date":"2023-11-14","ocid":"ocds-yfs5dr-1024135","idc":"1024135","sup":"VIDEST S A","qty":12,"unit":26639,"tot":319672},{"date":"2023-11-29","ocid":"ocds-yfs5dr-1083532","idc":"1083532","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":12,"unit":58060,"tot":696721},{"date":"2023-12-19","ocid":"ocds-yfs5dr-1099250","idc":"1099250","sup":"VIDEST S A","qty":2,"unit":61475,"tot":122951},{"date":"2023-12-28","ocid":"ocds-yfs5dr-1103368","idc":"1103368","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":1,"unit":32787,"tot":32787},{"date":"2023-12-28","ocid":"ocds-yfs5dr-1103295","idc":"1103295","sup":"EULA BENTANCUR ANDRES ALEJANDRO","qty":1,"unit":11000,"tot":11000},{"date":"2023-12-28","ocid":"ocds-yfs5dr-1103242","idc":"1103242","sup":"HERNANDEZ RODALES MARIA GIMENA","qty":1,"unit":19080,"tot":19080},{"date":"2024-01-08","ocid":"ocds-yfs5dr-1102936","idc":"1102936","sup":"PASWIR  S.A","qty":1,"unit":28689,"tot":28689},{"date":"2024-01-08","ocid":"ocds-yfs5dr-1102912","idc":"1102912","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":1,"unit":12295,"tot":12295},{"date":"2024-01-23","ocid":"ocds-yfs5dr-1083551","idc":"1083551","sup":"CARDOSO RODRIGUEZ MATIAS SANTIAGO","qty":36,"unit":45833,"tot":1650000},{"date":"2024-04-01","ocid":"ocds-yfs5dr-1115465","idc":"1115465","sup":"RAMIREZ DEVICENTI NATALIA SOLEDAD","qty":12,"unit":54645,"tot":655738},{"date":"2024-04-18","ocid":"ocds-yfs5dr-1124657","idc":"1124657","sup":"CODIGO DE BARRAS SRL","qty":4,"unit":211749,"tot":846994},{"date":"2024-04-29","ocid":"ocds-yfs5dr-1114853","idc":"1114853","sup":"CODIGO DE BARRAS SRL","qty":12,"unit":211749,"tot":2540984},{"date":"2024-05-23","ocid":"ocds-yfs5dr-1114854","idc":"1114854","sup":"NIFELAR S A","qty":12,"unit":61475,"tot":737705},{"date":"2024-05-23","ocid":"ocds-yfs5dr-1109288","idc":"1109288","sup":"DURANTE MONTES DE OCA ALEJANDRO MANUEL","qty":12,"unit":68306,"tot":819672},{"date":"2024-05-29","ocid":"ocds-yfs5dr-1102891","idc":"1102891","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":1,"unit":28689,"tot":28689},{"date":"2024-09-10","ocid":"ocds-yfs5dr-1162260","idc":"1162260","sup":"GONZALEZ VIGLIANTE GERMAN CONO","qty":36,"unit":115437,"tot":4155738},{"date":"2024-10-14","ocid":"ocds-yfs5dr-1164929","idc":"1164929","sup":"HERNANDEZ KUSTER SARA LILIAN","qty":48,"unit":29167,"tot":1400000},{"date":"2024-11-06","ocid":"ocds-yfs5dr-1181116","idc":"1181116","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":12,"unit":58060,"tot":696721},{"date":"2024-11-15","ocid":"ocds-yfs5dr-1181111","idc":"1181111","sup":"DEL CAMPO MARTINEZ ESTEBAN FABIAN","qty":12,"unit":58333,"tot":700000},{"date":"2024-12-27","ocid":"ocds-yfs5dr-1206985","idc":"1206985","sup":"RAMIREZ DEVICENTI NATALIA SOLEDAD","qty":12,"unit":54645,"tot":655738},{"date":"2024-12-27","ocid":"ocds-yfs5dr-1206784","idc":"1206784","sup":"NIFELAR S A","qty":12,"unit":61475,"tot":737705},{"date":"2025-01-10","ocid":"ocds-yfs5dr-1208456","idc":"1208456","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":1,"unit":32459,"tot":32459},{"date":"2025-01-10","ocid":"ocds-yfs5dr-1206977","idc":"1206977","sup":"RODRIGUEZ CARDOZO MATIAS GERMAN","qty":1,"unit":122951,"tot":122951},{"date":"2025-01-13","ocid":"ocds-yfs5dr-1205251","idc":"1205251","sup":"ANZORENA CARRANCIO JORGE ENRIQUE","qty":1,"unit":24590,"tot":24590},{"date":"2025-01-13","ocid":"ocds-yfs5dr-1206978","idc":"1206978","sup":"CARDOSO RODRIGUEZ MATIAS SANTIAGO","qty":1,"unit":32000,"tot":32000},{"date":"2025-04-15","ocid":"ocds-yfs5dr-1219789","idc":"1219789","sup":"HERNANDEZ KUSTER SARA LILIAN","qty":36,"unit":68306,"tot":2459016},{"date":"2025-05-06","ocid":"ocds-yfs5dr-1219789","idc":"1219789","sup":"HERNANDEZ KUSTER SARA LILIAN","qty":36,"unit":68306,"tot":2527322},{"date":"2025-05-06","ocid":"ocds-yfs5dr-1219789","idc":"1219789","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":0,"unit":68306,"tot":2527322},{"date":"2025-05-19","ocid":"ocds-yfs5dr-1225693","idc":"1225693","sup":"COSTA MARTINEZ EVER MARCELO","qty":36,"unit":27322,"tot":983607},{"date":"2025-06-05","ocid":"ocds-yfs5dr-1220218","idc":"1220218","sup":"COSTA MARTINEZ EVER MARCELO","qty":12,"unit":60109,"tot":721311},{"date":"2025-06-20","ocid":"ocds-yfs5dr-1237511","idc":"1237511","sup":"GONZALEZ VIGLIANTE GERMAN CONO","qty":36,"unit":21630,"tot":778689},{"date":"2025-09-29","ocid":"ocds-yfs5dr-1281229","idc":"1281229","sup":"DE LOS SANTOS COLMAN JUAN CARLOS","qty":18,"unit":45833,"tot":824994},{"date":"2025-11-06","ocid":"ocds-yfs5dr-1286230","idc":"1286230","sup":"DE LOS SANTOS COLMAN JUAN CARLOS","qty":10,"unit":30000,"tot":300000},{"date":"2025-11-18","ocid":"ocds-yfs5dr-1290627","idc":"1290627","sup":"NIFELAR S A","qty":12,"unit":68306,"tot":819672},{"date":"2025-12-29","ocid":"ocds-yfs5dr-1303626","idc":"1303626","sup":"DE LOS SANTOS COLMAN JUAN CARLOS","qty":1,"unit":20000,"tot":20000},{"date":"2026-03-09","ocid":"ocds-yfs5dr-1290691","idc":"1290691","sup":"RAMIREZ DEVICENTI NATALIA SOLEDAD","qty":12,"unit":57377,"tot":688525},{"date":"2026-05-20","ocid":"ocds-yfs5dr-1341660","idc":"1341660","sup":"DI MATTIA TROPIANO PABLO HUMBERTO","qty":5,"unit":23411,"tot":117055},{"date":"2026-05-25","ocid":"ocds-yfs5dr-1307206","idc":"1307206","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":36,"unit":141667,"tot":5100000},{"date":"2026-05-25","ocid":"ocds-yfs5dr-1307284","idc":"1307284","sup":"HERNANDEZ KUSTER SARA LILIAN","qty":36,"unit":87500,"tot":3150000},{"date":"2026-06-17","ocid":"ocds-yfs5dr-1326091","idc":"1326091","sup":"MENDEZ MARTINEZ MARIA CRISTINA","qty":36,"unit":50205,"tot":1807377},{"date":"2026-06-17","ocid":"ocds-yfs5dr-1306730","idc":"1306730","sup":"GONZALEZ VIGLIANTE GERMAN CONO","qty":24,"unit":64891,"tot":1557377},{"date":"2026-07-03","ocid":"ocds-yfs5dr-1333220","idc":"1333220","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":36,"unit":64549,"tot":2323771},{"date":"2026-07-23","ocid":"ocds-yfs5dr-1320169","idc":"1320169","sup":"TRIBINO BRUM CARLOS ROBERTO","qty":36,"unit":52500,"tot":1890000},{"date":"2026-08-18","ocid":"ocds-yfs5dr-1313227","idc":"1313227","sup":"NAVES CRAMER CATALINA ALEJANDRA","qty":36,"unit":50205,"tot":1807377},{"date":"2026-09-01","ocid":"ocds-yfs5dr-1359837","idc":"1359837","sup":"JAJULIN MORGANTI LUIS DANIEL","qty":36,"unit":102459,"tot":3688525},{"date":"2026-09-11","ocid":"ocds-yfs5dr-1333968","idc":"1333968","sup":"DE LOS SANTOS COLMAN JUAN CARLOS","qty":36,"unit":35000,"tot":1260000},{"date":"2026-09-15","ocid":"ocds-yfs5dr-1344437","idc":"1344437","sup":"RODRIGUEZ CARDOZO MATIAS GERMAN","qty":36,"unit":100410,"tot":3614754},{"date":"2026-10-06","ocid":"ocds-yfs5dr-1336837","idc":"1336837","sup":"DI MATTIA TROPIANO PABLO HUMBERTO","qty":36,"unit":61250,"tot":2205000},{"date":"2026-11-16","ocid":"ocds-yfs5dr-1381585","idc":"1381585","sup":"NIFELAR S A","qty":12,"unit":71038,"tot":852459}]
 
 export const VERIFIED_METHODS: Record<string, string> = {"893881":"Compra por Excepción 42/2021","984499":"Compra por Excepción 49/2022","1021083":"Compra por Excepción 19/2023","1039251":"Compra por Excepción 33/2023","1050203":"Compra por Excepción 51/2023","1103295":"Compra por Excepción 48/2023","1114853":"Compra por Excepción 7/2024","1162260":"Compra por Excepción 35/2024","1164929":"Compra por Excepción 40/2024","1307206":"Compra por Excepción 51/2025"}
 
-/** Unit-price baseline for code 79764 (item_price_baselines), for the dispersion chart. */
-export const CORTESIA_BASELINE = { min: 8333, p25: 28688.53, p50: 51229.51, p75: 63012.3, p95: 190724, max: 211748.64, n: 47 }
-
-export const CORTESIA_STATS = { totalUYU: 58849923, usd: 1.47, contracts: 61, suppliers: 22, sharedWithDesayuno: 12, roundSums: 10, medianUnit: 51230, maxUnit: 211749, rankBySpend: 980, firstYear: 2021, lastYear: 2026 }
-
-export const CORTESIA_BY_YEAR = [
-  { year: 2021, spend: 4456557 }, { year: 2022, spend: 2741967 }, { year: 2023, spend: 14121338 },
-  { year: 2024, spend: 15666667 }, { year: 2025, spend: 7119289 }, { year: 2026, spend: 14744105 },
-]
+/**
+ * Medido el 24-12-2026 sobre las 70 líneas de arriba. El total cuenta una sola vez la compra 1219789, que el
+ * registro publica tres veces: una adjudicación, su ajuste y una línea con cantidad cero.
+ */
+export const CORTESIA_STATS = { totalUYU: 74168040, medianUnit: 54645 }
 
 export const RUBROS_MAP: RubroMap[] = [{"code":"42828","key":"repuestos","dgc":118249816,"cat":"lockin","verif":"Excepción 18/2026 · Art. 33.3","id":"1321272"},{"code":"14953","key":"desayuno","dgc":82507672,"cat":"hospitalidad","verif":"Excepción 35/2020 · Art. 33.3","id":"821353"},{"code":"79764","key":"cortesia","dgc":58849923,"cat":"hospitalidad","verif":"Excepción · Art. 33.3","id":"1307206"},{"code":"73208","key":"atm","dgc":51789129,"cat":"competitivo","verif":"Lic. Pública 7/2022","id":"944593"},{"code":"66364","key":"fichas","dgc":20283606,"cat":"competitivo","verif":"Lic. Pública 110226/2011","id":"288163"},{"code":"25350","key":"caja","dgc":10940559,"cat":"competitivo","verif":"Lic. Abreviada 28/2017","id":"853705"},{"code":"64547","key":"camaras","dgc":3307200,"cat":"competitivo","verif":"Lic. Abreviada 25/2024","id":"1259480"},{"code":"76541","key":"mantatm","dgc":2942876,"cat":"lockin","verif":"Excepción 26/2025 · Art. 33.3","id":"1257241"}]
 
@@ -121,7 +117,7 @@ export const INV_CONTENT = {
       "cardCortesia": {
         "eyebrow": "Art. 79764 · deep-dive",
         "title": "La consumición de cortesía",
-        "dek": "Casi 59 millones en comida y bebida regalada a los jugadores, adjudicados por «proveedor exclusivo»… a 22 proveedores distintos. Un proveedor cobra 4× lo que los demás, sin variar en años.",
+        "dek": "Más de 74 millones en comida y bebida regalada a los jugadores, adjudicados por «proveedor exclusivo»… a 23 proveedores distintos. Un proveedor cobra 4× lo que los demás, sin variar en años.",
         "tags": [
           "TOCAF Art. 33.3",
           "precio fijo 4×",
@@ -175,9 +171,9 @@ export const INV_CONTENT = {
       "cardSaturno": {
         "eyebrow": "Defensa · FF.AA.",
         "title": "Saturno: la carne de los cuarteles",
-        "dek": "283 contratos por $1.140 M con el INDA y las tres fuerzas. En la Armada, un faltante de 57 toneladas de bondiola terminó en la Fiscalía de Delitos Económicos.",
+        "dek": "333 contratos por $ 894 M con el INDA y las tres fuerzas. En la Armada, un faltante de 57 toneladas de bondiola terminó en la Fiscalía de Delitos Económicos.",
         "tags": [
-          "$1.140 M facturados",
+          "$ 894 M adjudicados",
           "faltante 57 toneladas",
           "causa penal"
         ]
@@ -237,7 +233,7 @@ export const INV_CONTENT = {
       "cardSunca": {
         "eyebrow": "Convenio del Grupo 9 · 2026–2031",
         "title": "Cuatro horas menos: qué ganó la construcción y por dónde pasa la cuenta",
-        "dek": "La jornada baja de 44 a 40 horas sin bajar el salario. Las cuatro cifras de costo que circularon no citan estudio. La que sí se puede medir está en los rubros del mayor contrato de obra del registro: ajuste paramétrico y leyes sociales son el 20,59%.",
+        "dek": "La jornada baja de 44 a 40 horas sin bajar el salario. Las cuatro cifras de costo que circularon no citan estudio. La que sí se puede medir está en los rubros del saneamiento de OSE adjudicado en 2024: ajuste paramétrico y leyes sociales son el 20,59%.",
         "tags": [
           "−9,09% de horas, +10,00% por hora",
           "20,59% del contrato de OSE",
@@ -391,7 +387,7 @@ export const INV_CONTENT = {
       "mapaTag": "El mapa",
       "mapaTitle": "Qué se licita y qué se compra sin licitar",
       "mapaIntro": "Verificamos, ficha por ficha, el método de ocho rubros. Aparece una lógica: los bienes que se pueden especificar en un pliego se licitan; la excepción de «exclusividad» queda para el hardware propietario y para la hospitalidad.",
-      "mapaChart": "Ocho rubros por método (monto DGC)",
+      "mapaChart": "Ocho rubros por método (monto a julio de 2026)",
       "mapaExcepcion": "por «proveedor exclusivo»",
       "mapaLicitado": "licitado",
       "provTag": "Los proveedores",
@@ -401,7 +397,7 @@ export const INV_CONTENT = {
       "provNote": "Los cuatro primeros alquilan salas. KALTE y HRU figuran con el mismo RUT en el registro oficial, por eso van juntos. Los alquileres de NARANPARK, MANTEO y GADAMIX tienen renovaciones anuales que repiten el contrato entero, de 180 o 200 meses. Acá cada renovación cuenta 12 meses. Hasta el 24 de diciembre de 2026 esta página publicaba $ 15.400 M y 11.630 contratos: el monto recortaba alquileres reales, y la cuenta sumaba también llamados y modificaciones.",
       "deepTag": "Deep-dive",
       "deepTitle": "La punta del ovillo: la cortesía",
-      "deepDek": "El rubro donde la excepción de «exclusividad» se vuelve más difícil de sostener: la comida y bebida que se regala a los jugadores. 22 proveedores para un servicio «exclusivo».",
+      "deepDek": "El rubro donde la excepción de «exclusividad» se vuelve más difícil de sostener: la comida y bebida que se regala a los jugadores. 23 proveedores para un servicio «exclusivo».",
       "sourcesTitle": "Fuentes",
       "sourcesLicitado": "Rubros licitados",
       "sourcesExcepcion": "Rubros por excepción",
@@ -413,23 +409,23 @@ export const INV_CONTENT = {
       "filePeriod": "2021–2026",
       "kicker": "Investigación · Con la tuya, contribuyente",
       "title": "La consumición de cortesía",
-      "dek": "El Estado gastó casi 59 millones de pesos en comida y bebida regalada a los clientes de sus casinos. Cada compra se resolvió invocando la excepción de «proveedor exclusivo». Los proveedores exclusivos fueron 22 distintos.",
+      "dek": "El Estado adjudicó más de 74 millones de pesos en comida y bebida para regalar a los clientes de sus casinos. Las diez compras que abrimos invocan la excepción de «proveedor exclusivo». Los proveedores son 23.",
       "chips": [
-        "61 contratos",
-        "22 proveedores",
+        "68 contratos",
+        "23 proveedores",
         "1 comprador",
         "Excepción · TOCAF 33.3"
       ],
       "statTotal": "gasto del artículo 79764",
-      "statTotalSub": "≈ USD 1,47 M · ajustado por plausibilidad",
+      "statTotalSub": "≈ USD 1,85 M · medido el 24 de diciembre de 2026",
       "tiles": [
         {
-          "n": "61",
-          "l": "contratos / líneas",
+          "n": "68",
+          "l": "contratos",
           "s": "2021 → 2026"
         },
         {
-          "n": "22",
+          "n": "23",
           "l": "proveedores distintos",
           "s": "para un servicio «exclusivo»"
         },
@@ -439,9 +435,9 @@ export const INV_CONTENT = {
           "s": "Dirección General de Casinos"
         },
         {
-          "n": "4,1×",
+          "n": "3,9×",
           "l": "precio máx. sobre la mediana",
-          "s": "$ 211.749 vs $ 51.230"
+          "s": "$ 211.749 vs $ 54.645"
         }
       ],
       "queTag": "Contexto",
@@ -451,7 +447,7 @@ export const INV_CONTENT = {
         "El rubro saltó a la prensa en marzo de 2021 por una compra de $ 880.000 al año en la sala de Minas. Lo que sigue no es esa polémica puntual, sino el agregado completo del rubro —todas las salas, todos los años— reconstruido desde el sistema oficial."
       ],
       "hallazgoTag": "El hallazgo central",
-      "hallazgoTitle": "Un servicio «exclusivo» que tiene 22 proveedores",
+      "hallazgoTitle": "Un servicio «exclusivo» que tiene 23 proveedores",
       "hallazgoKicker": "Método · verificado en Compras Estatales",
       "hallazgoH": "Compra por Excepción — TOCAF, Art. 33, numeral 3",
       "hallazgoP": "Cada adjudicación que revisamos se resolvió como Compra por Excepción, invocando la causal de proveedor exclusivo: la vía que permite contratar directo, sin licitación y sin tope de monto, cuando —y solo cuando— el bien o servicio lo provee un único oferente insustituible.",
@@ -459,7 +455,7 @@ export const INV_CONTENT = {
       "contraA": "La causal invocada",
       "contraAp": "«Suministro exclusivo… que no puede ser sustituido.» Un único proveedor posible.",
       "contraB": "Lo que muestran los datos",
-      "contraBp": "22 proveedores adjudicados para el mismo artículo, rotando año a año.",
+      "contraBp": "23 proveedores adjudicados para el mismo artículo, rotando año a año.",
       "balanceH": "La otra campana · el descargo de la DGC",
       "balance": [
         "La DGC explica que compra por excepción porque el concesionario del bar de cada sala tiene la exclusividad de vender dentro de ese local. Y en parte se sostiene: Nifelar S.A. explota el bar del estatal Argentino Hotel; Videst S.A. es catering.",
@@ -467,7 +463,7 @@ export const INV_CONTENT = {
       ],
       "scatterTag": "La evidencia · precio por unidad",
       "scatterTitle": "El precio de la misma «unidad» va de $ 8.333 a $ 211.749",
-      "scatterIntro": "Cada punto es un contrato. La línea marca la mediana ($ 51.230). En rojo, Código de Barras SRL: cobra siempre exactamente $ 211.749 —cuatro veces la mediana, sin moverse un peso entre 2021 y 2024—.",
+      "scatterIntro": "Cada punto es un contrato. La línea marca la mediana ($ 54.645). En rojo, Código de Barras SRL: cobra siempre exactamente $ 211.749 —casi cuatro veces la mediana, sin moverse un peso entre 2021 y 2024—.",
       "scatterLegendRest": "Resto de proveedores",
       "scatterLegendCdb": "Código de Barras SRL (precio fijo)",
       "obsTag": "Observaciones",
@@ -475,18 +471,18 @@ export const INV_CONTENT = {
       "obs": [
         {
           "tag": "Precio fijo",
-          "h": "4× la mediana, sin variar en años",
+          "h": "Casi 4× la mediana, sin variar en años",
           "p": "Código de Barras SRL facturó exactamente $ 211.749 por unidad en 2021, 2023 y dos veces en 2024. No se movió un peso pese a la inflación."
         },
         {
           "tag": "Roster cerrado",
           "h": "La misma bolsa rota entre dos rubros",
-          "p": "De los 22 proveedores de cortesía, 12 también proveen el desayuno/merienda del mismo comprador. Un círculo estable de caterers."
+          "p": "De los 23 proveedores de cortesía, 12 también proveen el desayuno/merienda del mismo comprador. Un círculo estable de caterers."
         },
         {
           "tag": "Sumas redondas",
           "h": "Diez montos múltiplos de 50.000",
-          "p": "10 de 63 líneas cierran en cifras redondas —$ 300.000, $ 2.100.000, $ 5.100.000— más de una suma pactada que de un precio competido."
+          "p": "10 de 70 líneas cierran en cifras redondas —$ 300.000, $ 2.100.000, $ 5.100.000— más de una suma pactada que de un precio competido."
         },
         {
           "tag": "Línea fantasma",
@@ -496,16 +492,16 @@ export const INV_CONTENT = {
         {
           "tag": "Escalada",
           "h": "Un precio casi se triplica",
-          "p": "Naves Cramer pasó de $ 47.814/u (2023) a $ 141.667 (mayo 2026, compra de $ 5,1 M). Misma partida, sin licitación."
+          "p": "Naves Cramer pasó de $ 47.814/u (2023) a $ 141.667 (mayo 2026, compra de $ 5,1 M). Otras dos compras suyas de 2026 valen $ 64.549 y $ 50.205 por unidad."
         },
         {
           "tag": "Punto ciego",
           "h": "El detector estadístico no marca nada",
-          "p": "De 6.255 alertas de precio en la base, cero caen acá: la «UNIDAD» no significa nada físico y la dispersión entierra hasta el premium 4×."
+          "p": "De 7.315 alertas de precio en la base, cero caen acá: la «UNIDAD» no significa nada físico y la dispersión entierra hasta el premium 4×."
         }
       ],
       "ledgerTag": "La evidencia · libro mayor",
-      "ledgerTitle": "Las 63 líneas, una por una",
+      "ledgerTitle": "Las 70 líneas, una por una",
       "ledgerIntro": "Cada fila enlaza a su ficha en el sitio. Resaltadas: el precio fijo de Código de Barras y la línea de cantidad cero.",
       "colDate": "Fecha",
       "colSup": "Proveedor",
@@ -583,7 +579,7 @@ export const INV_CONTENT = {
       "cardCortesia": {
         "eyebrow": "Art. 79764 · deep-dive",
         "title": "Courtesy consumption",
-        "dek": "Nearly 59 million pesos of food and drink comped to gamblers, awarded as “exclusive supplier”… to 22 different suppliers. One bills 4× the rest, unchanged for years.",
+        "dek": "More than 74 million pesos of food and drink comped to gamblers, awarded as “exclusive supplier”… to 23 different suppliers. One bills 4× the rest, unchanged for years.",
         "tags": [
           "TOCAF Art. 33.3",
           "flat 4× price",
@@ -637,9 +633,9 @@ export const INV_CONTENT = {
       "cardSaturno": {
         "eyebrow": "Defense · Armed forces",
         "title": "Saturno: the barracks’ meat",
-        "dek": "283 contracts for $1,140 M with INDA and all three forces. In the Navy, a 57-tonne shortfall of pork ended up with the Economic Crimes Prosecutor.",
+        "dek": "333 contracts for $894 M with INDA and all three forces. In the Navy, a 57-tonne shortfall of pork ended up with the Economic Crimes Prosecutor.",
         "tags": [
-          "$1,140 M billed",
+          "$894 M awarded",
           "57-tonne shortfall",
           "criminal case"
         ]
@@ -699,7 +695,7 @@ export const INV_CONTENT = {
       "cardSunca": {
         "eyebrow": "Group 9 agreement · 2026-2031",
         "title": "Four hours less: what construction won, and where the bill lands",
-        "dek": "The working week falls from 44 to 40 hours with no pay cut. The four cost figures that circulated cite no study. The one that can be measured is in the price lines of the largest works contract on record: parametric adjustment plus social contributions are 20.59%.",
+        "dek": "The working week falls from 44 to 40 hours with no pay cut. The four cost figures that circulated cite no study. The one that can be measured is in the price lines of the OSE sanitation contract awarded in 2024: parametric adjustment plus social contributions are 20.59%.",
         "tags": [
           "-9.09% hours, +10.00% per hour",
           "20.59% of the OSE contract",
@@ -853,7 +849,7 @@ export const INV_CONTENT = {
       "mapaTag": "The map",
       "mapaTitle": "What is tendered and what is bought without a tender",
       "mapaIntro": "We verified, record by record, the method of eight rubros. A logic appears: goods that can be specified in a tender document are tendered; the “exclusivity” exception is kept for proprietary hardware and for hospitality.",
-      "mapaChart": "Eight rubros by method (DGC amount)",
+      "mapaChart": "Eight rubros by method (amount as of July 2026)",
       "mapaExcepcion": "by “exclusive supplier”",
       "mapaLicitado": "tendered",
       "provTag": "The suppliers",
@@ -863,7 +859,7 @@ export const INV_CONTENT = {
       "provNote": "The first four lease gaming halls. KALTE and HRU appear under the same tax id in the official record, so they go together. The leases of NARANPARK, MANTEO and GADAMIX have yearly renewals that repeat the whole contract, 180 or 200 months. Here each renewal counts 12 months. Until December 24, 2026 this page published $15,400 M and 11,630 contracts: the amount cut out genuine leases, and the count also included calls and amendments.",
       "deepTag": "Deep-dive",
       "deepTitle": "The loose thread: courtesy consumption",
-      "deepDek": "The rubro where the “exclusivity” exception is hardest to sustain: the food and drink comped to gamblers. 22 suppliers for an “exclusive” service.",
+      "deepDek": "The rubro where the “exclusivity” exception is hardest to sustain: the food and drink comped to gamblers. 23 suppliers for an “exclusive” service.",
       "sourcesTitle": "Sources",
       "sourcesLicitado": "Tendered rubros",
       "sourcesExcepcion": "Exception rubros",
@@ -875,23 +871,23 @@ export const INV_CONTENT = {
       "filePeriod": "2021–2026",
       "kicker": "Investigation · Con la tuya, contribuyente",
       "title": "Courtesy consumption",
-      "dek": "The State spent nearly 59 million pesos on food and drink comped to casino gamblers. Every purchase was resolved by invoking the “exclusive supplier” exception. The exclusive suppliers were 22 different ones.",
+      "dek": "The State awarded more than 74 million pesos in food and drink to give away to casino gamblers. The ten purchases we opened invoke the “exclusive supplier” exception. There are 23 suppliers.",
       "chips": [
-        "61 contracts",
-        "22 suppliers",
+        "68 contracts",
+        "23 suppliers",
         "1 buyer",
         "Exception · TOCAF 33.3"
       ],
       "statTotal": "spend on article 79764",
-      "statTotalSub": "≈ USD 1.47 M · plausibility-capped",
+      "statTotalSub": "≈ USD 1.85 M · measured on December 24, 2026",
       "tiles": [
         {
-          "n": "61",
-          "l": "contracts / lines",
+          "n": "68",
+          "l": "contracts",
           "s": "2021 → 2026"
         },
         {
-          "n": "22",
+          "n": "23",
           "l": "distinct suppliers",
           "s": "for an “exclusive” service"
         },
@@ -901,9 +897,9 @@ export const INV_CONTENT = {
           "s": "Directorate of Casinos"
         },
         {
-          "n": "4.1×",
+          "n": "3.9×",
           "l": "max price over median",
-          "s": "$ 211,749 vs $ 51,230"
+          "s": "$ 211,749 vs $ 54,645"
         }
       ],
       "queTag": "Context",
@@ -913,7 +909,7 @@ export const INV_CONTENT = {
         "The item hit the press in March 2021 over an $880,000-a-year purchase at the Minas hall. What follows is not that one controversy, but the full aggregate of the rubro — all halls, all years — rebuilt from the official system."
       ],
       "hallazgoTag": "The central finding",
-      "hallazgoTitle": "An “exclusive” service with 22 suppliers",
+      "hallazgoTitle": "An “exclusive” service with 23 suppliers",
       "hallazgoKicker": "Method · verified on state procurement",
       "hallazgoH": "Exception Purchase — TOCAF, Art. 33, item 3",
       "hallazgoP": "Every award we reviewed was resolved as an Exception Purchase, invoking the exclusive-supplier ground: the route that allows direct contracting, without a tender and without an amount cap, when — and only when — a single, irreplaceable bidder supplies the good or service.",
@@ -921,7 +917,7 @@ export const INV_CONTENT = {
       "contraA": "The ground invoked",
       "contraAp": "“Exclusive supply… that cannot be substituted.” A single possible supplier.",
       "contraB": "What the data shows",
-      "contraBp": "22 suppliers awarded for the same article, rotating year to year.",
+      "contraBp": "23 suppliers awarded for the same article, rotating year to year.",
       "balanceH": "The other side · the DGC defense",
       "balance": [
         "The DGC explains it buys by exception because each hall bar concessionaire holds exclusivity to sell inside that venue. And it partly holds: Nifelar S.A. runs the bar of the state-owned Argentino Hotel; Videst S.A. is a catering firm.",
@@ -929,7 +925,7 @@ export const INV_CONTENT = {
       ],
       "scatterTag": "The evidence · price per unit",
       "scatterTitle": "The same “unit” ranges from $ 8,333 to $ 211,749",
-      "scatterIntro": "Each dot is a contract. The line marks the median ($ 51,230). In red, Código de Barras SRL: it always bills exactly $ 211,749 — four times the median, unchanged between 2021 and 2024.",
+      "scatterIntro": "Each dot is a contract. The line marks the median ($ 54,645). In red, Código de Barras SRL: it always bills exactly $ 211,749 — almost four times the median, unchanged between 2021 and 2024.",
       "scatterLegendRest": "Other suppliers",
       "scatterLegendCdb": "Código de Barras SRL (flat price)",
       "obsTag": "Observations",
@@ -937,18 +933,18 @@ export const INV_CONTENT = {
       "obs": [
         {
           "tag": "Flat price",
-          "h": "4× the median, unchanged for years",
+          "h": "Almost 4× the median, unchanged for years",
           "p": "Código de Barras SRL billed exactly $ 211,749 per unit in 2021, 2023 and twice in 2024. Not a peso of movement despite inflation."
         },
         {
           "tag": "Closed roster",
           "h": "The same pool across two rubros",
-          "p": "Of the 22 courtesy suppliers, 12 also supply the same buyer breakfast/snack line. A stable circle of caterers."
+          "p": "Of the 23 courtesy suppliers, 12 also supply the same buyer breakfast/snack line. A stable circle of caterers."
         },
         {
           "tag": "Round sums",
           "h": "Ten amounts are multiples of 50,000",
-          "p": "10 of 63 lines close on round figures — $ 300,000, $ 2,100,000, $ 5,100,000 — more a pre-agreed sum than a competed price."
+          "p": "10 of 70 lines close on round figures — $ 300,000, $ 2,100,000, $ 5,100,000 — more a pre-agreed sum than a competed price."
         },
         {
           "tag": "Phantom line",
@@ -958,16 +954,16 @@ export const INV_CONTENT = {
         {
           "tag": "Escalation",
           "h": "One price nearly triples",
-          "p": "Naves Cramer went from $ 47,814/unit (2023) to $ 141,667 (May 2026, a $ 5.1 M purchase). Same rubro, no tender."
+          "p": "Naves Cramer went from $ 47,814/unit (2023) to $ 141,667 (May 2026, a $ 5.1 M purchase). Two other purchases of theirs in 2026 are worth $ 64,549 and $ 50,205 per unit."
         },
         {
           "tag": "Blind spot",
           "h": "The statistical detector flags nothing",
-          "p": "Of 6,255 price alerts in the base, zero land here: the “UNIT” means nothing physical and the spread buries even the 4× premium."
+          "p": "Of 7,315 price alerts in the base, zero land here: the “UNIT” means nothing physical and the spread buries even the 4× premium."
         }
       ],
       "ledgerTag": "The evidence · ledger",
-      "ledgerTitle": "The 63 lines, one by one",
+      "ledgerTitle": "The 70 lines, one by one",
       "ledgerIntro": "Each row links to its record on the site. Highlighted: Código de Barras flat price and the zero-quantity line.",
       "colDate": "Date",
       "colSup": "Supplier",

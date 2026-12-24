@@ -131,6 +131,10 @@ const lines = (...quantities: number[]) => ({ awards: [{ items: quantities.map((
 assert.equal(hasFillerQuantity(lines(...Array(44).fill(10000), 1, 2)), true);
 assert.equal(hasFillerQuantity(lines(24000, 500, 60000, 24000, 12, 24000)), false);
 assert.equal(hasFillerQuantity(lines(10000)), false);
+// Cinco lotes iguales, o cinco servicios por 12 meses: la cantidad es de verdad.
+assert.equal(hasFillerQuantity(lines(1, 1, 1, 1, 1)), false);
+assert.equal(hasFillerQuantity(lines(12, 12, 12, 12, 12, 12)), false);
+assert.equal(hasFillerQuantity({ awards: [{ items: [{}, {}, {}, {}, {}] }] }), false);
 assert.equal(hasFillerQuantity({}), false);
 
 console.log("ok: lumpsum artifacts");

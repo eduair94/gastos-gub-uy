@@ -2,11 +2,11 @@
 /**
  * Deep-dive: the "consumición de cortesía" (art. 79764). The dispersion scatter is
  * the signature — Código de Barras' flat 4× premium against the cloud. The ledger
- * lists all 63 lines, each linking to its record on the site. Data + copy from the module.
+ * lists all 70 lines, each linking to its record on the site. Data + copy from the module.
  */
 import {
-  CORTESIA_BASELINE,
   CORTESIA_CONTRACTS,
+  CORTESIA_STATS,
   VERIFIED_METHODS,
   invContent,
 } from '~/data/investigaciones'
@@ -120,7 +120,7 @@ const ledger = computed(() => CORTESIA_CONTRACTS
             {{ cx.statTotal }}
           </p>
           <MoneyAmount
-            :amount="58849923"
+            :amount="CORTESIA_STATS.totalUYU"
             size="xl"
             align="start"
             :rule="false"
@@ -208,7 +208,7 @@ const ledger = computed(() => CORTESIA_CONTRACTS
       <ChartBlock framed>
         <InvScatter
           :points="scatterPoints"
-          :median="CORTESIA_BASELINE.p50"
+          :median="CORTESIA_STATS.medianUnit"
           :y-max="220000"
           :median-label="c.chart.median"
           :unit-label="c.chart.unit"
@@ -218,7 +218,7 @@ const ledger = computed(() => CORTESIA_CONTRACTS
             :items="[
               { label: cx.scatterLegendRest, color: 'var(--money-rule)' },
               { label: cx.scatterLegendCdb, color: 'var(--alerta)' },
-              { label: `${c.chart.median} $ 51.230`, color: 'var(--celeste)', shape: 'line' },
+              { label: `${c.chart.median} ${formatMoney(CORTESIA_STATS.medianUnit, 'UYU')}`, color: 'var(--celeste)', shape: 'line' },
             ]"
           />
         </template>

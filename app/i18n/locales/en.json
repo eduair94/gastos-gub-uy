@@ -254,7 +254,7 @@
       "eyebrow": "The missing number",
       "title": "The state can't give you a reliable total",
       "body": "A handful of official records carry impossible quantities. The portal publishes 392,369 million pesos for a fence bought by UTE, the state power company. The signed ruling of that purchase says 820,652 pesos.",
-      "body2": "On 24 December 2026, three records like that held about 23% of all reported spending. We correct the ones with an official document that states the real amount. The totals on this site leave the others out, and also a railway contract that bundles 18 years of payments. That's why the figure above is the median: half of the state's purchases are worth less than that, and it doesn't break on one bad number.",
+      "body2": "Before we corrected them, on 24 December 2026, three records like that held about 23% of all reported spending. We correct the ones with an official document that states the real amount. The totals on this site leave the others out, and also a railway contract that bundles 18 years of payments. That's why the figure above is the median: half of the state's purchases are worth less than that, and it doesn't break on one bad number.",
       "cta": "See why, and those records"
     },
     "volume": {
@@ -519,7 +519,7 @@
     "histogramCount": "Contracts per year",
     "histogramValue": "Amount per year",
     "sharedAwards": "The total adds up whole contracts. Of that amount, {amount} went to the chosen suppliers. Others won the rest in the same contracts.",
-    "excluded": "The total leaves out {n} record with an impossible amount ({amount}): a data-entry error at the source. | The total leaves out {n} records with impossible amounts ({amount}): data-entry errors at the source.",
+    "excluded": "The total leaves out {n} record above 50,000 million pesos ({amount}): its page explains why. | The total leaves out {n} records above 50,000 million pesos ({amount}): each page explains why.",
     "income": "In {n} record the agency gets paid instead of paying ({amount}), for example for a concession. The total does not subtract it. | In {n} records the agency gets paid instead of paying ({amount}), for example for concessions. The total does not subtract them.",
     "needFilter": "Add a filter (year, agency, supplier or amount) to see totals.",
     "everyWord": "Few or no purchases say “{search}” as a phrase. We show the ones that contain every word.",
@@ -603,6 +603,7 @@
     "verifiedTotalBadge": "Verified amount",
     "verifiedTotalHelp": "The feed multiplied a quantity and a price that were entered wrong. We publish the total the official document states. The lines below show the raw feed data.",
     "verifiedRenewalHelp": "This is the yearly renewal of a longer contract, and the record repeats every month of the whole contract. We count 12 months at the published monthly price. The lines below show the raw feed data.",
+    "verifiedPriceListBadge": "Price list",
     "verifiedPriceListHelp": "This is a list of unit prices. The official record publishes no quantity and no total, so we add no amount for it. The lines below show the raw feed data, with a quantity the official record does not have.",
     "verifiedTotalBefore": "The original amount on the record was {amount}.",
     "verifiedTotalSource": "View official document",
@@ -1649,14 +1650,14 @@
     },
     "audit": {
       "title": "What we excluded, and why",
-      "help": "{n} records worth {amount} were left out of the series: their value in today's pesos exceeds {ceiling}, the ceiling above which a record is a load error rather than a contract. Each one links to its page so you can check it.",
+      "help": "{n} records worth {amount} were left out of the series: their value in today's pesos exceeds {ceiling}, the ceiling of the series. Almost all are load errors. The Ferrocarril Central is a real contract that bundles 18 years of payments. Each one links to its page so you can check it.",
       "year": "Year",
       "contract": "Contract",
       "buyer": "Body",
       "amount": "Loaded amount",
       "reason": "Reason",
       "reasons": {
-        "artifact-ceiling": "Impossible amount",
+        "artifact-ceiling": "Above the ceiling",
         "unconvertible-currency": "Currency with no rate"
       }
     },
@@ -2786,7 +2787,7 @@
     "scaleBody": "Every amount carries a logarithmic bar beneath it. It uses the same scale across the site, so you can compare one contract to another without reading the digits. Gold is reserved for money: if it isn't public money, it isn't gold.",
     "totalTitle": "Why we don't show a total",
     "totalBody": "A handful of official records carry impossible quantities, and that breaks any sum. The clearest case: the portal publishes a fencing purchase by UTE, the state power company, with 850,000 units at 461,611 pesos each. That comes to 392,369 million pesos. The signed ruling of that purchase says 820,652.",
-    "totalBody2": "On 24 December 2026, two records exceeded 50,000 million pesos each and held 9% of all reported spending: a load error and an 18-year contract. A \"total awarded\" headline would carry both. So we show the median instead: half of the state's purchases are smaller than that figure. It doesn't break when one record does.",
+    "totalBody2": "After the corrections of 24 December 2026, two records exceed 50,000 million pesos each and hold 9% of all reported spending: a load error and an 18-year contract. A \"total awarded\" headline would carry both. So we show the median instead: half of the state's purchases are smaller than that figure. It doesn't break when one record does.",
     "totalBody3": "We don't delete them. If an official document states the real amount, we use it and also show the published one. If there is none, the totals on this site leave the record out, and it stays in its list with a link to the official file. The strange number is part of the story.",
     "totalCta": "See those records",
     "limitsTitle": "The limits",

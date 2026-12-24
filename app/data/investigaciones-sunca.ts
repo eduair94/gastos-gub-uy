@@ -220,7 +220,7 @@ const CONTENT: Record<Locale, SuncaContent> = {
           dicho: 'Aumento del costo total de obra al reducir cuatro horas manteniendo el salario.',
           medio: 'Uruguay Al Día, citando «estudios comparativos internacionales»',
           url: 'https://uruguayaldia.com.uy/preacuerdo-de-la-jornada-laboral/',
-          respaldo: 'No se nombra ningún estudio. Para que el costo de obra suba 10% por un aumento del 10% en el costo horario, la mano de obra tendría que ser casi el 100% del costo. En el mayor contrato de obra del registro es el 20,16%.',
+          respaldo: 'No se nombra ningún estudio. Para que el costo de obra suba 10% por un aumento del 10% en el costo horario, la mano de obra tendría que ser casi el 100% del costo. En el contrato de saneamiento de OSE de 2024 es el 20,16%.',
           estado: 'inconsistente',
         },
         {
@@ -410,7 +410,7 @@ const CONTENT: Record<Locale, SuncaContent> = {
       cuentas: [
         { formula: '4 ÷ 44', resultado: '−9.09%', lectura: 'How much the week falls. This is the number that matches "four hours less".' },
         { formula: '44 ÷ 40', resultado: '+10.00%', lectura: 'How much each hour costs more, if weekly pay does not change.' },
-        { formula: '+10.00% × 20.16%', resultado: '≈ +2.0%', lectura: 'How much it adds to the largest works contract on record, where wages plus social contributions are 20.16% of the total.' },
+        { formula: '+10.00% × 20.16%', resultado: '≈ +2.0%', lectura: 'How much it adds to the 2024 OSE sanitation contract, where wages plus social contributions are 20.16% of the total.' },
       ],
     },
     claims: {
@@ -430,7 +430,7 @@ const CONTENT: Record<Locale, SuncaContent> = {
           dicho: 'Rise in total works cost from cutting four hours at constant pay.',
           medio: 'Uruguay Al Día, citing "international comparative studies"',
           url: 'https://uruguayaldia.com.uy/preacuerdo-de-la-jornada-laboral/',
-          respaldo: 'No study is named. For works cost to rise 10% off a 10% rise in hourly cost, labour would have to be nearly 100% of cost. In the largest works contract on record it is 20.16%.',
+          respaldo: 'No study is named. For works cost to rise 10% off a 10% rise in hourly cost, labour would have to be nearly 100% of cost. In the 2024 OSE sanitation contract it is 20.16%.',
           estado: 'inconsistente',
         },
         {
