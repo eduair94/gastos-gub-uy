@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organismLabel } from '#shared/organism-body'
 import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * Gasto en políticas de género y diversidad — the explorer.
@@ -197,8 +198,11 @@ const alertHref = computed(() => {
 })
 
 const buyerName = computed(() =>
-  stats.value?.byBuyer?.find((b: any) => b.buyerId === buyerId.value)?.buyerName ?? buyerId.value,
+  organismLabel(buyerId.value, stats.value?.byBuyer?.find((b: any) => b.buyerId === buyerId.value)?.buyerName) || buyerId.value,
 )
+
+/** Un total de 0 es un organismo sin ningún monto publicado, no un gasto de $ 0. */
+const publishedTotal = (total: number): number | null => total || null
 
 useSeo(() => ({
   title: t('seo.genero.title'),
@@ -361,7 +365,7 @@ useSeo(() => ({
               v-else
               class="recent__t"
             >{{ recordName(c) }}</span>
-            <span class="recent__b">{{ c.buyerName }} · {{ c.sourceYear }}</span>
+            <span class="recent__b">{{ organismLabel(c.buyerId, c.buyerName) }} · {{ c.sourceYear }}</span>
             <MoneyAmount
               :amount="c.hasAmount ? c.amount : null"
               size="sm"
@@ -409,7 +413,7 @@ useSeo(() => ({
               class="linkish"
               @click="buyerId = buyerId === row.buyerId ? '' : row.buyerId"
             >
-              {{ row.buyerName || row.buyerId }}
+              {{ organismLabel(row.buyerId, row.buyerName) || row.buyerId }}
             </button>
           </template>
           <template #cell:party="{ row }">
@@ -428,7 +432,7 @@ useSeo(() => ({
           </template>
           <template #cell:total="{ row }">
             <MoneyAmount
-              :amount="row.total"
+              :amount="publishedTotal(row.total)"
               size="sm"
             />
           </template>
@@ -467,7 +471,7 @@ useSeo(() => ({
           </template>
           <template #cell:total="{ row }">
             <MoneyAmount
-              :amount="row.total"
+              :amount="publishedTotal(row.total)"
               size="sm"
             />
           </template>
@@ -637,7 +641,7 @@ useSeo(() => ({
                  letter of the name. -->
             <template #cell:buyerName="{ row }">
               <span class="chip-row chip-row--baseline">
-                <span>{{ row.buyerName }}</span>
+                <span>{{ organismLabel(row.buyerId, row.buyerName) }}</span>
                 <MandateChip
                   :buyer-id="row.buyerId"
                   :year="row.sourceYear"
