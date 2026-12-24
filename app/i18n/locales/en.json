@@ -2650,6 +2650,7 @@
     "productDetail": {
       "title": "{name} — state purchases",
       "titlePrice": "{name}: the price the state pays",
+      "stat": "{price} per {unit}",
       "descriptionPrice": "{name}: the usual price is {price} ({unit}), before VAT. It is the median of {n} purchases by the Uruguayan state over 36 months. {contracts} {contractWord} across {buyers} {buyerWord}.",
       "description": "{name}: {contracts} {contractWord} across {buyers} {buyerWord}. Who buys it, from whom, and at what price."
     },

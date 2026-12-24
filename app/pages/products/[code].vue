@@ -239,7 +239,12 @@ useSeo(() => ({
   // text are identical in /en, so the English twin is a near-duplicate answering
   // no English query. Indexed in es only. See useSeo's defaultLocaleOnly.
   defaultLocaleOnly: true,
-  stat: product.value?.contractCount ? formatNumber(product.value.contractCount) : undefined,
+  // La imagen no tiene más texto que éste: la cifra lleva su unidad o no se entiende.
+  stat: headline.value
+    ? t('seo.productDetail.stat', headline.value)
+    : product.value?.contractCount
+      ? `${formatNumber(product.value.contractCount)} ${t('seo.units.contrato', product.value.contractCount)}`
+      : undefined,
   jsonLd: notFound.value
     ? undefined
     : [

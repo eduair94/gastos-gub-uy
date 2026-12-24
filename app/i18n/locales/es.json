@@ -2650,6 +2650,7 @@
     "productDetail": {
       "title": "{name} — compras del Estado",
       "titlePrice": "{name}: precio que paga el Estado",
+      "stat": "{price} por {unit}",
       "descriptionPrice": "{name}: el precio habitual es {price} ({unit}), sin IVA. Es la mediana de {n} compras del Estado uruguayo en 36 meses. {contracts} {contractWord} y {buyers} {buyerWord}.",
       "description": "{name}: {contracts} {contractWord} y {buyers} {buyerWord}. Quién lo compra, a quién y a qué precio."
     },
