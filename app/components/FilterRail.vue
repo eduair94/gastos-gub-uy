@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { stagesForTenderFilter } from '#shared/utils/release-stages'
+
 /**
  * The explorer's filter rail.
  *
@@ -60,6 +62,15 @@ const { t } = useI18n()
 
 function patch(part: Partial<FilterState>) {
   emit('update:modelValue', { ...props.modelValue, ...part })
+}
+
+/**
+ * Un filtro por un dato que sólo traen los llamados. Con la etapa «Adjudicación», que es la inicial,
+ * la lista quedaba siempre vacía.
+ */
+function patchTender(part: Partial<Pick<FilterState, 'procurementMethodDetails' | 'status'>>) {
+  const picked = Object.values(part).some(values => values.length)
+  patch(picked ? { ...part, tag: stagesForTenderFilter(props.modelValue.tag) } : part)
 }
 
 // Ordered by what a reader is most likely to want: the money stages
@@ -297,7 +308,7 @@ function optLabel(o: Option) {
         chips
         closable-chips
         density="compact"
-        @update:model-value="v => patch({ procurementMethodDetails: v })"
+        @update:model-value="v => patchTender({ procurementMethodDetails: v })"
       />
       <p class="rail__help">
         {{ t('filters.methodHelp') }}
@@ -346,7 +357,7 @@ function optLabel(o: Option) {
         chips
         closable-chips
         density="compact"
-        @update:model-value="v => patch({ status: v })"
+        @update:model-value="v => patchTender({ status: v })"
       />
       <!-- Under 9% of releases carry a status at all. Filtering on it
            silently drops the other 91%, so say so before the click. -->

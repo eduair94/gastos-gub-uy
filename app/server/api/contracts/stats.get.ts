@@ -6,7 +6,8 @@ import { connectToDatabase, mongoose } from '../../utils/database'
 import { FilterDataModel } from '../../utils/models'
 import { toArray } from '../../utils/query'
 import { createSharedCache } from '../../utils/shared-cache'
-import { applySearchPlan, buildContractFilters, toMatchDocument } from './index.get'
+import { isTimeLimitError } from '../../utils/search-contracts'
+import { applySearchPlan, buildContractFilters, toMatchDocument, type ContractFilters } from './index.get'
 
 /**
  * Summary statistics for the current filter set, powering the explorer's
@@ -48,9 +49,7 @@ import { applySearchPlan, buildContractFilters, toMatchDocument } from './index.
  *
  * ## Median
  *
- * Dropped (always null). This deployment is MongoDB 4.4.30 — the `$percentile`
- * accumulator needs 7.0+, and the only alternative is sorting the whole matched
- * set, which the brief explicitly rules out.
+ * Exact, never sampled. See `typicalContract` for the two read plans and their timings.
  */
 
 const MAX_TIME_MS = 10000
@@ -78,37 +77,72 @@ const isExcluded = { $gte: ['$amount.primaryAmount', MAX_PLAUSIBLE_RELEASE_UYU] 
 /** El monto que sí se suma. `$sum` y `$avg` saltean el `null`. */
 const countedAmount = { $cond: [isExcluded, null, '$amount.primaryAmount'] }
 
-/**
- * The typical contract: the exact median, read straight off the index.
- *
- * The mean is useless on this distribution (a few records drag it by two
- * orders of magnitude) and MongoDB 4.4 has no `$percentile` — that
- * arrived in 7.0. `$sample` is the usual workaround but it only gets the
- * optimised random-cursor path when it is the FIRST stage; behind a
- * `$match` it degrades to a collection scan and blew an 8s budget here.
- *
- * Counting and then seeking to the midpoint walks
- * `amount.primaryAmount` in index order instead, which is both exact and
- * faster. The median is the figure that actually describes what the
- * state buys: half of all purchases are smaller than this.
- */
-async function typicalContract(match: Record<string, unknown> = {}): Promise<number | null> {
-  const m = { ...match, 'amount.primaryAmount': { $gt: 0, $lt: MAX_PLAUSIBLE_RELEASE_UYU } }
+const PLAUSIBLE_AMOUNT = { $gt: 0, $lt: MAX_PLAUSIBLE_RELEASE_UYU }
 
-  const n = await ReleaseModel.countDocuments(m, { maxTimeMS: 6000 }).catch(() => 0)
+/**
+ * The typical contract: the exact median.
+ *
+ * The mean is useless on this distribution: a few records drag it by two orders of magnitude. Half of
+ * all purchases are smaller than the median, so it describes what the state buys.
+ *
+ * Cada camino le quita la elección a Mongo. El planificador prueba el índice por monto con filtros
+ * que ese índice no acota: con `tag=award` tardaba 38 s sólo en elegir, el tope de 8 s cortaba y la
+ * portada del explorador salía sin mediana. Medido el 24-12-2026 en producción:
+ *   - sin filtro o por etapa y monto: recorre el índice ordenado hasta el medio, 0,4 a 0,8 s;
+ *   - con otro filtro: ordena sólo lo que el filtro deja, 0,8 a 3 s (2024: 130.000 montos, 0,8 s).
+ */
+async function typicalContract(query: Record<string, unknown>, filters: ContractFilters): Promise<number | null> {
+  try {
+    const { tag, hasAmount, amountFrom, amountTo } = query
+    const byStageAndAmount = buildContractFilters({ tag, hasAmount, amountFrom, amountTo })
+    const narrowed = Boolean(filters.text) || filters.and.length > byStageAndAmount.and.length
+    if (narrowed) return await medianOfMatch(toMatchDocument(filters))
+    return await medianByWalk({ tag, amountFrom, amountTo }).catch((error: Error) => {
+      // Una base sin los índices de scripts/ensure-indexes.ts rechaza el `hint`. Es chica: se ordena.
+      if (!/hint/.test(error.message)) throw error
+      return medianOfMatch(toMatchDocument(filters))
+    })
+  }
+  catch (error) {
+    if (isTimeLimitError(error)) return null
+    throw error
+  }
+}
+
+/** Recorre el índice por monto. Un monto positivo ya implica `hasAmount`, y repetirlo obliga a leer cada compra. */
+async function medianByWalk(query: Record<string, unknown>): Promise<number | null> {
+  const { and } = buildContractFilters(query)
+  const match = { $and: [...and, { 'amount.primaryAmount': PLAUSIBLE_AMOUNT }] }
+  const hint = hasParam(query, 'tag') ? 'tag_1_amount.primaryAmount_-1' : 'amount.primaryAmount_-1_date_-1'
+
+  const n = await ReleaseModel.countDocuments(match, { maxTimeMS: 6000, hint })
   if (!n) return null
 
-  const rows = await ReleaseModel
-    .find(m, { 'amount.primaryAmount': 1 })
+  const [row] = await ReleaseModel
+    .find(match, { 'amount.primaryAmount': 1 })
     .sort({ 'amount.primaryAmount': 1 })
     .skip(Math.floor(n / 2))
     .limit(1)
+    .hint(hint)
     .maxTimeMS(8000)
-    .lean()
-    .catch(() => null)
+    .lean<Array<{ amount: { primaryAmount: number } }>>()
+  return row?.amount.primaryAmount ?? null
+}
 
-  const v = (rows as Array<{ amount?: { primaryAmount?: number } }> | null)?.[0]?.amount?.primaryAmount
-  return typeof v === 'number' && Number.isFinite(v) ? v : null
+/** Ordena los montos que el filtro deja. El campo calculado impide que Mongo use el índice por monto. */
+async function medianOfMatch(match: Record<string, unknown>): Promise<number | null> {
+  const amounts: PipelineStage[] = [
+    { $match: match },
+    { $project: { _id: 0, amount: { $add: ['$amount.primaryAmount', 0] } } },
+    { $match: { amount: PLAUSIBLE_AMOUNT } },
+  ]
+  const run = <T>(stages: PipelineStage[]) =>
+    ReleaseModel.aggregate<T>([...amounts, ...stages]).option({ maxTimeMS: 8000, allowDiskUse: true })
+
+  const [total] = await run<{ n: number }>([{ $count: 'n' }])
+  if (!total) return null
+  const [row] = await run<{ amount: number }>([{ $sort: { amount: 1 } }, { $skip: Math.floor(total.n / 2) }, { $limit: 1 }])
+  return row?.amount ?? null
 }
 
 /**
@@ -147,11 +181,17 @@ function narrowsBeyondSearch(query: Record<string, unknown>): boolean {
  * utils/shared-cache.ts.
  */
 const broadStats = createSharedCache<Awaited<ReturnType<typeof degradedStats>>>({
-  prefix: 'contract-stats-broad:v2',
+  prefix: 'contract-stats-broad:v3',
   freshMs: 60 * 60 * 1000,
   keepMs: 7 * 24 * 60 * 60 * 1000,
   store: () => useStorage('apiCache'),
 })
+
+/** Un cálculo que no llegó a tiempo es desconocido. Cualquier otra falla se propaga. */
+function nullOnTimeLimit(error: unknown): null {
+  if (isTimeLimitError(error)) return null
+  throw error
+}
 
 /** Los años de un conteo, en orden. Descarta las compras sin año legible. */
 function countsByYear(rows: Array<{ _id: unknown, count: number }>): StatsBucket[] {
@@ -171,21 +211,24 @@ function countsByYear(rows: Array<{ _id: unknown, count: number }>): StatsBucket
  * skipped.
  */
 async function degradedStats(query: Record<string, unknown>) {
-  const match = toMatchDocument(buildContractFilters(query))
+  const filters = buildContractFilters(query)
+  const match = toMatchDocument(filters)
 
-  const [years, median] = await Promise.all([
-    // Una sola pasada da el total y el histograma, y así suman lo mismo. Antes el histograma salía de
-    // `filter_data` e ignoraba el filtro: 2,24 M al lado de «1.448.499 contratos». Medido: 1,2 a 2,2 s.
+  const [years, counted, median] = await Promise.all([
+    // El histograma cuenta este filtro. Antes salía de `filter_data` y sumaba 2,24 M de publicaciones
+    // al lado de «1.448.499 contratos». Medido: 1,2 a 2,2 s.
     ReleaseModel.aggregate<{ _id: number | null, count: number }>([
       { $match: match },
       { $group: { _id: '$sourceYear', count: { $sum: 1 } } },
-    ]).option({ maxTimeMS: 8000 }).catch(() => null),
-    typicalContract(match),
+    ]).option({ maxTimeMS: 8000 }).catch(nullOnTimeLimit),
+    // El conteo solo es más barato y sobrevive cuando el histograma no llega.
+    ReleaseModel.countDocuments(match, { maxTimeMS: 6000 }).catch(nullOnTimeLimit),
+    typicalContract(query, filters),
   ])
 
   return {
     // null, never 0: a count that ran out of time is unknown, and «0 contratos» is a false figure.
-    count: years ? years.reduce((sum, y) => sum + y.count, 0) : null,
+    count: years ? years.reduce((sum, y) => sum + y.count, 0) : counted,
     totalValue: null,
     avgValue: null,
     medianValue: median,
@@ -234,7 +277,7 @@ async function unboundedStats() {
   const [count, yearsDoc, median] = await Promise.all([
     ReleaseModel.estimatedDocumentCount(),
     FilterDataModel.findOne({ type: 'years' }).select('data lastUpdated').lean(),
-    typicalContract(),
+    typicalContract({}, buildContractFilters({})),
   ])
 
   const byYear = countsByYear(((yearsDoc?.data || []) as Array<{ value: unknown, count: number }>)
@@ -368,7 +411,7 @@ export default defineEventHandler(async (event) => {
         allowDiskUse: false,
         maxTimeMS: MAX_TIME_MS,
       }),
-      typicalContract(match),
+      typicalContract(query, filters),
     ])
 
     const totals = result?.totals?.[0] || { count: 0, totalValue: 0, avgValue: null, countWithAmount: 0 }

@@ -501,6 +501,7 @@
     "empty": {
       "title": "No contracts match these filters",
       "body": "Remove a filter or widen the year range.",
+      "mixesStages": "Procedure and status exist only on tender notices. Supplier and amount exist only on awards. Remove one of the two.",
       "action": "Clear filters"
     },
     "tooBroad": {
@@ -542,10 +543,10 @@
     "supplierPlaceholder": "Search for a supplier",
     "status": "Tender status",
     "statusPlaceholder": "All statuses",
-    "statusHelp": "Only 1 in 12 records reports a status. Filtering by status leaves the rest out.",
+    "statusHelp": "Only tender notices report a status, and not all of them. Picking one widens the list to every stage.",
     "method": "Procedure type",
     "methodPlaceholder": "All procedures",
-    "methodHelp": "The source reports no procedure on 7 of every 10 records.",
+    "methodHelp": "Only tender notices report a procedure. Picking one widens the list to every stage.",
     "currency": "Currency",
     "currencyPlaceholder": "All currencies",
     "category": "Catalogue article",

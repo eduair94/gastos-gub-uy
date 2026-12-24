@@ -4,6 +4,7 @@ import { ReleaseModel } from '../../../../shared/models/release'
 import { connectToDatabase, mongoose } from '../../utils/database'
 import { identifierClause, planSearch, searchWords, wordClause, COMMON_WORD_LIMIT } from '../../utils/contract-search'
 import { isTimeLimitError } from '../../utils/search-contracts'
+import { excludesTenderStages } from '../../../../shared/utils/release-stages'
 import { isSupplierId } from '../../../../shared/utils/supplier-id'
 import { safeRegex, sanitizeSearch, searchPattern, sourceUrl, supplierIdsForRut, toArray, toInt, toNameCandidates, toNumberOrNull, ownValue } from '../../utils/query'
 
@@ -254,6 +255,11 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
   // silently exclude anything.
   const tag = toArray(query.tag)
   if (tag.length) and.push({ tag: { $in: tag } })
+
+  // El procedimiento y el estado no existen en las adjudicaciones. Sin este corte Mongo tardaba 15 s
+  // en recorrer 1,4 M de adjudicaciones para contestar lo mismo.
+  const tenderOnly = status.length || procurementMethod.length || procurementMethodDetails.length
+  if (tenderOnly && excludesTenderStages(tag)) and.push({ _id: { $in: [] } })
 
   // --- Gasto reiterado ------------------------------------------------------
   // La compra que lleva un documento de reiteración es la que el Tribunal de Cuentas observó

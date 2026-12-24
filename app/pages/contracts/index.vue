@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { excludesTenderStages, stagesForTenderFilter } from '#shared/utils/release-stages'
 import { supplierPath } from '#shared/utils/supplier-path'
 import { collapseSplitValues, encodeQueryList, parseQueryList } from '#shared/utils/query-list'
 import type { FilterState } from '~/components/FilterRail.vue'
@@ -38,11 +39,13 @@ const DEFAULT_TAGS = ['award']
 
 function fromRoute(): FilterState {
   const q = route.query
+  const byTenderData = Boolean(q.procurementMethodDetails || q.status)
   return {
     search: queryText(q.search),
     // `tag=` (explicitly empty) means "all stages" and must survive a
-    // reload; a missing param means the reader hasn't chosen yet.
-    tag: q.tag === undefined ? [...DEFAULT_TAGS] : parseList(q.tag),
+    // reload; a missing param means the reader hasn't chosen yet. The default
+    // widens for a filter that awards never carry, or the list is always empty.
+    tag: q.tag === undefined ? (byTenderData ? stagesForTenderFilter(DEFAULT_TAGS) : [...DEFAULT_TAGS]) : parseList(q.tag),
     buyers: parseList(q.buyers),
     suppliers: parseList(q.suppliers),
     // Catalogue article ("PIGMENTO"). No rail control of its own — it
@@ -411,6 +414,17 @@ const reachable = computed(() => {
   return typeof p?.total === 'number' && p.total > rows ? rows : null
 })
 
+/**
+ * Si el filtro junta datos de etapas distintas. El procedimiento y el estado viven en el llamado. El
+ * proveedor y el monto viven en la adjudicación. Ninguna publicación trae los dos.
+ */
+const mixesStages = computed(() => {
+  const f = filters.value
+  if (!f.procurementMethodDetails.length && !f.status.length) return false
+  return excludesTenderStages(f.tag) || Boolean(f.suppliers.length || f.currency.length || f.hasAmount
+    || f.amountFrom !== null || f.amountTo !== null)
+})
+
 function clearAll() {
   track('filter_clear', { surface: 'explorer' })
   filters.value = {
@@ -776,7 +790,7 @@ useSeo(() => ({
           <StatePanel
             v-else-if="!contracts.length"
             :title="activeCount ? t('contracts.empty.title') : t('contracts.emptyInitial.title')"
-            :body="activeCount ? t('contracts.empty.body') : t('contracts.emptyInitial.body')"
+            :body="mixesStages ? t('contracts.empty.mixesStages') : activeCount ? t('contracts.empty.body') : t('contracts.emptyInitial.body')"
             :action-label="activeCount ? t('contracts.empty.action') : undefined"
             @action="clearAll"
           />

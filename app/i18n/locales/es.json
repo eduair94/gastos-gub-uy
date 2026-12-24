@@ -501,6 +501,7 @@
     "empty": {
       "title": "Ningún contrato coincide con estos filtros",
       "body": "Probá quitar un filtro o ampliar el rango de años.",
+      "mixesStages": "El procedimiento y el estado están sólo en los llamados. El proveedor y el monto están sólo en las adjudicaciones. Quitá uno de los dos.",
       "action": "Limpiar filtros"
     },
     "tooBroad": {
@@ -542,10 +543,10 @@
     "supplierPlaceholder": "Buscá un proveedor",
     "status": "Estado del llamado",
     "statusPlaceholder": "Todos los estados",
-    "statusHelp": "Solo 1 de cada 12 registros informa estado. Filtrar por estado deja fuera al resto.",
+    "statusHelp": "Sólo los llamados informan estado, y no todos. Al elegir uno, la lista incluye todas las etapas.",
     "method": "Tipo de procedimiento",
     "methodPlaceholder": "Todos los procedimientos",
-    "methodHelp": "El origen no informa el procedimiento en 7 de cada 10 registros.",
+    "methodHelp": "Sólo los llamados informan el procedimiento. Al elegir uno, la lista incluye todas las etapas.",
     "currency": "Moneda",
     "currencyPlaceholder": "Todas las monedas",
     "category": "Artículo del catálogo",
