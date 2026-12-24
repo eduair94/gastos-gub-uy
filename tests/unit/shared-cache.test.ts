@@ -71,6 +71,30 @@ async function main(): Promise<void> {
   assert.equal((await small('1', async () => 100)).data, 100, 'la primera ya no estaba en memoria')
   assert.equal((await small('3', async () => 100)).data, 3, 'la última sí')
 
+  // Un resultado incompleto se entrega, no se guarda y no pisa al último completo.
+  const partialStore = memoryStore()
+  const strict = (freshMs: number, retryMs: number) => createSharedCache<number | null>({
+    prefix: 'q:v1', freshMs, retryMs, keepMs: 7_000, isComplete: value => value !== null, store: () => partialStore,
+  })
+  const cold = strict(60_000, 0)
+  assert.deepEqual((await cold('m', async () => null)).data, null)
+  assert.equal(partialStore.data.size, 0, 'un cálculo cortado no va al almacén')
+  await cold('m', async () => 8)
+  await tick()
+  assert.equal((await cold('m', async () => 9)).data, 8, 'el reintento lo reemplaza')
+  await tick()
+
+  const expired = strict(0, 60_000)
+  assert.equal((await expired('m', async () => null)).data, 8)
+  await tick()
+  assert.equal((await expired('m', async () => 10)).data, 8, 'el corte no borra el valor completo')
+  await tick()
+  assert.equal((await expired('m', async () => 11)).data, 8, 'y no se reintenta antes de `retryMs`')
+
+  // Lo que otra versión guardó incompleto se ignora.
+  partialStore.data.set('q:v1:viejo', { data: null, at: Date.now() })
+  assert.equal((await strict(60_000, 60_000)('viejo', async () => 12)).data, 12)
+
   console.log('shared-cache.test OK')
 }
 

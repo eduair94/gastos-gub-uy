@@ -6,6 +6,9 @@
  * abrir `/contracts` el 24-12-2026. Esta clave no depende del build.
  *
  * Nadie espera un refresco. Un valor vencido se entrega igual y se recalcula por detrás.
+ *
+ * Un cálculo que Mongo cortó por tiempo no es un valor. El 24-12-2026 un deploy guardó la portada del
+ * explorador sin mediana, y todos la veían así durante una hora. `isComplete` evita ese guardado.
  */
 
 /** Lo que se usa del `useStorage()` de Nitro. */
@@ -20,7 +23,10 @@ export interface CacheEntry<T> {
   at: number
 }
 
-interface SharedCacheOptions {
+/** Cuánto se espera para recalcular después de un resultado incompleto. */
+const RETRY_MS = 60_000
+
+interface SharedCacheOptions<T> {
   /** Prefijo de las claves en el almacén. Cambialo si cambia la forma del dato guardado. */
   prefix: string
   /** Pasado este tiempo el valor se entrega y se recalcula por detrás. */
@@ -29,16 +35,22 @@ interface SharedCacheOptions {
   keepMs: number
   /** Tope de claves en memoria: parte de la clave la escribe quien consulta. */
   maxEntries?: number
+  /** Si el resultado sirve para guardar. Uno incompleto nunca reemplaza a uno completo ni va al almacén. */
+  isComplete?: (data: T) => boolean
+  retryMs?: number
   store: () => CacheStore
 }
 
-export function createSharedCache<T>({ prefix, freshMs, keepMs, maxEntries = 200, store }: SharedCacheOptions) {
-  const memory = new Map<string, CacheEntry<T>>()
+export function createSharedCache<T>({
+  prefix, freshMs, keepMs, maxEntries = 200, isComplete = () => true, retryMs = RETRY_MS, store,
+}: SharedCacheOptions<T>) {
+  /** `dueAt`: desde cuándo se recalcula por detrás. */
+  const memory = new Map<string, CacheEntry<T> & { dueAt: number }>()
   const inFlight = new Map<string, Promise<CacheEntry<T>>>()
 
-  function remember(key: string, entry: CacheEntry<T>): void {
+  function remember(key: string, { data, at }: CacheEntry<T>, dueAt = at + freshMs): void {
     memory.delete(key)
-    memory.set(key, entry)
+    memory.set(key, { data, at, dueAt })
     if (memory.size > maxEntries) memory.delete(memory.keys().next().value!)
   }
 
@@ -48,7 +60,7 @@ export function createSharedCache<T>({ prefix, freshMs, keepMs, maxEntries = 200
   async function readStore(key: string): Promise<CacheEntry<T> | null> {
     try {
       const entry = await store().getItem(storeKey(key)) as CacheEntry<T> | null
-      return entry && typeof entry.at === 'number' && 'data' in entry ? entry : null
+      return entry && typeof entry.at === 'number' && 'data' in entry && isComplete(entry.data) ? entry : null
     }
     catch (error) {
       console.warn(`[shared-cache] no se pudo leer ${prefix}:`, (error as Error).message)
@@ -63,6 +75,12 @@ export function createSharedCache<T>({ prefix, freshMs, keepMs, maxEntries = 200
 
     const run = (async () => {
       const entry = { data: await compute(), at: Date.now() }
+      if (!isComplete(entry.data)) {
+        const last = memory.get(key)
+        const best = last && isComplete(last.data) ? last : entry
+        remember(key, best, Date.now() + retryMs)
+        return best
+      }
       remember(key, entry)
       await store().setItem(storeKey(key), entry, { ttl: Math.round(keepMs / 1000) }).catch((error: Error) => {
         console.warn(`[shared-cache] no se pudo guardar ${prefix}:`, error.message)
@@ -75,18 +93,21 @@ export function createSharedCache<T>({ prefix, freshMs, keepMs, maxEntries = 200
   }
 
   return async function get(key: string, compute: () => Promise<T>): Promise<CacheEntry<T> & { cached: boolean }> {
-    let hit = memory.get(key) ?? null
-    if (!hit) {
-      hit = await readStore(key)
-      if (hit) remember(key, hit)
+    if (!memory.has(key)) {
+      const stored = await readStore(key)
+      if (stored) remember(key, stored)
     }
-    if (!hit) return { ...await refresh(key, compute), cached: false }
+    const hit = memory.get(key)
+    if (!hit) {
+      const { data, at } = await refresh(key, compute)
+      return { data, at, cached: false }
+    }
 
-    if (Date.now() - hit.at >= freshMs) {
+    if (Date.now() >= hit.dueAt) {
       refresh(key, compute).catch((error: Error) => {
         console.warn(`[shared-cache] no se pudo refrescar ${prefix}:`, error.message)
       })
     }
-    return { ...hit, cached: true }
+    return { data: hit.data, at: hit.at, cached: true }
   }
 }

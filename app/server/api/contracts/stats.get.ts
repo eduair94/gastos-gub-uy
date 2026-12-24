@@ -82,6 +82,8 @@ const PLAUSIBLE_AMOUNT = { $gt: 0, $lt: MAX_PLAUSIBLE_RELEASE_UYU }
  * The mean is useless on this distribution: a few records drag it by two orders of magnitude. Half of
  * all purchases are smaller than the median, so it describes what the state buys.
  *
+ * Un corte por tiempo sube al que llama: `null` significa «este filtro no tiene mediana».
+ *
  * Cada camino le quita la elección a Mongo. El planificador prueba el índice por monto con filtros
  * que ese índice no acota: con `tag=award` tardaba 38 s sólo en elegir, el tope de 8 s cortaba y la
  * portada del explorador salía sin mediana. Medido el 24-12-2026 en producción:
@@ -91,21 +93,15 @@ const PLAUSIBLE_AMOUNT = { $gt: 0, $lt: MAX_PLAUSIBLE_RELEASE_UYU }
 async function typicalContract(query: Record<string, unknown>, filters: ContractFilters): Promise<number | null> {
   // Un llamado no trae monto: de 489.088 llamados de «Compra Directa», 86 lo informan, y no son lo típico.
   if (TENDER_PARAMS.some(p => hasParam(query, p))) return null
-  try {
-    const { tag, hasAmount, amountFrom, amountTo } = query
-    const byStageAndAmount = buildContractFilters({ tag, hasAmount, amountFrom, amountTo })
-    const narrowed = Boolean(filters.text) || filters.and.length > byStageAndAmount.and.length
-    if (narrowed) return await medianOfMatch(toMatchDocument(filters))
-    return await medianByWalk({ tag, amountFrom, amountTo }).catch((error: Error) => {
-      // Una base sin los índices de scripts/ensure-indexes.ts rechaza el `hint`. Es chica: se ordena.
-      if (!/hint/.test(error.message)) throw error
-      return medianOfMatch(toMatchDocument(filters))
-    })
-  }
-  catch (error) {
-    if (isTimeLimitError(error)) return null
-    throw error
-  }
+  const { tag, hasAmount, amountFrom, amountTo } = query
+  const byStageAndAmount = buildContractFilters({ tag, hasAmount, amountFrom, amountTo })
+  const narrowed = Boolean(filters.text) || filters.and.length > byStageAndAmount.and.length
+  if (narrowed) return medianOfMatch(toMatchDocument(filters))
+  return medianByWalk({ tag, amountFrom, amountTo }).catch((error: Error) => {
+    // Una base sin los índices de scripts/ensure-indexes.ts rechaza el `hint`. Es chica: se ordena.
+    if (!/hint/.test(error.message)) throw error
+    return medianOfMatch(toMatchDocument(filters))
+  })
 }
 
 /** Recorre el índice por monto. Un monto positivo ya implica `hasAmount`, y repetirlo obliga a leer cada compra. */
@@ -189,6 +185,8 @@ const broadStats = createSharedCache<Awaited<ReturnType<typeof degradedStats>>>(
   prefix: 'contract-stats-broad:v3',
   freshMs: 60 * 60 * 1000,
   keepMs: 7 * 24 * 60 * 60 * 1000,
+  // Una entrada guardada antes de este campo no lo trae: se recalcula una vez.
+  isComplete: data => data.meta.complete === true,
   store: () => useStorage('apiCache'),
 })
 
@@ -225,6 +223,11 @@ function countsByYear(rows: Array<{ _id: unknown, count: number }>): StatsBucket
  */
 async function degradedStats(query: Record<string, unknown>, filters: ContractFilters) {
   const match = toMatchDocument(filters)
+  let complete = true
+  const incompleteOnTimeLimit = (error: unknown): null => {
+    complete = false
+    return nullOnTimeLimit(error)
+  }
 
   const [years, counted, median] = await Promise.all([
     // El histograma cuenta este filtro. Antes salía de `filter_data` y sumaba 2,24 M de publicaciones
@@ -232,10 +235,10 @@ async function degradedStats(query: Record<string, unknown>, filters: ContractFi
     ReleaseModel.aggregate<{ _id: number | null, count: number }>([
       { $match: match },
       { $group: { _id: '$sourceYear', count: { $sum: 1 } } },
-    ]).option({ maxTimeMS: 8000 }).catch(nullOnTimeLimit),
+    ]).option({ maxTimeMS: 8000 }).catch(incompleteOnTimeLimit),
     // El conteo solo es más barato y sobrevive cuando el histograma no llega.
     ReleaseModel.countDocuments(match, { maxTimeMS: 6000 }).catch(nullOnTimeLimit),
-    typicalContract(query, filters),
+    typicalContract(query, filters).catch(incompleteOnTimeLimit),
   ])
 
   return {
@@ -251,6 +254,8 @@ async function degradedStats(query: Record<string, unknown>, filters: ContractFi
     meta: {
       unbounded: true,
       degraded: true,
+      /** false: el histograma o la mediana no llegaron a tiempo. Nunca se guarda como definitivo. */
+      complete,
       note: 'Filter set too broad to total within the time budget. Count, byYear counts and median are exact for the filter; value aggregates need a narrower filter.',
       countSource: 'releases',
       medianSource: 'exact',
@@ -289,7 +294,7 @@ async function unboundedStats() {
   const [count, yearsDoc, median] = await Promise.all([
     ReleaseModel.estimatedDocumentCount(),
     FilterDataModel.findOne({ type: 'years' }).select('data lastUpdated').lean(),
-    typicalContract({}, buildContractFilters({})),
+    typicalContract({}, buildContractFilters({})).catch(nullOnTimeLimit),
   ])
 
   const byYear = countsByYear(((yearsDoc?.data || []) as Array<{ value: unknown, count: number }>)
@@ -423,7 +428,7 @@ export default defineEventHandler(async (event) => {
         allowDiskUse: false,
         maxTimeMS: MAX_TIME_MS,
       }),
-      typicalContract(query, filters),
+      typicalContract(query, filters).catch(nullOnTimeLimit),
     ])
 
     const totals = result?.totals?.[0] || { count: 0, totalValue: 0, avgValue: null, countWithAmount: 0 }
