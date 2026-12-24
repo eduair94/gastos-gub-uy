@@ -113,6 +113,8 @@ export default defineNuxtPlugin({
     // ── Consent bootstrap ────────────────────────────────────────────────
     consent.hydrate()
     applyConsent(consent.state.value)
+    // La persona eligió antes de que Vue montara: lo guardó el script de utils/consent-boot.ts.
+    if (window.__consentChoice) trackEvent(`consent_${window.__consentChoice}`)
     watch(consent.state, (state) => {
       applyConsent(state)
       if (state === 'granted') trackEvent('consent_granted')

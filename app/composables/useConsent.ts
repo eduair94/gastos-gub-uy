@@ -15,15 +15,11 @@
 //               leaves the browser.
 //
 // Persisted in localStorage under the site's existing `cltc-*` namespace
-// (see cltc-theme, cltc-tour:v1). Bump VERSION to re-ask everyone after a
-// material change to what we measure. v2 (2026-12): Clarity session
-// recordings were added, so everyone is asked again.
+// (see cltc-theme, cltc-tour:v1). The key and the version live in
+// utils/consent-boot.ts, shared with the inline script that reads them first.
 
 export type ConsentChoice = 'granted' | 'denied'
 export type ConsentState = ConsentChoice | 'unset'
-
-const STORAGE_KEY = 'cltc-consent'
-const VERSION = 2
 
 interface StoredConsent {
   v: number
@@ -34,10 +30,10 @@ interface StoredConsent {
 function read(): ConsentState {
   if (!import.meta.client) return 'unset'
   try {
-    const raw = readStored(STORAGE_KEY)
+    const raw = readStored(CONSENT_STORAGE_KEY)
     if (!raw) return 'unset'
     const parsed = JSON.parse(raw) as StoredConsent
-    if (parsed.v !== VERSION) return 'unset'
+    if (parsed.v !== CONSENT_VERSION) return 'unset'
     return parsed.choice === 'granted' || parsed.choice === 'denied' ? parsed.choice : 'unset'
   }
   catch {
@@ -49,8 +45,8 @@ function read(): ConsentState {
 function write(choice: ConsentChoice) {
   if (!import.meta.client) return
   // If storage is blocked, the decision still applies for this session.
-  const payload: StoredConsent = { v: VERSION, choice, at: new Date().toISOString() }
-  writeStored(STORAGE_KEY, JSON.stringify(payload))
+  const payload: StoredConsent = { v: CONSENT_VERSION, choice, at: new Date().toISOString() }
+  writeStored(CONSENT_STORAGE_KEY, JSON.stringify(payload))
 }
 
 export function useConsent() {
@@ -80,7 +76,7 @@ export function useConsent() {
 
   /** Used by /cookies to let a reader change their mind — brings the banner back. */
   function reopen() {
-    if (import.meta.client) writeStored(STORAGE_KEY, null)
+    if (import.meta.client) writeStored(CONSENT_STORAGE_KEY, null)
     state.value = 'unset'
     hydrated.value = true
   }

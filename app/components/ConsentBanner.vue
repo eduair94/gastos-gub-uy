@@ -9,6 +9,19 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 const { showBanner, accept, reject } = useConsent()
 
+// El HTML del servidor trae el aviso siempre, y el primer render del navegador tiene que coincidir.
+// A quien ya decidió se lo oculta el script de `utils/consent-boot.ts` antes del primer pintado.
+const mounted = ref(false)
+const visible = computed(() => !mounted.value || showBanner.value)
+onMounted(() => {
+  window.__consentLive = true
+  mounted.value = true
+})
+// `/cookies` puede volver a pedir la decisión.
+watch(showBanner, (show) => {
+  if (show) document.documentElement.classList.remove('consent-known')
+})
+
 // El aviso flota sobre el final de la ventana. Publica su alto en `--notice-h`:
 // con eso el pie y el foco del teclado no quedan debajo.
 const banner = useTemplateRef<HTMLElement>('banner')
@@ -19,17 +32,13 @@ watch(height, (value) => {
 </script>
 
 <template>
-  <!-- `appear`: entra deslizándose. Sin eso su texto aparecía de golpe y tarde, y el
-       navegador lo contaba como el contenido principal de la página (LCP de 4,5 s). -->
-  <Transition
-    name="consent"
-    appear
-  >
+  <Transition name="consent">
     <div
-      v-if="showBanner"
+      v-if="visible"
       ref="banner"
       class="consent"
       role="region"
+      data-nosnippet
       :aria-label="t('consent.aria')"
     >
       <div class="consent__inner u-container">
@@ -46,6 +55,7 @@ watch(height, (value) => {
           <button
             type="button"
             class="consent__btn consent__btn--ghost"
+            data-consent="denied"
             @click="reject"
           >
             {{ t('consent.reject') }}
@@ -53,6 +63,7 @@ watch(height, (value) => {
           <button
             type="button"
             class="consent__btn consent__btn--solid"
+            data-consent="granted"
             @click="accept"
           >
             {{ t('consent.accept') }}
@@ -64,6 +75,8 @@ watch(height, (value) => {
 </template>
 
 <style scoped lang="scss">
+:global(.consent-known .consent) { display: none; }
+
 .consent {
   position: fixed;
   inset: auto 0 0 0;

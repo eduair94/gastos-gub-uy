@@ -38,8 +38,10 @@ const files = ['pages', 'components', 'composables', 'plugins', 'layouts', 'util
 assert.ok(files.length > 150, `sólo ${files.length} archivos: el escaneo dejó de encontrarlos`)
 
 const direct = files.filter((f) => {
-  // El guion de `theme.ts` corre antes que la app y trae su propio `try`.
-  const code = readFileSync(f, 'utf8').replace(/^export const themeBootScript[^\n]*$/m, '')
+  // Los dos guiones de arranque (`theme.ts`, `consent-boot.ts`) corren antes que la app y traen su
+  // propio `try`. Se saca sólo la constante: el resto del archivo se revisa igual.
+  const code = readFileSync(f, 'utf8').replace(/\r/g, '')
+    .replace(/^export const (?:theme|consent)BootScript = [\s\S]*?\n\n/m, '')
   return /\b(localStorage|sessionStorage)\.(get|set|remove)Item/.test(code)
 })
 assert.deepEqual(direct, [], 'usá readStored() y writeStored()')

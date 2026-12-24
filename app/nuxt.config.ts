@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import vuetify, { transformAssetUrls } from 'vite-plugin-vuetify'
+import { consentBootScript, consentNoscriptCss } from './utils/consent-boot'
 import { themeBootCss, themeBootScript } from './utils/theme'
 
 // The public origin. Needed by sitemap/robots and to emit absolute
@@ -89,7 +90,12 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'es-UY' },
       // El tema oscuro se decide antes del primer pintado. Ver utils/theme.ts.
-      script: [{ key: 'theme-boot', innerHTML: themeBootScript, tagPriority: 'critical' }],
+      // El aviso de cookies viene en el HTML y se oculta a quien ya eligió. Ver utils/consent-boot.ts.
+      script: [
+        { key: 'theme-boot', innerHTML: themeBootScript, tagPriority: 'critical' },
+        { key: 'consent-boot', innerHTML: consentBootScript, tagPriority: 'critical' },
+      ],
+      noscript: [{ key: 'consent-boot', innerHTML: `<style>${consentNoscriptCss}</style>` }],
       style: [{ key: 'theme-boot', innerHTML: themeBootCss, tagPriority: 'critical' }],
       meta: [
         { charset: 'utf-8' },

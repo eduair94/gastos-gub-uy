@@ -22,8 +22,11 @@ const route = useRoute()
 const router = useRouter()
 
 const PER_PAGE = 24
-const page = ref(1)
-const q = ref(typeof route.query.q === 'string' ? route.query.q : '')
+const page = ref(pageFromQuery(route.query.page))
+const q = ref(queryText(route.query.q))
+// Se busca cuando la persona deja de escribir: cada letra era un pedido.
+const qDebounced = refDebounced(q, 350)
+const term = computed(() => qDebounced.value.trim())
 
 const KINDS = ['judicial', 'auditoria', 'gestion', 'debate'] as const
 
@@ -50,7 +53,7 @@ const { data: res } = await useFetch<any>('/api/casos', {
     perPage: PER_PAGE,
     theme: theme.value || undefined,
     kind: kind.value || undefined,
-    q: q.value.trim() || undefined,
+    q: term.value || undefined,
   })),
 })
 
@@ -86,8 +89,13 @@ function clearFilters() {
 
 // Narrowing the set while parked on page 7 would show an empty grid and read
 // as "no results" for a filter that has plenty.
-watch([theme, kind, q], () => {
+watch([theme, kind, term], () => {
   page.value = 1
+})
+// La búsqueda y la página también van en la URL: «Atrás» desde una ficha volvía a la página 1 sin
+// la búsqueda.
+watch([term, page], () => {
+  setQuery({ q: term.value || undefined, page: page.value > 1 ? String(page.value) : undefined })
 })
 
 const siteUrl = useRuntimeConfig().public.siteUrl as string
@@ -99,6 +107,7 @@ useSeo(() => ({
   path: '/investigaciones/casos',
   kicker: 'Investigaciones',
   noindex: hasFilters.value,
+  pages: res.value ? totalPages.value : null,
   jsonLd: [
     {
       '@context': 'https://schema.org',
@@ -285,7 +294,7 @@ useSeo(() => ({
           v-if="totalPages > 1"
           v-model:page="page"
           :total-pages="totalPages"
-          :page-query-key="null"
+          :nofollow="hasFilters"
           scroll-target-id="casos-results"
           class="pager"
         />
