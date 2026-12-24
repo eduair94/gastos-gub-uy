@@ -297,6 +297,8 @@ const exploreLinks = computed<NavLeaf[]>(() => {
       href="#contenido"
     >{{ t('nav.skip') }}</a>
 
+    <SiteFamilyStrip />
+
     <header class="topbar">
       <div
         ref="topbarInnerEl"
