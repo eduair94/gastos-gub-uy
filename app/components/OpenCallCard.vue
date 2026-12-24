@@ -15,26 +15,8 @@ const props = defineProps<{ call: OpenCallLite }>()
 const { t } = useI18n()
 const localePath = useLocalePath()
 
-const statusKey = computed(() => {
-  const s = props.call.status || 'open'
-  const map: Record<string, string> = {
-    open: 'statusOpen',
-    clarification: 'statusClarification',
-    amended: 'statusAmended',
-    closed: 'statusClosed',
-    awarded: 'statusAwarded',
-    cancelled: 'statusCancelled',
-  }
-  return map[s] || 'statusOpen'
-})
-
-const statusClass = computed(() => {
-  const s = props.call.status || 'open'
-  if (s === 'closed' || s === 'cancelled') return 'tag--neutral'
-  if (s === 'awarded') return 'tag--celeste'
-  if (s === 'amended' || s === 'clarification') return 'tag--alerta'
-  return 'tag--activo'
-})
+const status = computed(() => callStatus(props.call))
+const isPast = computed(() => isCallPast(props.call))
 
 const heading = computed(() => props.call.subject || props.call.title)
 /** El número de expediente, o el tipo de procedimiento cuando el número ya es el encabezado. */
@@ -50,8 +32,8 @@ const endDate = computed(() => props.call.tenderPeriod?.endDate ?? null)
     <div class="occard__top">
       <span
         class="tag"
-        :class="statusClass"
-      >{{ t(`llamados.${statusKey}`) }}</span>
+        :class="status.tone"
+      >{{ t(status.key) }}</span>
       <span
         v-if="reference"
         class="occard__method u-mono"
@@ -69,7 +51,7 @@ const endDate = computed(() => props.call.tenderPeriod?.endDate ?? null)
     <div class="occard__foot">
       <span class="occard__deadline">
         <v-icon size="15">mdi-calendar-clock</v-icon>
-        <template v-if="endDate">{{ t('llamados.closes') }} {{ formatDateTime(endDate) }}</template>
+        <template v-if="endDate">{{ t(isPast ? 'llamados.closedOn' : 'llamados.closes') }} {{ formatDateTime(endDate) }}</template>
         <template v-else>{{ t('llamados.noDeadline') }}</template>
       </span>
     </div>

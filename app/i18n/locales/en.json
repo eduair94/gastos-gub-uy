@@ -3364,6 +3364,7 @@
     "showExpired": "Show expired",
     "empty": "No calls match those filters.",
     "closes": "Closes",
+    "closedOn": "Closed",
     "noDeadline": "No closing date",
     "published": "Published",
     "createAlertCta": "Create an alert for this search",

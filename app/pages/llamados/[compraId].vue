@@ -90,10 +90,12 @@ const buyerName = call.value.buyer?.name || call.value.procuringEntity?.name
 const heading = computed(() => callSubject(call.value) || t('llamados.title'))
 const reference = computed(() => callReference(call.value) ?? call.value.procurementMethodDetails)
 const seoTitle = callSubject(call.value, TITLE_MAX) || t('llamados.title')
+/** «Cierra» o «Cerró»: la ficha de un llamado sigue en línea después del cierre. */
+const closesKey = computed(() => isCallPast(call.value) ? 'llamados.closedOn' : 'llamados.closes')
 const seoDescription = [
   callSubject(call.value, 90),
   [call.value.title, buyerName].filter(Boolean).join(', '),
-  call.value.tenderPeriod?.endDate ? `${t('llamados.closes')} ${formatDate(call.value.tenderPeriod.endDate)}` : '',
+  call.value.tenderPeriod?.endDate ? `${t(closesKey.value)} ${formatDate(call.value.tenderPeriod.endDate)}` : '',
 ].filter(Boolean).join('. ') || t('llamados.lead')
 
 useSeo({
@@ -104,7 +106,7 @@ useSeo({
   // No schema.org type honestly fits "open tender" (Event/GovernmentService would be a
   // forced match and risk a Search Console validation error) — a plain WebPage states the
   // facts without overclaiming a type.
-  kicker: 'Llamado abierto',
+  kicker: isCallPast(call.value) ? 'Llamado cerrado' : 'Llamado abierto',
   // Spanish source data in translated chrome: the name, the figures and the item
   // text are identical in /en, so the English twin is a near-duplicate answering
   // no English query. Indexed in es only. See useSeo's defaultLocaleOnly.
@@ -132,13 +134,7 @@ useSeo({
       }),
 })
 
-const statusLabel = computed(() => {
-  const map: Record<string, string> = {
-    open: 'statusOpen', clarification: 'statusClarification', amended: 'statusAmended',
-    closed: 'statusClosed', awarded: 'statusAwarded', cancelled: 'statusCancelled',
-  }
-  return t(`llamados.${map[call.value.status || 'open'] || 'statusOpen'}`)
-})
+const status = computed(() => callStatus(call.value))
 
 // --- Save / reminder (gated) ---
 const saved = ref(false)
@@ -225,7 +221,10 @@ function docHref(d: { url?: string }): string {
 
       <header class="calldetail__head panel">
         <div class="calldetail__meta">
-          <span class="tag tag--activo">{{ statusLabel }}</span>
+          <span
+            class="tag"
+            :class="status.tone"
+          >{{ t(status.key) }}</span>
           <span
             v-if="reference"
             class="u-mono calldetail__method"
@@ -246,7 +245,7 @@ function docHref(d: { url?: string }): string {
             class="calldetail__fact"
           >
             <v-icon size="16">mdi-calendar-clock</v-icon>
-            {{ t('llamados.closes') }} <strong>{{ formatDateTime(call.tenderPeriod.endDate) }}</strong>
+            {{ t(closesKey) }} <strong>{{ formatDateTime(call.tenderPeriod.endDate) }}</strong>
           </span>
           <span
             v-if="call.publishDate"
