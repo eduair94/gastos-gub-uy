@@ -134,6 +134,16 @@ watch(() => route.fullPath, () => {
   overflowMenuOpen.value = false
 })
 
+// El cajón tapa la página: el foco entra al abrirlo y vuelve al botón al cerrarlo. `retain-focus`
+// lo mantiene adentro mientras tanto, y el `inert` de Vuetify lo saca del recorrido al cerrarse.
+const drawerTrigger = useTemplateRef<HTMLButtonElement>('drawerTrigger')
+const drawerClose = useTemplateRef<HTMLButtonElement>('drawerClose')
+watch(drawer, async (open) => {
+  await nextTick()
+  const target = open ? drawerClose.value : drawerTrigger.value
+  target?.focus({ preventScroll: true })
+})
+
 // El buzón del sitio. `#sugerencia` o `#reportar-error` en cualquier página abre el formulario con
 // ese tipo, así un correo o una página de ayuda pueden enlazarlo. El diálogo se monta recién en la
 // primera apertura (LazyFeedbackDialog).
@@ -282,7 +292,9 @@ const exploreLinks = computed<NavLeaf[]>(() => {
              left, so its trigger belongs on the left. Hidden ≥900px,
              where the horizontal nav takes over. -->
         <button
+          ref="drawerTrigger"
           class="iconbtn iconbtn--menu"
+          type="button"
           :aria-label="t('nav.menu')"
           :aria-expanded="drawer"
           aria-controls="mobile-drawer"
@@ -633,12 +645,16 @@ const exploreLinks = computed<NavLeaf[]>(() => {
          It sits outside <header> so the sticky bar's stacking context
          cannot trap the overlay behind the page. -->
     <v-navigation-drawer
+      id="mobile-drawer"
       v-model="drawer"
+      :aria-label="t('nav.menu')"
       temporary
+      retain-focus
       location="left"
       width="288"
       class="drawer"
       :scrim="true"
+      @keydown.esc="drawer = false"
     >
       <div class="drawer__head">
         <NuxtLink
@@ -650,6 +666,7 @@ const exploreLinks = computed<NavLeaf[]>(() => {
           <span class="drawer__name">{{ t('brand.name') }}</span>
         </NuxtLink>
         <button
+          ref="drawerClose"
           class="drawer__x"
           type="button"
           :aria-label="t('nav.close')"
