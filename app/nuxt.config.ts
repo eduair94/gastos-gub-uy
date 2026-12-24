@@ -262,6 +262,7 @@ export default defineNuxtConfig({
     '/api/analytics/anomalies/stats': apiCache(5 * 60),
     '/api/analytics/anomalies/load-error-stats': apiCache(5 * 60),
     '/api/analytics/anomalies/facets': apiCache(30 * 60),
+    '/api/analytics/portal-coverage': apiCache(10 * 60),
     '/api/analytics/top-suppliers': apiCache(10 * 60),
     '/api/analytics/top-buyers': apiCache(10 * 60),
     '/api/analytics/category-distribution': apiCache(10 * 60),

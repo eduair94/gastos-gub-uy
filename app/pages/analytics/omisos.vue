@@ -116,7 +116,7 @@ useSeo(() => ({
         class="kpis"
       >
         <div class="kpi">
-          <span class="kpi__n u-mono">{{ meta.grandTotal }}</span>
+          <span class="kpi__n u-mono">{{ formatNumber(meta.grandTotal) }}</span>
           <span class="kpi__l">{{ t('omisos.kpi.total') }}</span>
         </div>
         <div
@@ -127,7 +127,7 @@ useSeo(() => ({
           <span class="kpi__l">{{ t('omisos.kpi.peak', { n: peakYear.count }) }}</span>
         </div>
         <div class="kpi">
-          <span class="kpi__n u-mono">{{ byOrganism.length }}</span>
+          <span class="kpi__n u-mono">{{ formatNumber(meta.organismCount) }}</span>
           <span class="kpi__l">{{ t('omisos.kpi.organisms') }}</span>
         </div>
       </div>

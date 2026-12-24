@@ -45,3 +45,9 @@ export const DEPARTMENT_POPULATION: Record<string, DepartmentPopulation> = {
 /** National population = sum of the 19 departments (INE Censo 2023 = 3,499,451). */
 export const URUGUAY_POPULATION = Object.values(DEPARTMENT_POPULATION)
   .reduce((sum, d) => sum + d.population, 0)
+
+/** Los departamentos que faltan en una lista de compradores. Sin nombrarlos, faltar se lee como no gastar. */
+export function missingDepartments(presentBuyerIds: string[]): string {
+  const present = new Set(presentBuyerIds)
+  return Object.values(DEPARTMENT_POPULATION).filter(d => !present.has(d.buyerId)).map(d => d.department).join(', ')
+}

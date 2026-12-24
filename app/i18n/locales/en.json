@@ -105,7 +105,8 @@
     "scaleHelp": "The gold bar under each amount is logarithmic and uses the same scale across the site: you can compare at a glance without reading the digits.",
     "primaryNote": "Amounts are converted to Uruguayan pesos when the source reports a foreign currency. The original currency is shown.",
     "mixedCurrency": "This contract has amounts in more than one currency.",
-    "convertedFrom": "Amount converted to pesos from {currency}, at the exchange rate on the award date.",
+    "convertedFrom": "Amount converted to pesos from {currency} at a recent exchange rate, not the one on the day of purchase.",
+    "convertedAtMonth": "Amount converted to pesos from {currency}, at the exchange rate of the month of purchase.",
     "today": "in today's pesos",
     "todayHelp": "The amount brought to today's pesos: foreign currency is converted at the BCU rate of the contract's month, then adjusted for inflation via the Unidad Indexada. Lets you compare prices from different years."
   },
@@ -130,6 +131,7 @@
       "expectedCalls": "{n} expected call | {n} expected calls",
       "pastCalls": "{n} past call | {n} past calls",
       "purchases": "{n} purchase | {n} purchases",
+      "lines": "{n} line item | {n} line items",
       "items": "{n} item | {n} items",
       "sanctions": "{n} sanction | {n} sanctions",
       "activeYears": "{n} year with activity | {n} years with activity",
@@ -722,8 +724,8 @@
       "submissionMethod": "Submission method",
       "submissionMethodDetails": "Submission conditions",
       "procuringEntity": "Procuring entity",
-      "buyingOffice": "Contracting unit",
-      "buyingOfficeHelp": "The specific desk that ran this purchase, inside the procuring entity. The procuring entity is the body (e.g. OSE); the contracting unit is the desk that issued the call and answers questions about it.",
+      "buyingOffice": "Purchase contact",
+      "buyingOfficeHelp": "The office or person the agency published for questions about this purchase.",
       "sourceFile": "Source file",
       "fetched": "Imported on",
       "rssLink": "Source link",
@@ -821,21 +823,22 @@
       "buyers": "Buying agencies",
       "suppliers": "Suppliers",
       "lines": "Items bought",
-      "byYearTitle": "Purchases by year",
+      "byYearTitle": "Items bought by year",
       "topBuyersTitle": "Who buys it",
-      "topBuyersHelp": "Agencies that bought this product most often.",
+      "topBuyersHelp": "The agencies that spent most on this product, with the number of line items each one bought.",
       "topSuppliersTitle": "Who sells it",
-      "topSuppliersHelp": "Suppliers that sold this product to the state most often.",
+      "topSuppliersHelp": "The suppliers that earned most from this product, with the number of line items each one sold.",
       "profile": "Profile",
       "priceTitle": "Price reference",
       "priceHelp": "Price distribution per unit and currency over the last 36 months — the same baseline the price flags use.",
       "unit": "Unit",
       "concentrationTitle": "Supplier concentration",
-      "concentrationHelp": "How few suppliers account for this product's purchases: few suppliers signals a captive market.",
+      "concentrationHelp": "Line items sold by each supplier. Few suppliers signals a captive market.",
       "dispersionTitle": "Price dispersion",
       "dispersionHelp": "Unit-price range per currency and unit (p25 – p50 – p95). The wider the bar, the more what's paid varies.",
       "variesTitle": "Is it always the same product?",
       "variesYes": "The same catalogue code appears with different details across contracts (brand, presentation, or commercial name): it is not always the same unit product.",
+      "variesDetails": "No contract shows a different brand, presentation or commercial name. The details below do change.",
       "variesNo": "Across the contracts with characteristics available, the product is presented the same way.",
       "variesSample": "Across {n} contract with characteristics available. | Across {n} contracts with characteristics available.",
       "relatedTitle": "Other items in the same category",
@@ -2099,7 +2102,7 @@
       "unexplainedPrices": {
         "label": "Unexplained overprices",
         "short": "Unexplained",
-        "help": "Price flags that survived both the statistical detector and the automated review. There are about 70 in the whole corpus, so any concentration in one body stands out."
+        "help": "Price flags that survived both the statistical detector and the automated review. There are few in the whole corpus, so any concentration in one body stands out."
       }
     },
     "detail": {
@@ -2326,6 +2329,12 @@
     "col": { "dept": "Department", "party": "Party", "contracts": "Contracts" },
     "updated": "Updated {date}"
   },
+  "portalGap": {
+    "title": "Purchases from eight bodies are missing for 2026",
+    "body": "The Montevideo and Canelones departmental governments, ANCAP, ANTEL, OSE, ANP, BROU and BSE load purchases through a separate channel. The official open data only publishes them in January of the following year. This site is adding them from the Compras Estatales portal.",
+    "since": "Those published since {date} are already here.",
+    "effect": "Until it finishes, the 2026 totals are lower than the real ones."
+  },
   "anticipacion": {
     "title": "Tender anticipation",
     "subtitle": "When a public agency is likely to publish its next tender in a given category, estimated from its own purchasing history.",
@@ -2354,8 +2363,12 @@
     },
     "confidence": { "alta": "High", "media": "Medium", "baja": "Low" },
     "confidenceHelp": "How repeated and regular the historical buying pattern is: High = stable, recent cadence; Medium = a visible cadence with more variation; Low = a weak pattern, close to the display minimum.",
-    "overdue": "Overdue",
-    "overdueHelp": "This tender should already have been published based on the agency's historical cadence: it could appear any time now, not on the window's exact date.",
+    "windowState": {
+      "open": "Window open",
+      "openHelp": "The expected window has started. The call could be published at any time.",
+      "overdue": "Overdue",
+      "overdueHelp": "This agency's historical cadence pointed to a call before today. It could be published at any time."
+    },
     "everyDays": "every ~{n} day(s)",
     "everyWeeks": "every ~{n} week(s)",
     "everyMonths": "every ~{n} months",
@@ -2384,6 +2397,7 @@
     "transition": "Transition year: the government changed mid-year; the administration that governed most of the year is shown.",
     "boardSplit": "Board seats are shared (coparticipación): the opposition typically holds 1–2 seats. This shows the national government of the day, not who runs the body.",
     "singleSource": "The 2005–2010 term is single-source; subject to verification.",
+    "elected": "This is the person elected for the term. If they left office early, whoever completed it is not shown here.",
     "selfGoverned": "Autonomous body — no executive mandate",
     "source": "Source: {source}.",
     "disclaimer": "Historical context (public electoral record); it does not imply responsibility for the spending.",
@@ -2465,7 +2479,7 @@
       "above": "Well above",
       "below": "Well below",
       "interannual": "Year-over-year change",
-      "interannualSub": "{year} vs {prev}: which Intendencias raised and cut spending the most.",
+      "interannualSub": "{year} vs {prev}: which Intendencias raised and cut spending the most. Only departments with {min} or more purchases in both years.",
       "risers": "Biggest rises",
       "fallers": "Biggest falls",
       "noYoy": "No comparison available."

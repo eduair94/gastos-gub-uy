@@ -298,6 +298,8 @@ useSeo(() => ({
     </header>
 
     <div class="u-container ev-body">
+      <PortalGapNotice />
+
       <v-alert
         v-if="error"
         type="warning"

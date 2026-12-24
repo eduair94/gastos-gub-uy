@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { losesPurchasesInFeed } from '#shared/integrated-buyers'
 import { parentBody } from '#shared/organism-body'
 import { supplierPath } from '#shared/utils/supplier-path'
 /**
@@ -74,6 +75,7 @@ const config = useRuntimeConfig()
 const orgLd = useOrgLd()
 
 const buyerId = computed(() => decodeURIComponent(String(route.params.id ?? '')))
+const hasPortalGap = computed(() => losesPurchasesInFeed(buyerId.value))
 
 /**
  * All three requests key off the route param, so none waits on another's
@@ -362,6 +364,8 @@ useSeo(() => ({
           </p>
         </div>
       </header>
+
+      <PortalGapNotice v-if="hasPortalGap" />
 
       <!-- ===== Stats ===== -->
       <section

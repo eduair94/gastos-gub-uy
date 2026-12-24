@@ -175,7 +175,7 @@ const priceUnitLabel = (pb: PriceBaseline) => [pb.currency, pb.unitName].filter(
                 class="rb__ranklink"
               >
                 <span class="rb__rankname u-truncate">{{ s.name }}</span>
-                <span class="rb__rankmeta">{{ counted('purchases', s.lines) }}</span>
+                <span class="rb__rankmeta">{{ counted('lines', s.lines) }}</span>
                 <MoneyAmount
                   :amount="s.spendUYU > 0 ? s.spendUYU : null"
                   compact
@@ -211,7 +211,7 @@ const priceUnitLabel = (pb: PriceBaseline) => [pb.currency, pb.unitName].filter(
                 class="rb__ranklink"
               >
                 <span class="rb__rankname u-truncate">{{ organismLabel(by.id, by.name) }}</span>
-                <span class="rb__rankmeta">{{ counted('purchases', by.lines) }}</span>
+                <span class="rb__rankmeta">{{ counted('lines', by.lines) }}</span>
                 <MoneyAmount
                   :amount="by.spendUYU > 0 ? by.spendUYU : null"
                   compact

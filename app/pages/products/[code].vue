@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rollupVariants, variantVerdict, type MatchedItem } from '#shared/utils/variants-rollup'
 import { organismFilter, organismLabel } from '#shared/organism-body'
 import { supplierPath } from '#shared/utils/supplier-path'
 /**
@@ -113,7 +114,7 @@ const sellerContractsTo = (s: { name: string }) => localePath(`/contracts?catego
 const buyerContractsTo = (b: { id?: string, name: string }) =>
   localePath({ path: '/contracts', query: { categoryId: code.value, ...organismFilter(b.id, b.name) } })
 
-// Supplier concentration bars: top suppliers by number of purchases (few = captive market).
+// Supplier concentration bars: top suppliers by number of award lines (few = captive market).
 const supplierConcentration = computed(() =>
   topSuppliers.value.slice(0, 8).map((s: any) => ({ label: s.name, value: s.lines, color: 'celeste' })),
 )
@@ -126,42 +127,7 @@ const supplierConcentration = computed(() =>
 const variants = computed<any | null>(() => product.value?.variants ?? null)
 const lazyVariants = ref<any | null>(null)
 const variantsData = computed(() => variants.value ?? lazyVariants.value)
-
-const stripAccents = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
-const VARIANT_AXES: Array<{ label: string, match: string[], key?: boolean }> = [
-  { label: 'Marca', match: ['marca'], key: true },
-  { label: 'Nombre comercial/modelo', match: ['nombre comercial', 'modelo'], key: true },
-  { label: 'Presentación', match: ['presentacion'], key: true },
-  { label: 'Concentración', match: ['concentracion'] },
-  { label: 'Medida presentación', match: ['medida'] },
-  { label: 'Variación', match: ['__variation__'] },
-]
-
-/** Client mirror of src/jobs/variants/rollup.ts, for codes without a precomputed doc. */
-function clientRollup(matched: Array<{ features: Array<{ name: string, value: string }>, variation?: string }>) {
-  const counts = new Map<string, Map<string, number>>()
-  for (const ax of VARIANT_AXES) counts.set(ax.label, new Map())
-  for (const m of matched) {
-    for (const ax of VARIANT_AXES) {
-      let value: string | undefined
-      if (ax.match[0] === '__variation__') value = m.variation
-      else value = m.features.find(f => ax.match.some(w => stripAccents(f.name).includes(w)))?.value
-      if (!value) continue
-      const b = counts.get(ax.label)!
-      b.set(value, (b.get(value) ?? 0) + 1)
-    }
-  }
-  const attributes: Array<{ name: string, values: Array<{ value: string, count: number }>, distinct: number }> = []
-  let varies = false
-  for (const ax of VARIANT_AXES) {
-    const b = counts.get(ax.label)!
-    if (!b.size) continue
-    const values = [...b.entries()].map(([value, count]) => ({ value, count })).sort((a, z) => z.count - a.count)
-    attributes.push({ name: ax.label, values, distinct: values.length })
-    if (ax.key && values.length > 1) varies = true
-  }
-  return { attributes, varies, sampledContracts: matched.length }
-}
+const VARIANT_TEXT = { product: 'variesYes', details: 'variesDetails', same: 'variesNo' } as const
 
 async function loadLazyVariants() {
   if (variants.value || lazyVariants.value) return
@@ -174,13 +140,13 @@ async function loadLazyVariants() {
     method: 'POST',
     body: { items: rows.map((c: any) => ({ compraId: c.compraId, ocid: c.ocid })) },
   }).catch(() => null)
-  const matched: Array<{ features: Array<{ name: string, value: string }>, variation?: string }> = []
+  const matched: MatchedItem[] = []
   for (const c of rows) {
     const rec = res?.data?.[c.compraId]
     const item = rec && !('pending' in rec) ? rec.items.find((i: any) => i.nro === c.focusItem.nro) : null
     if (item) matched.push({ features: item.features ?? [], variation: item.variation })
   }
-  if (matched.length) lazyVariants.value = clientRollup(matched)
+  if (matched.length) lazyVariants.value = rollupVariants(matched)
 }
 
 onMounted(() => {
@@ -419,7 +385,7 @@ useSeo(() => ({
           <h2>{{ t('products.detail.variesTitle') }}</h2>
         </div>
         <p class="block__help">
-          {{ variantsData.varies ? t('products.detail.variesYes') : t('products.detail.variesNo') }}
+          {{ t(`products.detail.${VARIANT_TEXT[variantVerdict(variantsData)]}`) }}
           <span v-if="variantsData.sampledContracts"> {{ t('products.detail.variesSample', { n: formatNumber(variantsData.sampledContracts) }, variantsData.sampledContracts) }}</span>
         </p>
         <div class="varies">
@@ -469,7 +435,7 @@ useSeo(() => ({
                 class="rank__link"
               >
                 <span class="rank__name u-truncate">{{ b.name }}</span>
-                <span class="rank__meta">{{ counted('purchases', b.lines) }}</span>
+                <span class="rank__meta">{{ counted('lines', b.lines) }}</span>
                 <MoneyAmount
                   :amount="b.spendUYU > 0 ? b.spendUYU : null"
                   compact
@@ -506,7 +472,7 @@ useSeo(() => ({
                 class="rank__link"
               >
                 <span class="rank__name u-truncate">{{ s.name }}</span>
-                <span class="rank__meta">{{ counted('purchases', s.lines) }}</span>
+                <span class="rank__meta">{{ counted('lines', s.lines) }}</span>
                 <MoneyAmount
                   :amount="s.spendUYU > 0 ? s.spendUYU : null"
                   compact

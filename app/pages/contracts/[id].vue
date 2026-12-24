@@ -1372,7 +1372,7 @@ useSeo(() => ({
               v-else-if="wasConverted"
               class="head__fx"
             >
-              {{ t('money.convertedFrom', { currency: originalCurrencies.join(', ') }) }}
+              {{ t(verifiedOverride ? 'money.convertedAtMonth' : 'money.convertedFrom', { currency: originalCurrencies.join(', ') }) }}
             </p>
 
             <!-- Present only on releases where a lump sum stored in the item's

@@ -1,5 +1,6 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { getTopic } from '../../../../../shared/spending-topics'
+import { sourceClock } from '../../../../../shared/utils/deadline'
 import { connectToDatabase } from '../../../utils/database'
 import { TopicSpendingModel } from '../../../utils/models'
 
@@ -36,10 +37,14 @@ export default defineEventHandler(async (event) => {
       })
     }
 
+    // El resumen es semanal y un llamado cierra cualquier día. Se vuelve a mirar el plazo acá.
+    const now = sourceClock()
+    const openCalls = doc.openCalls.filter(call => call.endDate && call.endDate >= now)
+
     return {
       success: true,
       data: {
-        stats: doc,
+        stats: { ...doc, openCalls },
         topic: {
           key: topic.key,
           slug: topic.slug,

@@ -34,6 +34,7 @@ const CURRENCY_SYMBOL: Record<string, string> = {
   EUR: '€',
   UYI: 'UI',
   UR: 'UR',
+  UYR: 'UR',
 }
 
 /**

@@ -102,6 +102,12 @@ const roleLabel = computed(() => m.value.role === 'president' ? t('mandate.role.
         >
           {{ t('mandate.singleSource') }}
         </p>
+        <p
+          v-if="m.role === 'intendente'"
+          class="mtt__line"
+        >
+          {{ t('mandate.elected') }}
+        </p>
         <p class="mtt__src">
           {{ t('mandate.disclaimer') }} {{ t('mandate.source', { source: MANDATE_SOURCE }) }}
         </p>

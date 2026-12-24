@@ -105,7 +105,8 @@
     "scaleHelp": "La barra dorada bajo cada monto es logarítmica y usa la misma escala en todo el sitio: podés comparar de un vistazo sin leer los dígitos.",
     "primaryNote": "Montos convertidos a pesos uruguayos cuando el origen informa moneda extranjera. Se indica la moneda original.",
     "mixedCurrency": "Este contrato tiene montos en más de una moneda.",
-    "convertedFrom": "Monto convertido a pesos desde {currency}, al tipo de cambio del día de la adjudicación.",
+    "convertedFrom": "Monto convertido a pesos desde {currency} con un tipo de cambio reciente, no con el del día de la compra.",
+    "convertedAtMonth": "Monto convertido a pesos desde {currency}, al tipo de cambio del mes de la compra.",
     "today": "a valores de hoy",
     "todayHelp": "El monto llevado a pesos de hoy: la moneda extranjera se convierte al tipo de cambio BCU del mes del contrato y luego se ajusta por inflación con la Unidad Indexada. Permite comparar precios de años distintos."
   },
@@ -130,6 +131,7 @@
       "expectedCalls": "{n} llamado esperado | {n} llamados esperados",
       "pastCalls": "{n} llamado histórico | {n} llamados históricos",
       "purchases": "{n} compra | {n} compras",
+      "lines": "{n} ítem | {n} ítems",
       "items": "{n} artículo | {n} artículos",
       "sanctions": "{n} sanción | {n} sanciones",
       "activeYears": "{n} año con actividad | {n} años con actividad",
@@ -722,8 +724,8 @@
       "submissionMethod": "Forma de presentación",
       "submissionMethodDetails": "Condiciones de presentación",
       "procuringEntity": "Unidad ejecutora",
-      "buyingOffice": "Unidad compradora",
-      "buyingOfficeHelp": "La oficina concreta que tramitó esta compra, dentro de la unidad ejecutora. La unidad ejecutora es el organismo (p. ej. OSE); la unidad compradora es la mesa que hizo el llamado y a la que se le consulta.",
+      "buyingOffice": "Contacto de la compra",
+      "buyingOfficeHelp": "La oficina o la persona que el organismo publicó para consultas sobre esta compra.",
       "sourceFile": "Archivo de origen",
       "fetched": "Importado el",
       "rssLink": "Enlace del origen",
@@ -821,21 +823,22 @@
       "buyers": "Organismos compradores",
       "suppliers": "Proveedores",
       "lines": "Ítems comprados",
-      "byYearTitle": "Compras por año",
+      "byYearTitle": "Ítems comprados por año",
       "topBuyersTitle": "Quién lo compra",
-      "topBuyersHelp": "Organismos que más veces compraron este producto.",
+      "topBuyersHelp": "Los organismos que más gastaron en este producto, con la cantidad de ítems que compró cada uno.",
       "topSuppliersTitle": "Quién lo vende",
-      "topSuppliersHelp": "Proveedores que más veces vendieron este producto al Estado.",
+      "topSuppliersHelp": "Los proveedores que más facturaron por este producto, con la cantidad de ítems que vendió cada uno.",
       "profile": "Perfil",
       "priceTitle": "Precios de referencia",
       "priceHelp": "Distribución de precios por unidad y moneda en los últimos 36 meses — la misma referencia que usan las alertas de precio.",
       "unit": "Unidad",
       "concentrationTitle": "Concentración de proveedores",
-      "concentrationHelp": "Cuántos proveedores concentran las compras de este producto: pocos proveedores es señal de un mercado cautivo.",
+      "concentrationHelp": "Ítems vendidos por cada proveedor. Pocos proveedores es señal de un mercado cautivo.",
       "dispersionTitle": "Dispersión de precios",
       "dispersionHelp": "Rango del precio unitario por moneda y unidad (p25 – p50 – p95). Cuanto más ancha la barra, más varía lo que se paga.",
       "variesTitle": "¿Es siempre el mismo producto?",
       "variesYes": "El mismo código de catálogo aparece con detalles distintos entre contratos (marca, presentación o nombre comercial): no siempre es el mismo producto unitario.",
+      "variesDetails": "Ningún contrato muestra otra marca, presentación ni nombre comercial. Sí cambian los detalles de abajo.",
       "variesNo": "En los contratos con características disponibles, el producto se presenta igual.",
       "variesSample": "Sobre {n} contrato con características disponibles. | Sobre {n} contratos con características disponibles.",
       "relatedTitle": "Otros artículos del mismo rubro",
@@ -2099,7 +2102,7 @@
       "unexplainedPrices": {
         "label": "Sobreprecios sin explicación",
         "short": "Sin explicación",
-        "help": "Alertas de precio que sobrevivieron al detector estadístico y además a la revisión automática. En todo el corpus hay unas 70, así que cualquier concentración en un organismo se nota."
+        "help": "Alertas de precio que sobrevivieron al detector estadístico y además a la revisión automática. Son pocas en todo el corpus. Por eso cualquier concentración en un organismo se nota."
       }
     },
     "detail": {
@@ -2326,6 +2329,12 @@
     "col": { "dept": "Departamento", "party": "Partido", "contracts": "Contratos" },
     "updated": "Actualizado {date}"
   },
+  "portalGap": {
+    "title": "Faltan compras de 2026 de ocho organismos",
+    "body": "Las intendencias de Montevideo y Canelones, ANCAP, ANTEL, OSE, ANP, BROU y BSE cargan compras por un canal aparte. Los datos abiertos oficiales las publican recién en enero del año siguiente. Este sitio las está sumando desde el portal de Compras Estatales.",
+    "since": "Ya están las publicadas desde el {date}.",
+    "effect": "Hasta terminar, los totales de 2026 son menores que los reales."
+  },
   "anticipacion": {
     "title": "Anticipación de llamados",
     "subtitle": "Cuándo es probable que cada organismo público publique su próximo llamado en un rubro, estimado a partir de su propio historial de compras.",
@@ -2354,8 +2363,12 @@
     },
     "confidence": { "alta": "Alta", "media": "Media", "baja": "Baja" },
     "confidenceHelp": "Qué tan repetido y regular es el patrón histórico de compra: Alta = cadencia estable y reciente; Media = cadencia visible pero con más variación; Baja = patrón débil, cerca del mínimo para mostrarse.",
-    "overdue": "Atrasado",
-    "overdueHelp": "El llamado ya debería haberse publicado según la cadencia histórica de este organismo: puede aparecer en cualquier momento, no en la fecha exacta que indica la ventana.",
+    "windowState": {
+      "open": "Ventana abierta",
+      "openHelp": "La ventana esperada ya empezó. El llamado puede publicarse en cualquier momento.",
+      "overdue": "Atrasado",
+      "overdueHelp": "La cadencia histórica de este organismo marcaba un llamado antes de hoy. Puede publicarse en cualquier momento."
+    },
     "everyDays": "cada ~{n} día(s)",
     "everyWeeks": "cada ~{n} semana(s)",
     "everyMonths": "cada ~{n} meses",
@@ -2384,6 +2397,7 @@
     "transition": "Año de transición: hubo cambio de gobierno; se muestra la administración que gobernó la mayor parte del año.",
     "boardSplit": "Directorio de integración compartida (coparticipación): la oposición suele ocupar 1–2 cargos. Se indica el gobierno nacional de turno, no la conducción del organismo.",
     "singleSource": "Dato del período 2005–2010 de fuente única; sujeto a verificación.",
+    "elected": "Es la persona electa para el período. Si dejó el cargo antes, acá no figura quién lo completó.",
     "selfGoverned": "Órgano autónomo — sin mandato ejecutivo",
     "source": "Fuente: {source}.",
     "disclaimer": "Contexto histórico (registro público electoral); no implica responsabilidad sobre el gasto.",
@@ -2465,7 +2479,7 @@
       "above": "Muy por encima",
       "below": "Muy por debajo",
       "interannual": "Cambio interanual",
-      "interannualSub": "{year} frente a {prev}: qué Intendencias subieron y bajaron más su gasto.",
+      "interannualSub": "{year} frente a {prev}: qué Intendencias subieron y bajaron más su gasto. Sólo departamentos con {min} compras o más en los dos años.",
       "risers": "Más subieron",
       "fallers": "Más bajaron",
       "noYoy": "Sin comparación disponible."

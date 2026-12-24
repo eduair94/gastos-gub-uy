@@ -106,6 +106,7 @@ interface Row {
   minYear: number | null
   maxYear: number | null
   prevTotal: number
+  prevContracts: number
   yoy: number | null
   isNew: boolean
 }
@@ -119,6 +120,7 @@ const rows = computed<Row[]>(() =>
     let total: number
     let contracts: number
     let prevTotal = 0
+    let prevContracts = 0
     if (isAll.value) {
       total = d.total
       contracts = d.contracts
@@ -129,6 +131,7 @@ const rows = computed<Row[]>(() =>
       total = cur?.total ?? 0
       contracts = cur?.contracts ?? 0
       prevTotal = prev?.total ?? 0
+      prevContracts = prev?.contracts ?? 0
     }
     const yoy = (!isAll.value && prevTotal > 0) ? (total - prevTotal) / prevTotal : null
     // "new" only makes sense when a prior year exists to be absent from — on the
@@ -146,6 +149,7 @@ const rows = computed<Row[]>(() =>
       minYear: d.minYear ?? null,
       maxYear: d.maxYear ?? null,
       prevTotal,
+      prevContracts,
       yoy,
       isNew,
     }
@@ -154,11 +158,7 @@ const rows = computed<Row[]>(() =>
 // Departments that actually have spend in the active view.
 const activeRows = computed(() => rows.value.filter(r => r.total > 0))
 
-/** Los departamentos sin compras con precio en la vista. Sin nombrarlos, faltar se lee como no gastar. */
-const missingDepartments = computed(() => {
-  const present = new Set(activeRows.value.map(r => r.buyerId))
-  return Object.values(DEPARTMENT_POPULATION).filter(d => !present.has(d.buyerId)).map(d => d.department).join(', ')
-})
+const missingNames = computed(() => missingDepartments(activeRows.value.map(r => r.buyerId)))
 
 const nationalTotal = computed(() => activeRows.value.reduce((s, r) => s + r.total, 0))
 // Over ALL rows, not activeRows: a department that spent last year but nothing this
@@ -246,9 +246,12 @@ function ratioText(r: Row): string {
 }
 
 // Interannual (year view): biggest risers and fallers vs the previous year.
-const yoyRows = computed(() => activeRows.value.filter(r => r.yoy != null))
-const risers = computed(() => [...yoyRows.value].sort((a, b) => (b.yoy as number) - (a.yoy as number)).slice(0, 6))
-const fallers = computed(() => [...yoyRows.value].sort((a, b) => (a.yoy as number) - (b.yoy as number)).slice(0, 6))
+// Con pocas compras, una sola mueve todo: Cerro Largo encabezaba 2025 con +3.736 % sobre 3 compras.
+const MIN_CONTRACTS_TO_RANK = 30
+const yoyRows = computed(() => activeRows.value.filter(r =>
+  r.yoy != null && Math.min(r.contracts, r.prevContracts) >= MIN_CONTRACTS_TO_RANK))
+const risers = computed(() => yoyRows.value.filter(r => r.yoy! > 0).sort((a, b) => (b.yoy as number) - (a.yoy as number)).slice(0, 6))
+const fallers = computed(() => yoyRows.value.filter(r => r.yoy! < 0).sort((a, b) => (a.yoy as number) - (b.yoy as number)).slice(0, 6))
 
 function pctLabel(v: number | null): string {
   if (v == null) return '—'
@@ -321,6 +324,8 @@ useSeo(() => ({
     </v-sheet>
 
     <div class="u-container page">
+      <PortalGapNotice />
+
       <!-- Method -->
       <v-card
         border
@@ -346,8 +351,8 @@ useSeo(() => ({
         </p>
         <p class="method__n">
           {{ t('intend.method.coverage') }}
-          <template v-if="missingDepartments">
-            {{ isAll ? t('intend.method.missing', { list: missingDepartments }) : t('intend.method.missingYear', { year: yr, list: missingDepartments }) }}
+          <template v-if="missingNames">
+            {{ isAll ? t('intend.method.missing', { list: missingNames }) : t('intend.method.missingYear', { year: yr, list: missingNames }) }}
           </template>
         </p>
       </v-card>
@@ -674,7 +679,7 @@ useSeo(() => ({
                 {{ t('intend.panel.interannual') }}
               </h3>
               <p class="panel__s">
-                {{ t('intend.panel.interannualSub', { year: yr, prev: prevYear }) }}
+                {{ t('intend.panel.interannualSub', { year: yr, prev: prevYear, min: MIN_CONTRACTS_TO_RANK }) }}
               </p>
               <div class="dist">
                 <div class="dist__col">

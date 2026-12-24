@@ -103,6 +103,10 @@ const groupTotal = computed<number>(() => {
 })
 const memberCount = computed(() => members.value.length)
 
+const missingNames = computed(() => current.value?.groupKey === 'intendencias'
+  ? missingDepartments(members.value.filter(m => m.total > 0).map(m => m.buyerId))
+  : '')
+
 const memberBars = computed(() =>
   members.value.map(m => ({ label: m.label, value: m.total, color: 'gold' })))
 // Trend chart always spans the whole series, regardless of the year filter.
@@ -184,6 +188,8 @@ useSeo(() => ({
     </v-sheet>
 
     <div class="u-container page">
+      <PortalGapNotice />
+
       <!-- Group selector -->
       <v-chip-group
         v-model="selected"
@@ -218,6 +224,9 @@ useSeo(() => ({
       <template v-else-if="current">
         <p class="groupblurb">
           {{ groupBlurb(current) }}
+          <template v-if="missingNames">
+            {{ isAll ? t('intend.method.missing', { list: missingNames }) : t('intend.method.missingYear', { year: yr, list: missingNames }) }}
+          </template>
         </p>
 
         <!-- Year filter -->

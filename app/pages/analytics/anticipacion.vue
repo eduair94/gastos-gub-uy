@@ -118,7 +118,7 @@ const BAND_COLOR: Record<Band, string> = { alta: 'success', media: 'warning', ba
 // before today). effectiveWindow() (shared/forecast/window-display, reused
 // by Task 8's card) clamps the DISPLAYED start to `now` without dropping the
 // row — overdue is the most actionable signal here, not noise.
-// Single `now` reused by both windowLabel() and isOverdue() for the same row,
+// Single `now` reused by both windowLabel() and the state chip for the same row,
 // instead of each calling `new Date()` independently — avoids a (theoretical)
 // disagreement between the two if a clock-boundary is crossed between calls,
 // and avoids redundant allocations across the whole table. Recomputed only
@@ -145,9 +145,6 @@ function windowLabel(r: any): string {
   const a = fmt.format(start)
   const b = fmt.format(end)
   return a === b ? a : `${a} – ${b}`
-}
-function isOverdue(r: any): boolean {
-  return effWindow(r).overdue
 }
 
 // ---- Cadence as a human label, unit picked by magnitude ------------------
@@ -279,16 +276,10 @@ useSeo(() => ({
                   <span :title="evidenceTitle(row)">{{ row.rubroLabel }}</span>
                 </template>
                 <template #cell:window="{ row }">
-                  <v-chip
-                    v-if="isOverdue(row)"
-                    size="x-small"
-                    color="error"
-                    variant="tonal"
+                  <ForecastWindowChip
+                    :state="effWindow(row).state"
                     class="overdue-chip"
-                    :title="t('anticipacion.overdueHelp')"
-                  >
-                    {{ t('anticipacion.overdue') }}
-                  </v-chip>
+                  />
                   {{ windowLabel(row) }}
                 </template>
                 <template #cell:cadence="{ row }">

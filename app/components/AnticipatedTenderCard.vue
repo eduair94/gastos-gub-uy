@@ -10,9 +10,9 @@
  *   - confidence is a qualitative band (Alta/Media/Baja), never a raw
  *     percentage — it saturates at 1.0 on tight cadences, which would read
  *     as false certainty on a derived estimate;
- *   - the expected window is clamped via effectiveWindow() so an overdue
- *     buyer's window never appears to start before today, flagged instead
- *     with an "Atrasado" chip;
+ *   - the expected window is clamped via effectiveWindow() so it never
+ *     appears to start before today; <ForecastWindowChip> says whether it
+ *     is open or overdue;
  *   - a typical amount is always shown WITH its unit ("≈ $X por <unidad>"),
  *     never as a bare total (expectedAmount.p50 is a unit price, not a
  *     tender total).
@@ -91,7 +91,7 @@ const windowLabel = computed(() => {
   const b = fmt.format(w.end)
   return a === b ? a : `${a} – ${b}`
 })
-const isOverdue = computed(() => effWindow.value?.overdue ?? false)
+const windowState = computed(() => effWindow.value?.state ?? 'upcoming')
 
 // Cadence label, unit picked by magnitude — same shared helper and same i18n
 // keys as app/pages/analytics/anticipacion.vue, so the two surfaces read
@@ -144,16 +144,10 @@ const buyerHref = computed(() => {
       </p>
 
       <p class="atc__row">
-        <v-chip
-          v-if="isOverdue"
-          size="x-small"
-          color="error"
-          variant="tonal"
+        <ForecastWindowChip
+          :state="windowState"
           class="atc__overdue"
-          :title="t('anticipacion.overdueHelp')"
-        >
-          {{ t('anticipacion.overdue') }}
-        </v-chip>
+        />
         <span class="atc__window">{{ t('anticipacion.col.ventana') }}: <strong>{{ windowLabel }}</strong></span>
         <v-chip
           size="small"

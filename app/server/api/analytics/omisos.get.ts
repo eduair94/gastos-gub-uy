@@ -47,7 +47,7 @@ export default defineEventHandler(async (event) => {
     const pageNum = Math.max(1, Number(page) || 1)
     const limitNum = Math.min(200, Math.max(1, Number(limit) || 50))
 
-    const [rows, total, byOrganism, byYear, grandTotal] = await Promise.all([
+    const [rows, total, byOrganism, byYear, grandTotal, organisms] = await Promise.all([
       JutepOmisoModel.find(filter)
         .sort({ fechaOmision: -1, _id: -1 })
         .skip((pageNum - 1) * limitNum)
@@ -68,6 +68,7 @@ export default defineEventHandler(async (event) => {
         { $sort: { _id: 1 } },
       ]),
       JutepOmisoModel.estimatedDocumentCount(),
+      JutepOmisoModel.distinct('organismo', filter),
     ])
 
     return {
@@ -91,6 +92,8 @@ export default defineEventHandler(async (event) => {
         meta: {
           total,
           grandTotal,
+          // `byOrganism` viene cortado en 25: su largo no es la cantidad de organismos.
+          organismCount: organisms.length,
           sourceUrl: rows[0]?.sourceUrl ?? 'https://catalogodatos.gub.uy/dataset/funcionarios-declarados-omisos',
           loadedAt: rows[0]?.loadedAt ?? null,
         },

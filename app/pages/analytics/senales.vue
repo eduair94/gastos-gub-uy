@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SIGNAL_FLOORS, type SignalKey } from '#shared/integrity-signals'
 import { organismLabel } from '#shared/organism-body'
 /**
  * Señales de gestión — which organisms buy in ways worth a question.
@@ -20,8 +21,7 @@ const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
 
-const SIGNAL_ORDER = ['concentration', 'bursts', 'directAward', 'expressWindow', 'unexplainedPrices'] as const
-type SignalKey = typeof SIGNAL_ORDER[number]
+const SIGNAL_ORDER: SignalKey[] = ['concentration', 'bursts', 'directAward', 'expressWindow', 'unexplainedPrices']
 
 const signal = ref(queryText(route.query.signal))
 const level = ref(queryText(route.query.level))
@@ -124,10 +124,16 @@ function signalValue(key: SignalKey, value: number | null): string {
   return `${formatDecimal(value * 100)}%`
 }
 
+/** Desde qué valor se marca. El piso absoluto manda cuando el percentil queda por debajo. */
+function cutoffLabel(key: SignalKey, cutoff: number): string {
+  const from = Math.max(cutoff, SIGNAL_FLOORS[key])
+  return key === 'bursts' || key === 'unexplainedPrices' ? formatNumber(Math.ceil(from)) : `${Math.round(from * 100)}%`
+}
+
 /** "supera al 94% de los organismos" — the only honest way to read a level. */
 function percentileLabel(p: number | null | undefined): string | null {
   if (typeof p !== 'number' || !Number.isFinite(p)) return null
-  return t('senales.percentile', { pct: Math.round(p * 100) })
+  return t('senales.percentile', { pct: Math.floor(p * 100) })
 }
 
 function formatDate(value?: string | Date | null): string {
@@ -209,12 +215,8 @@ useSeo(() => ({
                 v-if="meta?.cutoffs?.[key]"
                 class="legend__cut u-mono"
               >{{ t('senales.cutoff', {
-                watch: key === 'bursts' || key === 'unexplainedPrices'
-                  ? meta.cutoffs[key].watch
-                  : `${(meta.cutoffs[key].watch * 100).toFixed(0)}%`,
-                high: key === 'bursts' || key === 'unexplainedPrices'
-                  ? meta.cutoffs[key].high
-                  : `${(meta.cutoffs[key].high * 100).toFixed(0)}%`,
+                watch: cutoffLabel(key, meta.cutoffs[key].watch),
+                high: cutoffLabel(key, meta.cutoffs[key].high),
               }) }}</span>
             </dd>
           </div>
