@@ -46,12 +46,12 @@ const PAGE_SIZE = 25
 // ---- State lives in the URL ---------------------------------------
 // A search or a page is the thing someone pastes into a message; keeping
 // it in the query string makes every view linkable and reloadable.
-const search = ref((route.query.search as string) ?? '')
-const sort = ref((route.query.sort as string) ?? 'totalDesc')
+const search = ref(queryText(route.query.search))
+const sort = ref(queryText(route.query.sort, 'totalDesc'))
 const page = ref(pageFromQuery(route.query.page))
 
 const { data, pending, error } = await useFetch('/api/buyers', {
-  query: { limit: 400 },
+  query: { limit: 1000 },
   transform: (res: { data?: { buyers?: Record<string, any>[] } }): BuyerRow[] =>
     (res?.data?.buyers ?? []).map(b => ({
       buyerId: String(b.buyerId),

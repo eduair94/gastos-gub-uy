@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { UdecoSanctionModel, UdecoSupplierStatsModel } from '../../utils/models'
-import { safeRegex, sanitizeSearch } from '../../utils/query'
+import { safeRegex, sanitizeSearch, ownValue } from '../../utils/query'
 
 /**
  * State suppliers sanctioned by the Unidad de Defensa del Consumidor — the read side.
@@ -53,7 +53,7 @@ export default defineEventHandler(async (event) => {
       filter.$or = [{ razonSocial: rx }, { nombreComercial: rx }, { supplierName: rx }]
     }
 
-    const sort = SORT_FIELDS[sortBy as string] ?? SORT_FIELDS.fines!
+    const sort = ownValue(SORT_FIELDS, sortBy) ?? SORT_FIELDS.fines!
     const pageNum = Math.max(1, Number(page) || 1)
     const limitNum = Math.min(100, Math.max(1, Number(limit) || 25))
 
@@ -85,9 +85,9 @@ export default defineEventHandler(async (event) => {
     const pageRuts = firms.map((f: any) => f.rut)
     const detail = pageRuts.length
       ? await UdecoSanctionModel.find(
-        { rut: { $in: pageRuts } },
-        { _id: 0, rut: 1, fechaResolucion: 1, tipo: 1, motivo: 1, montoUr: 1, departamento: 1 },
-      ).sort({ fechaResolucion: -1 }).lean()
+          { rut: { $in: pageRuts } },
+          { _id: 0, rut: 1, fechaResolucion: 1, tipo: 1, motivo: 1, montoUr: 1, departamento: 1 },
+        ).sort({ fechaResolucion: -1 }).lean()
       : []
 
     const byRut = new Map<string, any[]>()

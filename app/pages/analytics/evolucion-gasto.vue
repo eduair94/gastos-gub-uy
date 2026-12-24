@@ -131,7 +131,7 @@ const lastComplete = computed(() => {
   const complete = years.value.filter(y => !y.partial)
   return complete[complete.length - 1]?.year ?? years.value[years.value.length - 1]?.year ?? null
 })
-const yearParam = ref<string>((route.query.year as string) ?? '')
+const yearParam = ref<string>(queryText(route.query.year))
 const selectedYear = computed<number | null>(() => {
   const y = yearParam.value ? Number(yearParam.value) : lastComplete.value
   return Number.isFinite(y) ? (y as number) : null

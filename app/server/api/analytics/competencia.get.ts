@@ -1,6 +1,6 @@
 import { defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
-import { sanitizeSearch, searchPattern } from '../../utils/query'
+import { sanitizeSearch, searchPattern, ownValue } from '../../utils/query'
 import { BidderCompetitionModel, CallBiddersModel } from '../../utils/models'
 
 /**
@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
   if (onlyConclusive) filter.conclusive = true
   if (search) filter.buyerName = { $regex: searchPattern(search), $options: 'i' }
 
-  const sort = SORT_FIELDS[sortBy] ?? SORT_FIELDS.sole!
+  const sort = ownValue(SORT_FIELDS, sortBy) ?? SORT_FIELDS.sole!
 
   const [rows, total, totals] = await Promise.all([
     BidderCompetitionModel.find(filter, { _id: 0, __v: 0 })

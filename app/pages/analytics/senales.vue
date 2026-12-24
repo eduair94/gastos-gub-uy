@@ -21,8 +21,8 @@ const router = useRouter()
 const SIGNAL_ORDER = ['concentration', 'bursts', 'directAward', 'expressWindow', 'unexplainedPrices'] as const
 type SignalKey = typeof SIGNAL_ORDER[number]
 
-const signal = ref((route.query.signal as string) ?? '')
-const level = ref((route.query.level as string) ?? '')
+const signal = ref(queryText(route.query.signal))
+const level = ref(queryText(route.query.level))
 const page = ref(pageFromQuery(route.query.page))
 const ITEMS_PER_PAGE = 25
 

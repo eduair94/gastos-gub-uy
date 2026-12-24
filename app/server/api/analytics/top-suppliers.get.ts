@@ -2,14 +2,15 @@ import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { attachEnrichment } from '../../utils/enrichment'
 import { TopEntitiesModel } from '../../utils/models'
+import { toInt, toNumberOrNull } from '../../utils/query'
 
 export default defineEventHandler(async (event) => {
   try {
     await connectToDatabase()
 
     const query = getQuery(event)
-    const { limit = 10, year } = query
-
+    const year = toNumberOrNull(query.year)
+    const limit = toInt(query.limit, 10, 1, 100)
 
     // Build query filter for suppliers.
     //
@@ -21,13 +22,13 @@ export default defineEventHandler(async (event) => {
     // Live symptom before this fix: rank 2 at 4.95B UYU sitting above rank 3 at 19.0B.
     const filter: Record<string, unknown> = {
       entityType: 'supplier',
-      year: year ? Number(year) : { $exists: false },
+      year: year ? year : { $exists: false },
     }
 
     // Get top suppliers from pre-calculated data
     const suppliers = await TopEntitiesModel.find(filter)
       .sort({ rank: 1 })
-      .limit(Number(limit) * 3) // Get more to account for duplicates
+      .limit(limit * 3) // Get more to account for duplicates
       .lean()
 
     if (!suppliers || suppliers.length === 0) {
@@ -49,7 +50,7 @@ export default defineEventHandler(async (event) => {
     // Convert back to array and sort by rank, then limit
     const filteredSuppliers = Array.from(uniqueSuppliers.values())
       .sort((a, b) => a.rank - b.rank)
-      .slice(0, Number(limit))
+      .slice(0, limit)
 
     // Format the response to match expected interface
     const formattedSuppliers = filteredSuppliers.map((supplier, index) => ({

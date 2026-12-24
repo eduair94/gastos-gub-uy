@@ -38,7 +38,7 @@ const DEFAULT_TAGS = ['award']
 function fromRoute(): FilterState {
   const q = route.query
   return {
-    search: (q.search as string) ?? '',
+    search: queryText(q.search),
     // `tag=` (explicitly empty) means "all stages" and must survive a
     // reload; a missing param means the reader hasn't chosen yet.
     tag: q.tag === undefined ? [...DEFAULT_TAGS] : parseList(q.tag),
@@ -69,7 +69,7 @@ function fromRoute(): FilterState {
 
 const filters = ref<FilterState>(fromRoute())
 const page = ref(pageFromQuery(route.query.page))
-const sort = ref((route.query.sort as string) ?? 'dateDesc')
+const sort = ref(queryText(route.query.sort, 'dateDesc'))
 
 const SORTS: Record<string, { sortBy: string, sortOrder: string }> = {
   dateDesc: { sortBy: 'date', sortOrder: 'desc' },
@@ -239,7 +239,7 @@ watch(() => route.query, () => {
   if (JSON.stringify(next) !== JSON.stringify(filters.value)) filters.value = next
   const nextPage = pageFromQuery(route.query.page)
   if (nextPage !== page.value) page.value = nextPage
-  const nextSort = (route.query.sort as string) ?? 'dateDesc'
+  const nextSort = queryText(route.query.sort, 'dateDesc')
   if (nextSort !== sort.value) sort.value = nextSort
 })
 

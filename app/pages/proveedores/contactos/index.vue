@@ -137,23 +137,23 @@ const router = useRouter()
 const { track } = useAnalytics()
 
 // ---- Filter state lives in the URL (linkable / reloadable) ----
-const search = ref((route.query.search as string) ?? '')
+const search = ref(queryText(route.query.search))
 const page = ref(pageFromQuery(route.query.page))
-const rubro = ref((route.query.rubro as string) ?? '')
-const departamento = ref((route.query.departamento as string) ?? '')
-const tamano = ref((route.query.tamano as string) ?? '')
-const categoria = ref((route.query.categoria as string) ?? '')
-const rupeEstado = ref((route.query.rupeEstado as string) ?? '')
+const rubro = ref(queryText(route.query.rubro))
+const departamento = ref(queryText(route.query.departamento))
+const tamano = ref(queryText(route.query.tamano))
+const categoria = ref(queryText(route.query.categoria))
+const rupeEstado = ref(queryText(route.query.rupeEstado))
 const deiOnly = ref(route.query.dei === '1')
 const onlyDirect = ref(route.query.onlyDirect === '1')
 // Which population to include: todas (default) | con-email | sin-adjudicaciones.
-const origen = ref((route.query.origen as string) ?? 'todas')
+const origen = ref(queryText(route.query.origen, 'todas'))
 // Verified email is an opt-in global restriction. The API receives an explicit
 // 0/1 so the control has one unambiguous meaning across list, map and export.
 const verifiedOnly = ref(route.query.verified === '1')
 const hasPhone = ref(route.query.hasPhone === '1')
 const hasWebsite = ref(route.query.hasWebsite === '1')
-const sort = ref((route.query.sort as string) ?? 'priorityDesc')
+const sort = ref(queryText(route.query.sort, 'priorityDesc'))
 const locationDialogOpen = ref(false)
 const locationContact = shallowRef<ContactRow | null>(null)
 

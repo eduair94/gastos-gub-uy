@@ -28,8 +28,8 @@ const actCols = computed<DataColumn[]>(() => [
   { key: 'montoUr', label: t('sanciones.col.monto'), align: 'end', mono: true, width: '7rem' },
 ])
 
-const sort = ref((route.query.sort as string) ?? 'fines')
-const search = ref((route.query.search as string) ?? '')
+const sort = ref(queryText(route.query.sort, 'fines'))
+const search = ref(queryText(route.query.search))
 const onlyFines = ref(route.query.onlyFines === 'true')
 const page = ref(pageFromQuery(route.query.page))
 const ITEMS_PER_PAGE = 25

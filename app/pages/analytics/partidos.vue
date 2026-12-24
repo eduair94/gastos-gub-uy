@@ -54,7 +54,7 @@ const defaultYear = computed<number | null>(() => {
   const wellCovered = full.filter(y => (coverageByYear.value.get(y) ?? 0) >= 12)
   return (wellCovered[wellCovered.length - 1] ?? full[full.length - 1] ?? ys[ys.length - 1]) ?? null
 })
-const yearParam = ref<string>((route.query.year as string) ?? '')
+const yearParam = ref<string>(queryText(route.query.year))
 const year = computed<number | null>(() => {
   const y = yearParam.value ? Number(yearParam.value) : defaultYear.value
   return Number.isFinite(y) ? (y as number) : null

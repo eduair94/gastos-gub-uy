@@ -15,12 +15,3 @@ export function seoPage(queryPage: unknown, pages: number | null | undefined): {
   if (pages === undefined || !Number.isInteger(page) || page <= 1) return { suffix: '', beyond: false }
   return { suffix: `?page=${page}`, beyond: pages !== null && page > pages }
 }
-
-/**
- * El número de página de un `?page=`. Todo lo que no es un entero positivo es la página 1.
- * Cada listado lo leía con `Number()`: `?page=-3` mostraba «Página -3» y `?page=abc`, «Página —».
- */
-export function pageFromQuery(queryPage: unknown): number {
-  const page = Number(queryPage)
-  return Number.isSafeInteger(page) && page > 0 ? page : 1
-}

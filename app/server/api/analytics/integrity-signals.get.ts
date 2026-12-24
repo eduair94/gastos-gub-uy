@@ -2,6 +2,7 @@ import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { IntegritySignalModel } from '../../utils/models'
 import { SIGNAL_KEYS } from '../../../../shared/integrity-signals'
+import { ownValue } from '../../utils/query'
 
 /**
  * Señales de gestión — the read side.
@@ -66,7 +67,7 @@ export default defineEventHandler(async (event) => {
       filter.contracts = { $gte: minContractsNum }
     }
 
-    const sortField = SORT_FIELDS[sortBy as string] ?? 'weight'
+    const sortField = ownValue(SORT_FIELDS, sortBy) ?? 'weight'
     const direction = sortOrder === 'asc' ? 1 : -1
     // Ties break on money then on a stable key, so pagination cannot repeat or skip a row.
     const sort: Record<string, 1 | -1> = { [sortField]: direction as 1 | -1 }

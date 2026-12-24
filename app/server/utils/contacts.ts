@@ -9,7 +9,7 @@ import { cleanContactText } from '../../../shared/utils/contact-text'
 import { safeSocialLabel } from '../../../shared/utils/social-label'
 import type { ISupplierContact } from './models'
 import { DeiCompanyModel, RupeRegistryModel, SupplierPatternModel } from './models'
-import { escapeRegex, sanitizeSearch, searchPattern } from './query'
+import { escapeRegex, ownValue, sanitizeSearch, searchPattern } from './query'
 import { fetchNamesByCategory, CATEGORIES } from './enrichment'
 
 /** The enrichment METHOD(s) that produced a record — shown as badges (never exported). */
@@ -164,7 +164,7 @@ export async function buildContactFilter(
   const deiFilterActive = deiOnly || !!tamano || !!departamento
   if (deiFilterActive) {
     const deiQuery: Record<string, unknown> = {}
-    const rx = tamano ? TAMANO_RX[tamano] : undefined
+    const rx = ownValue(TAMANO_RX, tamano)
     if (rx) deiQuery.tamano = { $regex: rx }
     if (departamento) deiQuery.departamento = { $regex: `^${escapeRegex(departamento)}$`, $options: 'i' }
 

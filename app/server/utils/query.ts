@@ -102,9 +102,18 @@ export function mainSupplierRecord<T extends { supplierId: string, totalContract
 }
 
 export function toInt(v: unknown, fallback: number, min: number, max: number): number {
-  const n = Number(v)
+  const n = v === '' ? Number.NaN : Number(v)
   if (!Number.isFinite(n)) return fallback
   return Math.min(Math.max(Math.trunc(n), min), max)
+}
+
+/**
+ * El valor de `map` para una clave que llega en la URL. Sólo cuentan las claves propias: con
+ * `map[key]`, `?sortBy=constructor` devolvía una función y Mongo ordenaba 2,2 millones de filas por
+ * un campo inexistente (11 s).
+ */
+export function ownValue<T>(map: Record<string, T>, key: unknown): T | undefined {
+  return typeof key === 'string' && Object.hasOwn(map, key) ? map[key] : undefined
 }
 
 export function toNumberOrNull(v: unknown): number | null {

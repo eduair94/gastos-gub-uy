@@ -18,8 +18,8 @@ const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
 
-const search = ref((route.query.search as string) ?? '')
-const organismo = ref((route.query.organismo as string) ?? '')
+const search = ref(queryText(route.query.search))
+const organismo = ref(queryText(route.query.organismo))
 const page = ref(pageFromQuery(route.query.page))
 const ITEMS_PER_PAGE = 50
 

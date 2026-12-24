@@ -21,10 +21,10 @@ const route = useRoute()
 const router = useRouter()
 
 // Ordering: most errors first (the point — who repeats), then biggest distortion, then worst divergence.
-const sort = ref((route.query.sort as string) ?? 'flags')
+const sort = ref(queryText(route.query.sort, 'flags'))
 const minFlags = ref(Number(route.query.minFlags) || 0)
-const rubro = ref((route.query.rubro as string) ?? '')
-const currency = ref((route.query.currency as string) ?? '')
+const rubro = ref(queryText(route.query.rubro))
+const currency = ref(queryText(route.query.currency))
 const captive = ref(route.query.captive === 'true')
 const page = ref(pageFromQuery(route.query.page))
 const ITEMS_PER_PAGE = 20

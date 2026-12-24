@@ -62,7 +62,7 @@ const defaultYear = computed<number | null>(() => {
 })
 
 // '' means "use the default"; 'all' is the cumulative view; otherwise a year string.
-const yearParam = ref<string>((route.query.year as string) ?? '')
+const yearParam = ref<string>(queryText(route.query.year))
 const selYear = computed<string>(() =>
   yearParam.value === '' ? (defaultYear.value != null ? String(defaultYear.value) : ALL) : yearParam.value)
 const isAll = computed(() => selYear.value === ALL)

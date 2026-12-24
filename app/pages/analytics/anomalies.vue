@@ -17,23 +17,23 @@ useHead(() => ({
   }],
 }))
 
-const severity = ref((route.query.severity as string) ?? '')
+const severity = ref(queryText(route.query.severity))
 // Second-stage AI triage filter: '' | unexplained | uncertain | explainable | unscored.
-const ai = ref((route.query.ai as string) ?? '')
+const ai = ref(queryText(route.query.ai))
 // The AI CATEGORY (the semantic "tipo de error"): '' | error-carga | producto-distinto |
 // sin-explicacion | moneda-erronea | ... A different axis from the `ai` explainable bucket:
 // this isolates WHY the flag exists (e.g. a data-load error vs a real, unexplained overprice).
-const category = ref((route.query.category as string) ?? '')
+const category = ref(queryText(route.query.category))
 // Ordering, and the minimum price divergence (robust z-score) to show. The
 // source procurement date leads by default, matching the RSS feed and the full
 // date rendered on each card. Divergence remains available as an explicit sort.
-const sort = ref((route.query.sort as string) ?? ANOMALY_DEFAULT_SORT)
+const sort = ref(queryText(route.query.sort, ANOMALY_DEFAULT_SORT))
 const minZ = ref(Number(route.query.minZ) || 0)
 // Currency of the prices shown. USD and UYU amounts are never comparable by
 // magnitude and we hold no historical FX rate, so keep one currency at a time
 // when the reader cares about the amounts. Empty = all (each row is still
 // labelled, and divergence is per-currency so mixing is safe to read).
-const currency = ref((route.query.currency as string) ?? '')
+const currency = ref(queryText(route.query.currency))
 // Advanced filters (multi-select): provider, buyer ("a quién le suministran") and SICE rubro.
 // Each matches its metadata field exactly and is completed in-page via the typeahead panel
 // below — the values that actually carry a flag, with counts. A URL value may arrive as a single
@@ -53,7 +53,7 @@ const rubroName = ref<string[]>(toArr(route.query.rubroName))
 const product = ref<string[]>(toArr(route.query.product))
 // One contract year — still a single drill-down from the recurrence-by-year chart, no in-page
 // control, so it stays a clearable chip in the banner.
-const year = ref((route.query.year as string) ?? '')
+const year = ref(queryText(route.query.year))
 const page = ref(pageFromQuery(route.query.page))
 
 /** The active single-value drill-downs, for the clearable banner (year only — the multi-select

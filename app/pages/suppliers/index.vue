@@ -73,15 +73,15 @@ const { track } = useAnalytics()
 // ---- State lives in the URL ---------------------------------------
 // A search or a page is the thing someone pastes into a message; keeping
 // it in the query string makes every view linkable and reloadable.
-const search = ref((route.query.search as string) ?? '')
+const search = ref(queryText(route.query.search))
 const page = ref(pageFromQuery(route.query.page))
-const sort = ref((route.query.sort as string) ?? 'totalDesc')
+const sort = ref(queryText(route.query.sort, 'totalDesc'))
 
 // ---- DEI cross-reference filters (also live in the URL) ----
 const deiOnly = ref(route.query.dei === '1')
-const tamano = ref((route.query.tamano as string) ?? '')
-const departamento = ref((route.query.departamento as string) ?? '')
-const categoria = ref((route.query.categoria as string) ?? '')
+const tamano = ref(queryText(route.query.tamano))
+const departamento = ref(queryText(route.query.departamento))
+const categoria = ref(queryText(route.query.categoria))
 const hasFilters = computed(() => deiOnly.value || !!tamano.value || !!departamento.value || !!categoria.value)
 
 function clearFilters() {

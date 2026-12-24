@@ -22,8 +22,8 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const year = ref((route.query.year as string) ?? '')
-const category = ref((route.query.category as string) ?? '')
+const year = ref(queryText(route.query.year))
+const category = ref(queryText(route.query.category))
 const page = ref(pageFromQuery(route.query.page))
 const ITEMS_PER_PAGE = 25
 

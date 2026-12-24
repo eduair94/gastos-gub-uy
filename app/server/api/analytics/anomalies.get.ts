@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { AnomalyModel, ReleaseModel } from '../../utils/models'
-import { escapeRegex, toInt } from '../../utils/query'
+import { escapeRegex, toInt, ownValue } from '../../utils/query'
 import { feedbackSummaries } from '../../utils/anomaly-feedback'
 import { parseToken } from '../../../../shared/utils/rubro-tokens'
 import { parseCategories } from '../../../../shared/utils/anomaly-categories'
@@ -170,7 +170,7 @@ export default defineEventHandler(async (event) => {
       divergence: 'metadata.zScore',
       zScore: 'metadata.zScore',
     }
-    const sortField = SORT_FIELDS[sortBy as string] ?? 'createdAt'
+    const sortField = ownValue(SORT_FIELDS, sortBy) ?? 'createdAt'
     const sortDirection = sortOrder === 'desc' ? -1 : 1
     const sortOptions: Record<string, 1 | -1> = { [sortField]: sortDirection as 1 | -1 }
 

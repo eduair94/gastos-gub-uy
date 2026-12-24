@@ -1,3 +1,4 @@
+import { ownValue } from '../../../../utils/query'
 import type { QueryFilter } from 'mongoose'
 import { createError, defineEventHandler, getQuery, getRouterParam } from 'h3'
 import type { ITopicContract } from '../../../../../../shared/models'
@@ -34,7 +35,7 @@ export default defineEventHandler(async (event) => {
   const q = getQuery(event)
   const page = Math.max(1, Number(q.page) || 1)
   const limit = Math.min(MAX_LIMIT, Math.max(1, Number(q.limit) || 25))
-  const sortKey = (String(q.sort || 'amount') in SORTS ? String(q.sort) : 'amount') as keyof typeof SORTS
+  const sortKey = (ownValue(SORTS, q.sort) ? String(q.sort) : 'amount') as keyof typeof SORTS
   const rejected = q.rejected === '1' || q.rejected === 'true'
 
   const filter: QueryFilter<ITopicContract> = {

@@ -4,7 +4,7 @@ import { ReleaseModel } from '../../../../shared/models/release'
 import { connectToDatabase, mongoose } from '../../utils/database'
 import { planSearch, purchaseOcid, searchWords, wordClause, COMMON_WORD_LIMIT } from '../../utils/contract-search'
 import { isTimeLimitError } from '../../utils/search-contracts'
-import { safeRegex, sanitizeSearch, searchPattern, sourceUrl, toArray, toInt, toNameCandidates, toNumberOrNull } from '../../utils/query'
+import { safeRegex, sanitizeSearch, searchPattern, sourceUrl, toArray, toInt, toNameCandidates, toNumberOrNull, ownValue } from '../../utils/query'
 
 /** Fields that may be sorted on. All are indexed except `title`. */
 const SORT_FIELDS: Record<string, string> = {
@@ -25,7 +25,7 @@ const SORT_FIELDS: Record<string, string> = {
 }
 
 function getSortField(sortBy: string): string {
-  return SORT_FIELDS[sortBy] || 'date'
+  return ownValue(SORT_FIELDS, sortBy) ?? 'date'
 }
 
 /**

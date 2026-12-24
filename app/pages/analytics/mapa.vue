@@ -15,7 +15,7 @@ const { data: res, error } = await useFetch<any>('/api/analytics/organism-groups
 const rawGroups = computed<any[]>(() => res.value?.data?.groups ?? [])
 const calculatedAt = computed(() => res.value?.data?.calculatedAt ?? null)
 
-const focus = ref<string>((route.query.g as string) || 'all')
+const focus = ref<string>(queryText(route.query.g) || 'all')
 watch(focus, (v) => {
   router.replace({ query: v && v !== 'all' ? { g: v } : {} })
 })

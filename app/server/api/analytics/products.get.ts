@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { ProductAnalyticsModel } from '../../utils/models'
-import { escapeRegex, safeRegex, sanitizeSearch, toInt } from '../../utils/query'
+import { escapeRegex, safeRegex, sanitizeSearch, toInt, ownValue } from '../../utils/query'
 import { parseToken } from '../../../../shared/utils/rubro-tokens'
 
 /**
@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
     const query = getQuery(event)
     const limit = toInt(query.limit, 25, 1, 100)
     const page = toInt(query.page, 1, 1, 400)
-    const sortKey = typeof query.sort === 'string' && SORTS[query.sort] ? query.sort : 'spend'
+    const sortKey = typeof query.sort === 'string' && ownValue(SORTS, query.sort) ? query.sort : 'spend'
     const sort = SORTS[sortKey]!
 
     // Free-text narrowing on the code's description or the code itself. The
@@ -48,9 +48,9 @@ export default defineEventHandler(async (event) => {
       const codes = codesParam.split(',').map(c => c.trim()).filter(Boolean).slice(0, 100)
       const docs = codes.length
         ? await ProductAnalyticsModel.find({ code: { $in: codes } })
-          .select('code description canonicalName contractCount lineCount buyerCount supplierCount totalUYU currencies')
-          .maxTimeMS(8000)
-          .lean()
+            .select('code description canonicalName contractCount lineCount buyerCount supplierCount totalUYU currencies')
+            .maxTimeMS(8000)
+            .lean()
         : []
       return {
         success: true,

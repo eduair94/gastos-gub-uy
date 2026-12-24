@@ -4,7 +4,7 @@ import { attachDei } from '../../utils/dei'
 import { attachEnrichment, fetchNamesByCategory } from '../../utils/enrichment'
 import { attachRupe } from '../../utils/rupe'
 import { DeiCompanyModel, SupplierPatternModel } from '../../utils/models'
-import { escapeRegex, supplierSearchFilter } from '../../utils/query'
+import { escapeRegex, ownValue, supplierSearchFilter, toInt } from '../../utils/query'
 
 /** The `sup.cat.*` values a supplier can actually be filtered by (mirrors SupplierChip; excludes 'otro', which `fetchEnrichment` always nulls out). */
 const CATEGORIES = new Set([
@@ -37,8 +37,6 @@ export default defineEventHandler(async (event) => {
 
     const query = getQuery(event)
     const {
-      page = 1,
-      limit = 20,
       search,
       sortBy = 'totalValue',
       sortOrder = 'desc',
@@ -47,6 +45,8 @@ export default defineEventHandler(async (event) => {
       departamento,
       categoria,
     } = query
+    const page = toInt(query.page, 1, 1, 1_000_000)
+    const limit = toInt(query.limit, 20, 1, 100)
 
     // Build query filter
     const filter: Record<string, unknown> = {}
@@ -67,7 +67,7 @@ export default defineEventHandler(async (event) => {
           success: true,
           data: {
             suppliers: [],
-            pagination: { page: Number(page), limit: Number(limit), total: 0, totalPages: 0 },
+            pagination: { page: page, limit: limit, total: 0, totalPages: 0 },
           },
         }
       }
@@ -84,7 +84,7 @@ export default defineEventHandler(async (event) => {
     const deiFilterActive = dei === '1' || dei === 'true' || !!tamano || !!departamento
     if (deiFilterActive) {
       const deiQuery: Record<string, unknown> = {}
-      const rx = tamano ? TAMANO_RX[String(tamano)] : undefined
+      const rx = ownValue(TAMANO_RX, tamano)
       if (rx) deiQuery.tamano = { $regex: rx }
       if (departamento) deiQuery.departamento = { $regex: `^${escapeRegex(String(departamento))}$`, $options: 'i' }
 
@@ -96,7 +96,7 @@ export default defineEventHandler(async (event) => {
           success: true,
           data: {
             suppliers: [],
-            pagination: { page: Number(page), limit: Number(limit), total: 0, totalPages: 0 },
+            pagination: { page: page, limit: limit, total: 0, totalPages: 0 },
           },
         }
       }
@@ -111,14 +111,14 @@ export default defineEventHandler(async (event) => {
     const sortOptions: Record<string, 1 | -1> = { [sortField]: sortDirection as 1 | -1 }
 
     // Calculate pagination
-    const skip = (Number(page) - 1) * Number(limit)
+    const skip = (page - 1) * limit
 
     // Execute query
     const [suppliers, total] = await Promise.all([
       SupplierPatternModel.find(filter)
         .sort(sortOptions)
         .skip(skip)
-        .limit(Number(limit))
+        .limit(limit)
         .lean(),
       SupplierPatternModel.countDocuments(filter),
     ])
@@ -133,10 +133,10 @@ export default defineEventHandler(async (event) => {
       data: {
         suppliers: withRupe,
         pagination: {
-          page: Number(page),
-          limit: Number(limit),
+          page: page,
+          limit: limit,
           total,
-          totalPages: Math.ceil(total / Number(limit)),
+          totalPages: Math.ceil(total / limit),
         },
       },
     }
