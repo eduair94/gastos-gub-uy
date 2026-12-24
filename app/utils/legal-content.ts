@@ -120,7 +120,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
           'Cuando tenés una cuenta y aceptaste la medición, enviamos a Analytics un hash SHA-256 de tu identificador de usuario, nunca el identificador en claro ni tu correo. Sirve para no contar dos veces a la misma persona entre dispositivos, sin entregarle a Google un dato que te identifique.',
           'También pedimos a Google que anonimice tu dirección IP.',
           'Usamos también Microsoft Clarity (proyecto zuati62y5e) para ver mapas de calor y grabaciones anónimas de cómo se navega el sitio: dónde se hace clic, hasta dónde se baja y dónde algo no funciona. Clarity oculta lo que escribís en los campos de texto sensibles, como el correo y la contraseña. Sigue tu misma decisión: hasta que decidís funciona sin cookies, con las cookies _clck y _clsk solo si aceptás, y si rechazás no se carga.',
-          'Cuando una página falla, enviamos a Sentry un reporte con el mensaje del error, la parte del código que falló, la ruta de la página y la versión del sitio. El reporte no lleva tu correo, tu cuenta, tus búsquedas ni cookies, y Sentry no guarda tu dirección IP. Si rechazás la medición, tu navegador no envía ningún reporte.',
+          'Cuando una página falla, enviamos a Sentry un reporte con el mensaje del error, la parte del código que falló, la ruta de la página y la versión del sitio. El reporte no lleva tu correo, tu cuenta, tus búsquedas ni cookies. Sentry deduce de tu dirección IP el país y la ciudad, y no guarda la dirección. Si rechazás la medición, tu navegador no envía ningún reporte.',
         ],
       },
       {
@@ -196,7 +196,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
           'When you have an account and have accepted measurement, we send Analytics a SHA-256 hash of your user identifier, never the identifier in the clear and never your email. It lets us avoid counting the same person twice across devices without handing Google anything that identifies you.',
           'We also ask Google to anonymise your IP address.',
           'We also use Microsoft Clarity (project zuati62y5e) for heatmaps and anonymous recordings of how the site is used: where people click, how far they scroll and where something breaks. Clarity masks what you type into sensitive text fields, such as email and password. It follows your same choice: until you decide it runs without cookies, it writes the _clck and _clsk cookies only if you accept, and if you reject it does not load.',
-          'When a page fails, we send Sentry a report with the error message, the part of the code that failed, the page path and the site version. The report does not carry your email, your account, your searches or any cookie, and Sentry does not store your IP address. If you reject measurement, your browser sends no report.',
+          'When a page fails, we send Sentry a report with the error message, the part of the code that failed, the page path and the site version. The report does not carry your email, your account, your searches or any cookie. Sentry derives the country and city from your IP address, and does not store the address. If you reject measurement, your browser sends no report.',
         ],
       },
       {
