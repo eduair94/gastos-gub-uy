@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -28,7 +28,10 @@ export function routeOf(file) {
   return route.replace(/\/index$/, '') || '/'
 }
 
-/** Todas las rutas del sitio, con una dirección que se puede abrir. */
+/**
+ * Todas las rutas del sitio, con una dirección que se puede abrir.
+ * `session` marca las que piden una cuenta: sin ella, el sitio muestra el ingreso.
+ */
 export function listPageRoutes(dir = PAGES) {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile() && entry.name.endsWith('.vue'))
@@ -37,7 +40,8 @@ export function listPageRoutes(dir = PAGES) {
       const route = routeOf(file)
       const path = route.includes('[') ? EXAMPLES[route] : route
       if (!path) throw new Error(`${route} lleva un parámetro: agregá un ejemplo en scripts/lib/page-routes.mjs`)
-      return { file: file.replaceAll('\\', '/'), route, path }
+      const session = /middleware:\s*'auth'/.test(readFileSync(join(dir, file), 'utf8'))
+      return { file: file.replaceAll('\\', '/'), route, path, session }
     })
     .sort((a, b) => a.path.localeCompare(b.path))
 }

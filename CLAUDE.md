@@ -141,7 +141,7 @@ STE100 removes the padding around the voice, not the voice.
 - **Optional TS props** are written `?: T | undefined` (root tsconfig sets `exactOptionalPropertyTypes`).
 - **UI:** gold = money, one logarithmic magnitude scale site-wide, es/en via i18n.
   [app/DESIGN.md](app/DESIGN.md) holds the full contract and is binding. Mobile layout is part of that
-  contract. `npm run check:layout` enforces the five rules that have shipped broken (see below).
+  contract. `npm run check:layout` enforces the seven rules that have shipped broken (see below).
 - **Filled buttons** use the global `.u-cta` class (`--cta-fill` + `--cta-fg`). Never pair
   `--celeste-deep` with `#fff`: the fill turns light in the dark theme and the label disappears.
 - **File references in Markdown** use relative links so they stay clickable.
@@ -171,9 +171,11 @@ STE100 removes the padding around the voice, not the voice.
   4. `<v-pagination>` needs 432px and pushes the document sideways — use `<DataPager>`.
   5. A white label on `--celeste-deep`, `--celeste` or `--alerta` (also on hover). Those fills turn
      light in the dark theme. Use `.u-cta`, or `--alerta` + `--alerta-fg`. Shipped on `/apoyar`.
+  6. `outline: none` with no `:focus-visible` rule. The keyboard reader loses their place.
+  7. A literal vertical padding or margin over 64px, or a `min-height` of 50vh or more.
 
   `npm run check:layout` ([scripts/check-layout-guards.mjs](scripts/check-layout-guards.mjs)) fails on
-  all five. It runs in `app`'s `prebuild`, so a regression fails the deploy build. It is a text scan.
+  all seven. It runs in `app`'s `prebuild`, so a regression fails the deploy build. It is a text scan.
   For anything subtler use the 360px check in [Verifying work](#verifying-work-in-a-test-less-repo).
 - **No `npm test` framework.** List `tests/` to discover the standalone `tsx` scripts.
 - **Las fichas de caso vienen de DOS fuentes.** Las curadas están en
@@ -209,5 +211,8 @@ swaps atomically. It rolling-reloads two pm2 workers. It auto-rolls-back on fail
 - Lint the non-Nuxt half: `npx eslint src shared scripts tests` (config at `eslint.config.mjs`).
 - Behaviour: add/run a `tsx` assertion script under `tests/unit/`.
 - Live checks: `curl` the dev server on `:3600` (typecheck/build env can be broken while the server runs).
+- Espacio vacío: `npm run check:empty-space` abre todas las rutas a tres anchos y falla con un hueco sobre el tope.
+  Corre solo después de cada deploy. Una ruta con parámetro necesita un ejemplo en
+  [scripts/lib/page-routes.mjs](scripts/lib/page-routes.mjs).
 - UI: `npm run check:layout`, then load the changed route in a browser at **360px**. The page is
   verified once `document.documentElement.scrollWidth <= innerWidth` and no content box sits at `x = 0`.

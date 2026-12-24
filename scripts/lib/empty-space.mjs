@@ -120,7 +120,11 @@ export function measureEmptySpace(limits) {
       }
       const gap = Math.min(row, next) - end
       if (gap <= limits.column) continue
-      if (floats(kid.el) || [...kid.el.querySelectorAll('*')].some(e => style(e).position === 'sticky')) continue
+      // Pegajosa cuenta sólo la que lleva la columna entera. Un encabezado de tabla o un
+      // paginador pegajoso adentro no llena el hueco.
+      const follows = e => style(e).position === 'sticky' && extent.get(e)?.bottom === end
+        && e.getBoundingClientRect().height > (end - kid.top) / 2
+      if (floats(kid.el) || [...kid.el.querySelectorAll('*')].some(follows)) continue
       report('columna', gap, limits.column, kid.el, end)
     }
   }

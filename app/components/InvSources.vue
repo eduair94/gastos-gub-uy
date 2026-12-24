@@ -112,7 +112,7 @@ withDefaults(defineProps<{
 
 <style scoped>
 /* One long list reads as two columns on a wide screen; the grouped form already
-   has its own grid. */
+   flows in its own columns. */
 .inv-srclist--split {
   columns: 2;
   column-gap: var(--s-7);

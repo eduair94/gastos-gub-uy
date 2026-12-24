@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check-layout-guards — six mechanical rules the site cannot see
+ * check-layout-guards — seven mechanical rules the site cannot see
  * itself breaking, because each one fails *silently*: the page still renders,
  * it just renders wrong, and only on a phone.
  *
@@ -41,6 +41,10 @@
  *    same class. The keyboard reader stops seeing where they are. A field drawn
  *    by its wrapper takes `.u-fieldring`, which needs no `outline: none` in the
  *    page. This shipped on the search box of /products and of the mobile menu.
+ *
+ * 7. EMPTY SPACE — a literal vertical padding or margin over 64px, or a
+ *    `min-height` of half a screen or more. The scale stops at 4rem on purpose.
+ *    `npm run check:empty-space` measures the rendered result on every page.
  *
  * Every check is a text scan, so it costs nothing and runs without a browser.
  */
@@ -179,20 +183,22 @@ for (const file of files) {
   }
 
   // ---- 7. vertical space past the scale ---------------------------------
+  const px = (v) => Math.max(0, ...[...v.matchAll(/(\d*\.?\d+)(px|rem|d?vh|svh)\b/g)]
+    .map((x) => Number(x[1]) * (x[2] === "px" ? 1 : x[2] === "rem" ? 16 : 9)))
   for (const b of blocks) {
-    for (const m of b.body.matchAll(/(?:^|[;\s])((?:padding|margin)(?:-(?:block|top|bottom)(?:-start|-end)?)?|(?:min-)?height)\s*:\s*([^;]+)/g)) {
-      const [, prop, value] = m
-      const box = prop.endsWith("height")
-      if (box && prop !== "min-height") continue
-      const px = [...value.matchAll(/(\d*\.?\d+)(px|rem|vh|dvh|svh)\b/g)]
-        .map((x) => Number(x[1]) * (x[2] === "px" ? 1 : x[2] === "rem" ? 16 : 9))
-      if (!px.some((n) => n > (box ? 500 : 64))) continue
-      add(
-        rel(file),
-        "empty-space",
-        `"${b.sel}" sets ${prop}: ${value.trim()} — a blank block on the page`,
-        "use the --s-* scale (it stops at 4rem) and let the content set the height",
-      )
+    for (const m of b.body.matchAll(/(?:^|[;\s])(padding|margin)(-block(?:-start|-end)?|-top|-bottom)?\s*:\s*([^;]+)/g)) {
+      const [, prop, side = "", value] = m
+      // Only the vertical slots of a shorthand: `padding: 0 72px` is a gutter.
+      const slots = value.trim().split(/\s+(?![^(]*\))/)
+      const vertical = side ? slots : [slots[0], slots[2] ?? slots[0]]
+      if (!vertical.some((v) => px(v) > 64)) continue
+      add(rel(file), "empty-space", `"${b.sel}" sets ${prop}${side}: ${value.trim()} — a blank band on the page`,
+        "use the --s-* scale: it stops at 4rem")
+    }
+    const tall = b.body.match(/(?:^|[;\s])min-height\s*:\s*([5-9]\d|100)[ds]?vh/)
+    if (tall) {
+      add(rel(file), "empty-space", `"${b.sel}" sets min-height: ${tall[1]}vh — short content floats in a blank screen`,
+        "let the content set the height; the layout already keeps the footer at the bottom")
     }
   }
 

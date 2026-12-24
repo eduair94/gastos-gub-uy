@@ -23,6 +23,11 @@ for (const r of routes) {
   assert.ok(existsSync(`app/pages/${r.file}`), r.file);
   assert.ok(!r.path.includes("["), r.path);
 }
+// Las páginas con sesión se nombran aparte: medirlas sin cuenta mide el ingreso.
+assert.deepEqual(
+  routes.filter(r => r.session).map(r => r.route),
+  routes.filter(r => r.route === "/app" || r.route.startsWith("/app/")).map(r => r.route),
+);
 // Un ejemplo de una ruta borrada sobra.
 assert.deepEqual(Object.keys(EXAMPLES).filter(e => !routes.some(r => r.route === e)), []);
 
