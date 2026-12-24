@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { SpendingTrendsModel } from '../../../../shared/models'
 import { connectToDatabase } from '../../utils/database'
+import { toNumberOrNull } from '../../utils/query'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -10,17 +11,14 @@ export default defineEventHandler(async (event) => {
     const query = getQuery(event)
     const { years, groupBy = 'year' } = query
 
-
     // Build query filter
     const filter: Record<string, any> = {
       groupBy: groupBy,
     }
 
-    // Filter by years if specified
-    if (years) {
-      const yearArray = Array.isArray(years) ? years.map(Number) : [Number(years)]
-      filter.year = { $in: yearArray }
-    }
+    // Filter by years if specified. Un año que no es un número no filtra: como NaN daba 500.
+    const yearArray = [years].flat().map(toNumberOrNull).filter(year => year !== null)
+    if (yearArray.length) filter.year = { $in: yearArray }
 
     // Get the latest pre-calculated spending trends
     const spendingTrends = await SpendingTrendsModel.find(filter)
@@ -47,6 +45,8 @@ export default defineEventHandler(async (event) => {
     }
   }
   catch (error) {
+    // El 404 de arriba no es una falla: antes salía como 500 y Sentry lo contaba como una.
+    if ((error as { statusCode?: number }).statusCode) throw error
     console.error('Error fetching spending trends:', error)
     throw createError({
       statusCode: 500,

@@ -4,6 +4,7 @@ import {
   budgetKey,
   createEventBudget,
   errorStatus,
+  isProductionHost,
   reportPath,
   rootError,
   scrubEvent,
@@ -25,7 +26,7 @@ const HOUR_MS = 60 * 60 * 1000
 export default defineNitroPlugin((nitroApp) => {
   const config = useRuntimeConfig()
   const dsn = config.public.sentryDsn as string | undefined
-  if (!dsn || import.meta.dev || import.meta.prerender) return
+  if (!dsn || import.meta.dev || import.meta.prerender || !isProductionHost(process.platform)) return
 
   const allow = createEventBudget({ total: EVENTS_PER_HOUR, perKey: SAME_ERROR_PER_HOUR, windowMs: HOUR_MS })
   const client = new ServerRuntimeClient({
