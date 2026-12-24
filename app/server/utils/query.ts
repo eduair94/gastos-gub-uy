@@ -19,10 +19,12 @@ export function escapeRegex(input: string): string {
 
 /** Caps a user-supplied search string so a pathological input can't
  *  build an enormous regex or text query. Control characters go too: a NUL
- *  inside a regex makes Mongo reject the whole query. */
+ *  inside a regex makes Mongo reject the whole query. Las comillas que envuelven toda la frase
+ *  también: la búsqueda ya es literal, y `"tomografo"` daba 0 de 325 compras. */
 export function sanitizeSearch(raw: unknown, maxLen = 120): string | null {
   if (typeof raw !== 'string') return null
   const trimmed = raw.replace(/\p{Cc}/gu, ' ').replace(/\s+/g, ' ').trim()
+    .replace(/^["'“‘«]([^"“”«»]+)["'”’»]$/u, '$1').trim()
   if (!trimmed) return null
   return trimmed.slice(0, maxLen)
 }

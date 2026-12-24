@@ -54,6 +54,12 @@ async function main(): Promise<void> {
   // Un conteo que no terminó vale como palabra común. Nunca como «cero compras».
   assert.equal((await planSearch('servicio', async () => null)).kind, 'walk')
 
+  // Las comillas que envuelven la frase no se buscan. Las de adentro son parte del texto.
+  for (const typed of ['"tomografo"', '«tomografo»', '“tomografo”', "'tomografo'", '« tomografo »']) {
+    assert.equal(sanitizeSearch(typed), 'tomografo', typed)
+  }
+  for (const typed of ['"EL CHIVO" DE ANTOGNAZZA', 'caño 12"', "O'Higgins", '"']) assert.equal(sanitizeSearch(typed), typed)
+
   // Una frase sin letras ni números no coincide con nada.
   assert.deepEqual(await planSearch('(((', count), { kind: 'none' })
 
