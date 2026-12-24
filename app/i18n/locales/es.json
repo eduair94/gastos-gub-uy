@@ -492,6 +492,7 @@
     "moreItems": "+{n} artículo más | +{n} artículos más",
     "histogramCount": "Contratos por año",
     "histogramValue": "Monto por año",
+    "excluded": "El total no suma {n} registro con un monto imposible ({amount}): es un error de carga en la fuente. | El total no suma {n} registros con montos imposibles ({amount}): son errores de carga en la fuente.",
     "needFilter": "Agregá un filtro (año, organismo, proveedor o monto) para ver totales.",
     "itemFilter": "Filtrar artículos…",
     "itemFilterNoMatch": "Ningún artículo coincide."
@@ -782,6 +783,7 @@
       "eyebrow": "Producto",
       "summary": "El Estado uruguayo compró {name} en {contracts} adjudicaciones entre {first} y {last}. Participaron {buyers} organismos.",
       "summaryTop": "El organismo que más compró es {buyer}. El proveedor que más vendió es {supplier}.",
+      "summaryPrice": "El precio habitual es {price} ({unit}), sin IVA: la mediana de {n} compras en los últimos 36 meses.",
       "category": "Rubro",
       "officialUnit": "Unidad oficial: {unit}",
       "totalSpent": "Gasto informado",
@@ -807,6 +809,8 @@
       "variesYes": "El mismo código de catálogo aparece con detalles distintos entre contratos (marca, presentación o nombre comercial): no siempre es el mismo producto unitario.",
       "variesNo": "En los contratos con características disponibles, el producto se presenta igual.",
       "variesSample": "Sobre {n} contratos con características disponibles.",
+      "relatedTitle": "Otros artículos del mismo rubro",
+      "relatedHelp": "Los más comprados de «{rubro}» y los que siguen a este en el catálogo.",
       "viewAllContracts": "Ver todos los contratos de este producto",
       "notFound": {
         "title": "No encontramos ese producto",
@@ -2645,6 +2649,8 @@
     },
     "productDetail": {
       "title": "{name} — compras del Estado",
+      "titlePrice": "{name}: precio que paga el Estado",
+      "descriptionPrice": "{name}: el precio habitual es {price} ({unit}), sin IVA. Es la mediana de {n} compras del Estado uruguayo en 36 meses. {contracts} {contractWord} y {buyers} {buyerWord}.",
       "description": "{name}: {contracts} {contractWord} y {buyers} {buyerWord}. Quién lo compra, a quién y a qué precio."
     },
     "suppliers": {

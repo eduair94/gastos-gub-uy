@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
 import { ItemPriceBaselineModel, ProductAnalyticsModel, ProductVariantsModel } from '../../../utils/models'
+import { relatedProducts } from '../../../utils/related-products'
 
 /**
  * One catalogue code's analytics, plus its price reference.
@@ -44,9 +45,15 @@ export default defineEventHandler(async (event) => {
       .lean()
       .catch(() => null)
 
+    // Non-fatal, but logged: without the neighbours the page still answers what was asked.
+    const related = await relatedProducts(code, product.rubroPath).catch((error) => {
+      console.error('Error fetching related products:', error)
+      return []
+    })
+
     return {
       success: true,
-      data: { ...product, priceUnits, variants },
+      data: { ...product, priceUnits, variants, related },
     }
   }
   catch (error) {

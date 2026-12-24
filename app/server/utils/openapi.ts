@@ -257,12 +257,13 @@ export const openApiDocument = {
           + 'aggregates. `count`, `byYear` counts and `medianValue` are still returned.\n\n'
           + '**`medianValue` is the figure to quote.** It is the *exact* median (not a sample or an '
           + 'interpolation), obtained by counting the matched set and seeking to the midpoint in '
-          + '`amount.primaryAmount` index order. It **excludes amounts >= 1e11 UYU** '
+          + '`amount.primaryAmount` index order. It **excludes amounts >= 5e10 UYU** '
           + '(`meta.medianExcludesAbove`): a handful of source records carry corrupt quantities — one '
           + 'declares 1,200,007 units at 519,788.85 USD — and just 3 records hold ~86% of the total sum. '
-          + 'Mean and total are therefore **not robust** on this data; the median is what actually '
-          + 'describes a typical purchase. Those records are still counted in `count` and `totalValue`, '
-          + 'because a filtered total must show what the source published.\n\n'
+          + 'The median is what actually describes a typical purchase.\n\n'
+          + '**Sums leave the same records out.** `totalValue`, `avgValue`, `byYear` values and the top '
+          + 'lists do not add an amount >= 5e10 UYU. `count` still includes those records, and '
+          + '`excluded` reports how many there are and the amount left out.\n\n'
           + '**`avgValue` averages only contracts that have an amount** — it is not `totalValue / count`. '
           + 'Compare against `meta.countWithAmount`.\n\n'
           + '**`topSuppliers` values are an upper bound.** A release stores one amount, not one per '
@@ -402,11 +403,12 @@ export const openApiDocument = {
           + 'rather than an error — the frontend types into this endpoint keystroke by keystroke and a 400 '
           + 'on the first character would be noise.\n\n'
           + 'Omitting `q` entirely returns **400** (`Search query is required`).\n\n'
-          + '`contractsMatch` says how the `contracts` group was found. `substring`: the text appears '
-          + 'anywhere in the title, description, buyer name or ocid. A rare word can make that scan hit '
-          + 'the server time limit; the endpoint then retries through the text index and answers '
-          + '`word`, which matches whole words only. `timeout`: both passes hit the limit and '
-          + '`contracts` is empty, while `suppliers` and `buyers` are still returned.\n\n'
+          + '`contractsMatch` says how the `contracts` group was found. `word`: through the text '
+          + 'index, on whole words, with the full phrase checked afterwards. `substring`: no whole word '
+          + 'matched, so the text was looked for anywhere in the title, description, buyer name or '
+          + 'ocid; an empty list with this value means nothing matches. `timeout`: that second pass hit '
+          + 'its time limit, so an empty `contracts` does not prove there is no match. `suppliers` and '
+          + '`buyers` are returned in every case.\n\n'
           + 'Only the response groups implied by `type` are present: `type=suppliers` returns just '
           + '`suppliers`, and so on. Results are capped per group by `limit` and are not ranked or '
           + 'paginated — this is a lookup, not the way to enumerate contracts. Use `/api/contracts` with '
@@ -427,7 +429,7 @@ export const openApiDocument = {
                     contracts: { type: 'array', items: { $ref: '#/components/schemas/SearchContractResult' } },
                     suppliers: { type: 'array', items: { $ref: '#/components/schemas/SupplierPattern' } },
                     buyers: { type: 'array', items: { $ref: '#/components/schemas/BuyerPattern' } },
-                    contractsMatch: { type: 'string', enum: ['substring', 'word', 'timeout'], description: 'Present with the `contracts` group. See the endpoint description.' },
+                    contractsMatch: { type: 'string', enum: ['word', 'substring', 'timeout'], description: 'Present with the `contracts` group. See the endpoint description.' },
                   },
                 }),
               },
@@ -757,7 +759,7 @@ export const openApiDocument = {
       get: {
         tags: ['Analytics'],
         summary: 'One catalogue code with price baselines',
-        parameters: [{ name: 'code', in: 'path', required: true, schema: { type: 'string' }, example: '39121500' }],
+        parameters: [{ name: 'code', in: 'path', required: true, schema: { type: 'string' }, example: '10233' }],
         responses: { 200: { description: 'Product analytics + price baselines.', content: { 'application/json': { schema: okWrapper({ $ref: '#/components/schemas/ProductAnalytics' }) } } }, 404: { $ref: '#/components/responses/NotFound' } },
       },
     },
@@ -1230,7 +1232,7 @@ export const openApiDocument = {
           medianValue: {
             type: ['number', 'null'],
             description: 'Exact median of `amount.primaryAmount` (UYU) over matched contracts with an '
-              + 'amount > 0 and < 1e11, found by index seek. Returned even when unfiltered. `null` if no '
+              + 'amount > 0 and < 5e10, found by index seek. Returned even when unfiltered. `null` if no '
               + 'contract in the set has a usable amount. **This is the honest "typical contract" figure:** '
               + 'half of all matched purchases are smaller than this.\n\nFor scale: across the whole '
               + 'collection the median is ~17,000 UYU. For `year=2024` the median is ~41,113 UYU while '

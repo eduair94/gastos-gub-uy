@@ -492,6 +492,7 @@
     "moreItems": "+{n} more item | +{n} more items",
     "histogramCount": "Contracts per year",
     "histogramValue": "Amount per year",
+    "excluded": "The total leaves out {n} record with an impossible amount ({amount}): a data-entry error at the source. | The total leaves out {n} records with impossible amounts ({amount}): data-entry errors at the source.",
     "needFilter": "Add a filter (year, agency, supplier or amount) to see totals.",
     "itemFilter": "Filter items…",
     "itemFilterNoMatch": "No item matches."
@@ -782,6 +783,7 @@
       "eyebrow": "Product",
       "summary": "The Uruguayan state bought {name} across {contracts} awards between {first} and {last}. {buyers} agencies took part.",
       "summaryTop": "The agency that bought most is {buyer}. The supplier that sold most is {supplier}.",
+      "summaryPrice": "The usual price is {price} ({unit}), before VAT: the median of {n} purchases over the last 36 months.",
       "category": "Category",
       "officialUnit": "Official unit: {unit}",
       "totalSpent": "Reported spend",
@@ -807,6 +809,8 @@
       "variesYes": "The same catalogue code appears with different details across contracts (brand, presentation, or commercial name): it is not always the same unit product.",
       "variesNo": "Across the contracts with characteristics available, the product is presented the same way.",
       "variesSample": "Across {n} contracts with characteristics available.",
+      "relatedTitle": "Other items in the same category",
+      "relatedHelp": "The most purchased in “{rubro}”, and the ones that follow this item in the catalogue.",
       "viewAllContracts": "View all contracts for this product",
       "notFound": {
         "title": "We couldn't find that product",
@@ -2645,6 +2649,8 @@
     },
     "productDetail": {
       "title": "{name} — state purchases",
+      "titlePrice": "{name}: the price the state pays",
+      "descriptionPrice": "{name}: the usual price is {price} ({unit}), before VAT. It is the median of {n} purchases by the Uruguayan state over 36 months. {contracts} {contractWord} across {buyers} {buyerWord}.",
       "description": "{name}: {contracts} {contractWord} across {buyers} {buyerWord}. Who buys it, from whom, and at what price."
     },
     "suppliers": {
