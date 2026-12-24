@@ -3045,7 +3045,7 @@
       "asamblea": "Asamblea General"
     },
     "duration": "{h} h de sesión",
-    "seeAll": "Ver los {n} temas de la sesión",
+    "seeAll": "Ver el tema de la sesión | Ver los {n} temas de la sesión",
     "empty": "Todavía no hay sesiones resumidas.",
     "backToIndex": "Todas las sesiones",
     "sessionMeta": "{h} horas de sesión · {words} palabras transcriptas automáticamente",
@@ -3630,7 +3630,23 @@
     "unsubscribeTitle": "Cancelar suscripción",
     "unsubscribeDescription": "Cancelar el resumen semanal de compras públicas.",
     "backToBlog": "Volver al archivo",
+    "frequency": {
+      "confirm": {
+        "title": "¿Pasás al resumen semanal?",
+        "body": "Vas a recibir un correo por semana en vez de uno por día. Seguís suscripto."
+      },
+      "done": {
+        "title": "Listo: un correo por semana",
+        "body": "Seguís suscripto y ya no vas a recibir la edición diaria."
+      },
+      "action": "Pasarme al semanal"
+    },
     "unsubscribe": {
+      "confirm": {
+        "title": "¿Cancelás la suscripción?",
+        "body": "No vas a recibir más ediciones por correo ni sus avisos push."
+      },
+      "action": "Cancelar la suscripción",
       "loading": {
         "title": "Actualizando tu suscripción…",
         "body": "Estamos procesando el cambio."
@@ -3756,6 +3772,8 @@
     "done": "Listo. No vas a recibir más emails de alertas.",
     "error": "No pudimos procesar la baja. El enlace puede estar vencido.",
     "processing": "Procesando…",
+    "confirm": "Vas a dejar de recibir los emails de tus alertas. Las alertas siguen en tu cuenta.",
+    "action": "Darme de baja",
     "backHome": "Volver al inicio"
   },
   "tour": {

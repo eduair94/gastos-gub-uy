@@ -1,29 +1,21 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const localePath = useLocalePath()
-const route = useRoute()
 
 useSeo({ title: t('unsub.title'), description: t('unsub.title'), path: '/unsubscribe', noindex: true })
 
 const { track } = useAnalytics()
-const state = ref<'processing' | 'done' | 'error'>('processing')
+const { state, confirm } = useEmailLink(async (token) => {
+  const res = await $fetch<{ success: boolean }>('/api/unsubscribe', { method: 'POST', body: { token } })
+  return res.success
+})
 
-onMounted(async () => {
-  const token = typeof route.query.token === 'string' ? route.query.token : ''
-  if (!token) {
-    state.value = 'error'
-    track('email_unsubscribe', { result: 'missing_token' })
-    return
-  }
-  try {
-    const res = await $fetch<{ success: boolean }>('/api/unsubscribe', { method: 'POST', body: { token } })
-    state.value = res.success ? 'done' : 'error'
-    track('email_unsubscribe', { result: res.success ? 'done' : 'error' })
-  }
-  catch {
-    state.value = 'error'
-    track('email_unsubscribe', { result: 'error' })
-  }
+watch(state, (now) => {
+  if (now === 'done') track('email_unsubscribe', { result: 'done' })
+  else if (now === 'invalid' || now === 'error') track('email_unsubscribe', { result: 'error' })
+})
+onMounted(() => {
+  if (state.value === 'invalid') track('email_unsubscribe', { result: 'missing_token' })
 })
 </script>
 
@@ -33,24 +25,34 @@ onMounted(async () => {
       <h1 class="authcard__h">
         {{ t('unsub.title') }}
       </h1>
-      <p
-        v-if="state === 'processing'"
-        class="u-muted"
+      <div aria-live="polite">
+        <p
+          v-if="state === 'done'"
+          class="authcard__ok"
+        >
+          {{ t('unsub.done') }}
+        </p>
+        <p
+          v-else-if="state === 'invalid' || state === 'error'"
+          class="authcard__err"
+        >
+          {{ t('unsub.error') }}
+        </p>
+        <p
+          v-else
+          class="u-muted"
+        >
+          {{ state === 'loading' ? t('unsub.processing') : t('unsub.confirm') }}
+        </p>
+      </div>
+      <v-btn
+        v-if="state === 'confirm' || state === 'loading' || state === 'error'"
+        color="primary"
+        :loading="state === 'loading'"
+        @click="confirm"
       >
-        {{ t('unsub.processing') }}
-      </p>
-      <p
-        v-else-if="state === 'done'"
-        class="authcard__ok"
-      >
-        {{ t('unsub.done') }}
-      </p>
-      <p
-        v-else
-        class="authcard__err"
-      >
-        {{ t('unsub.error') }}
-      </p>
+        {{ t('unsub.action') }}
+      </v-btn>
       <NuxtLink
         :to="localePath('/')"
         class="authcard__link"

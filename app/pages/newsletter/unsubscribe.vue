@@ -10,25 +10,31 @@ useSeo({
   noindex: true,
 })
 
-const status = ref<'loading' | 'done' | 'invalid' | 'error'>('loading')
+// El enlace «Pasate al resumen semanal» llega acá. NO es una baja: la persona sigue suscripta.
+const weekly = queryText(route.query.frequency) === 'weekly'
 
-onMounted(async () => {
-  const token = typeof route.query.token === 'string' ? route.query.token : ''
-  if (!token) {
-    status.value = 'invalid'
-    return
-  }
-  try {
-    const response = await $fetch<{ data: { unsubscribed: boolean } }>('/api/newsletter/unsubscribe', {
+const { state, confirm } = useEmailLink(async (token) => {
+  if (weekly) {
+    const { data } = await $fetch<{ data: { changed: boolean } }>('/api/newsletter/frequency', {
       method: 'POST',
+      query: { to: 'weekly' },
       body: { token },
     })
-    status.value = response.data.unsubscribed ? 'done' : 'invalid'
+    return data.changed
   }
-  catch {
-    status.value = 'error'
-  }
+  const { data } = await $fetch<{ data: { unsubscribed: boolean } }>('/api/newsletter/unsubscribe', {
+    method: 'POST',
+    body: { token },
+  })
+  return data.unsubscribed
 })
+
+/** El cambio de frecuencia tiene su propio texto al pedir y al terminar. Lo demás es común. */
+const copy = computed(() =>
+  weekly && (state.value === 'confirm' || state.value === 'done') ? `newsletter.frequency.${state.value}` : `newsletter.unsubscribe.${state.value}`,
+)
+const action = computed(() => t(weekly ? 'newsletter.frequency.action' : 'newsletter.unsubscribe.action'))
+const canConfirm = computed(() => state.value === 'confirm' || state.value === 'loading' || state.value === 'error')
 </script>
 
 <template>
@@ -37,8 +43,19 @@ onMounted(async () => {
       <p class="u-eyebrow">
         {{ t('newsletter.eyebrow') }}
       </p>
-      <h1>{{ t(`newsletter.unsubscribe.${status}.title`) }}</h1>
-      <p>{{ t(`newsletter.unsubscribe.${status}.body`) }}</p>
+      <div aria-live="polite">
+        <h1>{{ t(`${copy}.title`) }}</h1>
+        <p>{{ t(`${copy}.body`) }}</p>
+      </div>
+      <v-btn
+        v-if="canConfirm"
+        class="unsub__go"
+        color="primary"
+        :loading="state === 'loading'"
+        @click="confirm"
+      >
+        {{ action }}
+      </v-btn>
       <v-btn
         :to="localePath('/blog')"
         variant="outlined"
@@ -53,5 +70,6 @@ onMounted(async () => {
 .unsub { display: grid; place-items: center; min-height: 60vh; padding-block: var(--s-8); }
 .unsub__card { width: min(100%, 560px); padding: var(--s-6); }
 .unsub__card h1 { margin: var(--s-2) 0 var(--s-3); font-family: var(--font-display); }
+.unsub__go { margin: 0 var(--s-3) var(--s-3) 0; }
 .unsub__card p { line-height: 1.6; color: var(--text-muted); }
 </style>

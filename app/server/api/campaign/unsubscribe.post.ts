@@ -1,5 +1,6 @@
-import { defineEventHandler } from 'h3'
+import { defineEventHandler, getRequestHeader, setHeader } from 'h3'
 import { unsubscribeTokenFrom } from '../../utils/body-text'
+import { campaignPage } from '../../utils/campaign-page'
 import { connectToDatabase } from '../../utils/database'
 import { resolveUnsubscribe } from '../../../../src/jobs/campaign/unsubscribe-core'
 
@@ -14,5 +15,13 @@ export default defineEventHandler(async (event) => {
   }
   await connectToDatabase()
   const result = await resolveUnsubscribe(token)
+
+  // El botón de la página de baja es un formulario: la persona espera una página, no JSON.
+  if (getRequestHeader(event, 'accept')?.includes('text/html')) {
+    setHeader(event, 'content-type', 'text/html; charset=utf-8')
+    return result
+      ? campaignPage('Te diste de baja', 'No vas a recibir más correos de esta campaña.')
+      : campaignPage('No encontramos esa suscripción', 'El enlace pudo haber expirado o ya no es válido.')
+  }
   return { success: !!result }
 })

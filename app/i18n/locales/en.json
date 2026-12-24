@@ -3045,7 +3045,7 @@
       "asamblea": "General Assembly"
     },
     "duration": "{h} h session",
-    "seeAll": "See all {n} topics of the session",
+    "seeAll": "See the topic of the session | See all {n} topics of the session",
     "empty": "No sessions summarised yet.",
     "backToIndex": "All sessions",
     "sessionMeta": "{h} hours of session · {words} words auto-transcribed",
@@ -3630,7 +3630,23 @@
     "unsubscribeTitle": "Unsubscribe",
     "unsubscribeDescription": "Unsubscribe from the weekly public-procurement briefing.",
     "backToBlog": "Back to the archive",
+    "frequency": {
+      "confirm": {
+        "title": "Switch to the weekly summary?",
+        "body": "You will get one email a week instead of one a day. You stay subscribed."
+      },
+      "done": {
+        "title": "Done: one email a week",
+        "body": "You stay subscribed and will no longer receive the daily issue."
+      },
+      "action": "Switch me to weekly"
+    },
     "unsubscribe": {
+      "confirm": {
+        "title": "Cancel your subscription?",
+        "body": "You will not receive further issues by email or their push notifications."
+      },
+      "action": "Cancel the subscription",
       "loading": {
         "title": "Updating your subscription…",
         "body": "We are processing the change."
@@ -3756,6 +3772,8 @@
     "done": "Done. You won't receive alert emails anymore.",
     "error": "We couldn't process the unsubscribe. The link may have expired.",
     "processing": "Processing…",
+    "confirm": "You will stop receiving alert emails. The alerts stay in your account.",
+    "action": "Unsubscribe me",
     "backHome": "Back to home"
   },
   "tour": {
