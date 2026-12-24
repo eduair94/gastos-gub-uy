@@ -427,6 +427,8 @@ export interface IFilterData {
     value: string | number
     label: string
     count: number
+    /** Sólo en `buyers`: los `buyer.id` que la opción reúne. */
+    ids?: string[] | undefined
   }>
   lastUpdated: Date
   generatedFromReleases: number

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { organismLabel } from '#shared/organism-body'
+
 interface OpenCallLite {
   compraId: string
   title: string
@@ -46,7 +48,7 @@ const endDate = computed(() => props.call.tenderPeriod?.endDate ?? null)
       v-if="call.buyer?.name"
       class="occard__buyer u-truncate"
     >
-      {{ call.buyer.name }}
+      {{ organismLabel(call.buyer.id, call.buyer.name) }}
     </p>
     <div class="occard__foot">
       <span class="occard__deadline">

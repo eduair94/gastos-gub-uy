@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organismLabel } from '#shared/organism-body'
 import { catalogCode } from '#shared/utils/catalog-code'
 import { supplierPath } from '#shared/utils/supplier-path'
 import { compraIdFromOcid } from '#shared/utils/ocid'
@@ -687,7 +688,7 @@ const partyRoster = computed<PartyRow[]>(() => {
       key: `${p.id ?? p.name}-${i}`,
       id: p.id,
       isBuyer: p.roles.includes('buyer') || p.roles.includes('procuringEntity'),
-      name: p.name,
+      name: organismLabel(p.id, p.name),
       roles: p.roles,
       to: partyPath(p.id, p.roles),
       legalName: legalName && legalName !== p.name ? legalName : '',

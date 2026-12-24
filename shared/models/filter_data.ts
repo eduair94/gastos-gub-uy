@@ -16,6 +16,7 @@ const FilterDataSchema = new Schema<IFilterData>(
         value: { type: Schema.Types.Mixed, required: true },
         label: { type: String, required: true },
         count: { type: Number, required: true, default: 0 },
+        ids: { type: [String], default: undefined },
       },
     ],
     lastUpdated: { type: Date, required: true, default: Date.now },

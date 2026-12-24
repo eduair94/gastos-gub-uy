@@ -4,6 +4,7 @@
  * Everything here is reachable by anonymous callers, so treat every
  * input as hostile.
  */
+import { bodiesNamedBy } from '../../../shared/organism-body'
 import { parseQueryList, rawQueryListValues } from '../../../shared/utils/query-list'
 
 /**
@@ -97,6 +98,21 @@ export function supplierIdsForRut(rut: string): string[] {
 export function nameSearchFilter(search: unknown): { name: { $regex: string, $options: 'i' } } | null {
   const text = sanitizeSearch(search)
   return text ? { name: { $regex: wordsPattern(text), $options: 'i' } } : null
+}
+
+/**
+ * El filtro de una búsqueda de organismos: por su nombre, su ministerio o su sigla. «ANTEL» y
+ * «Ministerio de Salud Pública» no están en el nombre de ningún comprador. Ver shared/organism-body.ts.
+ */
+export function organismSearchFilter(
+  search: unknown, fields: { id: string, name: string } = { id: 'buyerId', name: 'name' },
+): Record<string, unknown> | null {
+  const text = sanitizeSearch(search)
+  if (!text) return null
+  const byName = (words: string) => ({ [fields.name]: { $regex: wordsPattern(words), $options: 'i' } })
+  const byBody = bodiesNamedBy(text)
+    .map(({ inciso, rest }) => ({ [fields.id]: { $regex: `^${inciso}-` }, ...(rest ? byName(rest) : {}) }))
+  return byBody.length ? { $or: [byName(text), ...byBody] } : byName(text)
 }
 
 /**

@@ -1,6 +1,6 @@
 import { defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
-import { sanitizeSearch, ownValue, wordsPattern } from '../../utils/query'
+import { organismSearchFilter, ownValue } from '../../utils/query'
 import { BidderCompetitionModel, CallBiddersModel } from '../../utils/models'
 
 /**
@@ -29,14 +29,13 @@ export default defineEventHandler(async (event) => {
   const page = Math.max(1, Number.parseInt(String(query.page ?? '1'), 10) || 1)
   const limit = Math.min(100, Math.max(1, Number.parseInt(String(query.limit ?? '25'), 10) || 25))
   const sortBy = String(query.sortBy ?? 'sole')
-  const search = sanitizeSearch(query.search)
   // Por defecto sólo los concluyentes: mostrar un 100% construido sobre 2 compras
   // sería exactamente el titular falso que este endpoint existe para no dar.
   const onlyConclusive = String(query.all ?? '') !== '1'
 
   const filter: Record<string, unknown> = {}
   if (onlyConclusive) filter.conclusive = true
-  if (search) filter.buyerName = { $regex: wordsPattern(search), $options: 'i' }
+  Object.assign(filter, organismSearchFilter(query.search, { id: 'buyerId', name: 'buyerName' }))
 
   const sort = ownValue(SORT_FIELDS, sortBy) ?? SORT_FIELDS.sole!
 

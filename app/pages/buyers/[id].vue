@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { parentBody } from '#shared/organism-body'
 import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * The agency profile.
@@ -141,6 +142,8 @@ if (notFound.value) {
 const name = computed(() => buyer.value?.name ?? '')
 
 /** «UTE», «OSE»: el nombre que la gente busca. El registro oficial trae el nombre completo. */
+/** El ministerio del que depende. Ocho organismos se llaman igual y sólo esto los distingue. */
+const parent = computed(() => parentBody(buyerId.value))
 const acronym = computed(() => organismAliases(name.value)[0] ?? null)
 const shortName = computed(() => acronym.value ?? name.value)
 const fullName = computed(() => (acronym.value ? `${name.value} (${acronym.value})` : name.value))
@@ -343,6 +346,12 @@ useSeo(() => ({
           <h1 class="head__name">
             {{ fullName }}
           </h1>
+          <p
+            v-if="parent"
+            class="head__parent"
+          >
+            {{ parent.acronym ? `${parent.name} (${parent.acronym})` : parent.name }}
+          </p>
           <p class="head__code u-mono">
             {{ buyer?.buyerId }}
           </p>
@@ -734,6 +743,11 @@ useSeo(() => ({
 .head__id { min-width: 0; }
 
 .head__name { margin: var(--s-2) 0 0; }
+
+.head__parent {
+  margin: var(--s-2) 0 0;
+  color: var(--text-muted);
+}
 
 .head__code {
   margin: var(--s-2) 0 0;

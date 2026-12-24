@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organismLabel } from '#shared/organism-body'
 import { supplierPath } from '#shared/utils/supplier-path'
 import { toQueryListParam } from '#shared/utils/query-list'
 
@@ -773,7 +774,7 @@ useSeo(() => ({
                     :to="localePath(`/buyers/${encodeURIComponent(c.buyer.id)}`)"
                     class="ctable__blink u-clamp-2"
                   >
-                    {{ c.buyer.name }}
+                    {{ organismLabel(c.buyer.id, c.buyer.name) }}
                   </NuxtLink>
                   <span
                     v-else

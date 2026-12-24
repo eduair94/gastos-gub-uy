@@ -14,7 +14,7 @@ import { FilterDataModel } from '../../utils/models'
  * `procurementMethodDetails` and `currencies`.
  */
 
-interface FilterOption { value: string | number, label: string, count: number | null }
+interface FilterOption { value: string | number, label: string, count: number | null, ids?: string[] }
 
 const FILTER_DATA_TTL_MS = 15 * 60 * 1000 // 15 minutes
 const DERIVED_TTL_MS = 6 * 60 * 60 * 1000 // 6 hours
@@ -218,12 +218,12 @@ async function loadFilterData() {
 
   for (const doc of docs as unknown as Array<{
     type: string
-    data: Array<{ value: string | number, label: string, count: number }>
+    data: Array<{ value: string | number, label: string, count: number, ids?: string[] }>
     lastUpdated: Date
     generatedFromReleases: number
   }>) {
     byType.set(doc.type, {
-      options: (doc.data || []).map(o => ({ value: o.value, label: o.label, count: o.count })),
+      options: (doc.data || []).map(o => ({ value: o.value, label: o.label, count: o.count, ...(o.ids ? { ids: o.ids } : {}) })),
       lastUpdated: doc.lastUpdated,
       generatedFromReleases: doc.generatedFromReleases,
     })

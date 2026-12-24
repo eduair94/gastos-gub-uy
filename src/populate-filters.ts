@@ -2,6 +2,7 @@
 
 import { connectToDatabase } from '../app/server/utils/database'
 import { FilterDataModel, ReleaseModel } from '../shared/models'
+import { organismOptionLabel, UNNAMED_HEAD_OFFICES } from '../shared/organism-body'
 
 /**
  * Generate and populate filter data collection for fast filter option retrieval
@@ -181,14 +182,16 @@ async function populateFilterData() {
     console.log('🏛️ Generating buyers filter...')
     const buyersAgg = await ReleaseModel.aggregate([
       {
+        // Ocho ministerios comparten «Dirección General de Secretaría»: esas oficinas van por id.
         $group: {
-          _id: '$buyer.name',
+          _id: { name: '$buyer.name', head: { $cond: [{ $in: ['$buyer.id', UNNAMED_HEAD_OFFICES] }, '$buyer.id', null] } },
+          ids: { $addToSet: '$buyer.id' },
           count: { $sum: 1 },
         },
       },
       {
         $match: {
-          _id: { $nin: [null, ''] },
+          '_id.name': { $nin: [null, ''] },
         },
       },
       {
@@ -197,8 +200,9 @@ async function populateFilterData() {
     ])
 
     const buyersData = buyersAgg.map(item => ({
-      value: item._id,
-      label: item._id,
+      value: item._id.head ?? item._id.name,
+      label: organismOptionLabel(item._id.head ?? item.ids[0], item._id.name),
+      ids: item.ids.filter(Boolean),
       count: item.count,
     }))
 

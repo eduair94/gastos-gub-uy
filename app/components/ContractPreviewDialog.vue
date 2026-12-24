@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organismLabel } from '#shared/organism-body'
 import { supplierPath } from '#shared/utils/supplier-path'
 /**
  * ContractPreviewDialog — a click-to-preview of one contract, without leaving
@@ -194,7 +195,7 @@ function qtyLabel(it: { quantity?: number | null, unitName?: string }): string {
               v-if="buyer?.id"
               :to="localePath(`/buyers/${encodeURIComponent(buyer.id)}`)"
               class="idlg__metalink"
-            >{{ buyer.name || buyer.id }}</NuxtLink>
+            >{{ organismLabel(buyer.id, buyer.name) || buyer.id }}</NuxtLink>
             <span
               v-else
               class="idlg__metaval"

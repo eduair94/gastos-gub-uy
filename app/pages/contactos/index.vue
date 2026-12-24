@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organismLabel } from '#shared/organism-body'
 // Public directory of contracting-unit purchasing contacts, from the
 // precomputed procurement_contacts rollup. Public data (comprasestatales).
 // Insightful filters (organism group + deliverability) + a four-format download,
@@ -244,7 +245,7 @@ useSeo(() => {
             :to="localePath(`/buyers/${encodeURIComponent(row.organismId)}`)"
             class="ctable__link"
           >
-            <span class="u-truncate">{{ row.organismName }}</span>
+            <span class="u-truncate">{{ organismLabel(row.organismId, row.organismName) }}</span>
           </NuxtLink>
         </template>
         <template #cell:group="{ row }">

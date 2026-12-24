@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organismLabel } from '#shared/organism-body'
 import { excludesTenderStages, stagesForTenderFilter } from '#shared/utils/release-stages'
 import { supplierPath } from '#shared/utils/supplier-path'
 import { collapseSplitValues, encodeQueryList, parseQueryList } from '#shared/utils/query-list'
@@ -1009,7 +1010,7 @@ useSeo(() => ({
                       v-if="buyerLink(c)"
                       :to="buyerLink(c) || ''"
                       class="ctable__elink u-clamp-2"
-                    >{{ c.buyer?.name || c.buyer?.id }}</NuxtLink>
+                    >{{ organismLabel(c.buyer?.id, c.buyer?.name) || c.buyer?.id }}</NuxtLink>
                     <span
                       v-else
                       class="u-clamp-2"

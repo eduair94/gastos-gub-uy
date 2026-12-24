@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { BuyerPatternModel, ReleaseModel, SupplierPatternModel } from '../../utils/models'
-import { sanitizeSearch, sourceUrl, toInt, wordsRegex } from '../../utils/query'
+import { organismSearchFilter, sanitizeSearch, sourceUrl, supplierSearchFilter, toInt } from '../../utils/query'
 import { searchContracts } from '../../utils/search-contracts'
 
 /** Below this length a regex scan matches most of the collection for no
@@ -45,7 +45,6 @@ export default defineEventHandler(async (event) => {
       return { success: true, data: results }
     }
 
-    const searchRegex = { $regex: wordsRegex(q) }
     const limit = toInt(query.limit, DEFAULT_LIMIT, 1, MAX_LIMIT)
 
     const wants = (group: string) => type === 'all' || type === group
@@ -62,14 +61,16 @@ export default defineEventHandler(async (event) => {
               .lean())
         : null,
       wants('suppliers')
-        ? SupplierPatternModel.find({ name: searchRegex })
+        ? SupplierPatternModel.find(supplierSearchFilter(q)!)
+            .sort({ totalValue: -1 })
             .limit(limit)
             .select('supplierId name totalContracts totalValue')
             .maxTimeMS(MAX_TIME_MS)
             .lean()
         : null,
       wants('buyers')
-        ? BuyerPatternModel.find({ name: searchRegex })
+        ? BuyerPatternModel.find(organismSearchFilter(q)!)
+            .sort({ totalSpending: -1 })
             .limit(limit)
             .select('buyerId name totalContracts totalSpending')
             .maxTimeMS(MAX_TIME_MS)

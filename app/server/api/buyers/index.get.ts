@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { BuyerPatternModel } from '../../utils/models'
-import { nameSearchFilter, toInt } from '../../utils/query'
+import { organismSearchFilter, toInt } from '../../utils/query'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
     const limit = toInt(query.limit, 20, 1, 1000)
 
     // Build query filter
-    const filter: Record<string, unknown> = { ...nameSearchFilter(search) }
+    const filter: Record<string, unknown> = { ...organismSearchFilter(search) }
 
     // Build sort options
     const sortField = sortBy === 'totalSpending'

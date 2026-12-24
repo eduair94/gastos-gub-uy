@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organismLabel } from '#shared/organism-body'
 import { callReference, callSubject } from '#shared/utils/call-subject'
 
 interface CallItem { description?: string, classificationId?: string, classificationLabel?: string, quantity?: number, unit?: { name?: string } }
@@ -237,7 +238,7 @@ function docHref(d: { url?: string }): string {
           v-if="call.buyer?.name"
           class="calldetail__buyer"
         >
-          {{ call.buyer.name }}
+          {{ organismLabel(call.buyer.id, call.buyer.name) }}
         </p>
         <div class="calldetail__facts">
           <span

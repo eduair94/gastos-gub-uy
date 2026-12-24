@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organismLabel } from '#shared/organism-body'
 import { supplierPath } from '#shared/utils/supplier-path'
 import { ANOMALY_RECENT_SORT_FIELD, formatAnomalySourceDate } from '~/utils/anomaly-list'
 
@@ -215,7 +216,7 @@ useSeo(() => ({
               >
                 <span class="ledger__text">
                   <span class="ledger__what u-truncate">{{ contractTitle(c) || t('common.contract') }}</span>
-                  <span class="ledger__who u-truncate">{{ c.buyer?.name }}</span>
+                  <span class="ledger__who u-truncate">{{ organismLabel(c.buyer?.id, c.buyer?.name) }}</span>
                 </span>
                 <MoneyAmount
                   :amount="contractAmount(c)"

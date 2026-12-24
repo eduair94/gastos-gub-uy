@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organismLabel } from '#shared/organism-body'
 /**
  * "¿Cuánta competencia hay?" — oferente único por organismo.
  *
@@ -220,7 +221,7 @@ useSeo(() => ({
                   :data-label="t('competencia.colBuyer')"
                 >
                   <NuxtLink :to="localePath(`/buyers/${encodeURIComponent(r.buyerId)}`)">
-                    {{ r.buyerName || r.buyerId }}
+                    {{ organismLabel(r.buyerId, r.buyerName) || r.buyerId }}
                   </NuxtLink>
                 </td>
                 <td

@@ -25,9 +25,8 @@ export interface FilterState {
    *  contracts/[id].vue. Must be a first-class filter or the link's product
    *  filter is silently dropped and the explorer lists every award. */
   categoryId: string[]
-  /** Buyer id ("98-1"). Like `categoryId`, a link-only filter with no rail control:
-   *  it arrives from the Intendencias/organism pages, where the buyer is known by its
-   *  stable id, not its exact published name. Must round-trip or the link is dropped. */
+  /** Buyer id ("98-1"). It arrives from the organism pages, and from the rail for an office whose
+   *  name is shared by several ministries (see shared/organism-body.ts). */
   buyerIds: string[]
   procurementMethodDetails: string[]
   status: string[]
@@ -39,7 +38,7 @@ export interface FilterState {
   hasAmount: boolean
 }
 
-interface Option { value: string | number, label: string, count?: number }
+interface Option { value: string | number, label: string, count?: number, ids?: string[] }
 
 const props = defineProps<{
   modelValue: FilterState
@@ -97,6 +96,27 @@ function toggleTag(tag: string) {
 const years = computed(() => (props.options?.years ?? []).map(o => Number(o.value)).sort((a, b) => a - b))
 const minYear = computed(() => years.value[0] ?? 2002)
 const maxYear = computed(() => years.value[years.value.length - 1] ?? new Date().getFullYear())
+
+/**
+ * El organismo se elige por nombre, y por id cuando el nombre no alcanza o cuando un enlace trajo el
+ * id. El selector muestra los dos juntos. Antes un filtro por id llegaba activo y no se veía.
+ */
+const buyerOptions = computed<Option[]>(() => props.options?.buyers ?? [])
+const optionOfId = (id: string) =>
+  String(buyerOptions.value.find(o => o.ids?.includes(id))?.value ?? id)
+
+const selectedBuyers = computed(() =>
+  [...new Set([...props.modelValue.buyers, ...props.modelValue.buyerIds.map(optionOfId)])])
+
+function patchBuyers(picked: string[]) {
+  const byId = (value: string) => /^\d+-\d+$/.test(value)
+  const kept = props.modelValue.buyerIds.filter(id => picked.includes(optionOfId(id)))
+  const fromId = new Set(kept.map(optionOfId))
+  patch({
+    buyers: picked.filter(value => !byId(value) && !fromId.has(value)),
+    buyerIds: [...new Set([...kept, ...picked.filter(byId)])],
+  })
+}
 
 function optLabel(o: Option) {
   return o.count !== undefined ? `${o.label} · ${formatNumber(o.count)}` : o.label
@@ -198,8 +218,8 @@ function optLabel(o: Option) {
       >{{ t('filters.buyer') }}</label>
       <v-autocomplete
         id="f-buyer"
-        :model-value="modelValue.buyers"
-        :items="options?.buyers ?? []"
+        :model-value="selectedBuyers"
+        :items="buyerOptions"
         :item-title="optLabel"
         item-value="value"
         :placeholder="t('filters.buyerPlaceholder')"
@@ -209,7 +229,7 @@ function optLabel(o: Option) {
         closable-chips
         density="compact"
         :loading="loading"
-        @update:model-value="v => patch({ buyers: v })"
+        @update:model-value="patchBuyers"
       />
     </section>
 

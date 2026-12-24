@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organismLabel } from '#shared/organism-body'
 /**
  * Señales de gestión — which organisms buy in ways worth a question.
  *
@@ -275,7 +276,7 @@ useSeo(() => ({
                 :to="localePath(`/buyers/${org.buyerId}`)"
                 class="orgs__name"
               >
-                {{ org.buyerName ?? org.buyerId }}
+                {{ organismLabel(org.buyerId, org.buyerName) || org.buyerId }}
               </NuxtLink>
               <span class="orgs__meta u-mono">
                 {{ counted('contracts', org.contracts) }}

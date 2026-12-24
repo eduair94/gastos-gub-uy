@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { containsWords } from '#shared/utils/text'
+import { organismLabel, organismMatches, parentBody } from '#shared/organism-body'
 
 /**
  * The agency directory.
@@ -71,7 +71,7 @@ const all = computed<BuyerRow[]>(() => data.value ?? [])
 
 const term = computed(() => search.value.trim())
 
-const filtered = computed(() => all.value.filter(b => containsWords(b.name, term.value)))
+const filtered = computed(() => all.value.filter(b => organismMatches(b.buyerId, b.name, term.value)))
 
 const SORTS: Record<string, (a: BuyerRow, b: BuyerRow) => number> = {
   totalDesc: (a, b) => b.totalSpending - a.totalSpending,
@@ -149,7 +149,7 @@ useSeo(() => ({
       'itemListElement': rows.value.slice(0, 20).map((b, i) => ({
         '@type': 'ListItem',
         'position': i + 1,
-        'name': b.name,
+        'name': organismLabel(b.buyerId, b.name),
         'url': `${siteUrl}/buyers/${encodeURIComponent(b.buyerId)}`,
       })),
     },
@@ -274,6 +274,7 @@ useSeo(() => ({
                   {{ b.name }}
                 </NuxtLink>
                 <span class="ctable__meta">
+                  <template v-if="parentBody(b.buyerId)">{{ parentBody(b.buyerId)?.name }} · </template>
                   {{ counted('activeYears', b.yearCount) }}
                 </span>
               </td>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organismLabel } from '#shared/organism-body'
 /**
  * Anticipación de llamados — public read surface for the tender-anticipation
  * feature (Fase 1). Per (buyer × mid-level SICE rubro), estimates when that
@@ -270,7 +271,7 @@ useSeo(() => ({
                     :to="localePath(`/buyers/${row.buyerId}`)"
                     class="dt__link"
                   >
-                    {{ row.buyerName || row.buyerId }}
+                    {{ organismLabel(row.buyerId, row.buyerName) || row.buyerId }}
                   </NuxtLink>
                   <span v-else>{{ row.buyerName || '—' }}</span>
                 </template>
