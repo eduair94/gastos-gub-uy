@@ -76,6 +76,10 @@ const HEALTH_PROBE_TIMEOUT_MS = 20_000
 const HEALTH_TIMEOUT_MS = 180_000
 const ROLLBACK_TIMEOUT_MS = 240_000
 const SMOKE_TIMEOUT_MS = 60_000
+// El índice lee las tres listas grandes de la base. Medido en producción: 0,6 s, 1,8 s y 1,9 s.
+const SITEMAP_TIMEOUT_MS = 60_000
+// Uno por forma de armado: sin partir (`buyers`, `cases`) y partido en trozos (los tres `-0`).
+const REQUIRED_SITEMAPS = ['es-UY-pages', 'buyers', 'cases', 'suppliers-0', 'products-0', 'contracts-0']
 const STALE_LOCK_MS = 30 * 60 * 1000
 
 const IS_WIN = platform() === 'win32'
@@ -268,6 +272,28 @@ async function probe(port, path) {
   catch (e) { return { ok: false, reason: e.message } }
 }
 
+/**
+ * Pide el índice y los sitemaps que salen de la base. Un sitemap roto contesta 200 con cero URLs:
+ * ningún chequeo de estado lo ve. El 24-12-2026 salieron vacíos y el deploy los dio por buenos.
+ */
+async function checkSitemaps(port) {
+  const read = async (path) => {
+    const res = await fetch(`http://127.0.0.1:${port}${path}`, { signal: AbortSignal.timeout(SITEMAP_TIMEOUT_MS) })
+    if (res.status !== 200) throw new Error(`${path}: HTTP ${res.status}`)
+    return res.text()
+  }
+  try {
+    const index = await read('/sitemap_index.xml')
+    for (const name of REQUIRED_SITEMAPS) {
+      const path = `/__sitemap__/${name}.xml`
+      if (!index.includes(`${path}</loc>`)) return { ok: false, reason: `sitemap index does not list ${path}` }
+      if (!(await read(path)).includes('<loc>')) return { ok: false, reason: `${path} has no URLs` }
+    }
+    return { ok: true }
+  }
+  catch (e) { return { ok: false, reason: `sitemaps: ${e.message}` } }
+}
+
 async function waitHealthy(port, timeoutMs, label) {
   const deadline = Date.now() + timeoutMs
   let last = 'no attempt'
@@ -438,7 +464,7 @@ async function smoke(dir) {
       if (child.exitCode !== null) return { ok: false, reason: `smoke server exited early (code ${child.exitCode})` }
       const smokeHealthPath = `${HEALTH_PATH}&__deploy_health=${encodeURIComponent(`${HEALTH_NONCE}-smoke`)}`
       const r = await probe(SMOKE_PORT, smokeHealthPath)
-      if (r.ok) return { ok: true }
+      if (r.ok) return await checkSitemaps(SMOKE_PORT)
       last = r.reason
       await new Promise(res => setTimeout(res, 2000))
     }

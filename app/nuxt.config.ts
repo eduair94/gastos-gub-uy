@@ -547,6 +547,9 @@ export default defineNuxtConfig({
       // never needed excluding: the route scanner cannot fill `[id]`/`[slug]`,
       // so it skips dynamic routes by itself and the named sitemaps below own
       // them. Verified by counting `<loc>` in /__sitemap__/pages.xml.
+      //
+      // TRAMPA: la v9 parte `pages` por idioma (`es-UY-pages`, `en-pages`) y vacía a los demás
+      // sitemaps si nadie fija el dueño de cada URL. Lo fija server/plugins/sitemap.ts.
       pages: {
         includeAppSources: true,
         exclude: [
