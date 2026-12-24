@@ -1434,7 +1434,6 @@ useSeo(() => ({
               type="button"
               class="head__ocid"
               :title="t('contract.ocidHelp')"
-              :aria-label="t('contract.ocidHelp')"
               @click="copyOcid(contract.ocid!)"
             >
               <span class="head__ocidlabel">{{ t('contract.ocidLabel') }}</span>

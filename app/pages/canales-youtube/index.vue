@@ -425,7 +425,12 @@ useSeo(() => ({
         <p class="block__help">
           {{ t('canalesYt.inactiveHelp') }}
         </p>
-        <div class="tablewrap">
+        <div
+          class="tablewrap"
+          role="region"
+          tabindex="0"
+          :aria-label="t('canalesYt.inactiveTitle')"
+        >
           <table class="itable">
             <thead>
               <tr>

@@ -1042,6 +1042,8 @@ useSeo(() => ({
 
 .ctable__sup {
   display: block;
+  min-height: 24px;
+  padding-block: 2px;
   color: var(--text-muted);
   text-decoration: none;
 }

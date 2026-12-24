@@ -46,7 +46,12 @@ const roleLabel = computed(() =>
         {{ t('mandate.timeline.note') }}
       </p>
     </div>
-    <div class="mtl__scroll">
+    <div
+      class="mtl__scroll"
+      role="region"
+      tabindex="0"
+      :aria-label="t('mandate.timeline.title')"
+    >
       <ol class="mtl__row">
         <li
           v-for="term in tl.terms"

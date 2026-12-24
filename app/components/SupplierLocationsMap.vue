@@ -418,10 +418,11 @@ onBeforeUnmount(() => {
       <form
         class="place-search"
         role="search"
+        :aria-label="t('contacts.map.searchLabel')"
         @submit.prevent="searchLocation"
       >
         <label
-          class="u-sr-only"
+          class="u-visually-hidden"
           for="supplier-map-place"
         >
           {{ t('contacts.map.searchLabel') }}

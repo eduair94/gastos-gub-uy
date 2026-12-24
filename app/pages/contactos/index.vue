@@ -133,7 +133,7 @@ useSeo(() => {
         @submit.prevent
       >
         <label
-          class="u-sr-only"
+          class="u-visually-hidden"
           for="contact-q"
         >{{ t('common.search') }}</label>
         <v-icon
@@ -166,7 +166,7 @@ useSeo(() => {
     <!-- ===== Filters ===== -->
     <div class="filters">
       <label class="filters__sel">
-        <span class="u-sr-only">{{ t('contactos.filter.group') }}</span>
+        <span class="u-visually-hidden">{{ t('contactos.filter.group') }}</span>
         <select
           v-model="grupo"
           class="sel"
@@ -182,7 +182,7 @@ useSeo(() => {
       </label>
 
       <label class="filters__sel">
-        <span class="u-sr-only">{{ t('contactos.filter.sort') }}</span>
+        <span class="u-visually-hidden">{{ t('contactos.filter.sort') }}</span>
         <select
           v-model="sort"
           class="sel"

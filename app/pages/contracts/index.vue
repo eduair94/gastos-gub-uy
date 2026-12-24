@@ -732,7 +732,7 @@ useSeo(() => ({
             </span>
           </p>
           <label class="toolbar__sort">
-            <span class="u-sr-only">{{ t('common.sortBy') }}</span>
+            <span class="u-visually-hidden">{{ t('common.sortBy') }}</span>
             <select
               v-model="sort"
               class="toolbar__select"
@@ -1051,14 +1051,6 @@ useSeo(() => ({
 </template>
 
 <style scoped>
-.u-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-}
 
 .page { padding-block: var(--s-6) var(--s-8); }
 

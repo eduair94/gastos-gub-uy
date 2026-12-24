@@ -115,6 +115,7 @@ const activeFilterCount = computed(() => [
       <form
         class="find"
         role="search"
+        :aria-label="t('contacts.title')"
         @submit.prevent
       >
         <label

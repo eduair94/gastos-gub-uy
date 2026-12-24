@@ -500,7 +500,7 @@ const exploreLinks = computed<NavLeaf[]>(() => {
             @submit.prevent="submitSearch"
           >
             <label
-              class="u-sr-only"
+              class="u-visually-hidden"
               for="topsearch"
             >{{ t('common.search') }}</label>
             <v-icon
@@ -681,7 +681,7 @@ const exploreLinks = computed<NavLeaf[]>(() => {
         @submit.prevent="submitSearch('drawer')"
       >
         <label
-          class="u-sr-only"
+          class="u-visually-hidden"
           for="drawersearch"
         >{{ t('common.search') }}</label>
         <v-icon
@@ -1088,17 +1088,6 @@ const exploreLinks = computed<NavLeaf[]>(() => {
 </template>
 
 <style scoped>
-.u-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
 
 /* ---- Top bar ---- */
 .topbar {

@@ -282,7 +282,7 @@ useSeo(() => {
         @submit.prevent
       >
         <label
-          class="u-sr-only"
+          class="u-visually-hidden"
           for="supplier-q"
         >{{ t('common.search') }}</label>
         <v-icon
@@ -505,14 +505,6 @@ useSeo(() => {
 </template>
 
 <style scoped>
-.u-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-}
 
 .page { padding-block: var(--s-6) var(--s-8); }
 

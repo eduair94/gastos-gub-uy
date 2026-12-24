@@ -247,8 +247,7 @@ async function doMagic() {
   font-size: var(--t-sm);
 }
 
-.authcard__links a { color: var(--celeste-deep); text-decoration: none; }
-.authcard__links a:hover { text-decoration: underline; }
+.authcard__links a { color: var(--celeste-deep); }
 .authcard__err { color: var(--alerta); font-size: var(--t-sm); margin: 0; }
 .authcard__ok { color: var(--verde); font-size: var(--t-sm); margin: 0; }
 .authcard__newsletterhint { margin: 0 var(--s-3); color: var(--text-muted); font-size: var(--t-xs); line-height: 1.45; }

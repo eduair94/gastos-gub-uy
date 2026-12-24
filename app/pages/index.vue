@@ -156,7 +156,7 @@ useSeo(() => ({
             @submit.prevent="submit"
           >
             <label
-              class="u-sr-only"
+              class="u-visually-hidden"
               for="hero-q"
             >
               {{ t('home.searchLabel', { count: formatNumber(contractCount) }) }}
@@ -469,14 +469,6 @@ useSeo(() => ({
 </template>
 
 <style scoped>
-.u-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-}
 
 /* ---- Hero ---- */
 .hero {

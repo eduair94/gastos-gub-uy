@@ -538,6 +538,9 @@ useSeo(() => ({
         <div
           v-if="sanciones.detail?.length"
           class="tablewrap"
+          role="region"
+          tabindex="0"
+          :aria-label="t('sanciones.panelTitle')"
         >
           <table class="udeco__table">
             <thead>
