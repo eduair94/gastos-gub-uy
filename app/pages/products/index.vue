@@ -92,6 +92,7 @@ useSeo(() => ({
   title: t('seo.products.title'),
   description: t('seo.products.description'),
   path: '/products',
+  pages: pagination.value?.totalPages ?? null,
   kicker: 'Productos',
   jsonLd: [
     {

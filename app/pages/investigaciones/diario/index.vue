@@ -54,6 +54,7 @@ useSeo(() => ({
   title: title.value,
   description: dek.value.slice(0, 155),
   path: '/investigaciones/diario',
+  pages: res.value ? pagination.value.pages : null,
   kicker: 'Investigaciones',
   ...(lane.value || page.value > 1 ? { noindex: true } : {}),
 }))

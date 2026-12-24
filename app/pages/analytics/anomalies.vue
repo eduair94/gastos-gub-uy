@@ -317,6 +317,7 @@ useSeo(() => ({
   title: t('seo.anomalies.title'),
   description: t('seo.anomalies.description'),
   path: '/analytics/anomalies',
+  pages: pagination.value?.totalPages ?? null,
   kicker: 'Alertas',
   jsonLd: [
     {

@@ -202,6 +202,7 @@ useSeo(() => ({
   title: t('seo.genero.title'),
   description: t('seo.genero.description'),
   path: '/analytics/genero',
+  pages: listRes.value?.data ? totalPages.value : null,
   kicker: 'Análisis',
 }))
 </script>

@@ -68,6 +68,7 @@ useSeo(() => ({
   title: t('seo.blog.title'),
   description: t('seo.blog.description'),
   path: '/blog',
+  pages: response.value ? pages.value : null,
   jsonLd: [{
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',

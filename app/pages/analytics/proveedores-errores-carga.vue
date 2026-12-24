@@ -288,6 +288,7 @@ useSeo(() => ({
   title: t('seo.providerLoadErrors.title'),
   description: t('seo.providerLoadErrors.description'),
   path: '/analytics/proveedores-errores-carga',
+  pages: total.value ? pageCount.value : null,
   kicker: 'Errores de carga',
   jsonLd: [
     {

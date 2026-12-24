@@ -10,6 +10,12 @@ const localePath = useLocalePath()
 
 const is404 = computed(() => props.error?.statusCode === 404)
 const feedback = useFeedbackDialog()
+
+// Sin esto la página de error sale sin `<title>`: la pestaña muestra la URL.
+useHead(() => ({
+  title: titleWithBrand(is404.value ? t('errorPage.title404') : t('errorPage.titleGeneric'), t('brand.name')),
+  meta: [{ name: 'robots', content: 'noindex, follow' }],
+}))
 const search = ref('')
 
 function goHome() {

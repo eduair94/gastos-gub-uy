@@ -160,6 +160,7 @@ useSeo(() => ({
   title: t('seo.erroresCarga.title'),
   description: t('seo.erroresCarga.description'),
   path: '/analytics/errores-carga',
+  pages: pagination.value?.totalPages ?? null,
   kicker: 'Errores de carga',
   jsonLd: [
     {

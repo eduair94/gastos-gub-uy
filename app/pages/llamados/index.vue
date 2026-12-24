@@ -94,6 +94,7 @@ useSeo(() => ({
   title: t('llamados.title'),
   description: t('llamados.lead'),
   path: '/llamados',
+  pages: pagination.value ? totalPages.value : null,
   noindex: isFiltered.value,
   kicker: 'Llamados',
   jsonLd: [

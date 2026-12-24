@@ -24,6 +24,11 @@ interface SeoInput {
   path?: string
   /** Structured data. Emitted as-is inside a JSON-LD script tag (one node or an array of nodes). */
   jsonLd?: Record<string, unknown> | Record<string, unknown>[]
+  /**
+   * Cuántas páginas tiene el listado, si la página lee `?page=`. `null` cuando el total no llegó.
+   * Ver utils/seo-page.ts.
+   */
+  pages?: number | null
   /** Detail pages that no longer exist upstream shouldn't be indexed. */
   noindex?: boolean
   /** Explicit image override (root-relative). Skips the dynamic generator. */
@@ -72,7 +77,7 @@ export function useSeo(input: MaybeRefOrGetter<SeoInput>) {
   const siteUrl = (config.public.siteUrl as string) || ''
 
   /**
-   * WARNING: `?page=` must survive into the canonical.
+   * WARNING: `?page=` must survive into the canonical of a page that passes `pages`.
    *
    * Every page of every directory used to canonicalise to page one, so each
    * paginated URL told Google "I am a duplicate, index the other one instead".
@@ -97,6 +102,8 @@ export function useSeo(input: MaybeRefOrGetter<SeoInput>) {
    */
   const localePrefix = computed(() => (locale.value === 'es' ? '' : `/${locale.value}`))
 
+  const paged = computed(() => seoPage(route.query.page, resolved.value.pages))
+
   const canonical = computed(() => {
     const path = resolved.value.path ?? route.path
     // `route.path` already carries the prefix; an explicit `path` does not.
@@ -106,9 +113,7 @@ export function useSeo(input: MaybeRefOrGetter<SeoInput>) {
     const base = `${siteUrl}${prefixed}`.replace(/([^:])\/{2,}/g, '$1/')
     // A page that hands us a path with its own query string owns it entirely.
     if (path.includes('?')) return base
-    const page = Number(route.query.page)
-    if (!Number.isInteger(page) || page <= 1) return base
-    return `${base}?page=${page}`
+    return `${base}${paged.value.suffix}`
   })
 
   const brand = computed(() => t('brand.name'))
@@ -157,7 +162,7 @@ export function useSeo(input: MaybeRefOrGetter<SeoInput>) {
 
     // `follow` in both cases: the page still passes authority to what it links,
     // it just does not compete for a result of its own.
-    if (resolved.value.noindex || (resolved.value.defaultLocaleOnly && locale.value !== 'es')) {
+    if (resolved.value.noindex || paged.value.beyond || (resolved.value.defaultLocaleOnly && locale.value !== 'es')) {
       meta.push({ name: 'robots', content: 'noindex, follow' })
     }
 

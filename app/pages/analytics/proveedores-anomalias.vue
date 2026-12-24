@@ -275,6 +275,7 @@ useSeo(() => ({
   title: t('seo.providerAnomalies.title'),
   description: t('seo.providerAnomalies.description'),
   path: '/analytics/proveedores-anomalias',
+  pages: total.value ? pageCount.value : null,
   kicker: 'Proveedores',
   jsonLd: [
     {

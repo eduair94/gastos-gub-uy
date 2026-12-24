@@ -240,6 +240,7 @@ useSeo(() => {
     title,
     description,
     path: '/suppliers',
+    pages: pagination.value ? totalPages.value : null,
     // A search is not its own page — don't ask a crawler to index a query space.
     noindex: Boolean(searchTerm.value),
     kicker: 'Proveedores',

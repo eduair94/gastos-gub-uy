@@ -103,6 +103,7 @@ useSeo(() => {
     title,
     description,
     path: '/contactos',
+    pages: pagination.value ? totalPages.value : null,
     noindex: Boolean(searchTerm.value) || hasFilters.value,
     kicker: 'Contactos',
     jsonLd: [

@@ -139,6 +139,7 @@ useSeo(() => ({
   title: t('seo.senales.title'),
   description: t('seo.senales.description'),
   path: '/analytics/senales',
+  pages: pagination.value ? totalPages.value : null,
   kicker: 'Análisis',
 }))
 </script>

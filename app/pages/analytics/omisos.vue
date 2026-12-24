@@ -74,6 +74,7 @@ useSeo(() => ({
   title: t('seo.omisos.title'),
   description: t('seo.omisos.description'),
   path: '/analytics/omisos',
+  pages: res.value?.data ? totalPages.value : null,
   kicker: 'Análisis',
 }))
 </script>

@@ -86,6 +86,7 @@ useSeo(() => ({
   title: t('seo.unexplained.title'),
   description: t('seo.unexplained.description'),
   path: '/analytics/unexplained',
+  pages: pagination.value?.totalPages ?? null,
   kicker: 'Sobreprecios',
   jsonLd: [
     {

@@ -22,7 +22,7 @@ watch(tema, () => {
   page.value = 1
 })
 
-const { data: res } = await useFetch<any>('/api/casos', {
+const { data: res, error } = await useFetch<any>('/api/casos', {
   query: computed(() => ({ theme: tema.value, page: page.value, perPage: PER_PAGE })),
 })
 
@@ -32,6 +32,8 @@ const totalPages = computed<number>(() => res.value?.data?.totalPages ?? 1)
 /** El total del tema, que NO es lo que vino en esta página. */
 const total = computed<number>(() => res.value?.data?.total ?? 0)
 const theme = computed(() => themes.value.find((th: any) => th.key === tema.value) ?? null)
+// Un tema inventado respondía 200. Una falla de la API no es un tema que falta.
+if (import.meta.server && !error.value && !theme.value) setResponseStatus(useRequestEvent()!, 404)
 const themeText = computed(() => (theme.value ? (locale.value === 'en' ? theme.value.en : theme.value.es) : null))
 const others = computed(() => themes.value.filter((th: any) => th.key !== tema.value))
 const otherThemeItems = computed(() => others.value.map((th: any) => ({

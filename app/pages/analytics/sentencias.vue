@@ -124,6 +124,7 @@ useSeo(() => ({
   title: t('seo.sentencias.title'),
   description: t('seo.sentencias.description'),
   path: '/analytics/sentencias',
+  pages: rowsRes.value?.data ? totalPages.value : null,
   kicker: 'Análisis',
 }))
 </script>

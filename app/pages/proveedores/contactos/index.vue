@@ -304,6 +304,7 @@ useSeo(() => ({
   title: t('seo.contacts.title'),
   description: t('seo.contacts.description', { total: formatNumber(directoryTotal.value) }),
   path: '/proveedores/contactos',
+  pages: pagination.value ? totalPages.value : null,
   // Public, but not a harvestable email list we ask crawlers to index.
   noindex: true,
   kicker: 'Proveedores',

@@ -138,6 +138,7 @@ useSeo(() => ({
   title: t('seo.buyers.title'),
   description: t('seo.buyers.description'),
   path: '/buyers',
+  pages: sorted.value.length ? totalPages.value : null,
   kicker: 'Organismos',
   jsonLd: [
     {

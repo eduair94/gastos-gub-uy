@@ -550,6 +550,7 @@ useSeo(() => ({
   title: t('seo.contracts.title'),
   description: t('seo.contracts.description'),
   path: '/contracts',
+  pages: pagination.value ? totalPages.value : null,
   // A filtered permutation is not its own page — every combination
   // canonicalises to the bare explorer so we don't ask a crawler to
   // index an infinite query space.
