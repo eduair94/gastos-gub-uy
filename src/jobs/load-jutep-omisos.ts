@@ -28,11 +28,11 @@ import { connectToDatabase, disconnectFromDatabase } from "../../shared/connecti
 import { JutepOmisoModel } from "../../shared/models";
 import { resolveIncisoCode } from "../../shared/jutep-incisos";
 import { parseCsvRecords } from "../../shared/utils/csv";
+import { SITE_USER_AGENT } from "./lib/comprasestatales-reader";
 
 /** The CKAN resource JUTEP publishes. Stable id; the dataset page is 83d67528-…. */
 const SOURCE_URL =
   "https://catalogodatos.gub.uy/dataset/83d67528-aa57-4d7e-8141-027054d5352e/resource/e8903a2c-b53f-4f5c-9ea5-496e2cf58810/download/funcionarios-declarados-omisos-1.csv";
-const UA = "gastos-gub jutep loader (+https://github.com/eduair94)";
 const BULK_BATCH = 500;
 
 interface Options {
@@ -71,7 +71,7 @@ async function run(options: Options): Promise<void> {
         await axios.get<string>(SOURCE_URL, {
           timeout: 120000,
           responseType: "text",
-          headers: { "User-Agent": UA },
+          headers: { "User-Agent": SITE_USER_AGENT },
         })
       ).data;
 

@@ -24,8 +24,8 @@
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { ReleaseModel, TcrResolutionModel } from "../../shared/models";
 import { decodeEntities, organismKey, parseTcrResolution } from "../../shared/tcr-resolution";
+import { SITE_USER_AGENT } from "./lib/comprasestatales-reader";
 
-const UA = "gastos-gub tcr reader (+https://github.com/eduair94/gastos-gub-uy)";
 const DELAY_MS = 800;
 const FETCH_TIMEOUT_MS = 45_000;
 const DEFAULT_LIMIT = 300;
@@ -73,7 +73,7 @@ async function fetchPage(url: string): Promise<string | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const res = await fetch(url, { headers: { "User-Agent": UA }, signal: controller.signal });
+    const res = await fetch(url, { headers: { "User-Agent": SITE_USER_AGENT }, signal: controller.signal });
     if (!res.ok) return null;
     return await res.text();
   } catch {

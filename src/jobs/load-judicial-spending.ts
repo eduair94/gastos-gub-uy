@@ -32,11 +32,11 @@ import { connectToDatabase, disconnectFromDatabase } from "../../shared/connecti
 import type { IJudicialSpending } from "../../shared/models";
 import { ExchangeRateModel, JudicialSpendingModel, JudicialSpendingYearModel } from "../../shared/models";
 import { JUDICIAL_OBJECT_CODES, classifyJudicialObject } from "../../shared/judicial-objects";
+import { SITE_USER_AGENT } from "./lib/comprasestatales-reader";
 
 const CKAN = "https://catalogodatos.gub.uy/api/3/action";
 const PACKAGE_ID = "opp-credito-presupuestal-detallado-a-partir-de-2011";
 const DATASET_URL = `https://catalogodatos.gub.uy/dataset/${PACKAGE_ID}`;
-const UA = "gastos-gub judicial-spending loader (+https://github.com/eduair94)";
 
 interface Options {
   dryRun: boolean;
@@ -82,7 +82,7 @@ async function ckan<T>(action: string, params: Record<string, string>): Promise<
     .join("&");
   const { data } = await axios.get<{ success: boolean; result: T; error?: unknown } | string>(
     `${CKAN}/${action}?${qs}`,
-    { timeout: 180000, headers: { "User-Agent": UA }, validateStatus: (s) => s < 500 }
+    { timeout: 180000, headers: { "User-Agent": SITE_USER_AGENT }, validateStatus: (s) => s < 500 }
   );
   if (typeof data === "string" || !data || typeof data !== "object") {
     const blocked = typeof data === "string" && data.includes("Error de seguridad");

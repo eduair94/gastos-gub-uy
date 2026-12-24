@@ -30,11 +30,11 @@ import * as fs from "fs";
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { UdecoSanctionModel } from "../../shared/models";
 import { parseCsvRecords } from "../../shared/utils/csv";
+import { SITE_USER_AGENT } from "./lib/comprasestatales-reader";
 
 const CKAN_PACKAGE = "https://catalogodatos.gub.uy/api/3/action/package_show?id=defensa-del-consumidor-sanciones-a-empresas";
 const FALLBACK_URL =
   "https://catalogodatos.gub.uy/dataset/85e54885-c53d-45b5-893c-02471cb0f44d/resource/fcdb2d2b-eecb-44c1-a079-92b79c2fefcb/download/datos_sanciones_2017_2024.csv";
-const UA = "gastos-gub udeco loader (+https://github.com/eduair94)";
 const BULK_BATCH = 500;
 /** A Uruguayan RUT. Anything shorter is a cédula or a truncated value and is not joinable. */
 const RUT_DIGITS = 12;
@@ -70,7 +70,7 @@ function parseDate(value: string | undefined): Date | null {
 /** Resolve the CSV from CKAN so a moved resource fails loudly rather than silently. */
 async function resolveUrl(): Promise<string> {
   try {
-    const { data } = await axios.get(CKAN_PACKAGE, { timeout: 30000, headers: { "User-Agent": UA } });
+    const { data } = await axios.get(CKAN_PACKAGE, { timeout: 30000, headers: { "User-Agent": SITE_USER_AGENT } });
     const csv = (data?.result?.resources ?? []).find((r: any) => (r?.format ?? "").toUpperCase() === "CSV");
     if (csv?.url) return csv.url as string;
   } catch {
@@ -90,7 +90,7 @@ async function run(options: Options): Promise<void> {
     const res = await axios.get<ArrayBuffer>(url, {
       timeout: 120000,
       responseType: "arraybuffer",
-      headers: { "User-Agent": UA },
+      headers: { "User-Agent": SITE_USER_AGENT },
     });
     buf = Buffer.from(res.data);
   }

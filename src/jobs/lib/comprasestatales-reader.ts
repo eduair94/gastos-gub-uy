@@ -1,7 +1,7 @@
 /**
  * Lector de archivos de comprasestatales.gub.uy para los jobs que recorren muchas compras.
  *
- * IDENTIFICACIÓN. Desde el 13-10-2026 el sitio contesta 403 a un user agent que enlaza a GitHub. Medido
+ * IDENTIFICACIÓN. Vale para todo job que pide a un sitio del Estado. Desde el 13-10-2026 el sitio contesta 403 a un user agent que enlaza a GitHub. Medido
  * el 24-12-2026 desde producción: `gastos-gub/1.0` con el enlace al sitio recibe 200. Mantené la
  * identificación propia: dice quién pide y dónde encontrarnos.
  *

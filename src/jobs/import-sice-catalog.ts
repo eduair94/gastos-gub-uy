@@ -30,10 +30,10 @@ import { extractTgz } from "./sice/untar";
 import {
   parseArticulos, parseClases, parseFamilias, parseSinonimos, parseSubclases, parseSubflias, parseUnidadesMed,
 } from "./sice/parse";
+import { SITE_USER_AGENT } from "./lib/comprasestatales-reader";
 
 const CKAN_PACKAGE = "https://catalogodatos.gub.uy/api/3/action/package_show?id=acce-catalogo-acce";
 const FALLBACK_TGZ = "http://www.comprasestatales.gub.uy/datos_abiertos/imp_catalogo.tgz";
-const UA = "gastos-gub catalog importer (+https://github.com/eduair94)";
 const BULK_BATCH = 2000;
 const STATE_COLLECTION = "sice_import_state";
 const LEASE_ID = "catalog-lock";
@@ -59,7 +59,7 @@ export class SiceCatalogImporter {
   /** Resolve the TGZ resource URL from CKAN, falling back to the well-known constant. */
   private async resolveUrl(): Promise<string> {
     try {
-      const { data } = await axios.get(CKAN_PACKAGE, { timeout: 30000, headers: { "User-Agent": UA } });
+      const { data } = await axios.get(CKAN_PACKAGE, { timeout: 30000, headers: { "User-Agent": SITE_USER_AGENT } });
       const resources: any[] = data?.result?.resources ?? [];
       const tgz = resources.find((r) => /\.tgz($|\?)/i.test(r?.url ?? "") || /tgz/i.test(r?.format ?? ""));
       if (tgz?.url) return tgz.url as string;
@@ -71,7 +71,7 @@ export class SiceCatalogImporter {
 
   private async head(url: string): Promise<RemoteMeta> {
     try {
-      const res = await axios.head(url, { timeout: 30000, headers: { "User-Agent": UA } });
+      const res = await axios.head(url, { timeout: 30000, headers: { "User-Agent": SITE_USER_AGENT } });
       return { url, etag: res.headers["etag"], lastModified: res.headers["last-modified"] };
     } catch {
       return { url };
@@ -91,7 +91,7 @@ export class SiceCatalogImporter {
   }
 
   private async download(url: string): Promise<Buffer> {
-    const res = await axios.get(url, { responseType: "arraybuffer", timeout: 120000, headers: { "User-Agent": UA }, maxContentLength: 100 * 1024 * 1024 });
+    const res = await axios.get(url, { responseType: "arraybuffer", timeout: 120000, headers: { "User-Agent": SITE_USER_AGENT }, maxContentLength: 100 * 1024 * 1024 });
     return Buffer.from(res.data);
   }
 
