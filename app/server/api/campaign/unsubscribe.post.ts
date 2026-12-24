@@ -1,4 +1,5 @@
-import { defineEventHandler, getQuery, readBody } from 'h3'
+import { defineEventHandler } from 'h3'
+import { unsubscribeTokenFrom } from '../../utils/body-text'
 import { connectToDatabase } from '../../utils/database'
 import { resolveUnsubscribe } from '../../../../src/jobs/campaign/unsubscribe-core'
 
@@ -7,12 +8,7 @@ import { resolveUnsubscribe } from '../../../../src/jobs/campaign/unsubscribe-co
 // and the token is the only credential. Idempotent — marks the send
 // "unsubscribed" and suppresses the email for future campaign sends.
 export default defineEventHandler(async (event) => {
-  const query = getQuery(event)
-  let token = typeof query.token === 'string' ? query.token : ''
-  if (!token) {
-    const body = await readBody<{ token?: string }>(event).catch(() => null)
-    token = body?.token ?? ''
-  }
+  const token = await unsubscribeTokenFrom(event)
   if (!token) {
     return { success: false, message: 'Falta token' }
   }
