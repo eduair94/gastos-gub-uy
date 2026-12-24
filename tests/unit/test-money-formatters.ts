@@ -9,6 +9,9 @@
  * Esta prueba lleva la implementación VIEJA copiada abajo y compara las dos
  * sobre valores de borde y sobre un barrido grande.
  *
+ * Única diferencia buscada, desde el 24-12-2026: un monto menor a 100 con centavos los muestra. La
+ * versión vieja leía «$ 1» un precio por unidad de $ 1,25. Esos casos van aparte, con su valor.
+ *
  * Corré: npx tsx tests/unit/test-money-formatters.ts
  */
 import { formatCount, formatMoney, formatNumber } from '../../app/utils/money'
@@ -77,6 +80,10 @@ function same(label: string, got: string, want: string) {
   console.error(`  FAIL ${label}\n       nuevo: ${JSON.stringify(got)}\n       viejo: ${JSON.stringify(want)}`)
 }
 
+/** Los montos cuyo formato cambió a propósito el 24-12-2026. */
+const hasVisibleCents = (v: number | null | undefined) =>
+  typeof v === 'number' && Math.abs(v) < 100 && !Number.isInteger(v)
+
 // Bordes: nulos, cero, negativos, los saltos de escala, y el techo del corpus.
 const VALUES: Array<number | null | undefined> = [
   null, undefined, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY,
@@ -91,6 +98,7 @@ console.log('bordes:')
 for (const v of VALUES) {
   same(`formatNumber(${v})`, formatNumber(v), oldFormatNumber(v))
   same(`formatCount(${v})`, formatCount(v), oldFormatCount(v))
+  if (hasVisibleCents(v)) continue
   for (const cur of ['UYU', 'USD', 'EUR', 'UYI', 'UR', 'BRL']) {
     for (const opts of [{}, { compact: true }, { decimals: true }, { compact: true, decimals: true }]) {
       same(`formatMoney(${v}, ${cur}, ${JSON.stringify(opts)})`, formatMoney(v, cur, opts), oldFormatMoney(v, cur, opts))
@@ -98,6 +106,17 @@ for (const v of VALUES) {
   }
 }
 console.log(`  ${checks} comparaciones de borde`)
+
+// Precios por unidad: el centavo es parte del precio.
+const plainSpaces = (text: string) => text.replace(/\s/g, ' ')
+const CENTS: Array<[number, string]> = [
+  [1.25, '$ 1,25'], [0.7508, '$ 0,7508'], [0.3, '$ 0,30'], [0.0012, '$ 0,0012'], [-0.5, '$ -0,50'],
+  [99.5, '$ 99,50'], [12, '$ 12'], [0, '$ 0'], [100.4, '$ 100'], [223.85, '$ 224'],
+]
+for (const [value, want] of CENTS) {
+  same(`centavos ${value}`, plainSpaces(formatMoney(value)), want)
+  same(`centavos ${value} compact`, plainSpaces(formatMoney(value, 'UYU', { compact: true })), want)
+}
 
 // El ternario `millions >= 100` es el único punto donde la clave de caché
 // depende del valor. Barrelo con densidad alrededor del salto.

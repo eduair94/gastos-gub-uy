@@ -68,6 +68,22 @@ function numberFormat(max?: number, min?: number): Intl.NumberFormat {
   return created
 }
 
+/** Desde este monto los centavos no cambian la lectura y se omiten. */
+const CENTS_MATTER_BELOW = 100
+
+/**
+ * Decimales de un monto: [máximo, mínimo].
+ *
+ * Un precio por unidad puede valer menos que un peso. Redondeado a entero, un comprimido de $ 1,25
+ * se leía «$ 1» y uno de $ 0,30 se leía «$ 0». El 24-12-2026 pasaba en 1.083 precios de referencia.
+ */
+function moneyDigits(amount: number, decimals: boolean): [number, number] {
+  const abs = Math.abs(amount)
+  if (abs > 0 && abs < 1) return [4, 2]
+  if (decimals || (abs < CENTS_MATTER_BELOW && !Number.isInteger(amount))) return [2, 2]
+  return [0, 0]
+}
+
 /**
  * Formats an amount the way the reader expects: 1.234.567,89 in Spanish, 1,234,567.89 in English.
  * `compact` gives the short form used in dense tables and tiles.
@@ -89,7 +105,7 @@ export function formatMoney(
     return `${symbol} ${numberFormat(millions >= 100 ? 0 : 1, 0).format(millions)} M`
   }
 
-  return `${symbol} ${numberFormat(opts.decimals ? 2 : 0, opts.decimals ? 2 : 0).format(amount)}`
+  return `${symbol} ${numberFormat(...moneyDigits(amount, !!opts.decimals)).format(amount)}`
 }
 
 /** Plain integer formatting (contract counts, item counts). */
