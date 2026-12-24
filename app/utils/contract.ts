@@ -307,7 +307,7 @@ export function contractDate(c?: ContractLike | null): Date | null {
 
 export function contractYear(c?: ContractLike | null): number | null {
   if (typeof c?.sourceYear === 'number') return c.sourceYear
-  return contractDate(c)?.getFullYear() ?? null
+  return contractDate(c)?.getUTCFullYear() ?? null
 }
 
 /** Every award item across every award, flattened for the detail table. */

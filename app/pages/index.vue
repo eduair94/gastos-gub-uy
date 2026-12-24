@@ -84,7 +84,7 @@ const trends = computed(() => {
   const raw = trendsRes.value?.data ?? []
   return raw
     .map((d: any) => ({
-      year: d.year ?? (d.date ? new Date(d.date).getFullYear() : null),
+      year: d.year ?? (d.date ? new Date(d.date).getUTCFullYear() : null),
       value: d.value ?? 0,
       count: d.count ?? 0,
     }))
