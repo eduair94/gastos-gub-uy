@@ -14,8 +14,11 @@
  * compra con una sola moneda se cancela.
  */
 
-/** Pesos por unidad de cada moneda, redondeados. No sirven para convertir un monto. */
-const CURRENCY_WEIGHTS = { USD: 40, EUR: 45, UYI: 6.4, UI: 6.4, UYR: 1950, GBP: 53, BRL: 7.5, CHF: 48, CAD: 29, ZAR: 2.3, ARS: 0.03 };
+/**
+ * Pesos por unidad de cada moneda, redondeados. No sirven para convertir un monto. El peso uruguayo va
+ * primero: es casi todo el corpus, y Mongo compara en orden.
+ */
+const CURRENCY_WEIGHTS = { UYU: 1, USD: 40, EUR: 45, UYI: 6.4, UI: 6.4, UYR: 1950, GBP: 53, BRL: 7.5, CHF: 48, CAD: 29, ZAR: 2.3, ARS: 0.03 };
 
 /**
  * La cantidad que usa src/utils/amount-calculator.ts (`item.quantity || 1`): un 0 vale 1, igual que
