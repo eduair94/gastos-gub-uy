@@ -459,7 +459,7 @@
     "all": "All",
     "totalLabel": "On the map:",
     "hint": "Each rectangle's area is proportional to spend. Tap a body for its profile; pick a group to zoom in.",
-    "note": "Area = published procurement spend, normalized to pesos; records with impossible quantities are excluded. Precomputed monthly.",
+    "note": "Area = published procurement spend, normalized to pesos; records with impossible quantities are excluded. Precomputed weekly.",
     "toOrganismos": "See the breakdown by group",
     "groupAria": "Pick a group of public bodies",
     "viewAria": "How to view the map",
@@ -1584,7 +1584,8 @@
     "series": {
       "title": "The series, year by year",
       "rawToggle": "Show the unsanitised series",
-      "meta": "The unsanitised series keeps the records with impossible amounts: in 2003 and in 2024 a single contract is over 60% of the year."
+      "meta": "The unsanitised series keeps the records with impossible amounts.",
+      "metaYears": "They outweigh the rest of the year in {years}."
     },
     "bridge": {
       "title": "From one year to the next",
@@ -2087,7 +2088,7 @@
       "directAward": {
         "label": "Direct awarding",
         "short": "Direct",
-        "help": "Share of direct or exception purchases among the awards whose procedure could be resolved. Only 27% of awards carry a procedure, and nationally direct purchase is already 66%, so what matters is the position relative to the rest, not the number alone."
+        "help": "Share of direct or exception purchases among the awards whose procedure could be resolved. Only one in four awards carries a procedure, and seven in ten of those are direct or by exception nationwide, so what matters is the position relative to the rest, not the number alone."
       },
       "expressWindow": {
         "label": "Express bidding window",
@@ -2315,7 +2316,7 @@
     },
     "conf": {
       "title": "How NOT to read this (confounders)",
-      "size": "Montevideo is 37% of the country and always FA-governed: it inflates any aggregate.",
+      "size": "Montevideo holds 37% of the population and the FA has governed it since 1990: it inflates any aggregate.",
       "geography": "FA governs the urban areas, PN the rural interior: different baselines.",
       "terms": "Departmental terms don't line up with presidential ones.",
       "reporting": "Reporting completeness varies widely across departments.",
@@ -2479,7 +2480,7 @@
       "title": "How it's calculated",
       "body": "We sum the purchases published on Compras Estatales (amount in pesos, normalised), grouped by body. Ministries aggregate all their executing units; enterprises and hospitals are shown individually.",
       "cap": "{n} records with impossible amounts (source quantity errors) are excluded; the rest is exactly as the State publishes it.",
-      "refresh": "The data is recalculated automatically once a month.",
+      "refresh": "The data is recalculated automatically once a week.",
       "percapita": "Per-resident spend only applies to the Intendencias, which have a clear population behind them. For the rest, absolute spend is compared."
     },
     "year": {
@@ -2511,7 +2512,7 @@
     "updated": "Updated {date}",
     "empty": {
       "title": "No data yet",
-      "body": "The monthly per-body computation hasn't run yet."
+      "body": "The weekly per-body computation hasn't run yet."
     }
   },
   "seo": {

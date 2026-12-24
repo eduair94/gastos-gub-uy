@@ -11,8 +11,8 @@
  *      (currency -> amount) at the rate of the contract's OWN month.
  *   2. Pesos of 2003 are not pesos of 2025. Everything is also expressed in
  *      today's pesos via the Unidad Indexada of each contract's month.
- *   3. A handful of releases carry a contract lump sum in the unit price; one
- *      release is ~64% of 2003 and another ~64% of 2024. Those are detected on
+ *   3. A handful of releases carry a contract lump sum in the unit price; on
+ *      2026-12-24 one release was 84% of 2011 and another 64% of 2024. Those are detected on
  *      their REAL value, excluded, and listed one by one for public audit.
  *
  * What it writes, per year: the sanitised series (nominal / real / USD / per

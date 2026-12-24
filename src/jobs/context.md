@@ -149,7 +149,7 @@ Cron schedule (all `America/Montevideo`, defined in [`src/cronserver.ts`](../cro
 | `20 3 * * *` | `jobs/extract-acta-bidders --limit=400` — bounded on purpose; the backlog drains over nights instead of grinding the gov site |
 | `15 6 * * 1` | `jobs/load-jutep-omisos` — weekly; JUTEP republishes a few times a year, the load is a 5s upsert |
 | `30 5 * * *` | `jobs/refresh-integrity-signals` — after the 04:15 detector, because it reads the anomalies its AI lane triages |
-| `0 3 * * 1` / `0 3 1 * *` / `0 4 1 * *` / `0 5 1 * *` | `jobs/import-sice-catalog` / `jobs/refresh-organism-groups` / `jobs/refresh-dept-indicators` / `jobs/refresh-spending-trend` |
+| `0 3 * * 1` / `0 3 * * 0` / `30 3 * * 0` / `0 4 * * 0` | `jobs/import-sice-catalog` / `jobs/refresh-organism-groups` / `jobs/refresh-dept-indicators` / `jobs/refresh-spending-trend` |
 
 ## Conventions
 
@@ -182,7 +182,7 @@ Cron schedule (all `America/Montevideo`, defined in [`src/cronserver.ts`](../cro
 - **La escalera de modelos arranca en Claude (servidor 104), después Gemini, después Groq.** El escalón Claude sólo existe si `CLAUDE_AGENT_API_KEY` está en `.env`. Su cuota es de 200 llamadas por día, así que una tanda larga lo agota y sigue con Gemini. Los jobs que llamaban a Gemini de forma directa ahora usan `callStructured` de [shared/ai/structured.ts](../../shared/ai/structured.ts). El OCR de pliegos queda en Gemini: manda el PDF binario y el agente recibe texto.
 - **Anomaly AI uses the shared Claude → Gemini → Groq model ladder** with streaming, a 45s inactivity timeout per model and a 180s overall budget per flag. A stuck model falls through instead of retrying the same timeout forever; a whole-ladder failure stays pending for the hourly retry lane.
 - **Pass `--rpm` when you run the AI triage by hand.** It defaults to unthrottled, and a free key 429-storms; the cronserver always passes `--rpm=${AI_TRIAGE_RPM || 18}` (cronserver.ts:1016) because the Gemini free tier is 20 RPM.
-- **`releases.buyer.id` has NO index** (`buyer.name` does), so refresh-dept-indicators and refresh-organism-groups are deliberate monthly COLLSCANs with `allowDiskUse`. Never put a `buyer.id`-led aggregate on a request path.
+- **`releases.buyer.id` has NO index** (`buyer.name` does), so refresh-dept-indicators and refresh-organism-groups are deliberate weekly COLLSCANs with `allowDiskUse`. Never put a `buyer.id`-led aggregate on a request path.
 - **[refresh-product-variants.ts:34](refresh-product-variants.ts) imports `../../app/server/utils/query`** — a job reaching into the Nuxt app tree. Moving or renaming that file breaks the job, and a root `tsc` sees it. [ai/item-features.ts](ai/item-features.ts) crosses the same boundary by copy: keep it in sync with `app/server/api/contracts/[id]/features.get.ts`.
 - **The cronserver's mutual-exclusion guard `busyWith()` (cronserver.ts:121) covers only ingest / reconcile / analytics / anomalies.** Every other job uses its own boolean and can run concurrently. These are in-process booleans, not durable locks — a pm2 restart forgets them while an orphan child keeps running.
 - **`runJobProcess` takes a path relative to `src/` WITHOUT extension** (cronserver.ts:141-148) and picks `npx tsx` vs `process.execPath --max-old-space-size=2048` by whether `__filename` ends in `.ts`. A typo fails only at spawn time, as a non-zero exit. After you add a job, verify that `npm run build` emits it to `dist/src/jobs/` — testing under tsx alone proves nothing.

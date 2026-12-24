@@ -188,6 +188,13 @@ const longRun = computed(() => {
 const totalExcluded = computed(() => years.value.reduce((s, y) => s + y.excludedCount, 0))
 const totalExcludedAmount = computed(() => years.value.reduce((s, y) => s + y.excludedNominalUyu, 0))
 
+// Los años en que lo excluido pesa más que todo lo demás junto. Salen del dato: los jobs corrigen
+// registros, y un año escrito a mano en el texto queda falso.
+const distortedYears = computed(() => years.value
+  .filter(y => y.excludedNominalUyu > y.rawNominalUyu / 2)
+  .map(y => y.year)
+  .join(', '))
+
 // ---- Bridge steps --------------------------------------------------------
 const bridgeSteps = computed(() => {
   const y = selected.value
@@ -444,6 +451,9 @@ useSeo(() => ({
             </label>
             <span class="ev-meta-sep">·</span>
             {{ t('evolucion.series.meta') }}
+            <template v-if="distortedYears">
+              {{ t('evolucion.series.metaYears', { years: distortedYears }) }}
+            </template>
           </template>
         </ChartBlock>
 

@@ -459,7 +459,7 @@
     "all": "Todos",
     "totalLabel": "En el mapa:",
     "hint": "El área de cada rectángulo es proporcional al gasto. Tocá un organismo para ver su ficha; elegí un grupo para acercarte.",
-    "note": "Área = gasto en compras publicado, normalizado a pesos; se excluyen los registros con cantidades imposibles. Datos precalculados por mes.",
+    "note": "Área = gasto en compras publicado, normalizado a pesos; se excluyen los registros con cantidades imposibles. Datos precalculados por semana.",
     "toOrganismos": "Ver el detalle por grupo",
     "groupAria": "Elegí un grupo de organismos",
     "viewAria": "Cómo ver el mapa",
@@ -1584,7 +1584,8 @@
     "series": {
       "title": "La serie, año por año",
       "rawToggle": "Mostrar la serie sin sanear",
-      "meta": "La serie sin sanear incluye los registros con monto imposible: en 2003 y en 2024 un solo contrato es más del 60% del año."
+      "meta": "La serie sin sanear incluye los registros con monto imposible.",
+      "metaYears": "Pesan más de la mitad del año en {years}."
     },
     "bridge": {
       "title": "De un año al siguiente",
@@ -2087,7 +2088,7 @@
       "directAward": {
         "label": "Adjudicación directa",
         "short": "Directa",
-        "help": "Porcentaje de compras directas o por excepción, sobre las adjudicaciones cuyo procedimiento se pudo determinar. Solo el 27% de las adjudicaciones trae procedimiento, y a nivel país la compra directa ya es el 66%: por eso lo que importa es la posición respecto del resto, no el número solo."
+        "help": "Porcentaje de compras directas o por excepción, sobre las adjudicaciones cuyo procedimiento se pudo determinar. Sólo una de cada cuatro adjudicaciones trae procedimiento, y siete de cada diez de ellas son directas o por excepción en todo el país: por eso lo que importa es la posición respecto del resto, no el número solo."
       },
       "expressWindow": {
         "label": "Plazo exprés para ofertar",
@@ -2315,7 +2316,7 @@
     },
     "conf": {
       "title": "Cómo NO leer esto (confounders)",
-      "size": "Montevideo es el 37% del país y siempre lo gobernó el FA: infla cualquier agregado.",
+      "size": "Montevideo tiene el 37% de la población y lo gobierna el FA desde 1990: infla cualquier agregado.",
       "geography": "El FA gobierna lo urbano y el PN el interior rural: líneas base distintas.",
       "terms": "Los períodos departamentales no coinciden con los presidenciales.",
       "reporting": "La completitud del reporte varía mucho entre departamentos.",
@@ -2479,7 +2480,7 @@
       "title": "Cómo se calcula",
       "body": "Sumamos las compras publicadas en Compras Estatales (importe en pesos, normalizado) agrupando por organismo. Los ministerios agregan todas sus unidades ejecutoras; los entes y hospitales se muestran individualmente.",
       "cap": "Se excluyen {n} registros con montos imposibles (errores de cantidad en la fuente); el resto queda tal cual lo publica el Estado.",
-      "refresh": "Los datos se recalculan automáticamente una vez por mes.",
+      "refresh": "Los datos se recalculan automáticamente una vez por semana.",
       "percapita": "El gasto por habitante solo aplica a las Intendencias, que tienen una población clara detrás. Para el resto, se compara el gasto absoluto."
     },
     "year": {
@@ -2511,7 +2512,7 @@
     "updated": "Actualizado el {date}",
     "empty": {
       "title": "Sin datos todavía",
-      "body": "El cálculo mensual por organismo aún no se ejecutó."
+      "body": "El cálculo semanal por organismo aún no se ejecutó."
     }
   },
   "seo": {

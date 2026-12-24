@@ -1021,9 +1021,11 @@ class CronServer {
     );
     this.logger.info(`Provider load-error cross-reference scheduled with expression: ${loadErrorProviderExpression} (Uruguay timezone)`);
 
-    // Organism-group spending rollups, monthly at 03:00 on the 1st. Heavy-ish (~85s full-collection
-    // aggregation) but rarely changing month-to-month, and independent (writes its own collection).
-    const organismGroupExpression = "0 3 1 * *";
+    // Organism-group spending rollups, Sundays at 03:00 (~85s full-collection aggregation, writes its
+    // own collection). Este y los dos que siguen corren el domingo DESPUÉS de la reconciliación de las
+    // 02:00, que corrige montos. Eran mensuales: el 24-12-2026 la serie de evolución publicaba
+    // $ 18.905 M para 2004 y la base ya corregida daba $ 7.019 M.
+    const organismGroupExpression = "0 3 * * 0";
     cron.schedule(
       organismGroupExpression,
       async () => {
@@ -1033,10 +1035,10 @@ class CronServer {
     );
     this.logger.info(`Organism-group refresh scheduled with expression: ${organismGroupExpression} (Uruguay timezone)`);
 
-    // Departmental procurement indicators for the party comparison page, monthly at 04:00 on the
-    // 1st — an hour after the organism-group rollup. Same full-collection scan cost (~170s), rarely
-    // changing month-to-month; writes its own dept_indicators collection, independent of busyWith.
-    const deptIndicatorsExpression = "0 4 1 * *";
+    // Departmental procurement indicators for the party comparison page, Sundays at 03:30,
+    // after the organism-group rollup. Same full-collection scan cost (~170s); writes its own
+    // dept_indicators collection, independent of busyWith.
+    const deptIndicatorsExpression = "30 3 * * 0";
     cron.schedule(
       deptIndicatorsExpression,
       async () => {
@@ -1289,11 +1291,11 @@ class CronServer {
     );
     this.logger.info(`Organism news refresh scheduled with expression: ${organismNewsExpression} (Uruguay timezone)`);
 
-    // Year-over-year spending decomposition, monthly at 05:00 on the 1st — after the two
+    // Year-over-year spending decomposition, Sundays at 04:00 (~170s) — after the two
     // rollups above so the three heavy full-collection scans never overlap. Rebuilds
     // spending_trend, which /analytics/evolucion-gasto reads. `--ai` is deliberately NOT
     // passed here: the deterministic sentences are the safe default for an unattended run.
-    const spendingTrendExpression = "0 5 1 * *";
+    const spendingTrendExpression = "0 4 * * 0";
     cron.schedule(
       spendingTrendExpression,
       async () => {

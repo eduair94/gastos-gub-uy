@@ -2,7 +2,7 @@
 /**
  * Intendencias — departmental spending, per capita, year by year (Vuetify).
  *
- * Reads the precomputed intendencias group (refreshed monthly) and joins a static,
+ * Reads the precomputed intendencias group (refreshed weekly) and joins a static,
  * cited INE census population map to turn pesos into pesos-per-resident — the fairness
  * lens that normalises Montevideo's size.
  *

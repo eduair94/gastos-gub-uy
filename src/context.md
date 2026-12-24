@@ -171,7 +171,7 @@ npm run lint     # eslint src --ext .ts
 - **Two pm2 apps are named `gastos-gub-cronserver` with different ports and scripts**: `ecosystem.config.js` (`CRON_SERVER_PORT: 3002`, tsx source) vs `cronserver.config.js` (`CRON_SERVER_PORT: 3902`, `dist/src/cronserver.js`, 512MB). `npm run cronserver:start` uses the latter and therefore needs `npm run build` first; `npm run pm2:start` uses the former.
 - **lumpsum: re-check each fetched doc with `isLumpsumSuspect()`** ([jobs/lib/lumpsum-candidates.ts](jobs/lib/lumpsum-candidates.ts)). `candidateMatchStage()` cannot express the single-currency rule.
 - **`anomalies.dataVersion` is content-derived** (`anomalyContentVersion`, [jobs/detect-anomalies.ts:231](jobs/detect-anomalies.ts)) and is the AI-triage incremental gate. Do not fold baseline bounds/severity/zScore into that hash, or the nightly triage re-charges the whole corpus. The detector class *also* has a run-scoped `this.dataVersion` used only for the `item_price_baselines` swap — same field name, different thing.
-- **`releases.buyer.id` has NO index** (`buyer.name` does). `refresh-dept-indicators` and `refresh-organism-groups` are deliberate monthly COLLSCANs with `allowDiskUse`. Never put a `buyer.id`-led aggregate on a request path.
+- **`releases.buyer.id` has NO index** (`buyer.name` does). `refresh-dept-indicators` and `refresh-organism-groups` are deliberate weekly COLLSCANs with `allowDiskUse`. Never put a `buyer.id`-led aggregate on a request path.
 - **`score-anomalies-ai --rpm` defaults to unthrottled**; the cronserver always passes `--rpm=${AI_TRIAGE_RPM||18}` because the Gemini free tier is 20 RPM. Running it by hand without `--rpm` on a free key 429-storms.
 - **[jobs/refresh-product-variants.ts](jobs/refresh-product-variants.ts) imports from `../../app/server/utils/query`** — a job reaching into the Nuxt tree. Moving that file breaks the job. Likewise [jobs/ai/item-features.ts](jobs/ai/item-features.ts) is a deliberate duplicate of `app/server/api/contracts/[id]/features.get.ts` (src/ cannot import Nuxt routes) — keep the two parsers in sync.
 - **[jobs/campaign/unsubscribe-core.ts](jobs/campaign/unsubscribe-core.ts) and [jobs/campaign/brevo-events.ts](jobs/campaign/brevo-events.ts) are imported by live Nitro routes** under `app/server/api/campaign/`. Editing them changes HTTP behaviour, not just a job.
@@ -192,7 +192,7 @@ npm run lint     # eslint src --ext .ts
 | `0 5 * * *` / `0 6 * * *` / `0 8 * * *` | deadline-reminders / cross-provider-anomalies / alert-digest |
 | `0 2 * * 0` / `0 7 * * 0` | weekly `reconcileNonFinalReleases` + full reconcile / `jobs/refresh-product-variants` |
 | `0 3 * * 1` | `jobs/import-sice-catalog` |
-| `0 3 1 * *` / `0 4 1 * *` | `jobs/refresh-organism-groups` / `jobs/refresh-dept-indicators` |
+| `0 3 * * 0` / `30 3 * * 0` | `jobs/refresh-organism-groups` / `jobs/refresh-dept-indicators` |
 
 Non-fatal tails: exchange-rates, product-analytics and AI triage record/log their own failures, so a hiccup never marks the primary job failed.
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Organismos — state spending grouped by type of public body (Vuetify).
- * Reads the precomputed organism_group_stats (refreshed monthly). A group selector
+ * Reads the precomputed organism_group_stats (refreshed weekly). A group selector
  * switches between Intendencias, Ministerios, Salud, Entes and Educación; each shows
  * KPIs, a member ranking, a year trend and a full-width table. Per-capita is the
  * Intendencias' dedicated page — linked, not duplicated.
