@@ -4026,7 +4026,7 @@
     "markAllRead": "Mark all as read",
     "viewAll": "View all",
     "newCount": "Unread",
-    "closes": "Closes",
+    "closesIn": "Closes today | Closes tomorrow | Closes in {n} days",
     "budget": "Budget",
     "loadMore": "Load more",
     "matched": "Matches",

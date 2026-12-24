@@ -52,6 +52,9 @@ function fmtDate(d: Date | undefined, locale: Locale): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    // La fuente escribe la hora local con sufijo `Z`. Con la zona del servidor, un cierre a las
+    // 10:00 salía en el correo como 05:00. Ver shared/utils/deadline.ts.
+    timeZone: "UTC",
   }).format(d);
 }
 
@@ -135,7 +138,8 @@ export function renderAlertEmail(params: AlertParams): RenderedEmail {
 
 export interface ReminderParams {
   call: EmailCall;
-  daysBefore: number;
+  /** Días de calendario que faltan; 0 es hoy. */
+  daysLeft: number;
   appBaseUrl: string;
   unsubscribeUrl: string;
   locale?: Locale;
@@ -144,8 +148,8 @@ export interface ReminderParams {
 export function renderReminderEmail(params: ReminderParams): RenderedEmail {
   const locale = params.locale ?? "es";
   const subject = locale === "en"
-    ? `Reminder: a saved tender closes in ${params.daysBefore} day${params.daysBefore === 1 ? "" : "s"}`
-    : `Recordatorio: un llamado guardado cierra en ${params.daysBefore} día${params.daysBefore === 1 ? "" : "s"}`;
+    ? `Reminder: a saved tender ${countdown(params.daysLeft, locale)}`
+    : `Recordatorio: un llamado guardado ${countdown(params.daysLeft, locale)}`;
   const intro = locale === "en"
     ? `A call you saved is about to close.`
     : `Un llamado que guardaste está por cerrar.`;

@@ -8,6 +8,7 @@ import { sourceUrl } from '../../utils/query'
 import { requireUser } from '../../utils/auth'
 import { watchMatchesCall } from '../../../../shared/matching/match'
 import type { WatchInput } from '../../../../shared/matching/match'
+import { sourceClock } from '../../../../shared/utils/deadline'
 
 // Upcoming deadlines for the user: the union of saved calls and live calls that
 // match the user's active watches, sorted by soonest close.
@@ -18,7 +19,6 @@ const SCAN_LIMIT = 3000
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
   await connectToDatabase()
-  const now = new Date()
 
   const [saved, watches] = await Promise.all([
     SavedCallModel.find({ userId: user.uid }).lean(),
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
   ])
   const savedIds = new Set(saved.map(s => s.compraId))
 
-  const liveCalls = await OpenCallModel.find({ 'status': { $in: LIVE }, 'tenderPeriod.endDate': { $gte: now } })
+  const liveCalls = await OpenCallModel.find({ 'status': { $in: LIVE }, 'tenderPeriod.endDate': { $gte: sourceClock() } })
     .select(CAL_FIELDS)
     .sort({ 'tenderPeriod.endDate': 1 })
     .limit(SCAN_LIMIT)

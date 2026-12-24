@@ -54,6 +54,7 @@ import { SPENDING_TOPICS, getTopic, matchTopic, topicRegex } from "../../shared/
 import type { SpendingTopic } from "../../shared/spending-topics";
 import { callSubject } from "../../shared/utils/call-subject";
 import { compraIdFromOcid } from "../../shared/utils/ocid";
+import { sourceClock } from "../../shared/utils/deadline";
 import { FLASH_LITE_PRICING, estimateCostUsd } from "./ai/gemini-client";
 import { callStructured } from "../../shared/ai/structured";
 import type { GeminiSchema, GeminiUsage } from "./ai/gemini-client";
@@ -376,7 +377,7 @@ async function openCallsFor(topic: SpendingTopic): Promise<ITopicOpenCall[]> {
     {
       $or: [{ title: rx }, { description: rx }, { "items.description": rx }],
       "status": { $in: ["open", "clarification", "amended"] },
-      "tenderPeriod.endDate": { $gte: new Date() },
+      "tenderPeriod.endDate": { $gte: sourceClock() },
     },
     { compraId: 1, title: 1, description: 1, "buyer.name": 1, status: 1, "tenderPeriod.endDate": 1, items: 1 },
   )

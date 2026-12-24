@@ -2,6 +2,7 @@ import { defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { OpenCallModel } from '../../../../shared/models/open_call'
 import { callSubject } from '../../../../shared/utils/call-subject'
+import { sourceClock } from '../../../../shared/utils/deadline'
 import { normalizeText } from '../../../../shared/utils/text'
 import { escapeRegex, toArray, toInt } from '../../utils/query'
 
@@ -55,7 +56,7 @@ export default defineEventHandler(async (event) => {
   if (!includeExpired) {
     and.push({
       $or: [
-        { 'tenderPeriod.endDate': { $gte: new Date() } },
+        { 'tenderPeriod.endDate': { $gte: sourceClock() } },
         { 'tenderPeriod.endDate': { $exists: false } },
       ],
     })

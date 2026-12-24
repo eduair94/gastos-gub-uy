@@ -55,13 +55,7 @@ function fmtBudget(v?: number, currency?: string): string | null {
   return formatMoney(v, (currency ?? 'UYU').toUpperCase())
 }
 
-function closesIn(end?: string): string | null {
-  if (!end) return null
-  const d = Math.ceil((new Date(end).getTime() - Date.now()) / 86_400_000)
-  if (Number.isNaN(d) || d < 0) return null
-  if (d === 0) return `${t('inbox.closes')} hoy`
-  return `${t('inbox.closes')} ${d}d`
-}
+const closesIn = useDeadlineLabel()
 
 function chips(item: InboxItem): string[] {
   const m = item.matchedOn

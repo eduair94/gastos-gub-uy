@@ -4026,7 +4026,7 @@
     "markAllRead": "Marcar todo como leído",
     "viewAll": "Ver todas",
     "newCount": "Sin leer",
-    "closes": "Cierra",
+    "closesIn": "Cierra hoy | Cierra mañana | Cierra en {n} días",
     "budget": "Presupuesto",
     "loadMore": "Cargar más",
     "matched": "Coincide con",
