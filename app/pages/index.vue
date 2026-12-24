@@ -785,7 +785,8 @@ useSeo(() => ({
 /* ---- Responsive ---- */
 @media (max-width: 1000px) {
   .hero__inner {
-    grid-template-columns: 1fr;
+    /* `1fr` solo crece con la palabra más larga de la lista de adjudicaciones y desborda el teléfono. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-6);
   }
 

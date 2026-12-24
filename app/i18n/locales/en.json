@@ -135,6 +135,7 @@
     "searchSite": "Search the whole site",
     "pagerTop": "Pages, above the list",
     "pagerFoot": "Pages, below the list",
+    "hBarsLabel": "Bars, largest first: {top}. {n} in total.",
     "yearBarsLabel": "Bars by year, {from} to {to}. The highest is {year}: {value}.",
     "scatterLabel": "Points by date and price. {n} purchases, median {median}.",
     "actions": "Actions",

@@ -43,6 +43,7 @@ const props = withDefaults(defineProps<{
   label?: string
 }>(), { format: 'moneyM', rowHeight: 34 })
 
+const { t } = useI18n()
 const router = useRouter()
 
 const theme = ref({ gold: '#c69528', verde: '#3f7d62', alerta: '#b2423b', celeste: '#3f74a6', neutral: '#9aa7b1', text: '#12212e', muted: '#576673', rule: '#d6dde2', ink: '#0f1f2e', surface: '#ffffff' })
@@ -128,6 +129,13 @@ function fmtVal(v: number): string {
   if (props.format === 'money') return formatMoney(v, 'UYU', { compact: true })
   return `$ ${(v / 1e6).toFixed(1).replace('.', ',')} M`
 }
+
+/** Sin `label`, el lector de pantalla recibe las tres barras más largas en vez de «imagen». */
+const summary = computed(() => {
+  if (props.label || !props.items.length) return props.label
+  const top = [...props.items].sort((a, b) => b.value - a.value).slice(0, 3)
+  return t('common.hBarsLabel', { top: top.map(i => `${i.label}, ${fmtVal(i.value)}`).join('; '), n: props.items.length })
+})
 
 const chartData = computed(() => ({
   labels: props.items.map(i => i.label),
@@ -280,7 +288,7 @@ const chartOptions = computed(() => ({
         :data="chartData"
         :options="chartOptions as any"
         :plugins="[valueLabels, stackedLabels]"
-        :aria-label="label"
+        :aria-label="summary"
       />
       <template #fallback>
         <div

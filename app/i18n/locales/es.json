@@ -135,6 +135,7 @@
     "searchSite": "Buscar en todo el sitio",
     "pagerTop": "Páginas, arriba de la lista",
     "pagerFoot": "Páginas, al pie de la lista",
+    "hBarsLabel": "Barras de mayor a menor: {top}. Son {n} en total.",
     "yearBarsLabel": "Barras por año, de {from} a {to}. El valor más alto es el de {year}: {value}.",
     "scatterLabel": "Puntos por fecha y precio. {n} compras, mediana {median}.",
     "actions": "Acciones",

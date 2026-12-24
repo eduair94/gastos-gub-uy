@@ -296,7 +296,6 @@ const exploreLinks = computed<NavLeaf[]>(() => {
         <NuxtLink
           :to="localePath('/')"
           class="brand"
-          :aria-label="`${t('brand.name')} ${t('brand.tagline')}`"
         >
           <BrandMark :size="30" />
           <span class="brand__text">
