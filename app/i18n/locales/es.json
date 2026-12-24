@@ -3227,7 +3227,7 @@
     },
     "warnTitle": "Qué dice y qué no dice esto",
     "warnBody": "El archivo en línea del Tribunal publica sólo el VISTO: el encabezado del expediente y qué llamado se estaba mirando. Si el gasto fue observado, por cuánto y con qué fundamento está únicamente en el PDF de la resolución, que enlazamos en cada fila. Por eso acá se dice que el Tribunal se pronunció sobre esa compra, y nunca que la observó: sería inventar el fallo.",
-    "warnRange": "Además, lo leído es parcial: el archivo se recorre de a tandas por noche, y hoy cubre resoluciones entre {from} y {to}.",
+    "warnRange": "El archivo que el Tribunal publica en su sitio va de {from} a {to}. Las resoluciones posteriores están en la base del IMPO, que esta página todavía no lee.",
     "searchLabel": "Buscar organismo, llamado o texto",
     "includeUnlinked": "Incluir las que no se pudieron atar",
     "countLabel": "{n} resoluciones",

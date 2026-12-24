@@ -23,7 +23,7 @@
  */
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { ReleaseModel, TcrResolutionModel } from "../../shared/models";
-import { organismKey, parseTcrResolution } from "../../shared/tcr-resolution";
+import { decodeEntities, organismKey, parseTcrResolution } from "../../shared/tcr-resolution";
 
 const UA = "gastos-gub tcr reader (+https://github.com/eduair94/gastos-gub-uy)";
 const DELAY_MS = 800;
@@ -152,10 +152,29 @@ async function matchProcurement(title: string, organism: string | null, visto: s
   };
 }
 
+/** Días tras los que se vuelve a pedir una ficha vacía que está por encima de la última conocida. */
+const RETRY_EMPTY_DAYS = 7;
+
+/**
+ * Pasa a texto las entidades HTML que quedaron guardadas. Sólo lee las filas que las tienen:
+ * la segunda corrida no encuentra ninguna.
+ */
+async function cleanStoredEntities(): Promise<number> {
+  const rows = await TcrResolutionModel.find({ visto: /&[a-z]{2,8};/i }, { _id: 0, tcrId: 1, visto: 1 }).lean();
+  const ops = (rows as unknown as Array<{ tcrId: number; visto: string }>)
+    .map(({ tcrId, visto }) => ({ tcrId, visto, clean: decodeEntities(visto) }))
+    .filter((r) => r.clean !== r.visto)
+    .map((r) => ({ updateOne: { filter: { tcrId: r.tcrId }, update: { $set: { visto: r.clean } } } }));
+  if (ops.length) await TcrResolutionModel.bulkWrite(ops, { ordered: false });
+  return ops.length;
+}
+
 async function run(options: Options): Promise<void> {
   const started = Date.now();
   if (!process.env.MONGO_SOCKET_TIMEOUT_MS) process.env.MONGO_SOCKET_TIMEOUT_MS = String(30 * 60 * 1000);
   await connectToDatabase();
+
+  if (!options.dryRun) console.log(`[tcr] ${await cleanStoredEntities()} textos con entidades HTML corregidos`);
 
   let ids: number[];
   if (options.id) {
@@ -177,7 +196,14 @@ async function run(options: Options): Promise<void> {
     for (let i = to; i >= from; i--) all.push(i);
     const seen = options.force
       ? new Set<number>()
-      : new Set((await TcrResolutionModel.find({}, { _id: 0, tcrId: 1 }).lean()).map((r: any) => r.tcrId as number));
+      : new Set((await TcrResolutionModel.find(
+          // Una ficha vacía por encima de la última puede publicarse mañana. Marcarla como vista
+          // para siempre congelaba el archivo aunque el Tribunal volviera a publicar.
+          typeof highestId === "number"
+            ? { $or: [{ tcrId: { $lte: highestId } }, { probedAt: { $gte: new Date(Date.now() - RETRY_EMPTY_DAYS * 86_400_000) } }] }
+            : {},
+          { _id: 0, tcrId: 1 }
+        ).lean()).map((r: any) => r.tcrId as number));
     ids = all.filter((i) => !seen.has(i)).slice(0, options.limit);
   }
 
@@ -185,6 +211,7 @@ async function run(options: Options): Promise<void> {
 
   let ok = 0;
   let missing = 0;
+  let failed = 0;
   let procurement = 0;
   let matched = 0;
   let ambiguous = 0;
@@ -194,7 +221,12 @@ async function run(options: Options): Promise<void> {
     const html = await fetchPage(url);
     await new Promise((r) => setTimeout(r, DELAY_MS));
 
-    const parsed = html ? parseTcrResolution(html, id) : null;
+    // Un corte de red no es una ficha que falta: queda sin marcar y la próxima corrida la pide.
+    if (html === null) {
+      failed++;
+      continue;
+    }
+    const parsed = parseTcrResolution(html, id);
     const exists = Boolean(parsed?.date);
     if (!exists) missing++;
     else ok++;
@@ -251,7 +283,7 @@ async function run(options: Options): Promise<void> {
 
   const secs = Math.round((Date.now() - started) / 1000);
   console.log(
-    `[tcr] listo en ${secs}s · fichas ${ok} · inexistentes ${missing} · de contrataciones con llamado ${procurement} · atadas ${matched} · ambiguas ${ambiguous}`
+    `[tcr] listo en ${secs}s · fichas ${ok} · inexistentes ${missing} · sin respuesta ${failed} · de contrataciones con llamado ${procurement} · atadas ${matched} · ambiguas ${ambiguous}`
   );
   if (options.dryRun) console.log("[tcr] --dry-run: no se escribió nada");
 }

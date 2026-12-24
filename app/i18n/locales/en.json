@@ -3227,7 +3227,7 @@
     },
     "warnTitle": "What this says and what it does not",
     "warnBody": "The Court’s online archive publishes only the VISTO: the case heading and which call was being examined. Whether the spending was formally observed, for how much and on what grounds, is in the ruling PDF alone — linked on every row. That is why this page says the Court ruled on that purchase, and never that it observed it: that would be inventing the verdict.",
-    "warnRange": "What has been read is also partial: the archive is walked in nightly batches, and today it covers rulings between {from} and {to}.",
+    "warnRange": "The archive the Court publishes on its own site runs from {from} to {to}. Later rulings are in the IMPO database, which this page does not read yet.",
     "searchLabel": "Search body, call or text",
     "includeUnlinked": "Include the ones that could not be tied",
     "countLabel": "{n} rulings",
