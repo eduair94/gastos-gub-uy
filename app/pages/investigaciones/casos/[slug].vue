@@ -246,6 +246,7 @@ useSeo(() => ({
         </div>
 
         <SourceList
+          class="u-follow"
           :title="t('casos.sec.fuentes')"
           :sources="sources"
         >

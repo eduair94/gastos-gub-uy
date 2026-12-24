@@ -344,6 +344,19 @@ h3 { font-size: var(--t-lg); letter-spacing: -0.01em; }
   border: 0;
 }
 
+// Columna lateral más corta que la principal: acompaña a quien lee en vez de
+// terminar y dejar el resto en blanco. Si no entra en la pantalla, se desplaza
+// adentro. Por debajo de 961px las grillas pasan a una sola columna.
+@media (min-width: 961px) {
+  .u-follow {
+    position: sticky;
+    top: calc(var(--header-h) + var(--s-4));
+    align-self: start;
+    max-height: calc(100dvh - var(--header-h) - var(--s-4) * 2 - var(--notice-h, 0px));
+    overflow-y: auto;
+  }
+}
+
 .u-container {
   width: 100%;
   max-width: var(--container);

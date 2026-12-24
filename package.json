@@ -44,6 +44,7 @@
     "build:vuetify-utilities": "node scripts/build-vuetify-utilities-subset.mjs",
     "check:vuetify-utilities": "node scripts/build-vuetify-utilities-subset.mjs --check",
     "check:layout": "node scripts/check-layout-guards.mjs",
+    "check:empty-space": "node scripts/check-empty-space.mjs",
     "check:freshness": "tsx scripts/check-freshness.ts",
     "refresh-tender-forecast": "tsx src/jobs/refresh-tender-forecast.ts",
     "import-sice-catalog": "tsx src/jobs/import-sice-catalog.ts",

@@ -134,9 +134,15 @@
   --s-4: 1rem;
   --s-5: 1.5rem;
   --s-6: 2rem;
-  --s-7: 3rem;
-  --s-8: 4rem;
-  --s-9: 6rem;
+  // Los tres pasos grandes separan bloques y secciones. Dos se suman entre el fin de
+  // una sección y el arranque de la otra: con 4rem y 6rem quedaban 200px vacíos.
+  // `npm run check:empty-space` mide el resultado.
+  --s-7: 2.5rem;
+  --s-8: 3rem;
+  --s-9: 4rem;
+
+  // Alto máximo de un mapa. Deja a la vista el mapa y lo que lo explica.
+  --map-max: clamp(17rem, 55vh, 26rem);
 
   // --- Form ----------------------------------------------
   --r-sm: 3px;

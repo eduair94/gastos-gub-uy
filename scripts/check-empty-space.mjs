@@ -1,0 +1,188 @@
+#!/usr/bin/env node
+/**
+ * Falla si una página deja una cantidad aberrante de espacio vacío.
+ *
+ *   npm run check:empty-space                                   # sitio en vivo, Chrome propio
+ *   npm run check:empty-space -- --base http://localhost:3600   # dev server
+ *   npm run check:empty-space -- --cdp http://127.0.0.1:19222   # un Chrome ya abierto
+ *   npm run check:empty-space -- --only analytics --part 1/3    # un recorte de rutas
+ *
+ * Recorre TODAS las rutas de `app/pages`. Una ruta nueva entra sola. Una ruta nueva
+ * con parámetro necesita un ejemplo en `scripts/lib/page-routes.mjs`: sin él, falla.
+ * Los topes viven en `scripts/lib/empty-space-limits.mjs`.
+ */
+import { spawn } from 'node:child_process'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { measureEmptySpace } from './lib/empty-space.mjs'
+import { LIMITS, SCREENS } from './lib/empty-space-limits.mjs'
+import { listPageRoutes } from './lib/page-routes.mjs'
+
+const argv = process.argv.slice(2)
+const arg = (name, fallback) => {
+  const i = argv.indexOf(`--${name}`)
+  return i === -1 ? fallback : argv[i + 1]
+}
+const BASE = arg('base', 'https://conlatuya.checkleaked.cc').replace(/\/$/, '')
+const CHROMES = [
+  process.env.CHROME_PATH,
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+]
+// Una carga por vez y con pausa: el sitio limita los pedidos por IP.
+const PAUSE_MS = 1200
+const SETTLE_MS = 1500
+const LOAD_MS = 30_000
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+/** Arranca un Chrome sin ventana y devuelve su dirección CDP. */
+async function launchChrome() {
+  const bin = CHROMES.find(path => path && existsSync(path))
+  if (!bin) throw new Error('No hay Chrome. Definí CHROME_PATH o pasá --cdp.')
+  const profile = mkdtempSync(join(tmpdir(), 'empty-space-'))
+  const child = spawn(bin, [
+    '--headless=new', '--remote-debugging-port=0', '--no-first-run', '--disable-gpu',
+    `--user-data-dir=${profile}`, 'about:blank',
+  ], { stdio: ['ignore', 'ignore', 'pipe'] })
+  const address = await new Promise((resolve, reject) => {
+    let out = ''
+    child.stderr.on('data', (chunk) => {
+      out += chunk
+      const hit = out.match(/ws:\/\/([^/]+)\//)
+      if (hit) resolve(`http://${hit[1]}`)
+    })
+    child.on('exit', code => reject(new Error(`Chrome salió con ${code}: ${out.slice(-400)}`)))
+    setTimeout(() => reject(new Error('Chrome no abrió el puerto en 20 s')), 20_000).unref()
+  })
+  const stop = async () => {
+    const gone = new Promise(resolve => child.once('exit', resolve))
+    child.kill()
+    await Promise.race([gone, sleep(5000)])
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  }
+  return { address, stop }
+}
+
+/** Conexión CDP mínima: manda comandos y espera eventos. */
+async function connect(url) {
+  const ws = new WebSocket(url)
+  await new Promise((resolve, reject) => {
+    ws.onopen = resolve
+    ws.onerror = () => reject(new Error(`No se pudo abrir ${url}`))
+  })
+  let id = 0
+  const pending = new Map()
+  const waiting = new Set()
+  ws.onmessage = ({ data }) => {
+    const m = JSON.parse(data)
+    if (m.id) {
+      pending.get(m.id)?.(m)
+      pending.delete(m.id)
+      return
+    }
+    for (const w of [...waiting]) w(m)
+  }
+  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+    const n = ++id
+    pending.set(n, m => (m.error ? reject(new Error(`${method}: ${m.error.message}`)) : resolve(m.result)))
+    ws.send(JSON.stringify({ id: n, method, params, ...(sessionId && { sessionId }) }))
+  })
+  const event = (method, sessionId, ms) => new Promise((resolve) => {
+    const done = (m) => {
+      waiting.delete(on)
+      clearTimeout(timer)
+      resolve(m)
+    }
+    const on = m => m.method === method && m.sessionId === sessionId && done(m)
+    const timer = setTimeout(() => done(null), ms)
+    waiting.add(on)
+  })
+  return { send, event, close: () => ws.close() }
+}
+
+/** Abre una ventana propia en un contexto vacío, sin tocar las de nadie más. */
+async function openPage(address) {
+  const { webSocketDebuggerUrl } = await (await fetch(`${address}/json/version`)).json()
+  const cdp = await connect(webSocketDebuggerUrl.replace(/^ws:\/\/[^/]+/, address.replace(/^http/, 'ws')))
+  const { browserContextId } = await cdp.send('Target.createBrowserContext', { disposeOnDetach: true })
+  const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank', newWindow: true, browserContextId })
+  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true })
+  const send = (method, params) => cdp.send(method, params, sessionId)
+  await send('Page.enable')
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  const evaluate = async (expression) => {
+    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
+    return result.value
+  }
+  return {
+    evaluate,
+    screen: s => send('Emulation.setDeviceMetricsOverride', { width: s.width, height: s.height, deviceScaleFactor: 1, mobile: false }),
+    async open(url) {
+      const loaded = cdp.event('Page.loadEventFired', sessionId, LOAD_MS)
+      const { errorText } = await send('Page.navigate', { url })
+      if (errorText) throw new Error(errorText)
+      if (!await loaded) throw new Error(`no terminó de cargar en ${LOAD_MS / 1000} s`)
+      // El contenido diferido entra recién cuando se lo ve: recorrer y volver arriba.
+      await evaluate(`(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms))
+        for (let y = 0, n = 0; y < document.documentElement.scrollHeight && n < 25; y += innerHeight * 2, n++) { scrollTo(0, y); await wait(40) }
+        scrollTo(0, 0)
+        await wait(${SETTLE_MS})
+        for (let n = 0; n < 40 && document.querySelector('main .v-skeleton-loader'); n++) await wait(250)
+      })()`)
+    },
+    async close() {
+      await cdp.send('Target.disposeBrowserContext', { browserContextId }).catch(() => {})
+      cdp.close()
+    },
+  }
+}
+
+const [part, parts] = arg('part', '1/1').split('/').map(Number)
+const only = arg('only', '')
+const routes = listPageRoutes()
+  .filter(r => r.path.includes(only))
+  .filter((_, i) => i % parts === part - 1)
+if (!routes.length) throw new Error(`Ninguna ruta coincide con --only ${only}`)
+
+const chrome = arg('cdp') ? { address: arg('cdp').replace(/\/$/, ''), stop: async () => {} } : await launchChrome()
+let page
+let bad = 0
+try {
+  page = await openPage(chrome.address)
+  for (const { file, path } of routes) {
+    try {
+      await page.screen(SCREENS[0])
+      await page.open(BASE + path)
+      for (const s of SCREENS) {
+        await page.screen(s)
+        await sleep(700)
+        const r = await page.evaluate(`(${measureEmptySpace})(${JSON.stringify(LIMITS)})`)
+        if (!r.ink) throw new Error(`en ${s.name} la página no pintó nada`)
+        if (argv.includes('--verbose')) console.log(`${path} ${s.name} alto=${r.height}`)
+        for (const f of r.found) {
+          bad++
+          console.error(`${path}  ${s.name}  ${f.kind} ${f.size}px (tope ${f.limit})  ${f.where}  y=${f.at}`)
+        }
+      }
+    }
+    catch (error) {
+      bad++
+      console.error(`${path}  no se pudo medir (${file}): ${error.message}`)
+    }
+    await sleep(PAUSE_MS)
+  }
+}
+finally {
+  await page?.close()
+  await chrome.stop()
+}
+if (bad) {
+  console.error(`\n${bad} hueco(s) sobre el tope en ${routes.length} páginas. Los topes: scripts/lib/empty-space-limits.mjs`)
+  process.exit(1)
+}
+console.log(`Espacio vacío bajo el tope en ${routes.length} páginas × ${SCREENS.length} pantallas.`)

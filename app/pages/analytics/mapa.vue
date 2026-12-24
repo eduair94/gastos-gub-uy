@@ -218,7 +218,7 @@ useSeo(() => ({
         <TreemapChart
           :groups="treeGroups"
           :label="t('mapa.title')"
-          :height="focus === 'all' ? 660 : 560"
+          :height="focus === 'all' ? 480 : 420"
         />
       </div>
 

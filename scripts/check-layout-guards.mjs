@@ -178,6 +178,24 @@ for (const file of files) {
     )
   }
 
+  // ---- 7. vertical space past the scale ---------------------------------
+  for (const b of blocks) {
+    for (const m of b.body.matchAll(/(?:^|[;\s])((?:padding|margin)(?:-(?:block|top|bottom)(?:-start|-end)?)?|(?:min-)?height)\s*:\s*([^;]+)/g)) {
+      const [, prop, value] = m
+      const box = prop.endsWith("height")
+      if (box && prop !== "min-height") continue
+      const px = [...value.matchAll(/(\d*\.?\d+)(px|rem|vh|dvh|svh)\b/g)]
+        .map((x) => Number(x[1]) * (x[2] === "px" ? 1 : x[2] === "rem" ? 16 : 9))
+      if (!px.some((n) => n > (box ? 500 : 64))) continue
+      add(
+        rel(file),
+        "empty-space",
+        `"${b.sel}" sets ${prop}: ${value.trim()} — a blank block on the page`,
+        "use the --s-* scale (it stops at 4rem) and let the content set the height",
+      )
+    }
+  }
+
   // ---- 4. numbered pager ----------------------------------------------
   if (/<v-pagination\b|<VPagination\b/.test(markup)) {
     add(

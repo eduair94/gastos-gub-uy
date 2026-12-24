@@ -81,7 +81,7 @@ withDefaults(defineProps<{
 
   .inv-split--sticky .inv-split__aside {
     position: sticky;
-    top: var(--s-7);
+    top: calc(var(--header-h) + var(--s-4));
   }
 }
 </style>

@@ -67,7 +67,7 @@ const canConfirm = computed(() => state.value === 'confirm' || state.value === '
 </template>
 
 <style scoped>
-.unsub { display: grid; place-items: center; min-height: 60vh; padding-block: var(--s-8); }
+.unsub { display: grid; place-items: center; padding-block: var(--s-8); }
 .unsub__card { width: min(100%, 560px); padding: var(--s-6); }
 .unsub__card h1 { margin: var(--s-2) 0 var(--s-3); font-family: var(--font-display); }
 .unsub__go { margin: 0 var(--s-3) var(--s-3) 0; }

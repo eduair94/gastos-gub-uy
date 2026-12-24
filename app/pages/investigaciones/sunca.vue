@@ -380,7 +380,7 @@ const leakFacts = computed(() => [
       alt
       :title="c.escala.titulo"
     >
-      <InvSplit>
+      <InvSplit sticky>
         <div class="inv-prose">
           <p
             v-for="(p, i) in c.escala.parrafos"

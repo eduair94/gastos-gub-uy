@@ -1,0 +1,34 @@
+name: Espacio vacío (sitio en vivo)
+
+# Después de cada deploy, abre todas las páginas en un Chrome y falla si alguna deja un
+# hueco sobre el tope. Corre en un runner de GitHub: no carga la caja de producción con
+# el navegador. Las páginas entran solas desde app/pages. Ver scripts/check-empty-space.mjs.
+
+on:
+  workflow_run:
+    workflows: ["Deploy dashboard (167)"]
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: empty-space
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/3", "2/3", "3/3"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/check-empty-space.mjs --part ${{ matrix.part }}

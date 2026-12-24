@@ -306,162 +306,156 @@ useSeo(() => ({
         <h2 class="cmp__h ma-0 mb-4">
           {{ t('comparativa.providersTitle') }}
         </h2>
-        <v-row>
-          <v-col
+        <div class="pcards">
+          <v-card
             v-for="p in [...core, ...opaque]"
             :key="p.id"
-            cols="12"
-            md="6"
+            tag="article"
+            border
+            rounded="md"
+            class="pcard pa-4"
+            :class="{ 'pcard--reco': p.id === RECOMMENDATION.providerId }"
           >
-            <v-card
-              tag="article"
-              height="100%"
-              border
-              rounded="md"
-              class="pcard pa-4"
-              :class="{ 'pcard--reco': p.id === RECOMMENDATION.providerId }"
-            >
-              <header class="pcard__head">
-                <h3>
-                  <a
-                    :href="p.url"
-                    target="_blank"
-                    rel="noopener nofollow"
-                  >{{ p.name }}</a>
-                </h3>
-                <v-chip
-                  class="pcard__conf"
-                  :class="`pcard__conf--${p.confidence}`"
-                  size="x-small"
-                >
-                  {{ t(`comparativa.confidence.${p.confidence}`) }}
-                </v-chip>
-              </header>
-              <p class="pcard__tag">
-                {{ bi(p.tagline) }}
-              </p>
-              <p class="pcard__focus u-muted">
-                {{ bi(p.countryFocus) }}
-              </p>
-              <p class="pcard__age u-muted">
-                <v-icon size="13">
-                  mdi-calendar-clock
-                </v-icon>
-                <span>{{ established(p).year ? t('comparativa.onlineSince', { year: established(p).year }) : t('comparativa.noDate') }}</span>
-                <span class="pcard__agebasis">· {{ established(p).basis }}</span>
-              </p>
-
-              <ul class="pcard__plans mb-3">
-                <li
-                  v-for="pl in p.plans"
-                  :key="pl.name"
-                >
-                  <span class="pcard__plan">{{ pl.name }}</span>
-                  <span class="pcard__price">{{ pl.priceText }}</span>
-                  <span
-                    v-if="pesoText(pl.amount, pl.currency)"
-                    class="pcard__approx"
-                  >{{ pesoText(pl.amount, pl.currency) }}</span>
-                  <span
-                    v-if="pl.currencyInferred"
-                    class="pcard__flag"
-                  >{{ t('comparativa.currencyInferred') }}</span>
-                </li>
-              </ul>
-
-              <div class="d-flex flex-wrap ga-1 mb-3">
-                <v-chip
-                  v-if="p.features.aiPliego === 'si'"
-                  class="chipf"
-                  size="x-small"
-                >
-                  {{ t('comparativa.featAi') }}
-                </v-chip>
-                <v-chip
-                  v-if="p.features.legalAdvisory === 'si'"
-                  class="chipf chipf--legal"
-                  size="x-small"
-                >
-                  {{ t('comparativa.featLegal') }}
-                </v-chip>
-                <v-chip
-                  v-if="p.features.bidTooling === 'si'"
-                  class="chipf"
-                  size="x-small"
-                >
-                  {{ t('comparativa.featBid') }}
-                </v-chip>
-                <v-chip
-                  v-if="p.features.whatsappTelegram === 'si'"
-                  class="chipf"
-                  size="x-small"
-                >
-                  WhatsApp
-                </v-chip>
-                <v-chip
-                  v-if="p.features.api === 'si'"
-                  class="chipf"
-                  size="x-small"
-                >
-                  API
-                </v-chip>
-              </div>
-
-              <p class="pcard__row">
-                <strong>{{ t('comparativa.coverageLabel') }}:</strong> {{ bi(p.coverage) }}
-              </p>
-              <p class="pcard__row">
-                <strong>{{ t('comparativa.legalLabel') }}:</strong> {{ bi(p.legalValidation) }}
-              </p>
-
-              <div
-                v-if="p.includedSupport"
-                class="pcard__support"
-              >
-                <strong>{{ t('comparativa.includedSupportLabel') }}</strong>
-                <p>{{ bi(p.includedSupport.description) }}</p>
-                <small>{{ t('comparativa.confirmedByProvider', { date: p.includedSupport.confirmedOn }) }}</small>
-              </div>
-
-              <ul
-                v-if="p.caveats?.length"
-                class="pcard__caveats"
-              >
-                <li
-                  v-for="(c, i) in p.caveats"
-                  :key="i"
-                >
-                  {{ bi(c) }}
-                </li>
-              </ul>
-
-              <p class="pcard__src u-muted">
-                {{ t('comparativa.sourcesLabel') }}:
+            <header class="pcard__head">
+              <h3>
                 <a
-                  v-for="(s, i) in p.sources"
-                  :key="i"
-                  :href="s"
+                  :href="p.url"
                   target="_blank"
                   rel="noopener nofollow"
-                >[{{ i + 1 }}]</a>
-              </p>
+                >{{ p.name }}</a>
+              </h3>
+              <v-chip
+                class="pcard__conf"
+                :class="`pcard__conf--${p.confidence}`"
+                size="x-small"
+              >
+                {{ t(`comparativa.confidence.${p.confidence}`) }}
+              </v-chip>
+            </header>
+            <p class="pcard__tag">
+              {{ bi(p.tagline) }}
+            </p>
+            <p class="pcard__focus u-muted">
+              {{ bi(p.countryFocus) }}
+            </p>
+            <p class="pcard__age u-muted">
+              <v-icon size="13">
+                mdi-calendar-clock
+              </v-icon>
+              <span>{{ established(p).year ? t('comparativa.onlineSince', { year: established(p).year }) : t('comparativa.noDate') }}</span>
+              <span class="pcard__agebasis">· {{ established(p).basis }}</span>
+            </p>
 
-              <v-btn
-                v-if="p.reachable"
-                class="mt-3"
-                :href="p.url"
+            <ul class="pcard__plans mb-3">
+              <li
+                v-for="pl in p.plans"
+                :key="pl.name"
+              >
+                <span class="pcard__plan">{{ pl.name }}</span>
+                <span class="pcard__price">{{ pl.priceText }}</span>
+                <span
+                  v-if="pesoText(pl.amount, pl.currency)"
+                  class="pcard__approx"
+                >{{ pesoText(pl.amount, pl.currency) }}</span>
+                <span
+                  v-if="pl.currencyInferred"
+                  class="pcard__flag"
+                >{{ t('comparativa.currencyInferred') }}</span>
+              </li>
+            </ul>
+
+            <div class="d-flex flex-wrap ga-1 mb-3">
+              <v-chip
+                v-if="p.features.aiPliego === 'si'"
+                class="chipf"
+                size="x-small"
+              >
+                {{ t('comparativa.featAi') }}
+              </v-chip>
+              <v-chip
+                v-if="p.features.legalAdvisory === 'si'"
+                class="chipf chipf--legal"
+                size="x-small"
+              >
+                {{ t('comparativa.featLegal') }}
+              </v-chip>
+              <v-chip
+                v-if="p.features.bidTooling === 'si'"
+                class="chipf"
+                size="x-small"
+              >
+                {{ t('comparativa.featBid') }}
+              </v-chip>
+              <v-chip
+                v-if="p.features.whatsappTelegram === 'si'"
+                class="chipf"
+                size="x-small"
+              >
+                WhatsApp
+              </v-chip>
+              <v-chip
+                v-if="p.features.api === 'si'"
+                class="chipf"
+                size="x-small"
+              >
+                API
+              </v-chip>
+            </div>
+
+            <p class="pcard__row">
+              <strong>{{ t('comparativa.coverageLabel') }}:</strong> {{ bi(p.coverage) }}
+            </p>
+            <p class="pcard__row">
+              <strong>{{ t('comparativa.legalLabel') }}:</strong> {{ bi(p.legalValidation) }}
+            </p>
+
+            <div
+              v-if="p.includedSupport"
+              class="pcard__support"
+            >
+              <strong>{{ t('comparativa.includedSupportLabel') }}</strong>
+              <p>{{ bi(p.includedSupport.description) }}</p>
+              <small>{{ t('comparativa.confirmedByProvider', { date: p.includedSupport.confirmedOn }) }}</small>
+            </div>
+
+            <ul
+              v-if="p.caveats?.length"
+              class="pcard__caveats"
+            >
+              <li
+                v-for="(c, i) in p.caveats"
+                :key="i"
+              >
+                {{ bi(c) }}
+              </li>
+            </ul>
+
+            <p class="pcard__src u-muted">
+              {{ t('comparativa.sourcesLabel') }}:
+              <a
+                v-for="(s, i) in p.sources"
+                :key="i"
+                :href="s"
                 target="_blank"
                 rel="noopener nofollow"
-                variant="text"
-                color="primary"
-                size="small"
-                append-icon="mdi-open-in-new"
-              >
-                {{ t('comparativa.visitSite') }}
-              </v-btn>
-            </v-card>
-          </v-col>
-        </v-row>
+              >[{{ i + 1 }}]</a>
+            </p>
+
+            <v-btn
+              v-if="p.reachable"
+              class="mt-3"
+              :href="p.url"
+              target="_blank"
+              rel="noopener nofollow"
+              variant="text"
+              color="primary"
+              size="small"
+              append-icon="mdi-open-in-new"
+            >
+              {{ t('comparativa.visitSite') }}
+            </v-btn>
+          </v-card>
+        </div>
       </section>
 
       <!-- Regional aggregators -->
@@ -657,6 +651,10 @@ useSeo(() => ({
 .pcard__tag { font-size: var(--t-sm); margin: var(--s-2) 0 var(--s-1); }
 .pcard__focus { font-size: var(--t-xs); margin: 0 0 var(--s-1); }
 .pcard__age { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: var(--t-xs); margin: 0 0 var(--s-3); }
+/* Columnas y no una grilla: cada servicio dice lo que tiene, y emparejar los altos
+   dejaba 370px en blanco en la ficha más corta. */
+.pcards { columns: 2; column-gap: var(--s-5); }
+.pcards > .pcard { break-inside: avoid; margin-bottom: var(--s-5); }
 .pcard__plans { list-style: none; padding: 0; }
 .pcard__plans li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); padding: var(--s-1) 0; border-bottom: 1px dashed var(--rule); }
 .pcard__plan { font-family: var(--font-mono); font-size: var(--t-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); min-width: 84px; }
@@ -704,6 +702,7 @@ useSeo(() => ({
 /* Responsive */
 .chero__title { font-size: clamp(1.7rem, 6vw, var(--t-3xl)); }
 @media (max-width: 959px) {
+  .pcards { columns: 1; }
   .cmp__matrix :deep(.v-table__wrapper > table) { display: block; }
   .cmp__matrix :deep(.v-table__wrapper > table > tbody) {
     display: flex;

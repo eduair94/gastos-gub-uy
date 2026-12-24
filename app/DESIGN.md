@@ -34,9 +34,9 @@ spacing:
   4: 1rem
   5: 1.5rem
   6: 2rem
-  7: 3rem
-  8: 4rem
-  9: 6rem
+  7: 2.5rem
+  8: 3rem
+  9: 4rem
 components:
   button:
     background: "{colors.celesteDeep}"
@@ -159,6 +159,13 @@ The first viewport should communicate:
 Use `--s-1..--s-9` for spacing. Prefer dense but calm information: compact
 controls, visible group boundaries, predictable field labels and progressive
 disclosure for secondary evidence.
+
+**Empty space has a ceiling.** `npm run check:empty-space` opens every route at
+three widths and fails on: a blank band across the content over 160px, a column
+that ends more than 320px before its neighbour, and a map taller than 75% of the
+screen. When a side column is shorter than the main one, give it `.u-follow`: it
+travels with the reader. When two blocks side by side differ in length, stack
+them or flow them in CSS columns. A map takes its height from `--map-max`.
 
 **The scale stops at `--s-9`.** Naming `var(--s-10)` or higher makes the whole
 declaration invalid, so the browser drops it and the element silently loses that

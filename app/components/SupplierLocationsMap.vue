@@ -497,7 +497,7 @@ onBeforeUnmount(() => {
     <div
       ref="el"
       class="supplier-map"
-      :style="{ height: `${height}px` }"
+      :style="{ height: `min(${height}px, 70vh)` }"
       role="region"
       :aria-label="t('contacts.map.aria')"
     />

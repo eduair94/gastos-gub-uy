@@ -54,7 +54,7 @@ const layerBars = computed(() =>
 const yearBars = computed(() =>
   (d.value?.byYear ?? [])
     .filter((y: any) => y.total > 0)
-    .map((y: any) => ({ label: String(y.year), value: y.total })),
+    .map((y: any) => ({ year: Number(y.year), value: y.total })),
 )
 
 /** Advertising is the largest layer once the lump-sum artifacts are removed. */
@@ -383,7 +383,10 @@ useSeo(() => ({
           :help="c.chartYearsHelp"
           :scroll="false"
         >
-          <SpendBars :items="yearBars" />
+          <YearBars
+            :data="yearBars"
+            :height="280"
+          />
         </ChartBlock>
       </div>
 

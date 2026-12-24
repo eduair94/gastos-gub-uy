@@ -191,6 +191,7 @@ useSeo(() => ({
 
         <!-- Sources -->
         <SourceList
+          class="u-follow"
           :title="t('curros.sourcesTitle')"
           :sources="sources"
         />

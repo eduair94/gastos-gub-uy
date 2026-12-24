@@ -357,7 +357,7 @@ function docHref(d: { url?: string }): string {
           <CallBenchmarks :benchmarks="(benchmarks as any)" />
         </div>
 
-        <aside class="calldetail__aside">
+        <aside class="calldetail__aside u-follow">
           <CallContact
             :contact="(call as any).contact"
             :organism="call.buyer?.name"

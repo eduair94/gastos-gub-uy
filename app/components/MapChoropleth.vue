@@ -67,7 +67,7 @@ const label = (id: string) => (props.labelFor ? props.labelFor(id) : id)
   width: 100%;
   height: auto;
   display: block;
-  max-height: 620px;
+  max-height: var(--map-max);
 }
 .choro__dept {
   stroke: var(--surface, #fff);

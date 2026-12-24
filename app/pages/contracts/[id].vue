@@ -2468,7 +2468,7 @@ useSeo(() => ({
         </div>
 
         <!-- ===== Aside ===== -->
-        <aside class="grid__side">
+        <aside class="grid__side u-follow">
           <CallContact
             class="block"
             :contact="(contract as any)?.contact"
