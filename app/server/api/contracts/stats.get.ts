@@ -479,7 +479,7 @@ export default defineEventHandler(async (event) => {
     // which looks like the site is broken. Degrade to the cheap, exact
     // facts instead and flag that the money aggregates were skipped.
     if (message.includes('operation exceeded time limit') || message.includes('MaxTimeMSExpired')) {
-      const data = await degradedStats(query, filters).catch(() => null)
+      const data = await degradedStats(query, filters).catch(nullOnTimeLimit)
       if (data) return { success: true, data }
       throw createError({
         statusCode: 503,
