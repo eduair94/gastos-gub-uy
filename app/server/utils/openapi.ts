@@ -287,10 +287,9 @@ export const openApiDocument = {
           + 'example for a concession. `income` reports how many there are and their total.\n\n'
           + '**`avgValue` averages only contracts that have an amount** — it is not `totalValue / count`. '
           + 'Compare against `meta.countWithAmount`.\n\n'
-          + '**`topSuppliers` values are an upper bound.** A release stores one amount, not one per '
-          + 'supplier, so a release with several suppliers contributes its full amount to each of them. '
-          + 'The ranking is meaningful; the absolute values are inflated for multi-supplier releases. '
-          + '`topBuyers` is not affected.',
+          + '**A purchase can have several suppliers.** `topSuppliers` adds up what each supplier won, not '
+          + 'the whole purchase. With a supplier filter, `totalValue`, `byYear` and `topBuyers` still '
+          + 'describe the whole purchases, and `supplierShare` reports the part of the chosen suppliers.',
         parameters: [
           { name: 'search', in: 'query', schema: { type: 'string', maxLength: 120 }, example: 'relojes' },
           { name: 'year', in: 'query', schema: { type: 'integer' }, example: 2024 },
@@ -1304,11 +1303,18 @@ export const openApiDocument = {
           },
           topSuppliers: {
             type: 'array',
-            description: 'Top 5 suppliers by summed value. Empty when unfiltered. **`value` is an upper '
-              + 'bound:** a release amount is not apportioned across its suppliers, so a multi-supplier '
-              + 'release credits its full amount to each one. Ranking is meaningful; absolute values are '
-              + 'inflated.',
+            description: 'Top 5 suppliers by what each one won. Empty when unfiltered.',
             items: { $ref: '#/components/schemas/NamedBucket' },
+          },
+          supplierShare: {
+            type: 'object',
+            description: 'Only with a supplier filter without `*`. What the chosen suppliers won within the '
+              + 'matched purchases. The other suppliers of a shared purchase are left out.',
+            properties: {
+              totalValue: { type: 'number' },
+              byYear: { type: 'array', items: { type: 'object' } },
+              topBuyers: { type: 'array', items: { $ref: '#/components/schemas/NamedBucket' } },
+            },
           },
           meta: { $ref: '#/components/schemas/ContractStatsMeta' },
         },
@@ -1351,7 +1357,7 @@ export const openApiDocument = {
           },
           countWithAmount: { type: 'integer', description: 'Filtered only — how many matched contracts have an amount, i.e. the denominator behind `avgValue`.' },
           avgValueBasis: { type: 'string', description: 'Filtered only.', example: 'contracts with a recorded amount' },
-          topSuppliersValueBasis: { type: 'string', description: 'Filtered only.', example: 'upper bound; release amount is not apportioned across suppliers' },
+          topSuppliersValueBasis: { type: 'string', description: 'Filtered only.', example: 'each supplier adds up its own awards, not the whole purchase' },
         },
       },
       FiltersMeta: {

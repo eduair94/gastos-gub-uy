@@ -1,5 +1,6 @@
 import { createError } from 'h3'
 import type { PipelineStage } from 'mongoose'
+import { supplierShares } from '../../../shared/utils/award-amounts'
 import { ReleaseModel } from '../../../shared/models/release'
 import { buildContractFilters, toMatchDocument } from '../api/contracts/index.get'
 import { connectToDatabase, mongoose } from './database'
@@ -102,12 +103,11 @@ export async function runCrossReference(
       { $group: { _id: '$sourceYear', count: { $sum: 1 }, value: { $sum: SPENT_AMOUNT } } },
       { $sort: { _id: 1 } },
     ],
-    // El monto es por release, no por proveedor: una adjudicación con varios
-    // proveedores suma su monto entero a cada uno. El orden vale; el valor es un techo.
+    // Cada proveedor suma lo que ganó, no la compra entera.
     suppliers: [
-      { $unwind: '$awards' },
-      { $unwind: '$awards.suppliers' },
-      { $group: { _id: '$awards.suppliers.name', value: { $sum: SPENT_AMOUNT }, count: { $sum: 1 } } },
+      { $project: { share: supplierShares(SPENT_AMOUNT) } },
+      { $unwind: '$share' },
+      { $group: { _id: '$share.name', value: { $sum: '$share.value' }, count: { $sum: 1 } } },
       { $sort: { value: -1 } },
       { $limit: 10 },
     ],

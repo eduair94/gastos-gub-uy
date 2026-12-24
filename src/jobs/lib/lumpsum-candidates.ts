@@ -80,14 +80,20 @@ export interface OfficialTotalCheck {
   storedTotal: number;
   storedCurrency: string;
   verified: boolean;
+  resolutionRead?: boolean | undefined;
   checkedAt: Date;
 }
 
-/** Falta comparar: nunca se leyó, cambió el total o su moneda, o la ficha no respondió hace un mes. */
-export function needsCheck(release: AnyRelease, previous: OfficialTotalCheck | undefined, now = new Date()): boolean {
+/** Falta leer la ficha: nunca se leyó, cambió el total o su moneda, o la ficha no respondió hace un mes. */
+export function needsPage(release: AnyRelease, previous: OfficialTotalCheck | undefined, now = new Date()): boolean {
   const stored = storedTotal(release);
   if (!previous || previous.storedTotal !== stored?.amount || previous.storedCurrency !== stored.currency) return true;
   return !previous.verified && now.getTime() - previous.checkedAt.getTime() > UNVERIFIED_RETRY_DAYS * 86_400_000;
+}
+
+/** Falta comparar contra la ficha, o contra la resolución si la ficha coincidió con el feed. */
+export function needsCheck(release: AnyRelease, previous: OfficialTotalCheck | undefined, now = new Date()): boolean {
+  return needsPage(release, previous, now) || (previous?.verified === true && !previous.resolutionRead);
 }
 
 /** Verdadero cuando el total calculado supera tanto al oficial que es un artefacto. */

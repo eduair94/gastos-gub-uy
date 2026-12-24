@@ -226,19 +226,22 @@ const firstDate = computed(() => contractDate(firstRes.value?.data?.contracts?.[
 const activeYears = computed(() => [...(supplier.value?.years ?? [])].sort((a, b) => a - b))
 
 // ---- Guarded breakdowns -------------------------------------------
+/** Lo que ganó este proveedor. El resto de `stats` describe las compras enteras, con lo que ganaron otros. */
+const share = computed(() => stats.value?.supplierShare ?? null)
+
 const byYear = computed(() =>
-  (stats.value?.byYear ?? [])
+  (share.value?.byYear ?? [])
     .filter((d: any) => d.year && (d.value ?? 0) > 0)
     .sort((a: any, b: any) => a.year - b.year),
 )
 
 const byBuyer = computed(() =>
-  (stats.value?.topBuyers ?? []).filter((b: any) => (b.value ?? 0) > 0),
+  (share.value?.topBuyers ?? []).filter((b: any) => (b.value ?? 0) > 0),
 )
 
 /** Share of revenue taken by the single largest buyer, within one basis. */
 const concentration = computed(() => {
-  const total = stats.value?.totalValue ?? 0
+  const total = share.value?.totalValue ?? 0
   const top = byBuyer.value[0]
   if (!top || !(total > 0)) return null
   return { name: top.name, pct: Math.round((top.value / total) * 100) }

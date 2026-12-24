@@ -12,7 +12,7 @@ export interface VerifiedOverride {
   source: "comprasestatales";
   /** The government page the total was read from. */
   sourceUrl: string;
-  /** "Monto Total de la Compra" as published, in its own currency. */
+  /** "Monto Total de la Compra" as published, or the total the signed resolution states. Own currency. */
   officialTotal: number;
   officialCurrency: string;
   /** `YYYY-MM` whose BCU rate converted officialTotal to UYU. */
@@ -21,7 +21,8 @@ export interface VerifiedOverride {
   previousPrimaryAmount: number | null;
   previousComputedTotal: number | null;
   verifiedAt: Date;
-  reason: "lumpsum-in-unit-price";
+  /** `stated-in-resolution`: la ficha repetía el error y el total salió de la resolución firmada. */
+  reason: "lumpsum-in-unit-price" | "stated-in-resolution";
 }
 
 /**

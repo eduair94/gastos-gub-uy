@@ -1,4 +1,5 @@
 import { defineEventHandler, getQuery } from 'h3'
+import { withoutWithdrawnNotes } from '../../../../shared/daily/withdrawn'
 import { NewsletterDailyIssueModel } from '../../../../shared/models/newsletter_daily_issue'
 import { NewsletterIssueModel } from '../../../../shared/models/newsletter_issue'
 import { connectToDatabase } from '../../utils/database'
@@ -39,7 +40,7 @@ export default defineEventHandler(async (event) => {
 
   const merged = [
     ...weekly.map(i => ({ ...i, kind: 'weekly' as const })),
-    ...daily.map(i => ({ ...i, kind: 'daily' as const, noteCount: (i.notes ?? []).length })),
+    ...daily.map(withoutWithdrawnNotes).map(i => ({ ...i, kind: 'daily' as const, noteCount: (i.notes ?? []).length })),
   ].sort((a, b) => new Date(b.periodStart).getTime() - new Date(a.periodStart).getTime())
 
   const total = merged.length

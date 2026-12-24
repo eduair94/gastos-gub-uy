@@ -16,6 +16,8 @@ export interface IOfficialTotalCheck {
   officialCurrency?: string | undefined;
   /** Falso cuando la ficha no dio un total comparable. */
   verified: boolean;
+  /** También se leyó la resolución firmada, que decide cuando la ficha repite el error del feed. */
+  resolutionRead?: boolean | undefined;
   checkedAt: Date;
 }
 
@@ -27,6 +29,7 @@ const OfficialTotalCheckSchema = new Schema<IOfficialTotalCheck>(
     officialTotal: { type: Number },
     officialCurrency: { type: String },
     verified: { type: Boolean, required: true },
+    resolutionRead: { type: Boolean },
     checkedAt: { type: Date, required: true },
   },
   { collection: "official_total_checks" },

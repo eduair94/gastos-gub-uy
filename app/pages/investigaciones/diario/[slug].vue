@@ -25,7 +25,12 @@ const { data: res, error } = await useFetch<any>(`/api/investigaciones/diario/${
 throwDetailFetchError(error.value, !!res.value?.data, 'Nota no encontrada')
 
 const note = computed<any>(() => res.value!.data)
-const text = computed(() => (locale.value === 'en' ? (note.value.en ?? note.value.es) : note.value.es))
+/** Una nota retirada no trae su texto: la página dice por qué se retiró. Ver shared/daily/withdrawn.ts. */
+const withdrawn = computed<string | null>(() => note.value.withdrawn ?? null)
+const text = computed(() => {
+  if (withdrawn.value) return { title: t('dailyNote.withdrawnTitle'), dek: t('dailyNote.withdrawnDek') }
+  return (locale.value === 'en' && note.value.en) || note.value.es
+})
 
 const personLd = usePersonLd()
 const orgLd = useOrgLd()
@@ -40,20 +45,23 @@ useSeo(() => ({
   description: text.value.dek.slice(0, 155),
   path: `/investigaciones/diario/${note.value.slug}`,
   type: 'article',
+  noindex: withdrawn.value !== null,
   kicker: 'Investigaciones',
-  jsonLd: [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'Article',
-      'headline': text.value.title,
-      'description': text.value.dek.slice(0, 155),
-      'author': personLd,
-      'publisher': orgLd,
-      'datePublished': note.value.publishedAt,
-      'dateModified': note.value.publishedAt,
-    },
-    breadcrumbLd,
-  ],
+  jsonLd: withdrawn.value
+    ? undefined
+    : [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          'headline': text.value.title,
+          'description': text.value.dek.slice(0, 155),
+          'author': personLd,
+          'publisher': orgLd,
+          'datePublished': note.value.publishedAt,
+          'dateModified': note.value.publishedAt,
+        },
+        breadcrumbLd,
+      ],
 }))
 
 const nf = computed(() => new Intl.NumberFormat(locale.value === 'en' ? 'en-US' : 'es-UY', { maximumFractionDigits: 0 }))
@@ -92,7 +100,33 @@ const L = computed(() => locale.value === 'en'
 </script>
 
 <template>
-  <div class="inv">
+  <div
+    v-if="withdrawn"
+    class="inv"
+  >
+    <InvCover
+      tone="celeste"
+      :title="text.title"
+      :dek="text.dek"
+      :fields="[{ label: t('inv.file.periodo'), value: note.dayKey }]"
+    />
+    <InvSection alt>
+      <div class="inv-prose">
+        <p>{{ t(`dailyNote.reason.${withdrawn}`) }}</p>
+        <p>{{ t('dailyNote.fixed') }}</p>
+        <p>
+          <NuxtLink :to="localePath('/investigaciones/diario')">
+            {{ t('dailyNote.toList') }}
+          </NuxtLink>
+        </p>
+      </div>
+    </InvSection>
+  </div>
+
+  <div
+    v-else
+    class="inv"
+  >
     <InvCover
       tone="celeste"
       :kicker="L.auto"

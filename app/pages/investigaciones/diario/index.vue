@@ -96,6 +96,12 @@ const nf = computed(() => new Intl.NumberFormat(locale.value === 'en' ? 'en-US' 
     </InvSection>
 
     <InvSection>
+      <p
+        v-if="res?.data?.withdrawn && page === 1"
+        class="dia-withdrawn"
+      >
+        {{ t('dailyNote.withdrawnCount', { n: nf.format(res.data.withdrawn) }) }}
+      </p>
       <PaginatedList
         :page="page"
         :total-pages="pagination.pages"
@@ -142,6 +148,12 @@ const nf = computed(() => new Intl.NumberFormat(locale.value === 'en' ? 'en-US' 
 </template>
 
 <style scoped lang="scss">
+.dia-withdrawn {
+  margin: 0 0 var(--s-5);
+  max-width: 68ch;
+  color: var(--muted);
+}
+
 .dia-list {
   list-style: none;
   margin: 0;

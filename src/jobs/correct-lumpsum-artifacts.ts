@@ -14,6 +14,12 @@
  *
  * Anything uncertain is SKIPPED and logged. Nothing is ever estimated.
  *
+ * LA RESOLUCIÓN FIRMADA
+ *
+ * La ficha multiplica igual que el feed, así que a veces repite el error. Cuando la ficha coincide con
+ * el feed, el job lee la resolución adjunta (la de reiteración y después la de adjudicación). Si el
+ * documento dice un total cien veces menor, vale el documento. La regla está en lib/stated-total.ts.
+ *
  * INCREMENTAL
  *
  * Each comparison is remembered in `official_total_checks`. A page already read is
@@ -59,9 +65,13 @@ import {
   isLumpsumSuspect,
   LUMPSUM_DEFAULTS,
   needsCheck,
+  needsPage,
   storedTotal,
   type OfficialTotalCheck,
 } from "./lib/lumpsum-candidates";
+import { createSiteReader } from "./lib/comprasestatales-reader";
+import { officialDocumentText } from "./lib/official-document";
+import { STATED_RATIO_MIN, statedTotal, type StatedTotal } from "./lib/stated-total";
 
 const DELAY_MS = 1200;
 /** El sitio oficial está caído: seguir sólo demora la analítica que espera detrás. */
@@ -140,6 +150,27 @@ async function loadChecks(): Promise<Map<string, OfficialTotalCheck>> {
   return new Map(rows.map((r) => [r._id, r]));
 }
 
+/** Los adjuntos que declaran el total, del más directo al más largo. */
+const RESOLUTION_TYPES = ["reiteracionGasto", "awardNotice"];
+
+/** El total que dice la resolución. `null` si no hay documento, si es un escaneo o si no lo declara. */
+async function readStatedTotal(release: any, readFile: ReturnType<typeof createSiteReader>): Promise<(StatedTotal & { url: string }) | null> {
+  const suppliers = new Set((release.awards ?? []).flatMap((a: any) => (a.suppliers ?? []).map((s: any) => s.id)));
+  // Con varios ganadores, el mayor importe rotulado puede ser el de uno solo.
+  if (suppliers.size !== 1) return null;
+  const documents = (release.awards ?? []).flatMap((a: any) => a.documents ?? []);
+  for (const type of RESOLUTION_TYPES) {
+    const url = documents.find((d: any) => d.documentType === type)?.url;
+    if (!url) continue;
+    const { body } = await readFile(url);
+    await sleep(DELAY_MS);
+    // Un archivo ilegible no aporta: el total del feed queda como está.
+    const stated = body && statedTotal(await officialDocumentText(body).catch(() => ""));
+    if (stated) return { ...stated, url };
+  }
+  return null;
+}
+
 /**
  * The month whose BCU rate `toNominalUyu()` (shared/utils/real-value.ts)
  * ACTUALLY applied — mirrors that module's private `rateForMonth()` fallback
@@ -207,7 +238,7 @@ async function main(): Promise<void> {
 
   const filter: Record<string, unknown> = only ? { id: only } : candidateMatchStage();
   const pool = (await ReleaseModel
-    .find(filter, { id: 1, ocid: 1, date: 1, tag: 1, amount: 1 })
+    .find(filter, { id: 1, ocid: 1, date: 1, tag: 1, amount: 1, "awards.documents": 1, "awards.suppliers.id": 1 })
     .sort({ "amount.primaryAmount": -1 })
     .lean()) as any[];
   // Un release pedido por nombre se compara siempre, aunque ya se haya leído su ficha.
@@ -220,19 +251,23 @@ async function main(): Promise<void> {
   const rateTable = await loadRateTable();
   console.log(`   rate table: ${Object.keys(rateTable.byMonth).length} months`);
 
+  const readFile = createSiteReader({ timeoutMs: 30_000 });
   let failuresInARow = 0;
   let corrected = 0, notSuspect = 0, notArtifact = 0, noIdCompra = 0, unverified = 0, noRate = 0, skipped = 0;
 
   /** Recuerda la comparación. Una corrida de prueba no escribe nada. */
-  const remember = async (release: any, official: { amount: number; currency: string } | null, verified: boolean) => {
+  const remember = async (release: any, official: { amount: number; currency: string } | null, verified: boolean, resolutionRead = false) => {
     const stored = storedTotal(release);
     if (!commit || !stored) return;
-    await OfficialTotalCheckModel.replaceOne({ _id: release.id }, {
-      storedTotal: stored.amount,
-      storedCurrency: stored.currency,
-      ...(official ? { officialTotal: official.amount, officialCurrency: official.currency } : {}),
-      verified,
-      checkedAt: new Date(),
+    await OfficialTotalCheckModel.updateOne({ _id: release.id }, {
+      $set: {
+        storedTotal: stored.amount,
+        storedCurrency: stored.currency,
+        ...(official ? { officialTotal: official.amount, officialCurrency: official.currency } : {}),
+        verified,
+        resolutionRead,
+        checkedAt: new Date(),
+      },
     }, { upsert: true });
   };
 
@@ -267,9 +302,11 @@ async function main(): Promise<void> {
       continue;
     }
 
-    let official;
+    // Una ficha que ya coincidió con el feed no se vuelve a pedir: falta sólo la resolución.
+    const pageAgreed = !needsPage(suspectSubject, checks.get(id));
+    let official: { amount: number; currency: string } | null = pageAgreed ? storedTotal(suspectSubject) : null;
     try {
-      official = await fetchOfficialTotal(idCompra);
+      if (!pageAgreed) official = await fetchOfficialTotal(idCompra);
     } catch (err) {
       console.warn(`   ? ${id}: ${(err as Error).message}`);
       unverified++;
@@ -306,7 +343,21 @@ async function main(): Promise<void> {
       continue;
     }
 
+    let sourceUrl = detalleUrl(idCompra);
+    let reason: VerifiedOverride["reason"] = "lumpsum-in-unit-price";
+    const rateMonth = monthKey(release.date);
+
     if (!isArtifactConfirmed(computed, official.amount)) {
+      const stated = await readStatedTotal(release, readFile);
+      const statedUyu = stated && rateMonth ? toNominalUyu(stated.amount, stated.currency, rateMonth, rateTable) : null;
+      if (stated && statedUyu !== null && suspectSubject.amount.primaryAmount / statedUyu >= STATED_RATIO_MIN) {
+        official = { amount: stated.amount, currency: stated.currency };
+        sourceUrl = stated.url;
+        reason = "stated-in-resolution";
+      }
+    }
+
+    if (reason === "lumpsum-in-unit-price" && !isArtifactConfirmed(computed, official.amount)) {
       // Auditability-first: log agreement too, not just corrections — an
       // operator reviewing the run needs to see which ids were checked and
       // left alone, not just which ones changed.
@@ -315,12 +366,11 @@ async function main(): Promise<void> {
         `   (${official.currency} ${computed.toLocaleString()} vs official ${official.amount.toLocaleString()})`
       );
       notArtifact++;
-      await remember(release, official, true);
+      await remember(release, pageAgreed ? null : official, true, true);
       await sleep(DELAY_MS);
       continue;
     }
 
-    const rateMonth = monthKey(release.date);
     const primaryAmount = rateMonth
       ? toNominalUyu(official.amount, official.currency, rateMonth, rateTable)
       : null;
@@ -359,14 +409,14 @@ async function main(): Promise<void> {
 
     const override: VerifiedOverride = {
       source: "comprasestatales",
-      sourceUrl: detalleUrl(idCompra),
+      sourceUrl,
       officialTotal: official.amount,
       officialCurrency: official.currency,
       rateMonth: effectiveMonth,
       previousPrimaryAmount,
       previousComputedTotal,
       verifiedAt: new Date(),
-      reason: "lumpsum-in-unit-price",
+      reason,
     };
 
     // Built EXPLICITLY, never via `{...release.amount, ...}` — a blind spread

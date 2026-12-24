@@ -2,6 +2,7 @@ import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
 import { casoExplorerQuery } from '../../../utils/casos'
 import type { CasoQuery } from '../../../utils/casos'
+import { withdrawalReason } from '../../../../../shared/daily/withdrawn'
 import { DailyInvestigationModel } from '../../../../../shared/models/daily_investigation'
 
 /**
@@ -18,6 +19,12 @@ export default defineEventHandler(async (event) => {
   await connectToDatabase()
   const doc = await DailyInvestigationModel.findOne({ slug, status: 'published' }).lean()
   if (!doc) throw createError({ statusCode: 404, statusMessage: 'Nota no encontrada' })
+
+  const withdrawn = withdrawalReason(doc)
+  if (withdrawn) {
+    // La cifra y el nombre de la empresa no salen de acá: eran el error.
+    return { success: true, data: { slug: doc.slug, dayKey: doc.dayKey, withdrawn } }
+  }
 
   /**
    * El recorte del explorador se arma acá y no en la página.

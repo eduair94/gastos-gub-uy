@@ -18,6 +18,7 @@
  *
  * Scheduled monthly by cronserver.ts; run manually with `npm run refresh-dept-indicators`.
  */
+import { supplierShares } from '../../shared/utils/award-amounts'
 import { connectToDatabase } from '../../shared/connection/database'
 import { AnomalyModel, DeptIndicatorModel, ReleaseModel } from '../../shared/models'
 import type { IDeptIndicatorYear } from '../../shared/models'
@@ -61,7 +62,7 @@ async function run(): Promise<void> {
     },
   ]).option({ allowDiskUse: true })
 
-  // ---- B. supplier concentration (priced only; unwound = upper bound) ----
+  // ---- B. supplier concentration (priced only; each award at its own share) ----
   console.log('[dept-indicators] B: supplier concentration…')
   const suppliers: SupplierRow[] = await ReleaseModel.aggregate([
     {
@@ -71,12 +72,13 @@ async function run(): Promise<void> {
         'amount.primaryAmount': { $gt: 0, $lte: CORRUPT_CEIL },
       },
     },
-    { $unwind: '$awards' },
-    { $unwind: '$awards.suppliers' },
+    { $project: { 'buyer.id': 1, 'sourceYear': 1, 'share': supplierShares('$amount.primaryAmount') } },
+    { $unwind: '$share' },
+    { $match: { 'share.name': { $nin: [null, ''] } } },
     {
       $group: {
-        _id: { b: '$buyer.id', y: '$sourceYear', s: '$awards.suppliers.name' },
-        spend: { $sum: '$amount.primaryAmount' },
+        _id: { b: '$buyer.id', y: '$sourceYear', s: '$share.name' },
+        spend: { $sum: '$share.value' },
       },
     },
   ]).option({ allowDiskUse: true })

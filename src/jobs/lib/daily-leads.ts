@@ -24,6 +24,8 @@ import { AnomalyModel } from "../../../shared/models/anomaly";
 import { CallBiddersModel } from "../../../shared/models/call_bidders";
 import { mongoose } from "../../../shared/connection/database";
 import { ReleaseModel } from "../../../shared/models/release";
+import { FX_SCALE, UNWOUND_ITEM_UYU } from "../../../shared/utils/award-amounts";
+import { withCurrentAmounts } from "./reiterated-amounts";
 import type { DailyLane, IDailyFact, IDailyQuery } from "../../../shared/types/daily-investigation";
 
 /**
@@ -121,21 +123,8 @@ function pct(x: number): string {
   return `${dec(x * 100)}%`;
 }
 
-/**
- * Suma el monto de cada COMPRA una sola vez después de un `$unwind`.
- *
- * LA TRAMPA QUE ESTO EVITA, y que ya rompió una medición de este archivo: al desplegar
- * `awards.items` un release con diez líneas produce diez documentos, y `$sum` sobre
- * `amount.primaryAmount` cuenta su monto diez veces. Un rubro de bioquímica clínica salió
- * con 64.831.787.822 pesos, unas 40 veces su valor real.
- *
- * La forma correcta: juntar el par (ocid, monto) en un `$addToSet` —que deduplica por el
- * objeto entero, y el par es estable por release— y recién ahí sumar.
- */
-const SUM_DISTINCT_OCID = {
-  $reduce: { input: "$pairs", initialValue: 0, in: { $add: ["$$value", "$$this.a"] } },
-};
-const PAIR_PUSH = { $addToSet: { o: "$ocid", a: "$amount.primaryAmount" } };
+/** De dónde sale el monto de una empresa o de un artículo dentro de una compra compartida. */
+const PROVENANCE_OWN = "precio por cantidad de sus renglones (awards.items), en la proporción que ocupan dentro de amount.primaryAmount";
 
 function slugSubject(...parts: (string | number | null | undefined)[]): string {
   return parts
@@ -208,12 +197,13 @@ export async function leadsPicoOrganismo(now: Date): Promise<Lead[]> {
         _id: { buyer: ORGANISM_KEY, month: { $dateToString: { format: "%Y-%m", date: "$date", timezone: "America/Montevideo" } } },
         buyerId: { $first: "$buyer.id" },
         buyerName: { $first: "$buyer.name" },
-        total: { $sum: "$amount.primaryAmount" },
-        n: { $sum: 1 },
+        previous: { $sum: { $cond: [{ $lt: ["$date", windowStart] }, "$amount.primaryAmount", 0] } },
+        // La ventana cae en dos meses calendario. Sumar los dos enteros publicaba hasta el doble como
+        // «los últimos 30 días».
+        recent: { $sum: { $cond: [{ $gte: ["$date", windowStart] }, "$amount.primaryAmount", 0] } },
         recentOcids: {
           $push: { $cond: [{ $gte: ["$date", windowStart] }, { ocid: "$ocid", amount: "$amount.primaryAmount" }, "$$REMOVE"] },
         },
-        isRecent: { $max: { $cond: [{ $gte: ["$date", windowStart] }, 1, 0] } },
       },
     },
     {
@@ -221,10 +211,10 @@ export async function leadsPicoOrganismo(now: Date): Promise<Lead[]> {
         _id: "$_id.buyer",
         buyerId: { $first: "$buyerId" },
         buyerName: { $first: "$buyerName" },
-        monthly: { $push: "$total" },
-        recent: { $sum: { $cond: [{ $eq: ["$isRecent", 1] }, "$total", 0] } },
-        recentCount: { $sum: { $cond: [{ $eq: ["$isRecent", 1] }, "$n", 0] } },
-        ocids: { $push: { $cond: [{ $eq: ["$isRecent", 1] }, "$recentOcids", "$$REMOVE"] } },
+        monthly: { $push: { $cond: [{ $gt: ["$previous", 0] }, "$previous", "$$REMOVE"] } },
+        recent: { $sum: "$recent" },
+        recentCount: { $sum: { $size: "$recentOcids" } },
+        ocids: { $push: "$recentOcids" },
       },
     },
     { $match: { recent: { $gte: 5_000_000 }, "monthly.12": { $exists: true } } },
@@ -304,15 +294,16 @@ export async function leadsProveedorNuevo(now: Date): Promise<Lead[]> {
     { $sort: { date: -1, _id: -1 } },
     { $group: { _id: "$ocid", doc: { $first: "$$ROOT" } } },
     { $replaceWith: "$doc" },
+    { $addFields: { _fx: FX_SCALE } },
     { $unwind: "$awards" },
     { $unwind: "$awards.suppliers" },
     { $match: { "awards.suppliers.id": { $nin: [null, ""] } } },
+    { $unwind: "$awards.items" },
     {
       $group: {
         _id: "$awards.suppliers.id",
         name: { $first: "$awards.suppliers.name" },
-        total: { $sum: "$amount.primaryAmount" },
-        n: { $sum: 1 },
+        total: { $sum: UNWOUND_ITEM_UYU },
         ocids: { $addToSet: "$ocid" },
         buyers: { $addToSet: "$buyer.name" },
         firstDate: { $min: "$date" },
@@ -321,7 +312,7 @@ export async function leadsProveedorNuevo(now: Date): Promise<Lead[]> {
     { $match: { total: { $gte: 5_000_000 } } },
     { $sort: { total: -1 } },
     { $limit: 120 },
-    { $addFields: { supplierId: "$_id" } },
+    { $addFields: { supplierId: "$_id", n: { $size: "$ocids" } } },
   ]).allowDiskUse(true);
 
   const out: Lead[] = [];
@@ -345,7 +336,7 @@ export async function leadsProveedorNuevo(now: Date): Promise<Lead[]> {
       periodFrom: windowStart,
       periodTo: now,
       facts: [
-        { label: "Adjudicado a la empresa en su primera aparición", value: money(row.total), raw: Math.round(row.total), provenance: "releases.amount.primaryAmount sumado por awards.suppliers.id" },
+        { label: "Adjudicado a la empresa en su primera aparición", value: money(row.total), raw: Math.round(row.total), provenance: PROVENANCE_OWN },
         { label: "Adjudicaciones", value: String(row.n), raw: row.n, provenance: "ocid distintos con award a esta empresa" },
         { label: "Registros previos de la empresa en el corpus", value: String(Math.max(priorAny - row.n, 0)), raw: Math.max(priorAny - row.n, 0), provenance: "conteo sobre awards.suppliers.id anterior a la ventana" },
         { label: "Organismos que le compraron", value: String(row.buyers.filter(Boolean).length), raw: row.buyers.filter(Boolean).length, provenance: "buyer.name distintos en la ventana" },
@@ -372,6 +363,9 @@ const NORM_CONCENTRACION = {
   normCite: "Ley 18.159, artículo 4º BIS, numeral 4 — incorporado por la Ley 19.833 de 2019. Lo investiga la Comisión de Promoción y Defensa de la Competencia.",
 };
 
+/** Lo que tiene que haber vendido la mayor empresa del rubro para que la concentración importe. */
+const MIN_TOP_SUPPLIER_UYU = 8_000_000;
+
 export async function leadsConcentracionRubro(now: Date): Promise<Lead[]> {
   const year = Number(new Intl.DateTimeFormat("en", { timeZone: "America/Montevideo", year: "numeric" }).format(now));
   const from = new Date(Date.UTC(year, 0, 1) + 3 * 60 * 60 * 1000);
@@ -395,40 +389,53 @@ export async function leadsConcentracionRubro(now: Date): Promise<Lead[]> {
     { $sort: { date: -1, _id: -1 } },
     { $group: { _id: "$ocid", doc: { $first: "$$ROOT" } } },
     { $replaceWith: "$doc" },
+    { $addFields: { _fx: FX_SCALE } },
     { $unwind: "$awards" },
     { $unwind: "$awards.items" },
     { $match: { "awards.items.classification.id": { $nin: [null, ""] } } },
     { $unwind: "$awards.suppliers" },
     {
       $group: {
-        _id: { code: "$awards.items.classification.id", supplier: "$awards.suppliers.id" },
+        _id: { code: "$awards.items.classification.id", supplier: "$awards.suppliers.id", ocid: "$ocid" },
         codeDesc: { $first: "$awards.items.classification.description" },
         supplierName: { $first: "$awards.suppliers.name" },
-        pairs: PAIR_PUSH,
-        ocids: { $addToSet: "$ocid" },
+        amount: { $sum: UNWOUND_ITEM_UYU },
       },
     },
-    { $addFields: { supplierTotal: SUM_DISTINCT_OCID, n: { $size: "$ocids" } } },
-    { $match: { supplierTotal: { $gte: 8_000_000, $lte: MAX_PLAUSIBLE_UYU } } },
+    {
+      $group: {
+        _id: { code: "$_id.code", supplier: "$_id.supplier" },
+        codeDesc: { $first: "$codeDesc" },
+        supplierName: { $first: "$supplierName" },
+        supplierTotal: { $sum: "$amount" },
+        largest: { $max: "$amount" },
+        ocids: { $push: "$_id.ocid" },
+      },
+    },
+    { $addFields: { n: { $size: "$ocids" } } },
     {
       $group: {
         _id: "$_id.code",
         codeDesc: { $first: "$codeDesc" },
         codeTotal: { $sum: "$supplierTotal" },
-        suppliers: { $push: { name: "$supplierName", id: "$_id.supplier", total: "$supplierTotal", n: "$n", ocids: "$ocids" } },
+        suppliers: { $push: { name: "$supplierName", id: "$_id.supplier", total: "$supplierTotal", largest: "$largest", n: "$n", ocids: "$ocids" } },
       },
     },
-    { $match: { "suppliers.1": { $exists: true } } },
-    { $limit: 500 },
+    // El piso va sobre el rubro. Sobre cada empresa dejaba afuera a las chicas, y la participación de
+    // la mayor salía exagerada.
+    { $match: { "suppliers.2": { $exists: true }, codeTotal: { $gte: MIN_TOP_SUPPLIER_UYU, $lte: MAX_PLAUSIBLE_UYU } } },
   ]).allowDiskUse(true);
 
   const out: Lead[] = [];
-  for (const row of rows as unknown as Array<{ _id: string; codeDesc: string; codeTotal: number; suppliers: Array<{ name: string; id: string; total: number; n: number; ocids: string[] }> }>) {
+  for (const row of rows as unknown as Array<{ _id: string; codeDesc: string; codeTotal: number; suppliers: Array<{ name: string; id: string; total: number; largest: number; n: number; ocids: string[] }> }>) {
     const sorted = [...row.suppliers].sort((a, b) => b.total - a.total);
     const top = sorted[0];
-    if (!top || row.codeTotal <= 0) continue;
+    if (!top || top.total < MIN_TOP_SUPPLIER_UYU) continue;
     const share = top.total / row.codeTotal;
-    if (share < 0.8 || sorted.length < 3) continue;
+    if (share < 0.8) continue;
+    // Una sola compra con la cantidad mal cargada arma sola un rubro «concentrado»: en 2026, $ 5.500
+    // millones de tramadol. Si una pesa más de la mitad, la medición habla de esa compra.
+    if (top.largest > top.total / 2) continue;
 
     out.push({
       lane: "concentracion-rubro",
@@ -440,8 +447,8 @@ export async function leadsConcentracionRubro(now: Date): Promise<Lead[]> {
       periodFrom: from,
       periodTo: now,
       facts: [
-        { label: `Adjudicado a ${top.name} en el rubro, ${year}`, value: money(top.total), raw: Math.round(top.total), provenance: "releases.amount.primaryAmount por awards.items.classification.id" },
-        { label: "Total del rubro en el año", value: money(row.codeTotal), raw: Math.round(row.codeTotal), provenance: "suma de todos los proveedores del mismo código; una compra con más de un adjudicatario suma a cada uno, lo que subestima la participación y nunca la exagera" },
+        { label: `Adjudicado a ${top.name} en el rubro, ${year}`, value: money(top.total), raw: Math.round(top.total), provenance: PROVENANCE_OWN },
+        { label: "Total del rubro en el año", value: money(row.codeTotal), raw: Math.round(row.codeTotal), provenance: "los renglones del mismo código, de todas las empresas" },
         { label: "Participación de la empresa", value: pct(share), raw: Number((share * 100).toFixed(1)), provenance: "cociente entre las dos filas anteriores" },
         { label: "Empresas que vendieron el rubro", value: String(sorted.length), raw: sorted.length, provenance: "proveedores distintos con adjudicación en el código" },
         { label: "Código de catálogo", value: String(row._id), provenance: "awards.items.classification.id (catálogo SICE)" },
@@ -578,87 +585,123 @@ export async function leadsOferenteUnico(now: Date): Promise<Lead[]> {
 
 const NORM_SALTO = {
   norm: "Ninguna norma fija el precio de un artículo, y un salto interanual puede reflejar "
-    + "inflación, tipo de cambio, cambio de unidad de medida o un producto distinto bajo el "
-    + "mismo código. La medición compara medianas del mismo código de catálogo, nada más.",
+    + "inflación, tipo de cambio o un producto distinto bajo el mismo código. La medición compara "
+    + "cada empresa consigo misma, en la misma unidad y la misma moneda, nada más.",
   normCite: "TOCAF, artículo 33 — la razonabilidad del precio la evalúa el ordenador del gasto en cada contratación.",
 };
+
+/** Un precio de una empresa en los dos años, con la misma unidad y la misma moneda. */
+export interface PricePair { before: number[]; after: number[] }
+
+/** Menos empresas que esto describen a esas empresas y no al artículo. */
+const MIN_PAIRS = 8;
+const MIN_JUMP = 1.5;
+/** «Unidad» puede ser una punta o una caja de 96. Un salto mayor es un cambio de envase. */
+const MAX_JUMP = 5;
+const MIN_RISING_SHARE = 0.75;
+/** Si la mitad central de los cambios se dispersa más que esto, no hay UN cambio que informar. */
+const MAX_SPREAD = 3;
+
+const quantile = (sorted: number[], q: number): number => {
+  const at = (sorted.length - 1) * q;
+  const low = Math.floor(at);
+  return sorted[low]! + (sorted[Math.min(low + 1, sorted.length - 1)]! - sorted[low]!) * (at - low);
+};
+const ascending = (xs: number[]): number[] => [...xs].sort((a, b) => a - b);
+
+/**
+ * Cuánto cambió el precio de un artículo, o `null` si los datos no permiten decirlo.
+ *
+ * Hasta el 24-12-2026 el carril comparaba la mediana de todos los renglones de un año con la del otro.
+ * Mezclaba horas con meses y pesos con dólares: publicó que la guardia de seguridad subió 602 veces,
+ * y la hora había pasado de $ 371 a $ 399. Con cada empresa comparada consigo misma, el cambio mediano
+ * de los 1.660 artículos medibles es de 0,8 %.
+ */
+export function matchedPriceJump(pairs: PricePair[]): { ratio: number; pairs: number; rising: number } | null {
+  if (pairs.length < MIN_PAIRS) return null;
+  const ratios = ascending(pairs.map((p) => quantile(ascending(p.after), 0.5) / quantile(ascending(p.before), 0.5)));
+  const ratio = quantile(ratios, 0.5);
+  const rising = ratios.filter((r) => r > 1.1).length;
+  if (ratio < MIN_JUMP || ratio > MAX_JUMP || rising / ratios.length < MIN_RISING_SHARE) return null;
+  if (quantile(ratios, 0.75) / quantile(ratios, 0.25) > MAX_SPREAD) return null;
+  return { ratio, pairs: ratios.length, rising };
+}
 
 export async function leadsSaltoPrecio(now: Date): Promise<Lead[]> {
   const year = Number(new Intl.DateTimeFormat("en", { timeZone: "America/Montevideo", year: "numeric" }).format(now));
   const prev = year - 1;
+  const pricesOf = (y: number) => ({ $push: { $cond: [{ $eq: ["$sourceYear", y] }, "$awards.items.unit.value.amount", "$$REMOVE"] } });
 
-  const rows = await ReleaseModel.aggregate<{
-    _id: string;
-    desc: string;
-    cur: number[];
-    prevYear: number[];
-    ocids: string[];
-    total: number;
-  }>([
+  const rows = await ReleaseModel.aggregate<{ _id: string; desc: string; pairs: PricePair[]; ocids: string[][] }>([
     {
       $match: {
         tag: "award",
         sourceYear: { $in: [prev, year] },
-        "amount.hasAmounts": true,
         "amount.primaryAmount": { $gt: 0, $lte: MAX_PLAUSIBLE_UYU },
       },
     },
-    { $sort: { date: -1, _id: -1 } },
-    { $group: { _id: "$ocid", doc: { $first: "$$ROOT" } } },
-    { $replaceWith: "$doc" },
+    { $project: { sourceYear: 1, ocid: 1, "awards.suppliers.id": 1, "awards.items": 1 } },
     { $unwind: "$awards" },
     { $unwind: "$awards.items" },
     {
       $match: {
-        "awards.items.classification.id": { $nin: [null, ""] },
+        "awards.items.classification.id": { $nin: [null, "", "0"] },
+        "awards.items.unit.name": { $nin: [null, "", "-----"] },
         "awards.items.unit.value.amount": { $gt: 0 },
+        "awards.items.unit.value.currency": { $type: "string" },
       },
     },
     {
       $group: {
-        _id: "$awards.items.classification.id",
+        _id: {
+          code: "$awards.items.classification.id",
+          // El feed escribe el mismo RUT como `R/…` y como `R…`.
+          supplier: { $replaceAll: { input: { $ifNull: [{ $arrayElemAt: ["$awards.suppliers.id", 0] }, ""] }, find: "/", replacement: "" } },
+          unit: "$awards.items.unit.name",
+          currency: "$awards.items.unit.value.currency",
+        },
         desc: { $first: "$awards.items.classification.description" },
-        cur: { $push: { $cond: [{ $eq: ["$sourceYear", year] }, "$awards.items.unit.value.amount", "$$REMOVE"] } },
-        prevYear: { $push: { $cond: [{ $eq: ["$sourceYear", prev] }, "$awards.items.unit.value.amount", "$$REMOVE"] } },
+        before: pricesOf(prev),
+        after: pricesOf(year),
         ocids: { $addToSet: { $cond: [{ $eq: ["$sourceYear", year] }, "$ocid", "$$REMOVE"] } },
-        pairs: { $addToSet: { $cond: [{ $eq: ["$sourceYear", year] }, { o: "$ocid", a: "$amount.primaryAmount" }, "$$REMOVE"] } },
       },
     },
-    { $addFields: { total: SUM_DISTINCT_OCID } },
-    { $match: { "cur.9": { $exists: true }, "prevYear.9": { $exists: true }, total: { $gte: 5_000_000, $lte: MAX_PLAUSIBLE_UYU } } },
-    { $limit: 600 },
+    { $match: { "before.0": { $exists: true }, "after.0": { $exists: true } } },
+    {
+      $group: {
+        _id: "$_id.code",
+        desc: { $first: "$desc" },
+        pairs: { $push: { before: "$before", after: "$after" } },
+        ocids: { $push: { $slice: ["$ocids", 2] } },
+      },
+    },
+    { $match: { [`pairs.${MIN_PAIRS - 1}`]: { $exists: true } } },
   ]).allowDiskUse(true);
-
-  const median = (xs: number[]): number => {
-    const s = [...xs].sort((a, b) => a - b);
-    return s[Math.floor(s.length / 2)] ?? 0;
-  };
 
   const out: Lead[] = [];
   for (const row of rows) {
-    const a = median(row.prevYear);
-    const b = median(row.cur);
-    if (a <= 0 || b <= 0) continue;
-    const ratio = b / a;
-    if (ratio < 2.5) continue;
+    const jump = matchedPriceJump(row.pairs);
+    if (!jump) continue;
+    const contractCount = row.pairs.reduce((n, p) => n + p.after.length, 0);
 
     out.push({
       lane: "salto-precio",
       subjectKey: slugSubject("precio", row._id, String(year)),
       subjectLabel: row.desc ?? String(row._id),
-      score: Math.min(ratio, 25) * Math.log10(Math.max(row.total, 10)) * 2,
-      amountUyu: row.total,
-      contractCount: row.cur.length,
+      score: jump.ratio * Math.log10(jump.pairs) * 20,
+      // El hecho es un cambio de precio. Un monto al lado se leería como su costo.
+      amountUyu: 0,
+      contractCount,
       periodFrom: new Date(Date.UTC(prev, 0, 1)),
       periodTo: now,
       facts: [
-        { label: `Precio unitario mediano ${prev}`, value: money(a), raw: Math.round(a), provenance: `mediana de ${row.prevYear.length} líneas del mismo código` },
-        { label: `Precio unitario mediano ${year}`, value: money(b), raw: Math.round(b), provenance: `mediana de ${row.cur.length} líneas del mismo código` },
-        { label: "Variación", value: `${dec(ratio)}×`, raw: Number(ratio.toFixed(1)), provenance: "cociente entre las dos medianas" },
+        { label: `Cambio mediano del precio unitario, ${prev} a ${year}`, value: `${dec(jump.ratio)}×`, raw: Number(jump.ratio.toFixed(1)), provenance: "mediana del cambio de cada empresa, comparada consigo misma en la misma unidad y la misma moneda" },
+        { label: "Empresas comparadas", value: String(jump.pairs), raw: jump.pairs, provenance: "vendieron el artículo en los dos años, con la misma unidad y la misma moneda" },
+        { label: "Empresas que subieron más de 10 %", value: String(jump.rising), raw: jump.rising, provenance: "de las comparadas" },
         { label: "Código de catálogo", value: String(row._id), provenance: "awards.items.classification.id (catálogo SICE)" },
       ],
       query: { categoryId: [String(row._id)], yearFrom: prev, yearTo: year },
-      ocids: row.ocids.slice(0, 12),
+      ocids: [...new Set(row.ocids.flat())].slice(0, 12),
       ...NORM_SALTO,
       pressOrganism: null,
       reproduce: `npx tsx src/jobs/daily-investigation.ts --lane=salto-precio --dry-run`,
@@ -683,13 +726,10 @@ export async function leadsReiteracionNueva(now: Date): Promise<Lead[]> {
   const rows = await col.find({
     observed: true,
     fetchedAt: { $gte: since },
-    primaryAmount: { $gt: 2_000_000, $lte: MAX_PLAUSIBLE_UYU },
-  })
-    .sort({ primaryAmount: -1 })
-    .limit(60)
-    .toArray() as unknown as Array<Record<string, any>>;
+  }).toArray() as unknown as Array<Record<string, any> & { ocid: string; primaryAmount: number | null }>;
+  const current = (await withCurrentAmounts(rows)).filter((r) => Number(r.primaryAmount) > 2_000_000);
 
-  return rows.map((r): Lead => ({
+  return current.map((r): Lead => ({
     lane: "reiteracion-nueva",
     subjectKey: slugSubject("reiteracion", r.ocid),
     subjectLabel: `${r.buyerName ?? "organismo sin dato"} · ${(r.supplierNames ?? [])[0] ?? "proveedor sin dato"}`,
@@ -699,7 +739,7 @@ export async function leadsReiteracionNueva(now: Date): Promise<Lead[]> {
     periodFrom: since,
     periodTo: now,
     facts: [
-      { label: "Monto de la compra reiterada", value: money(Number(r.primaryAmount ?? 0)), raw: Math.round(Number(r.primaryAmount ?? 0)), provenance: "reiteracion_docs.primaryAmount" },
+      { label: "Monto de la compra reiterada", value: money(Number(r.primaryAmount ?? 0)), raw: Math.round(Number(r.primaryAmount ?? 0)), provenance: "releases.amount.primaryAmount" },
       { label: "Organismo", value: String(r.buyerName ?? "sin dato"), provenance: "reiteracion_docs.buyerName" },
       { label: "Resolución", value: String(r.resolutionNumber ?? "sin número en el documento"), provenance: "reiteracion_docs.resolutionNumber, leído del documento oficial" },
       ...(r.reason ? [{ label: "Motivo declarado", value: String(r.reason).slice(0, 220), provenance: "reiteracion_docs.reason, texto del documento" }] : []),
@@ -749,6 +789,7 @@ export async function leadsDirectaRepetida(now: Date): Promise<Lead[]> {
     { $sort: { date: -1, _id: -1 } },
     { $group: { _id: "$ocid", doc: { $first: "$$ROOT" } } },
     { $replaceWith: "$doc" },
+    { $addFields: { _fx: FX_SCALE } },
     { $unwind: "$awards" },
     { $unwind: "$awards.items" },
     { $unwind: "$awards.suppliers" },
@@ -761,10 +802,10 @@ export async function leadsDirectaRepetida(now: Date): Promise<Lead[]> {
         supplierName: { $first: "$awards.suppliers.name" },
         codeDesc: { $first: "$awards.items.classification.description" },
         ocidSet: { $addToSet: "$ocid" },
-        pairs: PAIR_PUSH,
+        total: { $sum: UNWOUND_ITEM_UYU },
       },
     },
-    { $addFields: { n: { $size: "$ocidSet" }, ocids: "$ocidSet", total: SUM_DISTINCT_OCID } },
+    { $addFields: { n: { $size: "$ocidSet" }, ocids: "$ocidSet" } },
     { $match: { n: { $gte: 5 }, total: { $gte: 1_500_000, $lte: MAX_PLAUSIBLE_UYU } } },
     { $sort: { n: -1, total: -1 } },
     { $limit: 60 },
@@ -796,7 +837,7 @@ export async function leadsDirectaRepetida(now: Date): Promise<Lead[]> {
       facts: [
         { label: `Compras al mismo proveedor por el mismo artículo en ${year}`, value: String(row.n), raw: row.n, provenance: "ocid distintos agrupados por buyer.id + awards.suppliers.id + awards.items.classification.id" },
         { label: "De la muestra revisada, compras directas", value: `${directas} de ${known.length}`, raw: directas, provenance: "tender.procurementMethodDetails de la etapa tender de cada ocid" },
-        { label: "Total adjudicado", value: money(row.total), raw: Math.round(row.total), provenance: "releases.amount.primaryAmount, un registro por ocid" },
+        { label: "Total adjudicado por el artículo", value: money(row.total), raw: Math.round(row.total), provenance: PROVENANCE_OWN },
         { label: "Promedio por compra", value: money(row.total / Math.max(row.n, 1)), raw: Math.round(row.total / Math.max(row.n, 1)), provenance: "cociente entre las dos filas anteriores" },
         { label: "Artículo", value: String(row.codeDesc ?? row._id.code), provenance: "awards.items.classification.description" },
       ],

@@ -1,4 +1,5 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
+import { withoutWithdrawnNotes } from '../../../../shared/daily/withdrawn'
 import { NewsletterDailyIssueModel } from '../../../../shared/models/newsletter_daily_issue'
 import { NewsletterIssueModel } from '../../../../shared/models/newsletter_issue'
 import { connectToDatabase } from '../../utils/database'
@@ -32,7 +33,7 @@ export default defineEventHandler(async (event) => {
       .select('-deliveryEnqueuedAt')
       .lean()
     if (!issue) throw createError({ statusCode: 404, statusMessage: 'Publicación no encontrada' })
-    return { success: true, data: { ...issue, kind: 'daily' as const } }
+    return { success: true, data: { ...withoutWithdrawnNotes(issue), kind: 'daily' as const } }
   }
 
   throw createError({ statusCode: 404, statusMessage: 'Publicación no encontrada' })

@@ -518,7 +518,7 @@
     "moreItems": "+{n} more item | +{n} more items",
     "histogramCount": "Contracts per year",
     "histogramValue": "Amount per year",
-    "sharedAwards": "A contract with several suppliers counts at its whole amount. The total is a ceiling: the supplier page adds up only its share.",
+    "sharedAwards": "The total adds up whole contracts. Of that amount, {amount} went to the chosen suppliers. Others won the rest in the same contracts.",
     "excluded": "The total leaves out {n} record with an impossible amount ({amount}): a data-entry error at the source. | The total leaves out {n} records with impossible amounts ({amount}): data-entry errors at the source.",
     "income": "In {n} record the agency gets paid instead of paying ({amount}), for example for a concession. The total does not subtract it. | In {n} records the agency gets paid instead of paying ({amount}), for example for concessions. The total does not subtract them.",
     "needFilter": "Add a filter (year, agency, supplier or amount) to see totals.",
@@ -601,8 +601,8 @@
     "officialSource": "View on Compras Estatales",
     "officialSourceHelp": "Opens the official record for this contract on comprasestatales.gub.uy.",
     "verifiedTotalBadge": "Verified amount",
-    "verifiedTotalHelp": "The raw feed multiplied the quantity by a value that was actually the contract's total amount. We corrected the total against the official record; the lines below show the raw feed data.",
-    "verifiedTotalSource": "View official record",
+    "verifiedTotalHelp": "The feed multiplied a quantity and a price that were entered wrong. We publish the total the official document states. The lines below show the raw feed data.",
+    "verifiedTotalSource": "View official document",
     "implausibleTotalBadge": "Impossible amount",
     "implausibleTotalHelp": "This amount is 50,000 million pesos or more. No real purchase reaches that figure: it is almost certainly a load error at the source, for example a total typed as the unit price and multiplied by the quantity. The official record can show the same error. The site totals do not add this record.",
     "implausibleTotalLink": "See the excluded records",
@@ -1212,7 +1212,7 @@
       "bundle": "Price set by law: it equals {bundle}. The line may load several stamps as one unit.",
       "aboveMax": "Price set by law: it exceeds the most expensive stamp, which costs {max}."
     },
-    "zBadge": "×{z} over normal",
+    "zBadge": "divergence {z}",
     "zHelp": "Robust deviation of the unit price from what the same catalogue code usually costs (measured against its own recent baseline, so it is not distorted by inflation between years).",
     "sort": {
       "label": "Sort by",
@@ -1224,7 +1224,7 @@
     "minZ": {
       "label": "Min. divergence",
       "any": "Any",
-      "step": "≥ ×{z}"
+      "step": "≥ {z}"
     },
     "currency": {
       "label": "Currency",
@@ -2150,7 +2150,7 @@
     "rubroUnknown": "No category",
     "showMore": "show more (+{n})",
     "showLess": "show less",
-    "zCapped": "×1000+",
+    "zCapped": "divergence 1000+",
     "captiveOnly": "Captive only",
     "captiveHelp": "Captive: all of the provider's flags come from a single buyer.",
     "captiveBadge": "captive · {n} from one buyer",
@@ -2232,7 +2232,7 @@
       "label": "Category"
     },
     "rubroUnknown": "No category",
-    "zCapped": "×1000+",
+    "zCapped": "divergence 1000+",
     "captiveOnly": "Concentrated only",
     "captiveHelp": "Concentrated: all of the provider's errors come from a single agency.",
     "captiveBadge": "one agency · {n}",
@@ -3588,6 +3588,20 @@
     "newsletterWeekly": "The week's spending and anomalies",
     "newsletterHint": "A public post with the largest awards, Gemini analysis, and an objective report of flags.",
     "newsletterPushHint": "If you enable push notifications on this device, we will also notify you when a new issue is published."
+  },
+  "dailyNote": {
+    "withdrawnTitle": "Note withdrawn",
+    "withdrawnDek": "The measurement had a method error and the published figure was wrong.",
+    "reason": {
+      "shared-amount": "The note credited one company with the whole amount of each purchase. When a purchase had several winners, it also added what the others won. The amount and the share we published were higher than the real ones.",
+      "mixed-price": "The note compared the median price of an item between two years without separating the unit or the currency. It mixed hours with months, units with boxes and pesos with dollars. The jump we published was not a price change.",
+      "wide-window": "The note said “the last 30 days” and added the whole of the two calendar months that window touches. The amount and the multiple we published were higher than the real ones.",
+      "wrong-total": "The note used the total on the official purchase page. The signed resolution, attached to the same page, states an amount hundreds of times smaller. The body entered the quantity or the price wrong."
+    },
+    "fixed": "We corrected the method on 24 December 2026 and measured every earlier note again. We withdrew the ones that did not hold.",
+    "toList": "See the current findings",
+    "withdrawnCount": "We withdrew {n} notes published before 25 December 2026: their figure had a method error. The address of each one explains why.",
+    "withdrawnInIssue": "We withdrew the note of this issue: its figure had a method error."
   },
   "newsletter": {
     "topicsEyebrow": "Spending topics",

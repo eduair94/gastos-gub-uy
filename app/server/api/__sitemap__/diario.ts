@@ -1,3 +1,4 @@
+import { PUBLISHED_NOTES } from '../../../../shared/daily/withdrawn'
 import { DailyInvestigationModel } from '../../../../shared/models/daily_investigation'
 import { NewsletterDailyIssueModel } from '../../../../shared/models/newsletter_daily_issue'
 import { connectToDatabase } from '../../utils/database'
@@ -21,7 +22,7 @@ export default defineSitemapEventHandler(async () => {
   await connectToDatabase()
 
   const [notes, issues] = await Promise.all([
-    DailyInvestigationModel.find({ status: 'published' })
+    DailyInvestigationModel.find(PUBLISHED_NOTES)
       .select('slug updatedAt')
       .sort({ publishedAt: -1 })
       .lean(),

@@ -1233,9 +1233,9 @@ class CronServer {
     );
     this.logger.info(`Court of Accounts scrape scheduled with expression: ${tcrExpression} (Uruguay timezone)`);
 
-    // Fichas de caso armadas desde el gasto reiterado y el Tribunal de Cuentas, los domingos a las
-    // 05:10. Nadie las corría: el 24-12-2026 seguían siendo las del 17-08. Cada armador tarda 2 s.
-    const derivedCasosExpression = "10 5 * * 0";
+    // Fichas de caso armadas desde el gasto reiterado y el Tribunal de Cuentas, cada día a las 05:10.
+    // Citan montos que el corrector de totales puede cambiar en cualquier corrida. Cada armador tarda 2 s.
+    const derivedCasosExpression = "10 5 * * *";
     cron.schedule(
       derivedCasosExpression,
       async () => {

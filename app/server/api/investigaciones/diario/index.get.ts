@@ -1,5 +1,6 @@
 import { defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
+import { PUBLISHED_NOTES, WITHDRAWN_NOTES } from '../../../../../shared/daily/withdrawn'
 import { DailyInvestigationModel } from '../../../../../shared/models/daily_investigation'
 
 /**
@@ -16,10 +17,10 @@ export default defineEventHandler(async (event) => {
   const lane = typeof query.lane === 'string' && query.lane ? query.lane : null
 
   await connectToDatabase()
-  const filter: Record<string, unknown> = { status: 'published' }
+  const filter: Record<string, unknown> = { ...PUBLISHED_NOTES }
   if (lane) filter.lane = lane
 
-  const [items, total] = await Promise.all([
+  const [items, total, withdrawn] = await Promise.all([
     DailyInvestigationModel.find(filter)
       .select('slug dayKey lane subjectLabel amountUyu contractCount publishedAt es en sources ocids')
       .sort({ publishedAt: -1, _id: -1 })
@@ -27,12 +28,14 @@ export default defineEventHandler(async (event) => {
       .limit(limit)
       .lean(),
     DailyInvestigationModel.countDocuments(filter),
+    DailyInvestigationModel.countDocuments({ status: 'published', ...WITHDRAWN_NOTES }),
   ])
 
   return {
     success: true,
     data: {
       items,
+      withdrawn,
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     },
   }

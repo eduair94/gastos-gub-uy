@@ -90,6 +90,7 @@ const issue = computed(() => response.value!.data)
  */
 const isDaily = computed(() => (issue.value as unknown as { kind?: string }).kind === 'daily')
 const dailyNotes = computed(() => (issue.value as unknown as { notes?: Array<Record<string, string | number>> }).notes ?? [])
+const withdrawnNotes = computed(() => (issue.value as unknown as { withdrawnNotes?: number }).withdrawnNotes ?? 0)
 const dailyStamp = computed(() => (issue.value as unknown as { dayKey?: string }).dayKey ?? '')
 const newAnomalies = computed(() => Number((issue.value as unknown as { newAnomalies?: number }).newAnomalies ?? 0))
 
@@ -188,7 +189,14 @@ useSeo(() => ({
         </div>
       </section>
 
-      <section class="dailynotes">
+      <p v-if="withdrawnNotes">
+        {{ t('dailyNote.withdrawnInIssue') }}
+      </p>
+
+      <section
+        v-if="dailyNotes.length"
+        class="dailynotes"
+      >
         <article
           v-for="note in dailyNotes"
           :key="String(note.slug)"

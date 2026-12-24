@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import type { PipelineStage } from 'mongoose'
 import { ReleaseModel } from '../../../../shared/models/release'
+import { supplierShares } from '../../../../shared/utils/award-amounts'
 import { mean, medianWindow } from '../../../../shared/utils/median-window'
 import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-amount'
 import { connectToDatabase, mongoose } from '../../utils/database'
@@ -9,7 +10,7 @@ import { createSharedCache } from '../../utils/shared-cache'
 import { organismRankStages, toRankedOrganisms } from '../../utils/organism-rank'
 import { IS_IMPOSSIBLE, IS_INCOME, SPENT_AMOUNT } from '../../utils/spent-amount'
 import { isTimeLimitError } from '../../utils/search-contracts'
-import { applySearchPlan, buildContractFilters, toMatchDocument, type ContractFilters } from './index.get'
+import { applySearchPlan, buildContractFilters, chosenSuppliers, toMatchDocument, type ContractFilters } from './index.get'
 
 /**
  * Summary statistics for the current filter set, powering the explorer's
@@ -180,6 +181,8 @@ interface ContractStats {
   currencies: Array<{ currency: string, count: number }>
   topBuyers: NamedBucket[]
   topSuppliers: NamedBucket[]
+  /** Con un filtro por proveedor: lo que ganó ese proveedor dentro de esas compras. */
+  supplierShare?: { totalValue: number, byYear: StatsBucket[], topBuyers: NamedBucket[] }
   excluded?: { count: number, value: number }
   income?: { count: number, value: number }
   /** `complete: false`: un cálculo no llegó a tiempo. Ese resultado se entrega y nunca se guarda. */
@@ -206,7 +209,7 @@ const broadStats = createSharedCache<ContractStats>({
 
 /** Un filtro que siempre tarda de más se vuelve a intentar cada 2 minutos: cada intento cuesta hasta 10 s de Mongo. */
 const filteredStats = createSharedCache<ContractStats>({
-  ...cacheOptions, prefix: 'contract-stats:v1', freshMs: 5 * 60 * 1000, keepMs: 24 * 60 * 60 * 1000, retryMs: 2 * 60 * 1000,
+  ...cacheOptions, prefix: 'contract-stats:v2', freshMs: 5 * 60 * 1000, keepMs: 24 * 60 * 60 * 1000, retryMs: 2 * 60 * 1000,
 })
 
 /**
@@ -348,6 +351,45 @@ async function unboundedStats(): Promise<ContractStats> {
   }
 }
 
+/**
+ * Lo que ganaron los proveedores del filtro dentro de cada compra, o `null` si no hay ese filtro.
+ *
+ * El total de una compra compartida incluye lo que ganaron otros. El 24-12-2026 la ficha de una
+ * empresa mostraba $ 39 millones vendidos a Bomberos, y su parte eran $ 2.400.
+ */
+function ownShare(query: Record<string, unknown>): unknown | null {
+  const { ids, names } = chosenSuppliers(query)
+  // Un nombre con comodín no se puede comparar por igualdad.
+  if ((!ids.length && !names.length) || names.some(name => name.includes('*'))) return null
+  return {
+    $sum: {
+      $map: {
+        input: {
+          $filter: {
+            input: supplierShares(SPENT_AMOUNT),
+            as: 'share',
+            cond: { $or: [{ $in: ['$$share.id', ids] }, { $in: ['$$share.name', names] }] },
+          },
+        },
+        as: 'own',
+        in: '$$own.value',
+      },
+    },
+  }
+}
+
+function ownShareFacets(own: unknown): Record<string, PipelineStage.FacetPipelineStage[]> {
+  const project = { $project: { sourceYear: 1, buyer: 1, own } } as PipelineStage.FacetPipelineStage
+  return {
+    ownByYear: [
+      project,
+      { $group: { _id: '$sourceYear', count: { $sum: 1 }, value: { $sum: '$own' } } },
+      { $sort: { _id: 1 } },
+    ],
+    ownBuyers: [project, ...organismRankStages('$own', 5) as PipelineStage.FacetPipelineStage[]],
+  }
+}
+
 /** El resumen de un filtro que acota: todo sale de la misma lectura. */
 async function summarize(query: Record<string, unknown>, filters: ContractFilters): Promise<ContractStats> {
   // El orden por fecha es el que recorre la lista de al lado: mismo plan, mismo conjunto.
@@ -355,6 +397,7 @@ async function summarize(query: Record<string, unknown>, filters: ContractFilter
   if (walkWord && !narrowsBeyondSearch(query)) return commonWordStats()
 
   const match = toMatchDocument(filters)
+  const own = ownShare(query)
 
   // A single $facet: one pass over the matched set feeds every sub-pipeline.
   const pipeline: PipelineStage[] = [
@@ -391,17 +434,15 @@ async function summarize(query: Record<string, unknown>, filters: ContractFilter
           { $limit: 20 },
         ],
         topBuyers: organismRankStages(SPENT_AMOUNT, 5) as PipelineStage.FacetPipelineStage[],
-        // Unwinding awards x suppliers means a release with N suppliers
-        // contributes its full primaryAmount to each of them — the amount is
-        // stored per release, not per supplier, so it cannot be apportioned.
-        // Ranking stays meaningful; the absolute values are an upper bound.
+        // Cada proveedor suma lo que ganó, no la compra entera.
         topSuppliers: [
-          { $unwind: '$awards' },
-          { $unwind: '$awards.suppliers' },
-          { $group: { _id: '$awards.suppliers.name', value: { $sum: SPENT_AMOUNT }, count: { $sum: 1 } } },
+          { $project: { share: supplierShares(SPENT_AMOUNT) } },
+          { $unwind: '$share' },
+          { $group: { _id: '$share.name', value: { $sum: '$share.value' }, count: { $sum: 1 } } },
           { $sort: { value: -1 } },
           { $limit: 5 },
         ],
+        ...(own ? ownShareFacets(own) : {}),
       },
     },
   ]
@@ -420,13 +461,10 @@ async function summarize(query: Record<string, unknown>, filters: ContractFilter
 
   const totals = result?.totals?.[0] || { count: 0, totalValue: 0, avgValue: null, countWithAmount: 0 }
 
-  const byYear: StatsBucket[] = (result?.byYear || [])
-    .filter((b: { _id: unknown }) => Number.isFinite(Number(b._id)))
-    .map((b: { _id: unknown, count: number, value: number }) => ({
-      year: Number(b._id),
-      count: b.count,
-      value: b.value ?? 0,
-    }))
+  const toYears = (rows: Array<{ _id: unknown, count: number, value: number }> = []): StatsBucket[] => rows
+    .filter(b => Number.isFinite(Number(b._id)))
+    .map(b => ({ year: Number(b._id), count: b.count, value: b.value ?? 0 }))
+  const ownByYear = toYears(result?.ownByYear)
 
   const currencies = (result?.currencies || [])
     .filter((c: { _id: unknown }) => typeof c._id === 'string')
@@ -442,10 +480,19 @@ async function summarize(query: Record<string, unknown>, filters: ContractFilter
     totalValue: totals.totalValue ?? 0,
     avgValue: totals.avgValue ?? null,
     medianValue,
-    byYear,
+    byYear: toYears(result?.byYear),
     currencies,
     topBuyers: toRankedOrganisms(result?.topBuyers),
     topSuppliers: toNamed(result?.topSuppliers),
+    ...(own
+      ? {
+          supplierShare: {
+            totalValue: ownByYear.reduce((sum, y) => sum + (y.value ?? 0), 0),
+            byYear: ownByYear,
+            topBuyers: toRankedOrganisms(result?.ownBuyers),
+          },
+        }
+      : {}),
     /** Registros con monto imposible: están en la lista y no están en las sumas. */
     excluded: { count: totals.excludedCount ?? 0, value: totals.excludedValue ?? 0 },
     /** Registros en que el organismo cobra: están en la lista y no están en las sumas. Valor en positivo. */
@@ -455,7 +502,7 @@ async function summarize(query: Record<string, unknown>, filters: ContractFilter
       complete,
       countWithAmount: totals.countWithAmount ?? 0,
       avgValueBasis: 'contracts with a recorded amount',
-      topSuppliersValueBasis: 'upper bound; release amount is not apportioned across suppliers',
+      topSuppliersValueBasis: 'each supplier adds up its own awards, not the whole purchase',
     },
   }
 }

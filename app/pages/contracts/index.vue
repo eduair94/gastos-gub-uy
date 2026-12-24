@@ -388,6 +388,12 @@ const excluded = computed(() => {
   return !statsPending.value && e?.count > 0 ? e : null
 })
 
+/** Lo que ganaron los proveedores del filtro, si en esas compras ganaron también otros. */
+const ownShare = computed<number | null>(() => {
+  const own = stats.value?.supplierShare?.totalValue
+  return typeof own === 'number' && own < (stats.value?.totalValue ?? 0) * 0.995 ? own : null
+})
+
 /** Registros con monto negativo: el organismo cobra, no gasta. El total no los resta. */
 const income = computed(() => {
   const i = stats.value?.income
@@ -721,10 +727,10 @@ useSeo(() => ({
           </div>
 
           <p
-            v-if="canTotal && filters.suppliers.length"
+            v-if="canTotal && ownShare !== null"
             class="strip__hint strip__hint--wide"
           >
-            {{ t('contracts.sharedAwards') }}
+            {{ t('contracts.sharedAwards', { amount: formatMoney(ownShare, 'UYU', { compact: true }) }) }}
           </p>
           <p
             v-if="excluded"

@@ -30,6 +30,7 @@ import type { CasoDef, CasoText } from '../../app/server/utils/casos/types'
 import { connectToDatabase, disconnectFromDatabase } from '../../shared/connection/database'
 import { DerivedCasoModel } from '../../shared/models/derived_caso'
 import { ReiteracionDocModel } from '../../shared/models/reiteracion_doc'
+import { withCurrentAmounts, type WithCurrentAmount } from './lib/reiterated-amounts'
 
 process.env.MONGO_SOCKET_TIMEOUT_MS = process.env.MONGO_SOCKET_TIMEOUT_MS ?? '600000'
 
@@ -46,7 +47,7 @@ const TOCAF_ES = 'Reiterar un gasto observado es un acto previsto por el artícu
 const TOCAF_EN = 'Overriding an objection is lawful under article 114 of the TOCAF: the spending '
   + 'officer may order it under their own responsibility. Objected does not mean unlawful.'
 
-interface Row {
+interface StoredRow {
   ocid: string
   url: string
   buyerId: string | null
@@ -61,6 +62,7 @@ interface Row {
   resolutionDate: string | null
   breachedArticles: string[]
 }
+type Row = WithCurrentAmount<StoredRow>
 
 // ── Formato ─────────────────────────────────────────────────────────────────
 
@@ -197,8 +199,8 @@ function buildOrganismo(buyerId: string, buyerName: string, rows: Row[], nameIsS
     ? ` Several executing units share that name: this file covers identifier ${buyerId} only, and excludes the others' spending.`
     : ''
   const es: CasoText = {
-    title: `${buyerName}: ${rows.length} compras observadas y pagadas igual`,
-    dek: `El Tribunal de Cuentas observó ${rows.length} compras de este organismo. El organismo las reiteró y las pagó.`,
+    title: `${buyerName}: ${rows.length} compras observadas y autorizadas igual`,
+    dek: `El Tribunal de Cuentas observó ${rows.length} compras de este organismo. El organismo reiteró el gasto.`,
     contexto: `Cuando el Tribunal de Cuentas observa un gasto, el organismo puede reiterarlo y ejecutarlo bajo su responsabilidad. Cada reiteración deja un documento en el portal de Compras Estatales. En este corpus, ${buyerName} tiene ${rows.length} compras con ese documento, entre ${per}.${desambigua}`,
     hallazgo: `Las ${rows.length} compras suman ${money(total)} en valores normalizados a pesos uruguayos. ${reason.es}${arts.es}`,
     statusNote: `Cifra medida sobre el corpus el día que corrió el armador. El documento de cada compra se enlaza en las fuentes.`,
@@ -206,8 +208,8 @@ function buildOrganismo(buyerId: string, buyerName: string, rows: Row[], nameIsS
     caveat: `${TOCAF_ES} Esta ficha cuenta cuántas veces pasó y con qué motivo declarado. No afirma que ninguna de estas compras sea observable hoy. El total suma el monto normalizado de cada compra alcanzada, y no el monto observado, que el documento no siempre trae.`,
   }
   const en: CasoText = {
-    title: `${buyerName}: ${rows.length} purchases objected to and paid anyway`,
-    dek: `The Court of Auditors objected to ${rows.length} of this body's purchases. The body overrode the objection and paid.`,
+    title: `${buyerName}: ${rows.length} purchases objected to and authorised anyway`,
+    dek: `The Court of Auditors objected to ${rows.length} of this body's purchases. The body overrode the objection.`,
     contexto: `When the Court of Auditors objects to a spending commitment, the body may reiterate it and execute it under its own responsibility. Each override leaves a document on the state procurement portal. In this corpus, ${buyerName} has ${rows.length} purchases carrying that document, between ${per}.${desambiguaEn}`,
     hallazgo: `The ${rows.length} purchases add up to ${moneyEn(total)} in Uruguayan pesos, normalised. ${reason.en}${arts.en}`,
     statusNote: `Figure measured against the corpus on the day the builder ran. Each purchase's document is linked in the sources.`,
@@ -243,7 +245,8 @@ function buildOrganismo(buyerId: string, buyerName: string, rows: Row[], nameIsS
 }
 
 function buildProveedor(supplierIds: string[], name: string, rows: Row[]): CasoDef {
-  const total = totalOf(rows)
+  // Sólo lo que ganó esta empresa: una compra puede tener varios ganadores.
+  const total = rows.reduce((sum, r) => sum + supplierIds.reduce((own, id) => own + (r.shares[id] ?? 0), 0), 0)
   const per = period(rows.map(r => r.sourceYear))
   const reason = reasonLine(rows)
   const organisms = [...new Set(rows.map(r => r.buyerName).filter((x): x is string => Boolean(x)))]
@@ -258,19 +261,19 @@ function buildProveedor(supplierIds: string[], name: string, rows: Row[]): CasoD
     ? ' The stated reason is budgetary — the body had no funds available in the line — so the objection concerns the buyer\'s accounts, not the company.'
     : ''
   const es: CasoText = {
-    title: `${name}: ${rows.length} compras que se pagaron sobre una observación`,
-    dek: `El Tribunal de Cuentas observó ${rows.length} compras a esta empresa. Los organismos las reiteraron y las pagaron.${aclaracion}`,
+    title: `${name}: ${rows.length} compras autorizadas pese a una observación`,
+    dek: `El Tribunal de Cuentas observó ${rows.length} compras a esta empresa. Los organismos reiteraron el gasto.${aclaracion}`,
     contexto: `Esta ficha mira el mismo hecho desde el lado del proveedor. Agrupa por RUT y no por nombre, porque el corpus guarda la misma empresa con más de una grafía. Entre ${per}, ${organisms.length} organismo(s) reiteraron gastos observados en compras a ${name}.`,
-    hallazgo: `Las ${rows.length} compras suman ${money(total)} en pesos uruguayos normalizados. ${reason.es}`,
+    hallazgo: `En las ${rows.length} compras, la empresa ganó ${money(total)} en pesos uruguayos normalizados. ${reason.es}`,
     statusNote: `Cifra medida sobre el corpus el día que corrió el armador.`,
     porQueImporta: `La observación la recibe el organismo que compra, no la empresa que vende. Ver la lista por proveedor muestra en qué contrataciones se repite la decisión de gastar igual.`,
     caveat: `${TOCAF_ES} La observación es al gasto del organismo. Esta ficha NO afirma nada sobre la conducta de ${name}, que puede no tener ninguna participación en el motivo observado.`,
   }
   const en: CasoText = {
-    title: `${name}: ${rows.length} purchases paid over an objection`,
-    dek: `The Court of Auditors objected to ${rows.length} purchases from this company. The buying bodies overrode and paid.${aclaracionEn}`,
+    title: `${name}: ${rows.length} purchases authorised over an objection`,
+    dek: `The Court of Auditors objected to ${rows.length} purchases from this company. The buying bodies overrode the objection.${aclaracionEn}`,
     contexto: `This file looks at the same fact from the supplier's side. It groups by tax id, not by name, because the corpus stores the same company under more than one spelling. Between ${per}, ${organisms.length} body/bodies overrode objections on purchases from ${name}.`,
-    hallazgo: `The ${rows.length} purchases add up to ${moneyEn(total)} in normalised Uruguayan pesos. ${reason.en}`,
+    hallazgo: `Across the ${rows.length} purchases the company won ${moneyEn(total)} in normalised Uruguayan pesos. ${reason.en}`,
     statusNote: `Figure measured against the corpus on the day the builder ran.`,
     porQueImporta: `The objection lands on the buying body, not on the selling company. Listing by supplier shows which contracting relationships repeat the decision to spend regardless.`,
     caveat: `${TOCAF_EN} The objection concerns the body's spending. This file makes NO claim about the conduct of ${name}, which may have no part in the stated reason.`,
@@ -351,8 +354,8 @@ function buildCompra(r: Row): CasoDef {
     ? ` The objection invokes article ${r.breachedArticles.join(', ')} of the TOCAF.`
     : ''
   const es: CasoText = {
-    title: `${comprador}: ${money(monto)} pagados sobre una observación`,
-    dek: `El Tribunal de Cuentas observó esta compra por «${r.reason}». El organismo la reiteró y la pagó.`,
+    title: `${comprador}: ${money(monto)} autorizados pese a una observación`,
+    dek: `El Tribunal de Cuentas observó esta compra por «${r.reason}». El organismo reiteró el gasto.`,
     contexto: `Compra ${cid} de ${comprador}${prov ? `, adjudicada a ${prov}` : ''}${r.sourceYear ? `, del año ${r.sourceYear}` : ''}. El monto normalizado a pesos uruguayos es ${money(monto)}.`,
     hallazgo: `La resolución de reiteración dice que el gasto fue observado por «${r.reason}»${resol}${fecha}.${arts} El documento está enlazado en las fuentes.`,
     statusNote: `El texto sale del documento oficial que publica el portal de Compras Estatales.`,
@@ -360,8 +363,8 @@ function buildCompra(r: Row): CasoDef {
     caveat: `${TOCAF_ES} Esta ficha cita el motivo que declara el documento. No afirma que la compra sea observable hoy, ni que el reparo siga vigente.`,
   }
   const en: CasoText = {
-    title: `${comprador}: ${moneyEn(monto)} paid over an objection`,
-    dek: `The Court of Auditors objected to this purchase for "${r.reason}". The body overrode it and paid.`,
+    title: `${comprador}: ${moneyEn(monto)} authorised over an objection`,
+    dek: `The Court of Auditors objected to this purchase for "${r.reason}". The body overrode the objection.`,
     contexto: `Purchase ${cid} by ${comprador}${prov ? `, awarded to ${prov}` : ''}${r.sourceYear ? `, from ${r.sourceYear}` : ''}. The amount, normalised to Uruguayan pesos, is ${moneyEn(monto)}.`,
     hallazgo: `The override resolution states the spending was objected to for "${r.reason}"${resolEn}${fecha}.${artsEn}`,
     statusNote: `The wording comes from the official document published on the state procurement portal.`,
@@ -392,7 +395,7 @@ function buildCompra(r: Row): CasoDef {
 
 async function main() {
   await connectToDatabase()
-  const rows = (await ReiteracionDocModel.find({}, {
+  const stored = (await ReiteracionDocModel.find({}, {
     ocid: 1,
     url: 1,
     buyerId: 1,
@@ -406,7 +409,8 @@ async function main() {
     resolutionNumber: 1,
     resolutionDate: 1,
     breachedArticles: 1,
-  }).lean()) as unknown as Row[]
+  }).lean()) as unknown as StoredRow[]
+  const rows = await withCurrentAmounts(stored)
   console.log(`→ ${rows.length} documentos de reiteración en la base`)
   console.log(`  con cláusula leída: ${rows.filter(r => r.observed).length}`)
 

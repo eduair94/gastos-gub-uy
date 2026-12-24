@@ -78,6 +78,19 @@ function anyOf(clauses: Record<string, unknown>[]): Record<string, unknown> | nu
   return clauses.length === 1 ? clauses[0]! : { $or: clauses }
 }
 
+/** Los proveedores que pide el filtro, por id y por nombre. */
+export function chosenSuppliers(query: Record<string, unknown>): { ids: string[], names: string[] } {
+  const raw = toNameCandidates(query.suppliers)
+  // `suppliers` también acepta ids: así enlazan la ficha del proveedor y el filtro del explorador.
+  // Un RUT sin prefijo busca todas sus grafías. Un id completo busca sólo ese registro.
+  const idsInSuppliers = raw.filter(isSupplierId)
+    .flatMap(id => /^\d{12}$/.test(id) ? supplierIdsForRut(id) : [id])
+  return {
+    ids: [...toArray(query.supplierIds), ...idsInSuppliers],
+    names: raw.filter(s => !isSupplierId(s)),
+  }
+}
+
 export interface ContractFilters {
   /** `$and` clauses. Composed with `$and` rather than merged into one object
    *  so that two filters both needing `$or` cannot clobber each other. */
@@ -179,22 +192,10 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
 
   // --- Suppliers (by name and/or id) ----------------------------------------
   const supplierClauses: Record<string, unknown>[] = []
-  const rawSuppliers = toNameCandidates(query.suppliers)
-
-  // Explicit id param — the supported way to filter by supplier id.
-  const supplierIds = toArray(query.supplierIds)
-
-  // `suppliers` también acepta ids: así enlazan la ficha del proveedor y el filtro del explorador.
-  // Un RUT sin prefijo busca todas sus grafías. Un id completo busca sólo ese registro.
-  const idsInSuppliers = rawSuppliers.filter(isSupplierId)
-    .flatMap(id => /^\d{12}$/.test(id) ? supplierIdsForRut(id) : [id])
-  const supplierNames = rawSuppliers.filter(s => !isSupplierId(s))
-
-  const supplierNameFilter = nameFilter('awards.suppliers.name', supplierNames)
+  const suppliers = chosenSuppliers(query)
+  const supplierNameFilter = nameFilter('awards.suppliers.name', suppliers.names)
   if (supplierNameFilter) supplierClauses.push(supplierNameFilter)
-
-  const allSupplierIds = [...supplierIds, ...idsInSuppliers]
-  if (allSupplierIds.length) supplierClauses.push({ 'awards.suppliers.id': { $in: allSupplierIds } })
+  if (suppliers.ids.length) supplierClauses.push({ 'awards.suppliers.id': { $in: suppliers.ids } })
 
   const supplierClause = anyOf(supplierClauses)
   if (supplierClause) and.push(supplierClause)
