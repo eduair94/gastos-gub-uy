@@ -1394,6 +1394,9 @@ useSeo(() => ({
               </span>
               <p class="head__verifiedhelp">
                 {{ t('contract.verifiedTotalHelp') }}
+                <template v-if="verifiedOverride.previousPrimaryAmount">
+                  {{ t('contract.verifiedTotalBefore', { amount: formatMoney(verifiedOverride.previousPrimaryAmount, 'UYU') }) }}
+                </template>
                 <a
                   :href="verifiedOverride.sourceUrl"
                   target="_blank"

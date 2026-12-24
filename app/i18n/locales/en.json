@@ -602,6 +602,7 @@
     "officialSourceHelp": "Opens the official record for this contract on comprasestatales.gub.uy.",
     "verifiedTotalBadge": "Verified amount",
     "verifiedTotalHelp": "The feed multiplied a quantity and a price that were entered wrong. We publish the total the official document states. The lines below show the raw feed data.",
+    "verifiedTotalBefore": "The original amount on the record was {amount}.",
     "verifiedTotalSource": "View official document",
     "implausibleTotalBadge": "Impossible amount",
     "implausibleTotalHelp": "This amount is 50,000 million pesos or more. No real purchase reaches that figure: it is almost certainly a load error at the source, for example a total typed as the unit price and multiplied by the quantity. The official record can show the same error. The site totals do not add this record.",

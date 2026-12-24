@@ -602,6 +602,7 @@
     "officialSourceHelp": "Abre la ficha oficial de este contrato en comprasestatales.gub.uy.",
     "verifiedTotalBadge": "Monto verificado",
     "verifiedTotalHelp": "El feed multiplicaba una cantidad y un precio mal cargados. Publicamos el total que dice el documento oficial. Las líneas de abajo muestran el dato crudo del feed.",
+    "verifiedTotalBefore": "El monto original del registro era {amount}.",
     "verifiedTotalSource": "Ver documento oficial",
     "implausibleTotalBadge": "Monto imposible",
     "implausibleTotalHelp": "Este monto es de 50.000 millones de pesos o más. Ninguna compra real llega a esa cifra: es casi seguro un error de carga en la fuente, por ejemplo un total escrito como precio unitario y multiplicado por la cantidad. La ficha oficial puede mostrar el mismo error. Los totales del sitio no suman este registro.",
