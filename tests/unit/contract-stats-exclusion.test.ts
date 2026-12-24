@@ -20,6 +20,10 @@ const stats = readFileSync(join(SERVER, "api", "contracts", "stats.get.ts"), "ut
 ok("ninguna suma del resumen toma el monto crudo", !/\$(sum|avg): '\$amount\.primaryAmount'/.test(stats));
 ok("la respuesta informa lo que dejó afuera", /excluded: \{ count: .*, value: /.test(stats));
 
+// El 24-12-2026 el histograma sumaba 2.240.299 compras al lado de «1.448.499 contratos».
+const degraded = stats.slice(stats.indexOf("async function degradedStats"), stats.indexOf("function commonWordStats"));
+ok("el histograma de un filtro amplio cuenta ese filtro", /\$match: match[\s\S]*'\$sourceYear'/.test(degraded) && !degraded.includes("FilterDataModel"));
+
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
   const path = join(dir, name);
   return statSync(path).isDirectory() ? walk(path) : /\.ts$/.test(name) ? [path] : [];

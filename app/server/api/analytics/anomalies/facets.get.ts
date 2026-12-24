@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
-import { AnomalyModel } from '../../../utils/models'
-import { sanitizeSearch, searchPattern } from '../../../utils/query'
+import { AnomalyModel, SupplierPatternModel } from '../../../utils/models'
+import { rutFromSearch, sanitizeSearch, searchPattern, supplierIdsForRut } from '../../../utils/query'
 
 /**
  * Typeahead facets for the anomalies advanced filters.
@@ -75,7 +75,11 @@ export default defineEventHandler(async (event) => {
       // Only rows that carry a non-empty value for this dimension.
       const match: Record<string, unknown> = { [path!]: { $nin: [null, ''] } }
       if (search.length >= 2) {
-        match[path!] = { $nin: [null, ''], $regex: searchPattern(search), $options: 'i' }
+        // Una señal guarda el nombre del proveedor y no su RUT: el RUT se traduce antes a sus nombres.
+        const rut = fieldKey === 'supplierName' ? rutFromSearch(search) : null
+        match[path!] = rut
+          ? { $in: await SupplierPatternModel.distinct('name', { supplierId: { $in: supplierIdsForRut(rut) } }) }
+          : { $nin: [null, ''], $regex: searchPattern(search), $options: 'i' }
       }
       const rows = await AnomalyModel.aggregate([
         { $match: match },

@@ -147,11 +147,19 @@ function narrowsBeyondSearch(query: Record<string, unknown>): boolean {
  * utils/shared-cache.ts.
  */
 const broadStats = createSharedCache<Awaited<ReturnType<typeof degradedStats>>>({
-  prefix: 'contract-stats-broad:v1',
+  prefix: 'contract-stats-broad:v2',
   freshMs: 60 * 60 * 1000,
   keepMs: 7 * 24 * 60 * 60 * 1000,
   store: () => useStorage('apiCache'),
 })
+
+/** Los años de un conteo, en orden. Descarta las compras sin año legible. */
+function countsByYear(rows: Array<{ _id: unknown, count: number }>): StatsBucket[] {
+  return rows
+    .map(o => ({ year: Number(o._id), count: o.count, value: null }))
+    .filter(o => Number.isFinite(o.year) && o.year > 2000)
+    .sort((a, b) => a.year - b.year)
+}
 
 /**
  * What we can still say truthfully when the facet ran out of time.
@@ -165,37 +173,31 @@ const broadStats = createSharedCache<Awaited<ReturnType<typeof degradedStats>>>(
 async function degradedStats(query: Record<string, unknown>) {
   const match = toMatchDocument(buildContractFilters(query))
 
-  const [count, yearsDoc, median] = await Promise.all([
-    // null, never 0: a count that ran out of time is unknown, and «0 contratos» is a false figure.
-    ReleaseModel.countDocuments(match, { maxTimeMS: 6000 }).catch(() => null),
-    FilterDataModel.findOne({ type: 'years' }).select('data lastUpdated').lean(),
+  const [years, median] = await Promise.all([
+    // Una sola pasada da el total y el histograma, y así suman lo mismo. Antes el histograma salía de
+    // `filter_data` e ignoraba el filtro: 2,24 M al lado de «1.448.499 contratos». Medido: 1,2 a 2,2 s.
+    ReleaseModel.aggregate<{ _id: number | null, count: number }>([
+      { $match: match },
+      { $group: { _id: '$sourceYear', count: { $sum: 1 } } },
+    ]).option({ maxTimeMS: 8000 }).catch(() => null),
     typicalContract(match),
   ])
 
-  const byYear: StatsBucket[] = ((yearsDoc?.data || []) as Array<{ value: unknown, count: number }>)
-    .map(o => ({ year: Number(o.value), count: o.count, value: null }))
-    .filter(o => Number.isFinite(o.year) && o.year > 2000)
-    .sort((a, b) => a.year - b.year)
-
   return {
-    count,
+    // null, never 0: a count that ran out of time is unknown, and «0 contratos» is a false figure.
+    count: years ? years.reduce((sum, y) => sum + y.count, 0) : null,
     totalValue: null,
     avgValue: null,
     medianValue: median,
-    byYear,
+    byYear: countsByYear(years ?? []),
     currencies: [] as Array<{ currency: string, count: number }>,
     topBuyers: [] as NamedBucket[],
     topSuppliers: [] as NamedBucket[],
     meta: {
       unbounded: true,
       degraded: true,
-      note: 'Filter set too broad to total within the time budget. Count and median are exact for the filter; value aggregates need a narrower filter.',
-      countSource: 'countDocuments',
-      // byYear counts are for ALL stages, not this filter — say so rather
-      // than let the histogram imply otherwise.
-      byYearSource: 'filter_data',
-      byYearScope: 'all-stages',
-      byYearAsOf: yearsDoc?.lastUpdated ?? null,
+      note: 'Filter set too broad to total within the time budget. Count, byYear counts and median are exact for the filter; value aggregates need a narrower filter.',
+      countSource: 'releases',
       medianSource: 'exact',
       medianExcludesAbove: MAX_PLAUSIBLE_RELEASE_UYU,
     },
@@ -235,10 +237,8 @@ async function unboundedStats() {
     typicalContract(),
   ])
 
-  const byYear: StatsBucket[] = ((yearsDoc?.data || []) as Array<{ value: unknown, count: number }>)
-    .map(o => ({ year: Number(o.value), count: o.count, value: null }))
-    .filter(o => Number.isFinite(o.year) && o.year > 2000)
-    .sort((a, b) => a.year - b.year)
+  const byYear = countsByYear(((yearsDoc?.data || []) as Array<{ value: unknown, count: number }>)
+    .map(o => ({ _id: o.value, count: o.count })))
 
   return {
     count,

@@ -673,7 +673,7 @@ useSeo(() => ({
             </template>
 
             <p
-              v-else-if="!statsPending && !excluded"
+              v-else-if="!statsPending && !excluded && count !== 0"
               class="strip__hint"
             >
               {{ t('contracts.needFilter') }}
