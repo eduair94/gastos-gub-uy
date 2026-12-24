@@ -25,6 +25,7 @@
 import type { IAward, IAwardDocument } from "../../../shared/types/database";
 import { ReleaseModel } from "../../../shared/models/release";
 import { compraIdFromOcid } from "../../../shared/utils/ocid";
+import { isIntegratedCompra } from "../../../shared/integrated-buyers";
 import { mapLimit } from "../open-calls/pliego-probe";
 
 const RESOLUCIONES_BASE = "https://www.comprasestatales.gub.uy/Resoluciones";
@@ -47,9 +48,13 @@ const REITERACION_EXTENSIONS = ["pdf", "doc"] as const;
  * lowercase `/resoluciones/` path 301-redirects off-site entirely. A missing
  * file 404s to an HTML error page, so a caller must verify the response is not
  * HTML, never trust status 200 alone.
+ *
+ * Las compras integradas (id con «i») usan otro nombre: `reiteracion_i456604.doc`. Hasta el
+ * 24-12-2026 se pedía `reiter_`, y 150.000 adjudicaciones quedaron marcadas como «sin reiteración».
  */
 export function reiteracionUrl(compraId: string, ext: string = REITERACION_EXTENSIONS[0]): string {
-  return `${RESOLUCIONES_BASE}/reiter_${encodeURIComponent(compraId)}.${ext}`;
+  const prefix = isIntegratedCompra(compraId) ? "reiteracion" : "reiter";
+  return `${RESOLUCIONES_BASE}/${prefix}_${encodeURIComponent(compraId)}.${ext}`;
 }
 
 /**
@@ -78,18 +83,25 @@ function actaExtension(awards: IAward[] | undefined): string | null {
  * exactly that one, since the reiteración mirrors it — one request, so the
  * dominant "no reiteración exists" case stays a single HEAD. When it's unknown
  * we fall back to trying every known extension in turn.
+ *
+ * `undefined` = the site did not answer the question (refusal, outage, timeout). The caller must
+ * not record that as "there is no reiteración".
  */
 export async function probeReiteracionDoc(
   compraId: string,
   preferExt?: string | null,
   timeoutMs = 12_000,
-): Promise<IAwardDocument | null> {
+): Promise<IAwardDocument | null | undefined> {
+  let unanswered = false;
   const extensions = preferExt ? [preferExt] : [...REITERACION_EXTENSIONS];
   for (const ext of extensions) {
     const url = reiteracionUrl(compraId, ext);
     try {
       const res = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(timeoutMs) });
-      if (!res.ok) continue;
+      if (!res.ok) {
+        unanswered ||= res.status !== 404;
+        continue;
+      }
       const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
       if (!contentType || contentType.includes("html")) continue; // 404/301 land on text/html
       const lastModified = res.headers.get("last-modified");
@@ -102,10 +114,10 @@ export async function probeReiteracionDoc(
         format: contentType,
       };
     } catch {
-      // unreachable / timeout — try the next extension, else treat as "no reiteración"
+      unanswered = true;
     }
   }
-  return null; // no extension resolved — retried on a later run
+  return unanswered ? undefined : null;
 }
 
 /** Mutable probe budget shared across an entire upload run, so it never hammers the gov site. */
@@ -221,6 +233,7 @@ export async function attachProbedReiteraciones(
 
   await mapLimit(slice, concurrency, async ({ release, compraId }) => {
     const doc = await probeReiteracionDoc(compraId, actaExtension(release.awards));
+    if (doc === undefined) return; // sin marca: se vuelve a preguntar en otra corrida
     release.reiteracionProbedAt = now; // one-shot marker (success or miss)
     if (doc) {
       attachToFirstAwardNotice(release.awards!, doc);

@@ -17,6 +17,11 @@ export function sourceClock(now: Date = new Date()): Date {
   return new Date(now.getTime() - URUGUAY_OFFSET_MS);
 }
 
+/** El instante real de una fecha escrita por la fuente. Es la inversa de `sourceClock()`. */
+export function sourceInstant(written: Date | string): Date {
+  return new Date(new Date(written).getTime() + URUGUAY_OFFSET_MS);
+}
+
 /**
  * Días de calendario hasta el cierre: 0 es hoy y 1 es mañana. `null` si no hay plazo o si ya pasó.
  *

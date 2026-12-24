@@ -391,6 +391,16 @@ export interface ITender {
   status?: string
 }
 
+/** Renglones cuya moneda corrigió un job. Alcanza para deshacer el cambio. */
+export interface ICurrencyRepair {
+  from: string | null
+  to: string
+  /** `adjudicación.renglón`, por posición. */
+  lines: string[]
+  previousPrimaryAmount: number | null
+  repairedAt: Date
+}
+
 export interface IRelease extends Document {
   initiationType: string
   parties: IParty[]
@@ -407,6 +417,8 @@ export interface IRelease extends Document {
   sourceYear?: number
   // One-shot marker for the "reiteración del gasto" probe (see src/jobs/releases/reiteracion-probe.ts)
   reiteracionProbedAt?: Date
+  indexUnitCheckedAt?: Date
+  currencyRepairs?: ICurrencyRepair[]
   // Calculated amount field with multicurrency support
   amount?: {
     totalAmounts: Record<string, number> // e.g., { "UYU": 15000, "USD": 500 }

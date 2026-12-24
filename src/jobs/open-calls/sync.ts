@@ -6,6 +6,7 @@
  * record round-trip in the common path. All releases for one contracting process
  * share an `ocid`, which is how a call's full lifecycle is gathered.
  */
+import { isIntegratedCompra } from "../../../shared/integrated-buyers";
 import { ReleaseModel } from "../../../shared/models/release";
 import { OpenCallModel } from "../../../shared/models/open_call";
 import { SiceCatalogModel } from "../../../shared/models/sice_catalog";
@@ -22,6 +23,18 @@ const LLAMADO_ID_REGEX = /^llamado-/;
 const ALERTABLE: OpenCallStatus[] = ["open", "clarification", "amended"];
 
 const DAY_MS = 86_400_000;
+
+/** Un llamado integrado que se publicó antes de esto entra a la base sin alerta. */
+const INTEGRATED_ALERT_DAYS = 3;
+
+/**
+ * El atraso de los llamados integrados que el feed nunca publicó. La primera corrida los trae todos
+ * juntos: una alerta por cada uno le avisaría a un usuario de cientos de llamados viejos.
+ */
+export function isIntegratedBacklog(call: { compraId: string; publishDate?: Date | undefined }, now: Date): boolean {
+  return isIntegratedCompra(call.compraId)
+    && (!call.publishDate || now.getTime() - call.publishDate.getTime() > INTEGRATED_ALERT_DAYS * DAY_MS);
+}
 
 // Per-run cap on pliego HEAD-probes against the government site. Steady state is
 // ~0 (each call is probed once, ever); this only bounds the first run over a
@@ -119,7 +132,7 @@ export async function syncOpenCalls(options: SyncOptions = {}): Promise<SyncResu
     pliegoFound += attach.found;
 
     const ops: Parameters<typeof OpenCallModel.bulkWrite>[0] = [];
-    const meta: Array<{ compraId: string; status: OpenCallStatus }> = [];
+    const meta: Array<{ compraId: string; status: OpenCallStatus; publishDate: Date | undefined }> = [];
 
     for (const proj of projections) {
       processed++;
@@ -140,7 +153,7 @@ export async function syncOpenCalls(options: SyncOptions = {}): Promise<SyncResu
           upsert: true,
         },
       });
-      meta.push({ compraId, status: proj.status });
+      meta.push({ compraId, status: proj.status, publishDate: proj.publishDate });
     }
 
     if (!ops.length) continue;
@@ -153,7 +166,7 @@ export async function syncOpenCalls(options: SyncOptions = {}): Promise<SyncResu
     if (!options.suppressAlerts) {
       for (const idxStr of Object.keys(res.upsertedIds ?? {})) {
         const m = meta[Number(idxStr)];
-        if (m && ALERTABLE.includes(m.status)) newlyOpenedCompraIds.push(m.compraId);
+        if (m && ALERTABLE.includes(m.status) && !isIntegratedBacklog(m, now)) newlyOpenedCompraIds.push(m.compraId);
       }
     }
   }

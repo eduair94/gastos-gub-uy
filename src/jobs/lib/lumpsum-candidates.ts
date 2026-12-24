@@ -78,13 +78,15 @@ export function isLumpsumSuspect(release: AnyRelease, o: LumpsumOptions = {}): b
 /** Lo que el job recuerda de una comparación, para no releer la ficha en cada corrida. */
 export interface OfficialTotalCheck {
   storedTotal: number;
+  storedCurrency: string;
   verified: boolean;
   checkedAt: Date;
 }
 
-/** Falta comparar: nunca se leyó, el feed cambió el total, o la ficha no respondió hace un mes. */
+/** Falta comparar: nunca se leyó, cambió el total o su moneda, o la ficha no respondió hace un mes. */
 export function needsCheck(release: AnyRelease, previous: OfficialTotalCheck | undefined, now = new Date()): boolean {
-  if (!previous || previous.storedTotal !== storedTotal(release)?.amount) return true;
+  const stored = storedTotal(release);
+  if (!previous || previous.storedTotal !== stored?.amount || previous.storedCurrency !== stored.currency) return true;
   return !previous.verified && now.getTime() - previous.checkedAt.getTime() > UNVERIFIED_RETRY_DAYS * 86_400_000;
 }
 

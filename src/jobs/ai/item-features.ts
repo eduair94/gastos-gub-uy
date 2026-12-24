@@ -14,6 +14,8 @@
  * corpus-wide — shared with the contract detail page's own lazy scrape.
  */
 
+import { itemPageUrls } from "../../../shared/utils/item-pages";
+
 export interface ScrapedItem {
   /** Gov item number ("Ítem Nº 1" -> 1). Matches the OCDS award item id prefix. */
   nro: number;
@@ -135,13 +137,7 @@ async function scrapePage(url: string): Promise<{ items: ScrapedItem[]; object: 
   const items = parseItemFeatures(first);
   const object = parseBuyObject(first); // the object lives on the first page only
 
-  const pag = /<div id="pagination">([\s\S]*?)<\/div>/i.exec(first)?.[1] ?? "";
-  const hrefs = [...pag.matchAll(/href="([^"]+)"/gi)]
-    .map((m) => m[1]!.replace(/&amp;/g, "&"))
-    .filter((h) => !/javascript:/i.test(h))
-    .slice(0, 9);
-
-  const pages = await Promise.all(hrefs.map((h) => fetchPage(new URL(h, "https://www.comprasestatales.gub.uy").toString())));
+  const pages = await Promise.all(itemPageUrls(first).slice(0, 9).map(fetchPage));
   for (const html of pages) {
     if (html) items.push(...parseItemFeatures(html));
   }

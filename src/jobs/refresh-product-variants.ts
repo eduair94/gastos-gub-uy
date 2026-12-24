@@ -29,7 +29,7 @@ import { AnomalyModel } from '../../shared/models/anomaly'
 import { ReleaseModel } from '../../shared/models/release'
 import { ContractItemFeaturesModel } from '../../shared/models/contract_item_features'
 import { ProductVariantsModel } from '../../shared/models/product_variants'
-import { rollupVariants, type MatchedItem } from './variants/rollup'
+import { rollupVariants, type MatchedItem } from '../../shared/utils/variants-rollup'
 import { scrapeItemFeatures } from '../../shared/utils/item-features'
 import { compraIdFromOcid, sourceUrl, awardUrl } from '../../app/server/utils/query'
 

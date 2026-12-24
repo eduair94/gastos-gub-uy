@@ -52,6 +52,7 @@ const FALLBACK_RATES: Record<string, number> = {
   'UUYI': 6.36, // Fallback rate for UYI (approximate)
   'UYI': 6.36, // 1 UYI = 6.36 UYU (approximate, will be updated with live rate)
   'UI': 6.36, // Alternative code for Unidades Indexadas
+  'UYR': 1951, // Unidad Reajustable, diciembre de 2026
 };
 
 // Current version of the amount calculation logic
@@ -83,6 +84,17 @@ export async function fetchUYIRate(): Promise<number | null> {
   }
 }
 
+/** La Unidad Reajustable en pesos. Vale unas 290 veces la Unidad Indexada: nunca las confundas. */
+async function fetchURRate(): Promise<number | null> {
+  try {
+    const { data } = await axios.get('https://api.cambio-uruguay.com/exchange/bcu/UR', { timeout: 10000 });
+    return data?.code === 'UR' && data.buy > 0 ? data.buy : null;
+  } catch (error) {
+    console.error("❌ Error fetching UR rate:", error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
 /**
  * Fetch current currency exchange rates
  */
@@ -99,6 +111,13 @@ export async function fetchCurrencyRates(): Promise<CurrencyResponse | null> {
       throw new Error('Currency API returned unsuccessful response');
     }
     
+    // La API da unidades por dólar. La UR entra en la misma tabla.
+    const ur = await fetchURRate();
+    if (ur && data.rates.UYU) {
+      const perDollar = data.rates.UYU.from / ur;
+      data.rates.UYR = { from: perDollar, to: 1 / perDollar };
+    }
+
     console.log(`✅ Fetched exchange rates (base: ${data.base})`);
     console.log(`💱 Current USD to UYU rate: ${data.rates.UYU?.from || 'N/A'}`);
     

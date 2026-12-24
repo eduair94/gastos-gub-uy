@@ -47,7 +47,7 @@ The table covers the load-bearing files. It does not list all 137 files in `unit
 | [unit/cursor.test.ts](unit/cursor.test.ts) | `app/server/utils/cursor` encode/decode round-trip + malformed input. |
 | [unit/openapi.test.ts](unit/openapi.test.ts) | Structural validation of `app/server/utils/openapi` (3.1.0, securitySchemes, every op has responses). |
 | [unit/item-features.test.ts](unit/item-features.test.ts) | `shared/utils/item-features` parseItemFeatures / parseBuyObject over inline HTML. |
-| [unit/variants-rollup.test.ts](unit/variants-rollup.test.ts) | `rollupVariants` from `src/jobs/variants/rollup`. |
+| [unit/variants-rollup.test.ts](unit/variants-rollup.test.ts) | `rollupVariants` and `variantVerdict` from `shared/utils/variants-rollup`. |
 | [unit/test-rubro-watch.ts](unit/test-rubro-watch.ts) | `buildRubroWatchPayload` from `app/utils/rubro-watch` — the ONLY test of Nuxt front-end code. |
 | [unit/test-dashboard-resilience.ts](unit/test-dashboard-resilience.ts) | Structural guard for two pm2 workers, rolling deploy/rollback, Redis SWR mounts, auth-varying cache and excluded dead middleware. |
 | [unit/anomaly-rss.test.ts](unit/anomaly-rss.test.ts) | Pure RSS scope/parser + XML escaping, stable GUID/date and filtered list-link contract. |

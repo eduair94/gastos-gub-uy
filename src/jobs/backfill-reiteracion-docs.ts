@@ -15,6 +15,7 @@
  *   npx tsx src/jobs/backfill-reiteracion-docs.ts --compra 1331990       # one release, by compraId
  *   npx tsx src/jobs/backfill-reiteracion-docs.ts --limit 2000 --concurrency 8
  *   npx tsx src/jobs/backfill-reiteracion-docs.ts --reprobe               # ignore reiteracionProbedAt
+ *   npx tsx src/jobs/backfill-reiteracion-docs.ts --integrated            # las «i» sondeadas con el nombre equivocado
  *   npx tsx src/jobs/backfill-reiteracion-docs.ts --dry                   # count only, no writes
  *
  * The eligible population (releases with an awardNotice doc) is ~500k — this is
@@ -23,6 +24,9 @@
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { ReleaseModel } from "../../shared/models/release";
 import { attachProbedReiteraciones, type ReiteracionCandidate } from "./releases/reiteracion-probe";
+
+/** Desde esta fecha la sonda usa el nombre de archivo correcto para las compras integradas. */
+const INTEGRATED_NAME_FIXED_AT = new Date("2026-12-25T00:00:00Z");
 
 function flag(name: string): boolean {
   return process.argv.includes(`--${name}`);
@@ -35,7 +39,8 @@ function opt(name: string): string | undefined {
 async function main(): Promise<void> {
   const log = (m: string) => console.log(`[backfill-reiteracion] ${m}`);
   const dry = flag("dry");
-  const reprobe = flag("reprobe");
+  const integrated = flag("integrated");
+  const reprobe = flag("reprobe") || integrated;
   const id = opt("id"); // exact release id, e.g. adjudicacion-1331990
   const compra = opt("compra"); // compraId — matched via ocid suffix (never release id: ids diverge on aclaración/ajuste records)
   const limit = Number(opt("limit") ?? 2000);
@@ -51,7 +56,16 @@ async function main(): Promise<void> {
   const eligibleFilter = { "awards.documents.documentType": "awardNotice" };
   const noReiteracion = { "awards.documents.documentType": { $ne: "reiteracionGasto" } };
   const missingReiteracionFilter = { $and: [eligibleFilter, noReiteracion] };
-  const filter: Record<string, unknown> = id
+  const integratedFilter = {
+    id: /^adjudicacion-i/,
+    ...missingReiteracionFilter,
+    // Lo que vino del portal ya trae el link de la reiteración, si existe.
+    sourceFileName: { $ne: "portal" },
+    $or: [{ reiteracionProbedAt: { $lt: INTEGRATED_NAME_FIXED_AT } }, { reiteracionProbedAt: { $exists: false } }],
+  };
+  const filter: Record<string, unknown> = integrated
+    ? integratedFilter
+    : id
     ? { id }
     : compra
       ? { ocid: new RegExp(`-${compra}$`), ...eligibleFilter }
@@ -60,7 +74,7 @@ async function main(): Promise<void> {
           ...(reprobe ? {} : { reiteracionProbedAt: { $exists: false } }),
         };
 
-  const totalMissing = await ReleaseModel.countDocuments(missingReiteracionFilter);
+  const totalMissing = await ReleaseModel.countDocuments(integrated ? integratedFilter : missingReiteracionFilter);
   const candidates = (await ReleaseModel.find(filter)
     .select("id ocid awards")
     .limit(id || compra ? 1 : limit)

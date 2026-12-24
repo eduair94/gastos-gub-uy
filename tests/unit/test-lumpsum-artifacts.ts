@@ -93,11 +93,14 @@ assert.deepEqual(candidateMatchStage()["amount.verifiedOverride"], { $exists: fa
 const now = new Date("2026-12-24T00:00:00Z");
 const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000);
 const stored = 1_094_280_000;
+const usd = "USD";
 assert.equal(needsCheck(surypark, undefined, now), true);
-assert.equal(needsCheck(surypark, { storedTotal: stored, verified: true, checkedAt: daysAgo(400) }, now), false);
-assert.equal(needsCheck(surypark, { storedTotal: 5, verified: true, checkedAt: daysAgo(1) }, now), true);
-assert.equal(needsCheck(surypark, { storedTotal: stored, verified: false, checkedAt: daysAgo(2) }, now), false);
-assert.equal(needsCheck(surypark, { storedTotal: stored, verified: false, checkedAt: daysAgo(31) }, now), true);
+assert.equal(needsCheck(surypark, { storedTotal: stored, storedCurrency: usd, verified: true, checkedAt: daysAgo(400) }, now), false);
+// La reparación de moneda conserva el número: 40,5 millones de pesos pasan a ser de dólares.
+assert.equal(needsCheck(surypark, { storedTotal: stored, storedCurrency: "UYU", verified: false, checkedAt: daysAgo(1) }, now), true);
+assert.equal(needsCheck(surypark, { storedTotal: 5, storedCurrency: usd, verified: true, checkedAt: daysAgo(1) }, now), true);
+assert.equal(needsCheck(surypark, { storedTotal: stored, storedCurrency: usd, verified: false, checkedAt: daysAgo(2) }, now), false);
+assert.equal(needsCheck(surypark, { storedTotal: stored, storedCurrency: usd, verified: false, checkedAt: daysAgo(31) }, now), true);
 
 // A corrected release leaves the hand-made subtraction of /analytics/mensajes.
 assert.equal(pendingArtifacts([]).length, AMOUNT_ARTIFACTS.length);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { rollupVariants } from '../../src/jobs/variants/rollup'
+import { rollupVariants, variantVerdict } from '../../shared/utils/variants-rollup'
 
 const out = rollupVariants([
   { features: [{ name: 'Marca', value: 'FARMACO URUGUAYO' }, { name: 'Presentación', value: 'CAJA' }], variation: '72 ENVASES' },
@@ -22,4 +22,11 @@ const same = rollupVariants([
   { features: [{ name: 'Marca', value: 'X' }] },
 ])
 assert.equal(same.varies, false, 'single brand → does not vary')
+// Lo que la página afirma tiene que coincidir con la lista que muestra abajo.
+const onlyDetails = rollupVariants([{ features: [], variation: 'LLSS' }, { features: [], variation: 'Leyes Sociales' }])
+assert.equal(onlyDetails.varies, false, 'la variación no es un eje de producto')
+assert.equal(variantVerdict(onlyDetails), 'details')
+assert.equal(variantVerdict(out), 'product')
+assert.equal(variantVerdict(rollupVariants([{ features: [{ name: 'Marca', value: 'X' }] }])), 'same')
+
 console.log('variants-rollup.test OK')

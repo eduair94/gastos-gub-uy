@@ -4,6 +4,7 @@ import { OpenCallModel } from "../../../shared/models/open_call";
 import { AnomalyModel } from "../../../shared/models/anomaly";
 import { ReleaseModel } from "../../../shared/models/release";
 import { watchMatchesCall } from "../../../shared/matching/match";
+import { isIntegratedBacklog } from "../open-calls/sync";
 import type { WatchInput } from "../../../shared/matching/match";
 import type { IWebhookSubscription, OpenCallStatus, WebhookEvent } from "../../../shared/types/monitor";
 
@@ -57,10 +58,11 @@ export async function produceWebhookDeliveries(now: Date = new Date()): Promise<
   const tenderSubs = subsFor(subs, "tender.matched");
   if (tenderSubs.length) {
     const calls = await OpenCallModel.find({ firstSeenAt: { $gte: since }, status: { $in: LIVE_STATUSES } })
-      .select("compraId ocid title buyer classificationSet searchText estimatedValue procurementMethodDetails tenderPeriod firstSeenAt")
+      .select("compraId ocid title buyer classificationSet searchText estimatedValue procurementMethodDetails tenderPeriod publishDate firstSeenAt")
       .limit(5000)
       .lean();
     for (const call of calls) {
+      if (isIntegratedBacklog(call, now)) continue;
       const view = {
         classificationSet: call.classificationSet ?? [],
         searchText: call.searchText ?? "",

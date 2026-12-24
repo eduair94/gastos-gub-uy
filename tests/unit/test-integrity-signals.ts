@@ -83,8 +83,9 @@ console.log('\n📊 percentile / percentileRank')
   check('single element -> itself', percentile([7], 0.9) === 7)
   check('q is clamped', percentile(values, 5) === 5 && percentile(values, -1) === 1)
 
-  check('rank of the max = 1', percentileRank(values, 5) === 1)
-  check('rank of the min = 0.2', Math.abs((percentileRank(values, 1) ?? 0) - 0.2) < 1e-9)
+  check('the max exceeds everyone but itself', percentileRank(values, 5) === 0.8)
+  check('the min exceeds nobody', percentileRank(values, 1) === 0)
+  check('a tie is not exceeded', percentileRank([0, 0, 0, 7], 0) === 0)
   check('rank below everything = 0', percentileRank(values, 0) === 0)
   check('rank on empty -> null', percentileRank([], 3) === null)
 }
@@ -174,7 +175,7 @@ console.log('\n📊 populationPercentile is reported for the page')
   const sorted = { concentration: [0.1, 0.2, 0.3, 0.4, 0.9] }
   const signals = classifyOrganism(organism({ topSupplierUyu: 900_000 }), LOW_CUTOFFS, sorted)
   const concentration = signals.find(s => s.key === 'concentration')!
-  check('the top value ranks at 1.0', concentration.populationPercentile === 1)
+  check('the top value exceeds the other four of five', concentration.populationPercentile === 0.8)
   check('percentile is null without a sorted population', classifyOrganism(organism(), LOW_CUTOFFS).every(s => s.populationPercentile === null))
 }
 

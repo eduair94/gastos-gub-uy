@@ -110,6 +110,8 @@ class CronServer {
   // Edición diaria del newsletter. Corre DESPUÉS de la nota: sin nota publicada no manda nada.
   private dailyNewsletterStatus: CronJobStatus;
   private isDailyNewsletterRunning: boolean = false;
+  /** La primera pasada de compras del portal dura varias noches. Una no puede pisar a la siguiente. */
+  private isPortalSyncRunning: boolean = false;
 
   constructor() {
     this.app = express();
@@ -1177,6 +1179,38 @@ class CronServer {
     );
     this.logger.info(`HTML bidder scrape scheduled with expression: ${callBiddersExpression} (Uruguay timezone)`);
 
+    // Adjudicaciones que el feed mensual no publica, todas las noches a las 21:30. Termina antes de
+    // la analítica de las 00:30 y no coincide con los barridos de oferentes de las 03:20 y 03:50.
+    // Antes, las compras en Unidad Indexada que la ficha publica en Unidad Reajustable. Después, las
+    // reiteraciones de las compras integradas, que se buscaban con otro nombre de archivo.
+    const portalAwardsExpression = "30 21 * * *";
+    cron.schedule(
+      portalAwardsExpression,
+      async () => {
+        if (this.isPortalSyncRunning) {
+          this.logger.warn("Portal awards sync skipped - already running");
+          return;
+        }
+        this.isPortalSyncRunning = true;
+        for (const [job, args] of [
+          ["jobs/verify-index-units", ["--commit", "--limit=700"]],
+          ["jobs/sync-portal-releases", ["--awards", "--limit=2500"]],
+          ["jobs/backfill-reiteracion-docs", ["--integrated", "--limit", "5000", "--concurrency", "2"]],
+        ] as const) {
+          try {
+            this.logger.info(`Starting ${job}...`);
+            await this.runJobProcess(job, [...args]);
+            this.logger.info(`${job} completed successfully`);
+          } catch (error) {
+            this.logger.error(`${job} failed:`, error instanceof Error ? error : String(error));
+          }
+        }
+        this.isPortalSyncRunning = false;
+      },
+      { timezone: "America/Montevideo" }
+    );
+    this.logger.info(`Portal awards sync scheduled with expression: ${portalAwardsExpression} (Uruguay timezone)`);
+
     // Court of Accounts archive, nightly at 04:20 — after both bidder passes, so the three
     // scrapers never overlap and only one government host is being read at a time. The
     // archive walks sequential ids newest-first and every probed id is stored (including the
@@ -1550,6 +1584,12 @@ class CronServer {
       this.logger.info("Refreshing BCU exchange rates...");
       await this.runJobProcess("jobs/refresh-exchange-rates").catch((error) => {
         this.logger.error("Exchange rate refresh failed (non-fatal):", error);
+      });
+
+      // Una sola vez: completa la moneda que el feed no publicó. Va antes del control de totales, que
+      // frena los que en dólares resultan imposibles. Terminada, sale sin leer nada.
+      await this.runJobProcess("jobs/repair-missing-currency", ["--commit"]).catch((error) => {
+        this.logger.error("Missing currency repair failed (non-fatal):", error);
       });
 
       // Compara los totales grandes con la ficha oficial antes de sumarlos. Es incremental: una
@@ -1949,6 +1989,11 @@ class CronServer {
     this.openCallsStatus.lastError = null;
 
     try {
+      // Primero, los llamados que el feed no publica (Montevideo, ANCAP, OSE…). Si el portal falla,
+      // los demás se proyectan y se avisan igual.
+      await this.runJobProcess("jobs/sync-portal-releases", ["--calls"]).catch((error) => {
+        this.logger.error("Portal calls sync failed:", error instanceof Error ? error : String(error));
+      });
       this.logger.info("Starting open-calls sync (project + match + dispatch)...");
       await this.runJobProcess("jobs/sync-open-calls");
       this.openCallsStatus.status = "idle";

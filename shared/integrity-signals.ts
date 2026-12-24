@@ -315,12 +315,12 @@ export function deriveCutoffs(allValues: ReadonlyArray<Record<SignalKey, number 
   return cutoffs
 }
 
-/** Fraction of `sortedAsc` at or below `value`, in [0,1]. */
+/** Fraction of `sortedAsc` strictly below `value`, in [0,1): the page reads it as «supera al X%». */
 export function percentileRank(sortedAsc: ReadonlyArray<number>, value: number): number | null {
   if (sortedAsc.length === 0) return null
   let count = 0
   for (const v of sortedAsc) {
-    if (v <= value) count++
+    if (v < value) count++
     else break
   }
   return count / sortedAsc.length

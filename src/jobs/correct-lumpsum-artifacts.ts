@@ -136,7 +136,7 @@ function describeNotSuspectReason(release: any): string {
 
 /** Los totales ya comparados, por id de release. */
 async function loadChecks(): Promise<Map<string, OfficialTotalCheck>> {
-  const rows = await OfficialTotalCheckModel.find({}, { storedTotal: 1, verified: 1, checkedAt: 1 }).lean();
+  const rows = await OfficialTotalCheckModel.find({}, { storedTotal: 1, storedCurrency: 1, verified: 1, checkedAt: 1 }).lean();
   return new Map(rows.map((r) => [r._id, r]));
 }
 

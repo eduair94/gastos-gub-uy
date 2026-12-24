@@ -40,6 +40,8 @@ Barrel: [models/index.ts](models/index.ts) exports 32 of 39 models. Import the o
 | [dept_indicators.ts](models/dept_indicators.ts) | `dept_indicators` | PRECOMPUTED per `{buyerId,year}` for /analytics/partidos. Weekly `refresh-dept-indicators`. |
 | [email_campaign.ts](models/email_campaign.ts) | `email_campaigns` | Cold-email campaign definition. |
 | [email_suppression.ts](models/email_suppression.ts) | `email_suppressions` | Ley 18.331 opt-out store, unique email. |
+| [data_repair.ts](models/data_repair.ts) | `data_repairs` | One doc per finished one-pass data repair. `_id` = repair name. |
+| [portal_day.ts](models/portal_day.ts) | `portal_days` | One doc per day of portal awards already stored. A missing day is pending. Feeds the notice in `PortalGapNotice.vue`. |
 | [official_total_check.ts](models/official_total_check.ts) | `official_total_checks` | One doc per award already compared with the official page. Makes `correct-lumpsum-artifacts` incremental. `_id` = release id. |
 | [exchange_rate.ts](models/exchange_rate.ts) | `exchange_rates` | One doc per YYYY-MM (unique). BCU monthly-avg usd/eur/ui. `ui` feeds `utils/real-value`. |
 | [expense_insight.ts](models/expense_insight.ts) | `expense_insights` | PRECOMPUTED. Only writer `src/populate-analytics.ts`, only reader the LEGACY Express API. Dormant for Nuxt. |

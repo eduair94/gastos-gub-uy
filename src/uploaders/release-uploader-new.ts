@@ -1,5 +1,6 @@
 import { ReleaseModel } from "../../shared/models";
 import { IRelease } from "../../shared/types";
+import { fillMissingCurrency } from "../../shared/utils/feed-currency";
 import { hasVerifiedOverride } from "../../shared/utils/verified-override";
 import { IDatabaseService } from "../services/database-service";
 import { ILogger } from "../services/logger-service";
@@ -337,7 +338,11 @@ export class ReleaseUploaderNew implements IReleaseUploaderNew {
     return { uploaded: totalUploaded, skipped: totalSkipped, totalProcessed };
   }
 
-  private async processReleasesFromWeb(releasesWithData: any[], currencyRates: CurrencyResponse | null, uyiRate: number | null, year: number, month: string, reiterBudget: ReiteracionBudget): Promise<{ uploaded: number; skipped: number }> {
+  /**
+   * El único camino de escritura de un release bajado de la web: total, override verificado y
+   * reiteración. Lo usa también src/jobs/sync-portal-releases.ts, con `sourceFileName: "portal"`.
+   */
+  async processReleasesFromWeb(releasesWithData: any[], currencyRates: CurrencyResponse | null, uyiRate: number | null, year: number, month: string, reiterBudget: ReiteracionBudget, sourceFileName = "web"): Promise<{ uploaded: number; skipped: number }> {
     let skipped = 0;
     let processed = 0;
     const bulkOps: any[] = [];
@@ -435,6 +440,7 @@ export class ReleaseUploaderNew implements IReleaseUploaderNew {
 
     for (const { release, releaseData } of prepared) {
       try {
+        fillMissingCurrency(release.awards, release.date);
         // Calculate total amounts from awards (multicurrency support with conversion)
         const amountData = calculateTotalAmounts(release.awards || [], currencyRates, uyiRate, {
           includeVersionInfo: true,
@@ -445,7 +451,7 @@ export class ReleaseUploaderNew implements IReleaseUploaderNew {
         // Add metadata to the release (matching original uploader structure)
         const releaseWithMetadata: Record<string, unknown> = {
           ...release,
-          sourceFileName: "web", // As requested
+          sourceFileName,
           sourceYear: year, // As requested
           amount: amountData, // As requested
           // Additional metadata from web fetch
@@ -692,6 +698,8 @@ export class ReleaseUploaderNew implements IReleaseUploaderNew {
       // to still change on the government side (pending award, missing amounts, open tender).
       const candidates = await ReleaseModel.find(
         {
+          // La API no entrega las compras integradas. Las repasa sync-portal-releases.
+          sourceFileName: { $ne: "portal" },
           $and: [
             { $or: [{ rssPublishDate: { $gte: cutoff } }, { webFetchDate: { $gte: cutoff } }] },
             {
@@ -758,6 +766,7 @@ export class ReleaseUploaderNew implements IReleaseUploaderNew {
             }
 
             const awards = ocdsRelease.awards || [];
+            fillMissingCurrency(awards, ocdsRelease.date);
             const amountData = calculateTotalAmounts(awards, currencyRates, uyiRate, {
               includeVersionInfo: true,
               wasVersionUpdate: true,

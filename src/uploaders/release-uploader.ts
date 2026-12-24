@@ -1,5 +1,6 @@
 import { ReleaseModel } from "../../shared/models";
 import { IRelease } from "../../shared/types";
+import { fillMissingCurrency } from "../../shared/utils/feed-currency";
 import { hasVerifiedOverride } from "../../shared/utils/verified-override";
 import { IDatabaseService } from "../services/database-service";
 import { IFileService } from "../services/file-service";
@@ -177,9 +178,20 @@ export class ReleaseUploader implements IReleaseUploader {
       }
     }
 
+    // La ficha del portal trae lo mismo que el archivo anual, con la cantidad sin truncar y la
+    // Unidad Reajustable bien escrita. Recargarla del archivo perdería las dos cosas.
+    const fromPortal = new Set<string>(releaseIds.length
+      ? await ReleaseModel.distinct("id", { id: { $in: releaseIds }, sourceFileName: "portal" })
+      : []);
+
     // Prepare all bulk operations
     for (const release of data.releases) {
       try {
+        if (fromPortal.has(release.id)) {
+          skipped++;
+          continue;
+        }
+
         // Validate that the release has the required id field
         if (!release.id) {
           this.logger.warn(`Release missing id field in ${filePath}, skipping`);
@@ -199,6 +211,8 @@ export class ReleaseUploader implements IReleaseUploader {
         if(release?.date) {
           release.date = new Date(release.date);
         }
+
+        fillMissingCurrency(release.awards, release.date);
 
         // Calculate total amounts from awards (multicurrency support with conversion)
         const amountData = calculateTotalAmounts(
@@ -249,6 +263,10 @@ export class ReleaseUploader implements IReleaseUploader {
                       { $literal: incomingAwards || [] }
                     ]
                   },
+                  // El archivo trae otra vez «UYI» donde la ficha dice UR y no trae la reiteración:
+                  // los dos controles tienen que repetirse.
+                  indexUnitCheckedAt: "$$REMOVE",
+                  reiteracionProbedAt: "$$REMOVE",
                   // Never let a re-sync recompute a page-verified total: for a protected
                   // id, always keep the stored amount, regardless of the awards-count
                   // comparison below. See amountPipelineExpr() for the decision itself.

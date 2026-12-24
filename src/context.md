@@ -48,7 +48,7 @@ One long-running process ([cronserver.ts](cronserver.ts), pm2) schedules 19 cron
 | [jobs/webhooks/](jobs/webhooks/) | `produce.ts` (rolling-window scan → `webhook_deliveries`), `dispatch.ts` (HMAC POST + backoff), `run.ts`. |
 | [jobs/pliego/summarize.ts](jobs/pliego/summarize.ts) | PDF/Word + later clarifications → text → AI summary. Deadlines always come from OCDS `tenderPeriod`, never from this. |
 | [jobs/sice/](jobs/sice/) | `untar.ts` (dependency-free tgz), `parse.ts` (Latin-1 ANSI-SQL INSERT parser). |
-| [jobs/variants/rollup.ts](jobs/variants/rollup.ts) | PURE `rollupVariants()` over a fixed axes table. |
+| [../shared/utils/variants-rollup.ts](../shared/utils/variants-rollup.ts) | PURE `rollupVariants()` over a fixed axes table. The product page uses it too. |
 | [jobs/enrich/](jobs/enrich/) | Contact-enrichment library + `resolvers/{dei,website,web-search,impo,google-maps}.ts`. |
 | [jobs/campaign/](jobs/campaign/) | Cold-email: `enqueue.ts`, `send.ts`, `recipients.ts`, `suppression.ts`, `unsubscribe-core.ts`, `brevo-events.ts`, `open-calls-count.ts`. See Gotchas. |
 
@@ -153,7 +153,7 @@ npm run lint     # eslint src --ext .ts
 - **Compute-then-swap, never delete-then-compute.** Either `swapCollection()` (refuses to swap on 0 computed docs, [jobs/refresh-analytics.ts](jobs/refresh-analytics.ts)) or write the new `dataVersion` then `deleteMany({ dataVersion: { $ne: current } })`.
 - **Jobs report back to the scheduler via a machine-readable stdout line.** `runJobProcess` returns accumulated stdout and the caller regexes it — `RECONCILE_SUMMARY corrected=(\d+)` at [cronserver.ts:191](cronserver.ts).
 - **Entrypoint shape:** `#!/usr/bin/env tsx` + a docblock stating WHY, then `main()`, then `if (require.main === module) { … }`. Only the `require.main` form is importable as a library — that is how `reconcile-award-amendments.ts` imports `rescoreReleaseIds` from `detect-anomalies.ts`.
-- **Pure/testable split is deliberate.** [jobs/anomaly-stats.ts](jobs/anomaly-stats.ts), [jobs/analytics-pipeline.ts](jobs/analytics-pipeline.ts), [jobs/open-calls/project.ts](jobs/open-calls/project.ts), [jobs/variants/rollup.ts](jobs/variants/rollup.ts) have no I/O imports. New statistics/merge logic goes there, not in an entrypoint.
+- **Pure/testable split is deliberate.** [jobs/anomaly-stats.ts](jobs/anomaly-stats.ts), [jobs/analytics-pipeline.ts](jobs/analytics-pipeline.ts), [jobs/open-calls/project.ts](jobs/open-calls/project.ts), [shared/utils/variants-rollup.ts](../shared/utils/variants-rollup.ts) have no I/O imports. New statistics/merge logic goes there, not in an entrypoint.
 - **Optional transports degrade to a logged no-op** when their env var is missing, instead of throwing ([services/mailer.ts](services/mailer.ts)). Keep that for any new transport.
 - **tsconfig is strict with `exactOptionalPropertyTypes` + `noUnusedLocals`.** Use conditional spreads instead of assigning `undefined`.
 

@@ -37,9 +37,16 @@ export function parseUyNumber(raw: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** The currency a gov-printed amount is in: `$` -> UYU, `U$S` -> USD, `€`/`EUR` -> EUR. */
+/**
+ * The currency a gov-printed amount is in: `$` -> UYU, `U$S` -> USD, `€`/`EUR` -> EUR, `UR` -> UYR,
+ * `UNIDAD INDEXADA` -> UYI. One UR is about 290 UI: never read either as pesos.
+ */
 export function parseUyCurrency(text: string): string {
-  return /U\$S/i.test(text) ? "USD" : /€|EUR/i.test(text) ? "EUR" : "UYU";
+  if (/U\$S/i.test(text)) return "USD";
+  if (/€|EUR/i.test(text)) return "EUR";
+  if (/\bUR\b/.test(text)) return "UYR";
+  if (/UNIDAD INDEXADA|\bUI\b/.test(text)) return "UYI";
+  return "UYU";
 }
 
 function escapeRegExp(s: string): string {

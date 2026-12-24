@@ -89,3 +89,9 @@ export * from "./youtube_channel_stat";
 
 // Comparaciones del total del feed contra la ficha oficial (official_total_checks)
 export * from "./official_total_check";
+
+// Reparaciones de datos ya terminadas (data_repairs)
+export * from "./data_repair";
+
+// Días de adjudicaciones incorporados desde el portal (portal_days)
+export * from "./portal_day";

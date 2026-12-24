@@ -13,6 +13,7 @@
  * change is fixed.
  */
 
+import { itemPageUrls } from './item-pages'
 import { parseOfficialTotal, parseUyCurrency, parseUyNumber, type OfficialTotal } from './comprasestatales-total'
 
 export interface Money {
@@ -203,9 +204,7 @@ async function fetchPage(url: string): Promise<string | null> {
 /**
  * Scrapes one gov page, following its item paginator.
  *
- * Long item lists paginate ("Ítems adjudicados" shows 10 per page). The numbered
- * links carry their own hrefs, so we fetch whatever the page advertises (same
- * host only, capped) rather than guessing the scheme. Returns null when even
+ * Long item lists paginate, 100 per page (see item-pages.ts). Capped. Returns null when even
  * page 1 could not be fetched — "gov site down" must stay distinguishable from
  * "page has no características".
  */
@@ -217,14 +216,7 @@ export async function scrapeItemFeatures(url: string): Promise<{ items: ScrapedI
   const object = parseBuyObject(first) // the object is on the first page only
   const total = parseOfficialTotal(first) // "Monto Total de la Compra" — page 1 only
 
-  const pag = /<div id="pagination">([\s\S]*?)<\/div>/i.exec(first)?.[1] ?? ''
-  const hrefs = [...pag.matchAll(/href="([^"]+)"/gi)]
-    .map(m => m[1]!.replace(/&amp;/g, '&'))
-    .filter(h => !/javascript:/i.test(h))
-    .slice(0, 9)
-
-  const pages = await Promise.all(hrefs.map(h =>
-    fetchPage(new URL(h, 'https://www.comprasestatales.gub.uy').toString())))
+  const pages = await Promise.all(itemPageUrls(first).slice(0, 9).map(fetchPage))
   for (const html of pages) {
     if (html) items.push(...parseItemFeatures(html))
   }

@@ -133,6 +133,10 @@ const ReleaseSchema = new Schema<IRelease>(
     sourceYear: { type: Number },
     // One-shot marker for the "reiteración del gasto" probe (see src/jobs/releases/reiteracion-probe.ts)
     reiteracionProbedAt: { type: Date },
+    // src/jobs/verify-index-units.ts leyó en la ficha si «UYI» era Unidad Indexada o Reajustable.
+    indexUnitCheckedAt: { type: Date },
+    // Renglones cuya moneda corrigió un job, con el total anterior.
+    currencyRepairs: { type: [Schema.Types.Mixed], default: undefined },
     // Calculated amount field with multicurrency support
     amount: {
       version: {type: Number, default: 0},

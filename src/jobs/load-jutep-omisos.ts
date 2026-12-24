@@ -50,9 +50,23 @@ function parseArgs(argv: string[]): Options {
   return options;
 }
 
-function clean(value: string | undefined): string | null {
-  const trimmed = (value ?? "").trim();
-  return trimmed ? trimmed : null;
+/**
+ * Limpia un texto del archivo de JUTEP.
+ *
+ * El archivo publicado tiene dos reemplazos masivos mal hechos. «DIR» pasó a «DIRECTOR» dentro de
+ * otras palabras: «DIRECTORECCION». La «L» pasó a minúscula dentro de textos en mayúscula:
+ * «GENERAl». Medido el 24-12-2026: 250 de 2.387 filas con el primero.
+ */
+export function clean(value: string | undefined): string | null {
+  const text = (value ?? "")
+    .replace(/DIRECTOR(?=EC[CT])/g, "DIR")
+    .replace(/DIRECTOR(?=ec[ct])/g, "Dir")
+    .replace(/(?<=\p{Lu})Gral\.?/gu, " GRAL.")
+    .replace(/\s+/g, " ")
+    .trim();
+  const letters = text.match(/\p{L}/gu) ?? [];
+  const upper = letters.filter((c) => c !== c.toLowerCase()).length;
+  return (upper > letters.length / 2 ? text.toLocaleUpperCase("es") : text) || null;
 }
 
 /** `YYYY-MM-DD` as published → a UTC date, or null when unparseable. */
