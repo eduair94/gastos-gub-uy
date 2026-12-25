@@ -97,3 +97,6 @@ export * from "./cron_run";
 
 // Días de adjudicaciones incorporados desde el portal (portal_days)
 export * from "./portal_day";
+
+// Pedidos de información que hace el sitio (info_requests)
+export * from "./info_request";

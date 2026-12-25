@@ -855,6 +855,14 @@ async function main(): Promise<void> {
       await siteFeedback.createIndex({ status: 1, createdAt: -1 }, { background: true })
       console.log('✅ site_feedback indexes ensured (ticketId unique, status+createdAt)')
 
+      // info_requests: los pedidos de información que hace el sitio. El único sobre la compra impide
+      // pedir dos veces el mismo caso, aunque corran dos jobs a la vez.
+      const infoRequests = db.collection('info_requests')
+      await infoRequests.createIndex({ 'purchases.compraId': 1 }, { unique: true, background: true })
+      await infoRequests.createIndex({ status: 1, sendAfter: 1 }, { background: true })
+      await infoRequests.createIndex({ authorityKey: 1, createdAt: -1 }, { background: true })
+      console.log('✅ info_requests indexes ensured (purchases.compraId unique, status+sendAfter, authorityKey+createdAt)')
+
       // api_keys: user-issued API credentials. `prefix` unique is the O(1) lookup
       // key the apiAuth middleware resolves the bearer/x-api-key header against.
       const apiKeys = db.collection('api_keys')
@@ -1004,6 +1012,7 @@ async function main(): Promise<void> {
       console.log('   plan: saved_calls.{userId+compraId unique, userId+createdAt}')
       console.log('   plan: anomaly_feedback.{userId+anomalyId unique, anomalyId+vote, userId+createdAt}')
       console.log('   plan: site_feedback.{ticketId unique, status+createdAt}')
+      console.log('   plan: info_requests.{purchases.compraId unique, status+sendAfter, authorityKey+createdAt}')
       console.log('   plan: api_keys.{prefix unique, userId+createdAt}')
       console.log('   plan: webhook_subscriptions.{userId+createdAt, active+events}')
       console.log('   plan: webhook_deliveries.{dedupeKey unique, status+nextAttemptAt}')

@@ -1,0 +1,88 @@
+import { Schema } from "mongoose";
+import type { Model } from "mongoose";
+import { mongoose } from "../connection/database";
+import type { RequestChannel } from "../info-requests/authorities";
+import type { RequestPurchase } from "../info-requests/select";
+import { REQUEST_STATUSES, type RequestStatus } from "../info-requests/state";
+
+/**
+ * Un pedido de la Ley 18.381 que hace el sitio, con la firma del dueño.
+ *
+ * TRAMPA: `body` se guarda SIN la identidad de quien firma. Nunca la agregues a este documento.
+ */
+export interface IInfoRequest {
+  authorityKey: string;
+  authorityName: string;
+  channel: RequestChannel;
+  address?: string | undefined;
+  purchases: RequestPurchase[];
+  title: string;
+  body: string;
+  status: RequestStatus;
+  createdAt: Date;
+  /** El dueño recibió el aviso. Sin esto, el pedido no sale. */
+  notifiedAt?: Date | undefined;
+  sendAfter?: Date | undefined;
+  sendingAt?: Date | undefined;
+  sentAt?: Date | undefined;
+  /** Último día del plazo, "YYYY-MM-DD" en Uruguay. */
+  dueAt?: string | undefined;
+  extendedAt?: Date | undefined;
+  overdueNoticeAt?: Date | undefined;
+  /** Dónde se ve el pedido, si el canal lo publica. */
+  externalUrl?: string | undefined;
+  lastError?: string | undefined;
+}
+
+const ItemSchema = new Schema(
+  { anomalyId: String, description: String, unitPrice: Number, currency: String },
+  { _id: false },
+);
+
+const PurchaseSchema = new Schema(
+  {
+    compraId: { type: String, required: true },
+    releaseId: { type: String, required: true },
+    organism: { type: String },
+    subject: { type: String },
+    suppliers: { type: [String], default: [] },
+    officialUrl: { type: String },
+    excessUyu: { type: Number },
+    items: { type: [ItemSchema], default: [] },
+  },
+  { _id: false },
+);
+
+const InfoRequestSchema = new Schema<IInfoRequest>(
+  {
+    authorityKey: { type: String, required: true },
+    authorityName: { type: String, required: true },
+    channel: { type: String, required: true, enum: ["email", "saip", "quesabes"] },
+    address: { type: String },
+    purchases: { type: [PurchaseSchema], default: [] },
+    title: { type: String, required: true },
+    body: { type: String, required: true },
+    status: { type: String, required: true, enum: REQUEST_STATUSES },
+    createdAt: { type: Date, required: true },
+    notifiedAt: { type: Date },
+    sendAfter: { type: Date },
+    sendingAt: { type: Date },
+    sentAt: { type: Date },
+    dueAt: { type: String },
+    extendedAt: { type: Date },
+    overdueNoticeAt: { type: Date },
+    externalUrl: { type: String },
+    lastError: { type: String },
+  },
+  { collection: "info_requests" },
+);
+
+// Índices reales: scripts/ensure-indexes.ts (autoIndex está apagado). El único sobre la compra es lo
+// que impide pedir dos veces el mismo caso.
+InfoRequestSchema.index({ "purchases.compraId": 1 }, { unique: true });
+InfoRequestSchema.index({ status: 1, sendAfter: 1 });
+InfoRequestSchema.index({ authorityKey: 1, createdAt: -1 });
+
+export const InfoRequestModel: Model<IInfoRequest>
+  = (mongoose.models.InfoRequest as Model<IInfoRequest>)
+    || mongoose.model<IInfoRequest>("InfoRequest", InfoRequestSchema);
