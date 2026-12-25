@@ -11,6 +11,8 @@
  * The letter is always in Spanish: its reader is a Uruguayan public office.
  */
 
+import type { RequestPurchase } from "./info-requests/select";
+
 /** Buyers with their own page on quesabes.uy, by exact `buyer.id`. They win over the inciso. */
 const AUTHORITY_BY_BUYER: Readonly<Record<string, string>> = {
   "1-1": "senadores",
@@ -117,6 +119,13 @@ export function infoRequestAuthority(buyerId: string | null | undefined): string
 
 const SUBJECT_MAX = 300;
 
+/** How every letter ends, whoever signs it. */
+const CLOSING = [
+  "Si una parte es reservada o confidencial, pido que entreguen el resto e indiquen la resolución que la clasifica.",
+  "El artículo 15 de la ley fija un plazo máximo de veinte días hábiles.",
+  "Atentamente,",
+] as const;
+
 /** Longest prefix of whole words, so the letter never cuts a word in two. */
 function clip(text: string, max: number): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -140,12 +149,53 @@ export function buildInfoRequest(purchase: InfoRequestPurchase, topics: readonly
     INFO_REQUEST_TOPIC_KEYS.filter((key) => topics.includes(key))
       .map((key, i) => `${i + 1}. ${INFO_REQUEST_TOPICS[key]}`)
       .join("\n"),
-    "Si una parte es reservada o confidencial, pido que entreguen el resto e indiquen la resolución que la clasifica.",
-    "El artículo 15 de la ley fija un plazo máximo de veinte días hábiles.",
-    "Atentamente,",
+    ...CLOSING,
   ].join("\n\n");
 
   return { title: `Documentos de la compra N.º ${purchase.compraId}`, body };
+}
+
+/** What the site asks for in its own requests. Existing documents only: article 14 of the law. */
+const ANOMALY_DOCUMENTS = [
+  INFO_REQUEST_TOPICS.resolucion,
+  INFO_REQUEST_TOPICS.ofertas,
+  INFO_REQUEST_TOPICS.pagos,
+  INFO_REQUEST_TOPICS.cumplimiento,
+  "Si el precio publicado tiene un error de carga, el documento que lo corrige.",
+] as const;
+
+function publishedPrice(amount: number, currency: string): string {
+  const figure = new Intl.NumberFormat("es-UY", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
+  return `${currency === "UYU" ? "$" : currency} ${figure}`;
+}
+
+/**
+ * The request the site sends on its own about purchases with an unexplained price.
+ *
+ * It states only what the official record publishes and never why the purchase was picked. The
+ * identity of the signer is NOT here: it is added when the letter leaves, and it is never stored.
+ */
+export function buildAnomalyRequest(authorityName: string, purchases: readonly RequestPurchase[]): InfoRequest {
+  const one = purchases.length === 1;
+  const facts = purchases.map((p, i) => [
+    `${i + 1}. Compra N.º ${p.compraId}, ${p.organism}`,
+    p.subject ? `   Objeto: ${clip(p.subject, SUBJECT_MAX)}` : null,
+    ...p.items.map(item => `   Artículo: ${clip(item.description, SUBJECT_MAX)}. Precio unitario publicado: ${publishedPrice(item.unitPrice, item.currency)}`),
+    p.suppliers.length ? `   Adjudicatario: ${clip(p.suppliers.join(", "), SUBJECT_MAX)}` : null,
+    `   Ficha oficial: ${p.officialUrl}`,
+  ].filter((line): line is string => line !== null).join("\n"));
+
+  const body = [
+    `Sres. ${authorityName}:`,
+    `Al amparo de la Ley 18.381 de acceso a la información pública, solicito información sobre ${one ? "esta compra" : "estas compras"}:`,
+    ...facts,
+    `${one ? "Pido" : "De cada compra pido"} copia digital de:`,
+    ANOMALY_DOCUMENTS.map((text, i) => `${i + 1}. ${text}`).join("\n"),
+    ...CLOSING,
+  ].join("\n\n");
+
+  const numbers = purchases.map(p => p.compraId).join(", ");
+  return { title: `Solicitud de acceso a la información (Ley 18.381): ${one ? "compra" : "compras"} N.º ${numbers}`, body };
 }
 
 /** The prefilled form on quesabes.uy, or null when the body has no page there. */
