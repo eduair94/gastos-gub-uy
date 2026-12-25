@@ -18,7 +18,9 @@ export async function dispatchWebhookDeliveries(now: Date = new Date()): Promise
     status: "pending",
     $or: [{ nextAttemptAt: { $exists: false } }, { nextAttemptAt: null }, { nextAttemptAt: { $lte: now } }],
   })
-    .sort({ createdAt: 1 })
+    // La más vieja sin probar va primero. Por fecha sola, una entrega que el destino rechaza siempre
+    // volvía a encabezar la cola y demoraba horas a las demás.
+    .sort({ attempts: 1, createdAt: 1 })
     .limit(BATCH)
     .lean();
 
@@ -70,6 +72,8 @@ export async function dispatchWebhookDeliveries(now: Date = new Date()): Promise
     if (ok) {
       await WebhookDeliveryModel.updateOne({ _id: d._id }, { $set: { status: "sent", sentAt: now } });
       await WebhookSubscriptionModel.updateOne({ _id: sub._id }, { ...WEBHOOK_HEALTHY, $set: { ...WEBHOOK_HEALTHY.$set, lastDeliveryAt: now } });
+      // La próxima falla de esta corrida se cuenta desde cero, no desde lo leído al empezar.
+      Object.assign(sub, { failureCount: 0, failingSince: undefined });
       sent++;
     } else {
       const attempts = (d.attempts || 0) + 1;

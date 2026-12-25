@@ -40,9 +40,17 @@ export function getApiKey(event: H3Event): ApiKeyContext | null {
   return (event.context.apiKey as ApiKeyContext | null) ?? null
 }
 
+/** Corta con 503 cuando la sesión no se pudo leer por una falla nuestra: no es lo mismo que no tenerla. */
+export function assertSessionRead(event: H3Event): void {
+  if (event.context.sessionUnknown) {
+    throw createError({ statusCode: 503, statusMessage: 'No pudimos confirmar tu cuenta. Probá de nuevo en un minuto.' })
+  }
+}
+
 export function requireUser(event: H3Event): SessionUser {
   const user = getUser(event)
   if (!user) {
+    assertSessionRead(event)
     throw createError({ statusCode: 401, statusMessage: 'No autenticado' })
   }
   if (user.status !== 'active') {

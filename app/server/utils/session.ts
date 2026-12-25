@@ -13,7 +13,8 @@ import type { SessionUser } from './auth'
 export function usesSession(url: string): boolean {
   const path = url.split('?')[0]!
   if (path.startsWith('/api/')) return true
-  return !path.startsWith('/_') && !/\.[a-z0-9]+$/i.test(path)
+  // Una extensión tiene alguna letra. `/suppliers/X%2FCHECHE-116.346.864` es una página.
+  return !path.startsWith('/_') && !/\.[a-z0-9]*[a-z][a-z0-9]*$/i.test(path)
 }
 
 const FIREBASE_WAIT_MS = 2000
@@ -43,6 +44,17 @@ const ENDED = new Set([
 
 export function sessionEnded(error: unknown): boolean {
   return ENDED.has((error as { code?: string } | null)?.code ?? '')
+}
+
+/**
+ * La cookie no vale: la sesión terminó o la firma es falsa.
+ *
+ * Firebase usa el mismo código cuando no pudo bajar las claves de Google. Ese caso sólo se distingue
+ * por el texto, y no dice nada sobre la cookie.
+ */
+export function sessionRefused(error: unknown): boolean {
+  const { code, message } = (error ?? {}) as { code?: string, message?: string }
+  return sessionEnded(error) || (code === 'auth/argument-error' && !/public keys|making request/i.test(message ?? ''))
 }
 
 const VERIFIED_MS = 60_000

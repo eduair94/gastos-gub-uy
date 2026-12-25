@@ -65,7 +65,8 @@ const amountHint = computed(() => {
 
 function readFilters(): IWebhookFilters {
   const all: IWebhookFilters = {
-    categories: splitKeywords([form.categories]),
+    // Un código no es una palabra: `SC2.6.5.3` se compara letra por letra y `28267,28268` son dos.
+    categories: form.categories.split(/[,;\s]+/).filter(Boolean).map(code => code.toUpperCase()),
     keywords: splitKeywords([form.keywords]),
     supplierId: form.supplierId.trim() || undefined,
     minAmount: form.minAmount ?? undefined,

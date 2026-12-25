@@ -7,10 +7,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { sessionEnded, sessionUid, usesSession } from '../../app/server/utils/session'
+import { sessionEnded, sessionRefused, sessionUid, usesSession } from '../../app/server/utils/session'
+import { requireUser } from '../../app/server/utils/auth'
 import { renderVerifyEmail } from '../../src/emails/templates'
 
-for (const url of ['/', '/app', '/app/alertas?x=1', '/en/app', '/login?redirect=/app', '/contracts/adjudicacion-123', '/api/auth/me']) {
+for (const url of ['/', '/app', '/app/alertas?x=1', '/en/app', '/login?redirect=/app', '/contracts/adjudicacion-123', '/suppliers/X%2FCHECHE-116.346.864', '/api/auth/me']) {
   assert.ok(usesSession(url), `${url} lee la sesión`)
 }
 for (const url of ['/_nuxt/entry.abc.js', '/__sitemap__/pages.xml', '/robots.txt', '/sw.js', '/icon-192.png?v=2']) {
@@ -80,6 +81,18 @@ async function main() {
   await assert.rejects(sessionUid('caido', 'write', firebase({ code: 'app/network-error' }).auth))
   // Una firma falsa no entra, conteste Firebase o no.
   await assert.rejects(sessionUid('falsa', 'read', firebase({ code: 'auth/argument-error' }, { code: 'auth/argument-error' }).auth))
+  // Una falla nuestra no cierra la sesión de nadie: con un 401 el navegador manda a `/login`.
+  assert.ok(sessionRefused({ code: 'auth/argument-error', message: 'Firebase session cookie has invalid signature.' }))
+  assert.ok(sessionRefused({ code: 'auth/session-cookie-revoked' }))
+  for (const failure of [
+    { code: 'auth/argument-error', message: 'Error fetching public keys for Google certs: x' },
+    { code: 'auth/argument-error', message: 'Error while making request: getaddrinfo ENOTFOUND' },
+    { code: 'app/network-error' }, new Error('Firebase no contesta'), new Error('Server selection timed out'), null,
+  ]) assert.ok(!sessionRefused(failure), JSON.stringify(failure))
+  const asks = (context: object) => () => requireUser({ context } as Parameters<typeof requireUser>[0])
+  assert.throws(asks({ user: null }), { statusCode: 401 })
+  assert.throws(asks({ user: null, sessionUnknown: true }), { statusCode: 503 })
+
   // Las claves de Google tampoco llegan: se atiende como anónimo y no se queda esperando.
   await assert.rejects(sessionUid('sin-red', 'read', firebase('nunca', 'nunca').auth), /no contesta/)
 

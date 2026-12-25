@@ -2,7 +2,7 @@ import { defineEventHandler, getCookie, setResponseHeader } from 'h3'
 import { connectToDatabase } from '../utils/database'
 import { UserModel } from '../../../shared/models/user'
 import { isFirebaseAdminConfigured, SESSION_COOKIE } from '../utils/firebase-admin'
-import { sessionUid, usesSession, withVerifiedEmail } from '../utils/session'
+import { sessionRefused, sessionUid, usesSession, withVerifiedEmail } from '../utils/session'
 import { toPublicUser, type SessionUser } from '../utils/auth'
 
 /**
@@ -38,8 +38,12 @@ export default defineEventHandler(async (event) => {
     // plugins/auth.server.ts lo manda en el HTML: sólo los campos públicos, con las fechas como texto.
     event.context.publicUser = user && JSON.parse(JSON.stringify(toPublicUser(event.context.user)))
   }
-  catch {
-    // Expired/revoked/invalid cookie, or admin misconfig — treat as anonymous.
+  catch (error) {
     event.context.user = null
+    if (sessionRefused(error)) return
+    // Falló Firebase o la base, no la cookie. requireUser() contesta 503: con un 401 el navegador
+    // da la sesión por cerrada y manda a `/login`.
+    event.context.sessionUnknown = true
+    console.warn('[session] no se pudo leer la sesión:', (error as Error).message)
   }
 })
