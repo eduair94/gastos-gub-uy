@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
     frequency?: string
     locale?: string
     newsletterSubscribed?: boolean
+    newsletterFrequency?: string
     channels?: Partial<Record<NotificationChannel, boolean>>
   }>(event)
 
@@ -34,6 +35,10 @@ export default defineEventHandler(async (event) => {
     else {
       set['newsletter.unsubscribedAt'] = new Date()
     }
+  }
+  if (body?.newsletterFrequency === 'daily' || body?.newsletterFrequency === 'weekly') {
+    set['newsletter.frequency'] = body.newsletterFrequency
+    set['newsletter.frequencyChangedAt'] = new Date()
   }
   if (body?.channels && typeof body.channels === 'object') {
     for (const ch of CHANNELS) {

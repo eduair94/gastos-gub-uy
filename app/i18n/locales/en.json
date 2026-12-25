@@ -3041,7 +3041,7 @@
       "invalid": { "title": "This link no longer works", "body": "It expired or was already used. Sign in: if your email still needs confirming, you can request another one there." },
       "error": { "title": "We could not confirm your email", "body": "Try again in a few minutes." }
     },
-    "newsletterOptIn": "I want the weekly spending and anomalies briefing",
+    "newsletterOptIn": "Send me the newsletter: one finding a day and the weekly briefing",
     "newsletterLoginHint": "Checking this box subscribes you; leaving it empty does not change an existing subscription."
   },
   "contactPanel": {
@@ -3578,11 +3578,11 @@
     "verified": "Verified",
     "notVerified": "Not verified",
     "notifications": "Notifications",
-    "enabled": "Receive email alerts",
+    "enabled": "Receive notices from my alerts",
     "frequency": "Frequency",
     "instant": "Instant",
     "daily": "Daily digest",
-    "language": "Language",
+    "language": "Language of the notices",
     "save": "Save changes",
     "saved": "Changes saved",
     "logout": "Sign out",
@@ -3609,10 +3609,16 @@
     "installApp": "Install app",
     "installHint": "Add the app to your home screen.",
     "installed": "App installed",
-    "newsletterTitle": "Weekly briefing",
-    "newsletterWeekly": "The week's spending and anomalies",
-    "newsletterHint": "A public post with the largest awards, Gemini analysis, and an objective report of flags.",
-    "newsletterPushHint": "If you enable push notifications on this device, we will also notify you when a new issue is published."
+    "newsletterTitle": "Newsletter",
+    "newsletterWeekly": "Only the Monday briefing",
+    "newsletterHint": "One measured finding a day, and on Mondays the largest awards of the week.",
+    "newsletterPushHint": "If you enable push notifications on this device, we will also notify you when a new issue is published.",
+    "newsletterName": "Findings and the weekly briefing",
+    "newsletterDaily": "Every day",
+    "unsaved": "You have unsaved changes.",
+    "saveError": "We could not save the changes. Try again.",
+    "pushError": "We could not change the notifications on this device. Try again.",
+    "telegramError": "We could not complete the change with Telegram. Try again."
   },
   "dailyNote": {
     "withdrawnTitle": "Note withdrawn",
@@ -3659,9 +3665,9 @@
     "emptyBody": "The next weekly briefing will appear in this archive when it is published.",
     "subscriptionEyebrow": "Subscription",
     "subscriptionTitle": "Get the public record by email",
-    "subscriptionBody": "Every week: large awards, a Gemini reading, and a separate anomaly report.",
+    "subscriptionBody": "One measured finding a day, and on Mondays the largest awards of the week with anomalies kept apart. In “My account” you can ask for the Monday briefing only.",
     "subscriptionPrivacy": "You can unsubscribe at any time from your account or from any email.",
-    "subscribeAction": "Subscribe to the briefing",
+    "subscribeAction": "Subscribe to the newsletter",
     "unsubscribeAction": "Unsubscribe",
     "subscribedState": "Subscription active",
     "subscriptionError": "We could not save the change. Try again.",
@@ -3697,7 +3703,7 @@
       "pending": "Review pending"
     },
     "unsubscribeTitle": "Unsubscribe",
-    "unsubscribeDescription": "Unsubscribe from the weekly public-procurement briefing.",
+    "unsubscribeDescription": "Unsubscribe from the public-procurement newsletter.",
     "backToBlog": "Back to the archive",
     "frequency": {
       "confirm": {

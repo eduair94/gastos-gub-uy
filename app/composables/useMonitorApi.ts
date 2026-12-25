@@ -70,6 +70,7 @@ export function useMonitorApi() {
       frequency?: string
       locale?: string
       newsletterSubscribed?: boolean
+      newsletterFrequency?: string
       channels?: Partial<Record<'email' | 'push' | 'telegram' | 'inapp', boolean>>
     }) => $fetch<{ data: unknown }>('/api/account/preferences', { method: 'PUT', body }),
   }

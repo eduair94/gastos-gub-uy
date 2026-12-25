@@ -3041,7 +3041,7 @@
       "invalid": { "title": "El enlace ya no sirve", "body": "Venció o ya se usó. Entrá a tu cuenta: si falta confirmar el correo, ahí podés pedir otro." },
       "error": { "title": "No pudimos confirmar el correo", "body": "Intentá de nuevo en unos minutos." }
     },
-    "newsletterOptIn": "Quiero recibir el resumen semanal de gastos y anomalías",
+    "newsletterOptIn": "Quiero recibir el boletín: un hallazgo por día y el resumen de la semana",
     "newsletterLoginHint": "Marcar esta opción te suscribe; dejarla vacía no cambia una suscripción existente."
   },
   "contactPanel": {
@@ -3578,11 +3578,11 @@
     "verified": "Verificado",
     "notVerified": "Sin verificar",
     "notifications": "Notificaciones",
-    "enabled": "Recibir alertas por email",
+    "enabled": "Recibir los avisos de mis alertas",
     "frequency": "Frecuencia",
     "instant": "Al instante",
     "daily": "Resumen diario",
-    "language": "Idioma",
+    "language": "Idioma de los avisos",
     "save": "Guardar cambios",
     "saved": "Cambios guardados",
     "logout": "Cerrar sesión",
@@ -3609,10 +3609,16 @@
     "installApp": "Instalar app",
     "installHint": "Agregá la app a tu pantalla de inicio.",
     "installed": "App instalada",
-    "newsletterTitle": "Resumen semanal",
-    "newsletterWeekly": "Gastos y anomalías de la semana",
-    "newsletterHint": "Una entrada pública con las adjudicaciones más grandes, análisis con Gemini y un reporte objetivo de alertas.",
-    "newsletterPushHint": "Si activás las notificaciones push en este dispositivo, también te avisaremos cuando se publique una nueva edición."
+    "newsletterTitle": "Boletín",
+    "newsletterWeekly": "Sólo el resumen de los lunes",
+    "newsletterHint": "Un hallazgo medido por día, y los lunes las adjudicaciones más grandes de la semana.",
+    "newsletterPushHint": "Si activás las notificaciones push en este dispositivo, también te avisaremos cuando se publique una nueva edición.",
+    "newsletterName": "Hallazgos y resumen de la semana",
+    "newsletterDaily": "Todos los días",
+    "unsaved": "Tenés cambios sin guardar.",
+    "saveError": "No pudimos guardar los cambios. Probá de nuevo.",
+    "pushError": "No pudimos cambiar las notificaciones de este dispositivo. Probá de nuevo.",
+    "telegramError": "No pudimos completar el cambio con Telegram. Probá de nuevo."
   },
   "dailyNote": {
     "withdrawnTitle": "Nota retirada",
@@ -3659,9 +3665,9 @@
     "emptyBody": "Cuando se publique el próximo resumen semanal aparecerá en este archivo.",
     "subscriptionEyebrow": "Suscripción",
     "subscriptionTitle": "Recibí el expediente en tu correo",
-    "subscriptionBody": "Cada semana: grandes adjudicaciones, lectura con Gemini y un reporte separado de anomalías.",
+    "subscriptionBody": "Un hallazgo medido por día, y los lunes las adjudicaciones más grandes de la semana con las anomalías aparte. En «Mi cuenta» podés pedir sólo el resumen de los lunes.",
     "subscriptionPrivacy": "Podés cancelar la suscripción en cualquier momento desde tu cuenta o desde cada correo.",
-    "subscribeAction": "Suscribirme al resumen",
+    "subscribeAction": "Suscribirme al boletín",
     "unsubscribeAction": "Cancelar suscripción",
     "subscribedState": "Suscripción activa",
     "subscriptionError": "No pudimos guardar el cambio. Intentá de nuevo.",
@@ -3697,7 +3703,7 @@
       "pending": "Pendiente de revisión"
     },
     "unsubscribeTitle": "Cancelar suscripción",
-    "unsubscribeDescription": "Cancelar el resumen semanal de compras públicas.",
+    "unsubscribeDescription": "Cancelar el boletín de compras públicas.",
     "backToBlog": "Volver al archivo",
     "frequency": {
       "confirm": {
