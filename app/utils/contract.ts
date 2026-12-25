@@ -231,7 +231,8 @@ export type ContractSeoKind = 'award' | 'awardNoAmount' | 'stage'
 
 export function contractSeoKind(c?: ContractLike | null): ContractSeoKind {
   const supplier = c?.awards?.some(a => a.suppliers?.some(s => s.name?.trim()))
-  if (!isMoneyStage(c) || !supplier) return 'stage'
+  // An adjustment awards nothing: its $ 378 is a corrected line, not what the body awarded.
+  if (!isMoneyStage(c) || isAdjustment(c) || !supplier) return 'stage'
   return (contractAmount(c) ?? 0) > 0 && !contractHasImplausibleAmount(c) ? 'award' : 'awardNoAmount'
 }
 

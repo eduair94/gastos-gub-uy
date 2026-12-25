@@ -26,7 +26,7 @@ assert.equal(noMoneyKey({ tag: ['tender'] }), 'contract.noMoneyStage')
 
 // Sólo una adjudicación con monto y proveedor cita plata.
 assert.equal(contractSeoKind({ tag: ['award'], awards, amount: { primaryAmount: 7715 } }), 'award')
-assert.equal(contractSeoKind({ tag: ['awardUpdate'], awards, amount: { primaryAmount: 7715 } }), 'award')
+assert.equal(contractSeoKind({ tag: ['awardUpdate'], awards, amount: { primaryAmount: 7715 } }), 'stage', 'un ajuste corrige una línea: «adjudicó $ 378» era falso')
 assert.equal(contractSeoKind({ tag: ['award'], awards, amount: { primaryAmount: 0 } }), 'awardNoAmount')
 assert.equal(contractSeoKind({ tag: ['award'], awards }), 'awardNoAmount')
 assert.equal(contractSeoKind({ tag: ['award'], awards, amount: { primaryAmount: 392_369_350_000 } }), 'awardNoAmount', 'un monto imposible no va al buscador')
