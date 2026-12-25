@@ -2,7 +2,7 @@ import { defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { OpenCallModel } from '../../../../shared/models/open_call'
 import { callSubject } from '../../../../shared/utils/call-subject'
-import { sourceClock } from '../../../../shared/utils/deadline'
+import { deadlineLimit, sourceClock } from '../../../../shared/utils/deadline'
 import { significantWords } from '../../../../shared/utils/text'
 import { escapeRegex, sanitizeSearch, sourceUrl, toArray, toInt } from '../../utils/query'
 
@@ -41,10 +41,8 @@ export default defineEventHandler(async (event) => {
   // 24-12-2026: «servicio limpieza» daba 3 llamados con la frase corrida y da 142 en 111 ms.
   for (const word of significantWords(sanitizeSearch(query.q) ?? '')) and.push({ searchText: new RegExp(escapeRegex(word)) })
 
-  const endsBefore = typeof query.endsBefore === 'string' ? new Date(query.endsBefore) : null
-  if (endsBefore && !Number.isNaN(endsBefore.getTime())) {
-    and.push({ 'tenderPeriod.endDate': { $lte: endsBefore } })
-  }
+  const endsBefore = deadlineLimit(query.endsBefore)
+  if (endsBefore) and.push({ 'tenderPeriod.endDate': { $lte: endsBefore } })
 
   // Hide already-closed calls by default. Status transitions lag the sync, so an
   // expired call can still read status:'open'; combined with the deadline-asc sort

@@ -18,8 +18,11 @@ export const IS_IMPOSSIBLE = { $and: [{ $gte: ['$amount.primaryAmount', MAX_PLAU
 /** Para Mongo un monto ausente es menor que 0: por eso se exige un número. */
 export const IS_INCOME = { $and: [{ $isNumber: '$amount.primaryAmount' }, { $lt: ['$amount.primaryAmount', 0] }, IS_PURCHASE] }
 
-/** Un ajuste que informa monto. La respuesta los cuenta para explicar un total en 0. */
-export const IS_PRICED_AMENDMENT = { $and: [{ $isNumber: '$amount.primaryAmount' }, IS_AMENDMENT] }
+/** Un ajuste que informa monto. La respuesta los cuenta y la página dice que no los suma. */
+export const IS_PRICED_AMENDMENT = { $and: [{ $isNumber: '$amount.primaryAmount' }, { $ne: ['$amount.primaryAmount', 0] }, IS_AMENDMENT] }
 
-/** `$sum` y `$avg` saltean el `null`, y también un monto ausente. */
-export const SPENT_AMOUNT = { $cond: [{ $or: [IS_IMPOSSIBLE, IS_INCOME, IS_AMENDMENT] }, null, '$amount.primaryAmount'] }
+/**
+ * `$sum` y `$avg` saltean el `null`. Un 0 es «el registro no informa monto»: 277.000 registros lo traen, casi
+ * todos llamados, y bajaban el promedio. Para Mongo un monto ausente también es menor que 0.
+ */
+export const SPENT_AMOUNT = { $cond: [{ $or: [IS_IMPOSSIBLE, { $lte: ['$amount.primaryAmount', 0] }, IS_AMENDMENT] }, null, '$amount.primaryAmount'] }

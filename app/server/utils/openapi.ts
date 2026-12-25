@@ -43,13 +43,17 @@ curl "https://conlatuya.checkleaked.cc/api/contracts/adjudicacion-496833"
 - **Errors:** non-2xx responses carry a \`statusMessage\` describing what went wrong.
 - **Money:** amounts are in the contract's original currency; \`amount.primaryAmount\` is a
   normalized value in **UYU** (Uruguayan pesos) for cross-currency sorting and filtering.
-- **Dates:** ISO-8601 strings.
+- **Dates:** ISO-8601 strings. **Dates that come from the source hold Uruguay local time, although
+  they end in \`Z\`.** \`tenderPeriod.endDate: "2026-12-28T10:00:00.000Z"\` means 10:00 in Montevideo,
+  which is 13:00 UTC. This applies to \`date\`, \`publishDate\`, \`tenderPeriod\`, \`enquiryPeriod\`
+  and the webhook \`endDate\`. Add 3 hours before you compare them with the current time. Dates that
+  this site writes (\`firstSeenAt\`, \`lastSyncedAt\`, \`detectedAt\`) are real UTC.
 - **Provenance:** every contract carries a \`sourceUrl\` pointing at the canonical public record
   on comprasestatales.gub.uy, so any number here can be checked against the source.
 
 ### Data quality — please read before quoting totals
 
-This API republishes source data as-is. Four things matter if you plan to compute or cite figures:
+This API republishes source data as-is. Five things matter if you plan to compute or cite figures:
 
 - **A few records carry impossible quantities.** On 2026-12-24, 4 releases report
   \`amount.primaryAmount\` >= 5e10 UYU and hold 27.5% of the entire sum. They are arithmetic
@@ -58,6 +62,10 @@ This API republishes source data as-is. Four things matter if you plan to comput
   Consequence: **a sum you compute yourself is not robust.** Prefer \`medianValue\` from
   \`/api/contracts/stats\`. The totals of that endpoint leave these records out and report them in
   \`excluded\`. The lists still include them.
+- **An amendment repeats its award.** A release with \`tag: ["awardUpdate"]\` restates the whole
+  purchase with a correction, and this site copies the correction into the award. If you add both, you
+  count the purchase twice. Send \`tag=award,tender\` to \`/api/contracts\` before you add amounts.
+  \`/api/contracts/stats\` never adds amendments and reports them in \`amendments\`.
 - **\`tender.status\` is absent from 69% of the calls** and from every award, and only
   ever holds \`active\` or \`cancelled\`. It is a weak filter; do not read a missing status as "unknown
   outcome".
@@ -121,6 +129,17 @@ const okWrapper = (dataRef: object) => ({
     data: dataRef,
   },
 })
+
+const TAG_PARAMETER = {
+  name: 'tag',
+  in: 'query',
+  description: 'Stage of the purchase. The award carries the supplier and the amount. An `awardUpdate` repeats the amount of its '
+    + 'award: leave it out when you add amounts. Repeat for multiple. Default: every stage.',
+  schema: { type: 'array', items: { type: 'string', enum: ['tender', 'tenderUpdate', 'tenderAmendment', 'tenderCancellation', 'award', 'awardUpdate', 'awardCancellation'] } },
+  style: 'form',
+  explode: true,
+  example: ['award', 'tender'],
+}
 
 const SINCE_PARAM = {
   name: 'since',
@@ -229,6 +248,7 @@ export const openApiDocument = {
           { name: 'currency', in: 'query', description: 'Currency present on the release (matches `amount.currencies`). Case-insensitive. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['USD'] },
           { name: 'category', in: 'query', description: 'Award item classification description. Not indexed — cheap alongside a year/buyer filter, slow on its own. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'minItems', in: 'query', description: 'Only releases with at least this many items (`amount.totalItems`).', schema: { type: 'integer', minimum: 1 } },
+          TAG_PARAMETER,
           { name: 'hasAmount', in: 'query', description: 'Only contracts with a calculated amount.', schema: { type: 'boolean' } },
           { name: 'sortBy', in: 'query', description: '`relevance` sorts by full-text score and only applies when `search` is present; without `search` it silently falls back to `date`. `totalAmount` is an alias for `amount`. An unknown value falls back to `date`.', schema: { type: 'string', enum: ['date', 'year', 'status', 'ocid', 'title', 'buyer', 'supplier', 'amount', 'totalAmount', 'relevance'], default: 'date' } },
           { name: 'sortOrder', in: 'query', description: 'Ignored when `sortBy=relevance` (always highest score first).', schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' } },
@@ -309,6 +329,7 @@ export const openApiDocument = {
           { name: 'currency', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'category', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'minItems', in: 'query', schema: { type: 'integer', minimum: 1 } },
+          TAG_PARAMETER,
           { name: 'hasAmount', in: 'query', schema: { type: 'boolean' } },
         ],
         responses: {
@@ -697,7 +718,7 @@ export const openApiDocument = {
           { name: 'buyer', in: 'query', description: 'Buyer id(s) — matches `buyer.id`. Repeatable.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'method', in: 'query', description: 'procurementMethodDetails value(s). Repeatable.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['Licitación Abreviada'] },
           { name: 'q', in: 'query', description: 'Keyword over the call text (normalized, ≤120 chars).', schema: { type: 'string', maxLength: 120 } },
-          { name: 'endsBefore', in: 'query', description: 'Only calls whose reception deadline (`tenderPeriod.endDate`) is on/before this ISO date.', schema: { type: 'string', format: 'date' } },
+          { name: 'endsBefore', in: 'query', description: 'Only calls whose reception deadline (`tenderPeriod.endDate`) is on or before this date. A date without a time includes the whole day.', schema: { type: 'string', format: 'date' } },
           { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200, default: 1 } },
           { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50, default: 24 } },
           { name: 'sort', in: 'query', schema: { type: 'string', enum: ['deadline', 'newest'], default: 'deadline' } },
@@ -1266,7 +1287,7 @@ export const openApiDocument = {
           amendments: {
             type: 'object',
             description: 'Filtered only. Matched amendments (`awardUpdate`) with an amount: in the list, not in the sums.',
-            properties: { count: { type: 'integer', example: 12 } },
+            properties: { count: { type: 'integer', example: 12 }, value: { type: 'number' } },
           },
           medianValue: {
             type: ['number', 'null'],
@@ -1589,7 +1610,7 @@ export const openApiDocument = {
           procurementMethodDetails: { type: 'string', example: 'Licitación Abreviada' },
           status: { type: 'string', enum: ['open', 'clarification', 'amended', 'closed', 'awarded', 'cancelled'] },
           publishDate: { type: 'string', format: 'date-time' },
-          tenderPeriod: { type: 'object', properties: { startDate: { type: 'string', format: 'date-time' }, endDate: { type: 'string', format: 'date-time', description: 'Reception deadline.' } } },
+          tenderPeriod: { type: 'object', properties: { startDate: { type: 'string', format: 'date-time' }, endDate: { type: 'string', format: 'date-time', description: 'Reception deadline, in Uruguay local time (see **Dates** in the introduction).' } } },
           classificationSet: { type: 'array', items: { type: 'string' }, description: 'Deduped SICE/OCDS classification ids — the category match key.' },
           estimatedValue: { type: 'number' },
           currency: { type: 'string' },
@@ -1749,7 +1770,7 @@ export const openApiDocument = {
           title: { type: 'string' },
           buyer: { type: 'string' },
           status: { type: 'string' },
-          endDate: { type: ['string', 'null'], format: 'date-time' },
+          endDate: { type: ['string', 'null'], format: 'date-time', description: 'Reception deadline, in Uruguay local time (see **Dates** in the introduction).' },
           sourceUrl: { type: ['string', 'null'], format: 'uri' },
           saved: { type: 'boolean' },
           matched: { type: 'boolean', description: 'Matched by one of your active watches.' },

@@ -6,7 +6,7 @@
  * hora UTC: escondía cada llamado tres horas antes del cierre, y el correo decía "cierra mañana"
  * de un llamado que cerraba ese día.
  */
-import { daysUntilDeadline, sourceClock } from "../../shared/utils/deadline";
+import { deadlineLimit, daysUntilDeadline, sourceClock } from "../../shared/utils/deadline";
 import { deriveStatus } from "../../src/jobs/open-calls/project";
 import { renderReminderEmail } from "../../src/emails/templates";
 
@@ -32,6 +32,12 @@ ok("vencido, vacío o ilegible no da un número", [
   daysUntilDeadline(null),
   daysUntilDeadline("no es fecha"),
 ].every(v => v === null));
+
+// `endsBefore=2026-12-28` omitía los 76 llamados que cerraban ese día.
+ok("«hasta el 28» incluye un cierre del 28 a las 10:00", deadlineLimit("2026-12-28")! >= end);
+ok("«hasta el 27» no lo incluye", deadlineLimit("2026-12-27")! < end);
+ok("con hora, el tope es esa hora", deadlineLimit("2026-12-28T09:00:00Z")!.toISOString() === "2026-12-28T09:00:00.000Z");
+ok("lo que no es una fecha no filtra", [undefined, "", "mañana", ["2026-12-28"]].every(v => deadlineLimit(v) === null));
 
 const mail = renderReminderEmail({
   call: { title: "Tóner", url: "https://x/llamados/1", endDate: end } as Parameters<typeof renderReminderEmail>[0]["call"],

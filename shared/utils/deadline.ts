@@ -34,3 +34,15 @@ export function daysUntilDeadline(end: Date | string | null | undefined, now: Da
   if (Number.isNaN(deadline) || deadline < clock) return null;
   return Math.floor(deadline / DAY_MS) - Math.floor(clock / DAY_MS);
 }
+
+/**
+ * El tope de «cierra hasta tal fecha», escrito como la fuente. `null` si no es una fecha.
+ *
+ * Una fecha sin hora incluye el día entero. `new Date("2026-12-28")` es la medianoche con la que EMPIEZA
+ * el día: `endsBefore=2026-12-28` omitía los 76 llamados que cerraban el 28.
+ */
+export function deadlineLimit(raw: unknown): Date | null {
+  if (typeof raw !== "string") return null;
+  const limit = new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw.trim()) ? `${raw.trim()}T23:59:59.999Z` : raw);
+  return Number.isNaN(limit.getTime()) ? null : limit;
+}

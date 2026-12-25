@@ -416,6 +416,12 @@ const ownShare = computed<number | null>(() => {
   return typeof own === 'number' && own < (stats.value?.totalValue ?? 0) * 0.995 ? own : null
 })
 
+/** Ajustes con monto que están en la lista y no en el total. Sin total, lo explica `noTotalReason`. */
+const amendments = computed(() => {
+  const a = stats.value?.amendments
+  return !statsPending.value && stats.value?.totalValue > 0 && a?.count > 0 ? a : null
+})
+
 /** Registros con monto negativo: el organismo cobra, no gasta. El total no los resta. */
 const income = computed(() => {
   const i = stats.value?.income
@@ -766,6 +772,12 @@ useSeo(() => ({
             class="strip__hint strip__hint--wide"
           >
             {{ t('contracts.income', { n: formatNumber(income.count), amount: formatMoney(income.value, 'UYU', { compact: true }) }, income.count) }}
+          </p>
+          <p
+            v-if="amendments"
+            class="strip__hint strip__hint--wide"
+          >
+            {{ t('contracts.amendments', { n: formatNumber(amendments.count), amount: formatMoney(amendments.value, 'UYU', { compact: true }) }, amendments.count) }}
           </p>
         </div>
 

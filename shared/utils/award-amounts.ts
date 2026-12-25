@@ -22,6 +22,8 @@
  * El 25-12-2026 había 7.268 ajustes con monto, por $ 23.170 M. Uno de ANCAP traía el precio por mil
  * ($ 10.850 M en vez de $ 10,8 M) y figuraba segundo entre las compras más grandes de 2026.
  *
+ * 40 ajustes corrigen una adjudicación que no está en el feed. Suman $ 9 M y tampoco entran.
+ *
  * El llamado con monto sí se suma: son 928 compras viejas sin registro de adjudicación aparte.
  */
 export const WITHOUT_AMENDMENTS = { tag: { $ne: "awardUpdate" } };

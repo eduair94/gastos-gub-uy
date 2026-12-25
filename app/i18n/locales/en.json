@@ -532,6 +532,7 @@
     "tooManyToTotal": "There are too many purchases to add up in time. Add another filter, for example an agency or a minimum amount.",
     "everyWord": "Few or no purchases say “{search}” as a phrase. We show the ones that contain every word.",
     "amendmentsNotAdded": "An amendment corrects an award. The total does not add up amendments.",
+    "amendments": "The total does not add up {n} amendment ({amount}): it corrects an award. | The total does not add up {n} amendments ({amount}): they correct an award.",
     "noAmountOnRecord": "These records carry no amount.",
     "noticesHaveNoAmount": "Tender notices carry no amount: the total is on the awards.",
     "itemFilter": "Filter items…",

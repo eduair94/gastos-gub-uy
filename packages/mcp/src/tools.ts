@@ -21,11 +21,14 @@ export function missingArgument(tool: ToolDef, args: Record<string, unknown>): s
   return tool.inputSchema.required?.find(name => args[name] === undefined || args[name] === null || args[name] === '')
 }
 
+/** The source writes local time with a `Z` suffix. A model that trusts the `Z` announces the deadline 3 hours early. */
+const LOCAL_TIME = 'Times are Uruguay local time even though they end in Z: 10:00:00.000Z means 10:00 in Montevideo. Do not convert them.'
+
 // Read tools work with any key (or none); account tools need a write-scoped key.
 export const tools: ToolDef[] = [
   {
     name: 'search_tenders',
-    description: 'Search live government tenders (llamados / open calls) currently receiving offers. Filter by keyword, SICE category id, buyer id and status.',
+    description: 'Search live government tenders (llamados / open calls) currently receiving offers. Filter by keyword, SICE category id, buyer id and status. ' + LOCAL_TIME,
     inputSchema: {
       type: 'object',
       properties: {
@@ -41,7 +44,7 @@ export const tools: ToolDef[] = [
   },
   {
     name: 'get_tender',
-    description: 'Get one open tender by its compraId.',
+    description: 'Get one open tender by its compraId. ' + LOCAL_TIME,
     inputSchema: { type: 'object', properties: { compraId: str }, required: ['compraId'] },
     run: (c, a) => c.get(`/api/open-calls/${encodeURIComponent(a.compraId)}`),
   },
@@ -59,7 +62,7 @@ export const tools: ToolDef[] = [
   },
   {
     name: 'list_contracts',
-    description: 'List/search awarded contracts (OCDS releases). Filter by text, year, buyer, supplier, amount range (UYU), currency and procedure. Prefer the id filters: they are exact.',
+    description: 'List/search contracts (OCDS releases). By default it leaves out amendments, because an amendment repeats the amount of its award. Filter by text, year, buyer, supplier, amount range (UYU), currency and procedure. Prefer the id filters: they are exact.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -70,13 +73,14 @@ export const tools: ToolDef[] = [
         supplierIds: { ...strArr, description: 'Suppliers by 12-digit RUT, e.g. 210002980010. The RUT covers every spelling of the id; a full id such as R/210002980010 returns only the records with that spelling.' },
         procurementMethodDetails: { ...strArr, description: 'Procedure name, exact: Compra Directa, Compra por Excepción, Licitación Abreviada, Licitación Pública, Concurso de Precios.' },
         currency: strArr,
+        tag: { ...strArr, description: 'Stage: award, tender, awardUpdate (amendment). Default: award and tender.' },
         amountFrom: num,
         amountTo: num,
         limit: { ...int, description: '1–50, default 25.' },
         sortBy: { type: 'string', enum: ['date', 'amount', 'relevance'] },
       },
     },
-    run: (c, a) => c.get('/api/contracts', a),
+    run: (c, a) => c.get('/api/contracts', { tag: ['award', 'tender'], ...a }),
   },
   {
     name: 'get_contract',
@@ -159,7 +163,7 @@ export const tools: ToolDef[] = [
   },
   {
     name: 'get_calendar',
-    description: 'Upcoming tender deadlines for the authenticated account (saved calls + calls matching active alerts). Requires a write-scoped API key.',
+    description: 'Upcoming tender deadlines for the authenticated account (saved calls + calls matching active alerts). Requires a write-scoped API key. ' + LOCAL_TIME,
     inputSchema: { type: 'object', properties: {} },
     run: c => c.get('/api/calendar'),
   },

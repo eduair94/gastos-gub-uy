@@ -59,7 +59,8 @@ export default defineEventHandler(async (event) => {
 
   const articles = await Promise.all(codes.map(async (code) => {
     const rows = await ReleaseModel.aggregate([
-      { $match: { 'awards.items.classification.id': code } },
+      // Un ajuste repite su adjudicación, y uno con cantidad 0 dice que el artículo salió de la compra.
+      { $match: { 'awards.items.classification.id': code, 'tag': 'award' } },
       { $sort: { date: -1 } },
       { $limit: PER_CODE },
       {

@@ -7,7 +7,8 @@
  */
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { supplierShares } from '../../shared/utils/award-amounts'
+import { supplierShares, WITHOUT_AMENDMENTS } from '../../shared/utils/award-amounts'
+import { ledgerStages } from '../../app/server/utils/cross-reference'
 import { SPENDING_STAGES } from '../../shared/utils/release-stages'
 import { IS_IMPOSSIBLE, IS_INCOME, IS_PRICED_AMENDMENT, SPENT_AMOUNT } from '../../app/server/utils/spent-amount'
 import { matchedPriceJump, type PricePair } from '../../src/jobs/lib/daily-leads'
@@ -73,6 +74,8 @@ const evaluate = (expr: any, row: Row): any => {
     case '$isNumber': return typeof v[0] === 'number'
     case '$gte': return v[0] !== undefined && v[0] >= v[1]
     case '$lt': return v[0] === undefined || v[0] < v[1]
+    case '$lte': return v[0] === undefined || v[0] <= v[1]
+    case '$ne': return v[0] !== v[1]
     case '$ifNull': return evaluate(args[0], row) ?? evaluate(args[1], row)
     case '$in': return evaluate(args[1], row).includes(evaluate(args[0], row))
     case '$cond': return evaluate(args[evaluate(args[0], row) ? 1 : 2], row)
@@ -91,6 +94,23 @@ for (const amount of [100, 6e10, -5]) {
   assert.deepEqual(outcome(row(['awardUpdate'], amount)), [null, false, false, true], 'un ajuste sale en un solo grupo')
 }
 assert.deepEqual(outcome(row(['awardUpdate'])), [null, false, false, false])
+// Un 0 es «no informa monto»: ni entra en el promedio ni explica un total en 0.
+for (const tag of ['award', 'tender', 'awardUpdate']) assert.deepEqual(outcome(row([tag], 0)), [null, false, false, false])
+
+// Las lecturas que ordenan por monto o arman la base de otra suma, sin `$sum` a la vista.
+const READS_WITHOUT_RULE = new Set(['LabelRow']) // sólo nombres de organismos
+for (const file of ['refresh-spending-trend.ts', 'refresh-topic-spending.ts', 'refresh-dept-indicators.ts', 'refresh-organism-groups.ts'].map(f => `src/jobs/${f}`)) {
+  const source = readFileSync(file, 'utf8')
+  // Un filtro o un pipeline armado antes de la lectura está justo encima de ella.
+  for (const read of source.matchAll(/ReleaseModel\.(?:find|aggregate)\b(?:<(\w+)>)?/g)) {
+    if (READS_WITHOUT_RULE.has(read[1] ?? '')) continue
+    const named = /^[^(]*\((\w+)[,)]/.exec(source.slice(read.index + read[0].length - 1))?.[1]
+    const text = named ? source.slice(source.lastIndexOf(`const ${named}`, read.index), read.index) : source.slice(read.index + 1).split('ReleaseModel.')[0]!
+    assert.match(text, /WITHOUT_AMENDMENTS|pricedCapped/, `${file}: lee compras con sus ajustes en «${source.slice(read.index, read.index + 120)}»`)
+  }
+}
+assert.deepEqual(ledgerStages(5)[0], { $match: WITHOUT_AMENDMENTS })
+assert.match(readFileSync('app/server/api/open-calls/[compraId]/recent-awards.get.ts', 'utf8'), /'awards\.items\.classification\.id': code, 'tag': 'award'/)
 
 // Una compra en dos monedas se reparte por valor y no por número: USD 100 pesan más que $ 100.
 const weights = JSON.stringify(supplierShares('$amount.primaryAmount'))

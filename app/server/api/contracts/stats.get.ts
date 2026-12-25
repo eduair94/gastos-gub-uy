@@ -193,7 +193,7 @@ interface ContractStats {
   supplierShare?: { totalValue: number, byYear: StatsBucket[], topBuyers: NamedBucket[] }
   excluded?: { count: number, value: number }
   income?: { count: number, value: number }
-  amendments?: { count: number }
+  amendments?: { count: number, value: number }
   /** `complete: false`: un cálculo no llegó a tiempo. Ese resultado se entrega y nunca se guarda. */
   meta: { unbounded: boolean, complete: boolean } & Record<string, unknown>
 }
@@ -218,7 +218,7 @@ const broadStats = createSharedCache<ContractStats>({
 
 /** Un filtro que siempre tarda de más se vuelve a intentar cada 2 minutos: cada intento cuesta hasta 10 s de Mongo. */
 const filteredStats = createSharedCache<ContractStats>({
-  ...cacheOptions, prefix: 'contract-stats:v3', freshMs: 5 * 60 * 1000, keepMs: 24 * 60 * 60 * 1000, retryMs: 2 * 60 * 1000,
+  ...cacheOptions, prefix: 'contract-stats:v4', freshMs: 5 * 60 * 1000, keepMs: 24 * 60 * 60 * 1000, retryMs: 2 * 60 * 1000,
 })
 
 /**
@@ -414,8 +414,7 @@ async function summarize(query: Record<string, unknown>, filters: ContractFilter
     { $match: match },
     {
       $facet: {
-        // `avgValue` uses $avg, which ignores documents with no amount — it
-        // is the average of contracts that HAVE a value, not totalValue/count.
+        // `avgValue` promedia sólo los registros que suman: SPENT_AMOUNT da null en el resto.
         totals: [
           {
             $group: {
@@ -428,6 +427,7 @@ async function summarize(query: Record<string, unknown>, filters: ContractFilter
               incomeCount: { $sum: { $cond: [IS_INCOME, 1, 0] } },
               incomeValue: { $sum: { $cond: [IS_INCOME, '$amount.primaryAmount', 0] } },
               amendmentCount: { $sum: { $cond: [IS_PRICED_AMENDMENT, 1, 0] } },
+              amendmentValue: { $sum: { $cond: [IS_PRICED_AMENDMENT, '$amount.primaryAmount', 0] } },
               // Los que entran en `avgValue`: el promedio y su denominador salen de la misma regla.
               countWithAmount: { $sum: { $cond: [{ $isNumber: SPENT_AMOUNT }, 1, 0] } },
             },
@@ -508,7 +508,7 @@ async function summarize(query: Record<string, unknown>, filters: ContractFilter
     /** Registros en que el organismo cobra: están en la lista y no están en las sumas. Valor en positivo. */
     income: { count: totals.incomeCount ?? 0, value: Math.abs(totals.incomeValue ?? 0) },
     /** Ajustes con monto: están en la lista y no están en las sumas, porque la compra ya se suma en su adjudicación. */
-    amendments: { count: totals.amendmentCount ?? 0 },
+    amendments: { count: totals.amendmentCount ?? 0, value: totals.amendmentValue ?? 0 },
     meta: {
       unbounded: false,
       complete,

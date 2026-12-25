@@ -528,6 +528,7 @@
     "sharedAwards": "El total suma los contratos enteros. De ese monto, {amount} es de los proveedores elegidos. El resto lo ganaron otros en los mismos contratos.",
     "excluded": "El total no suma {n} registro de más de $ 50.000 millones ({amount}): su ficha explica por qué. | El total no suma {n} registros de más de $ 50.000 millones ({amount}): cada ficha explica por qué.",
     "income": "En {n} registro el organismo cobra en vez de pagar ({amount}), por ejemplo por una concesión. El total no lo resta. | En {n} registros el organismo cobra en vez de pagar ({amount}), por ejemplo por una concesión. El total no los resta.",
+    "amendments": "El total no suma {n} ajuste ({amount}): corrige una adjudicación. | El total no suma {n} ajustes ({amount}): corrigen una adjudicación.",
     "needFilter": "Agregá un filtro (año, organismo, proveedor o monto) para ver totales.",
     "tooManyToTotal": "Son demasiadas compras para sumarlas a tiempo. Agregá otro filtro, por ejemplo un organismo o un monto mínimo.",
     "everyWord": "Ninguna o casi ninguna compra dice «{search}» de corrido. Mostramos las que tienen todas esas palabras.",

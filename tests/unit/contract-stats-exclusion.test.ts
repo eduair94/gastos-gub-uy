@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { IS_AMENDMENT } from "../../shared/utils/award-amounts";
-import { IS_IMPOSSIBLE, IS_INCOME, SPENT_AMOUNT } from "../../app/server/utils/spent-amount";
+import { IS_IMPOSSIBLE, SPENT_AMOUNT } from "../../app/server/utils/spent-amount";
 
 const SERVER = join(__dirname, "..", "..", "app", "server");
 let failed = 0;
@@ -24,7 +24,7 @@ ok("ninguna suma del resumen toma el monto crudo", !/\$(sum|avg): '\$amount\.pri
 ok("la respuesta informa lo que dejó afuera", /excluded: \{ count: .*, value: /.test(stats));
 
 // Una concesión de $ 956 M que Montevideo cobra bajaba su «gasto» de 2025.
-assert.deepEqual(SPENT_AMOUNT, { $cond: [{ $or: [IS_IMPOSSIBLE, IS_INCOME, IS_AMENDMENT] }, null, "$amount.primaryAmount"] });
+assert.deepEqual(SPENT_AMOUNT, { $cond: [{ $or: [IS_IMPOSSIBLE, { $lte: ["$amount.primaryAmount", 0] }, IS_AMENDMENT] }, null, "$amount.primaryAmount"] });
 ok("la respuesta cuenta los ajustes que no sumó", /amendments: \{ count: /.test(stats));
 ok("la mediana usa la regla del gasto", /amount: SPENT_AMOUNT \}/.test(stats) && /stage !== 'awardUpdate'/.test(stats));
 ok("la respuesta informa lo que el organismo cobra", /income: \{ count: .*, value: Math\.abs/.test(stats));

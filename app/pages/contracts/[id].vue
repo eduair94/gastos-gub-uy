@@ -2369,8 +2369,9 @@ useSeo(() => ({
                       {{ amt.currencies.join(' · ') }}
                     </dd>
                   </div>
+                  <!-- Con el total corregido, este dato es la cifra inflada que la página ya explica arriba. -->
                   <div
-                    v-if="amt?.originalUYUAmount"
+                    v-if="amt?.originalUYUAmount && !verifiedOverride"
                     class="facts__row"
                   >
                     <dt>{{ t('contract.fields.originalUYU') }}</dt>
