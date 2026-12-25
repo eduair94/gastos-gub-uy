@@ -784,7 +784,7 @@ useSeo(() => ({
     gap: var(--s-6);
   }
 
-  .cols { grid-template-columns: 1fr; }
+  .cols { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 700px) {
@@ -794,7 +794,7 @@ useSeo(() => ({
 
 @media (max-width: 640px) {
   .stats {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     margin-top: var(--s-5);
   }
 

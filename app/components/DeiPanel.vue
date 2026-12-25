@@ -298,6 +298,6 @@ const mapPoints = computed<DeiMapPoint[]>(() => {
 }
 
 @media (max-width: 560px) {
-  .dei__grid { grid-template-columns: 1fr; }
+  .dei__grid { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

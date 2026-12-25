@@ -257,6 +257,6 @@ useSeo(() => ({
 .method__link:hover { text-decoration: underline; }
 
 @media (max-width: 640px) {
-  .grid { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

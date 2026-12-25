@@ -279,9 +279,9 @@
 
 /* ---- Responsive ---- */
 @media (max-width: 980px) {
-  .inv-hero, .inv-grid2 { grid-template-columns: 1fr; gap: var(--s-6); }
+  .inv-hero, .inv-grid2 { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
   .inv-obs-grid, .inv-cards, .inv-how { grid-template-columns: 1fr 1fr; }
-  .inv-contra { grid-template-columns: 1fr; }
+  .inv-contra { grid-template-columns: minmax(0, 1fr); }
   .inv-contra__vs { padding: var(--s-2) 0; }
   .inv-hubstats, .inv-tiles { grid-template-columns: repeat(2, 1fr); }
   .inv-srcgroups { columns: 1; }
@@ -290,7 +290,7 @@
   .inv-hubhero { padding-block: var(--s-8) var(--s-7); }
 }
 @media (max-width: 640px) {
-  .inv-tiles, .inv-obs-grid, .inv-cards, .inv-how, .inv-hubstats { grid-template-columns: 1fr; }
+  .inv-tiles, .inv-obs-grid, .inv-cards, .inv-how, .inv-hubstats { grid-template-columns: minmax(0, 1fr); }
   .inv-hubhero, .inv-cover { padding-block: var(--s-6); }
 
   /* A 3rem inset on a 390px phone leaves a 26-character measure: the panel's

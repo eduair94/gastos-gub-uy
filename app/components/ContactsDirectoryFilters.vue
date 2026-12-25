@@ -562,7 +562,7 @@ const activeFilterCount = computed(() => [
 
 @container contact-filters (max-width: 48rem) {
   .toolbar {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-3);
   }
 
@@ -587,12 +587,12 @@ const activeFilterCount = computed(() => [
   }
 
   .facet-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .condition-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .chk {

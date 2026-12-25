@@ -670,21 +670,22 @@ button.chip:disabled { cursor: default; }
 
   .dtable tr:hover { border-color: var(--rule-strong); }
 
-  // Label ABOVE value, each on its own line.
+  // Label and value share a line; a value that does not fit drops below it.
   //
-  // A side-by-side "92px | value" layout looked tidy for short labels
-  // but broke on the long ones: "CÓDIGO DE CATÁLOGO" and "ESTADO DE LA
-  // ADJUDICACIÓN" are wider than 92px, and with `white-space: nowrap`
-  // they bled straight over the value ("CÓDIGO DE CATÁL26757"). Stacking
-  // is the canonical definition-card pattern: it gives the value the
-  // full card width (which also fixes the earlier squeezed-value
-  // complaint) and cannot overlap at any label length.
+  // The label takes a share of the card, never a fixed width: at 92px,
+  // "CÓDIGO DE CATÁLOGO" bled over its value. It wraps inside its share.
+  // Stacking them always left half the card empty. Same rule as `<DataTable>`.
+  //
+  // A cell with several pieces needs one wrapper, or each piece becomes a column.
   //
   // `max-width`/`width` still need resetting — the desktop column widths
   // (e.g. `.ctable__c-buyer { max-width: 190px }`) cascade in here.
   .dtable td {
-    display: block;
-    padding: var(--s-2) 0;
+    display: flex;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 2px var(--s-3);
+    padding: var(--s-1) 0;
     border: 0 !important;
     max-width: none !important;
     width: 100% !important;
@@ -704,8 +705,7 @@ button.chip:disabled { cursor: default; }
 
   .dtable td::before {
     content: attr(data-label);
-    display: block;
-    margin-bottom: 3px;
+    flex: 0 0 42%;
     font-family: var(--font-mono);
     font-size: var(--t-xs);
     font-weight: 500;
@@ -727,11 +727,12 @@ button.chip:disabled { cursor: default; }
 
   .dtable td[data-primary]::before { content: none; }
 
-  // The value sits below its label, full width, left aligned.
+  // The value reads from the left, beside its label or below it.
   .dtable td > * {
     display: block;
     text-align: left;
     min-width: 0;
+    max-width: 100%;
     font-size: var(--t-sm);
   }
 

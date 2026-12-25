@@ -134,7 +134,7 @@ const upcoming = computed(() => (calData.value?.data?.items ?? []).slice(0, 6))
 <style scoped>
 .dash { padding-block: var(--s-6) var(--s-8); }
 .dash__head { margin-bottom: var(--s-5); }
-.dash__cols { display: grid; grid-template-columns: 1fr; gap: var(--s-4); }
+.dash__cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
 @media (min-width: 800px) { .dash__cols { grid-template-columns: 1fr 1fr; } }
 .dash__panel { padding: var(--s-5); }
 .dash__panelhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s-3); }

@@ -328,7 +328,7 @@ const META_LABELS = {
 .emp-profile:hover { text-decoration: underline; }
 
 @media (max-width: 560px) {
-  .emp-meta__row { grid-template-columns: 1fr; gap: 1px; }
+  .emp-meta__row { grid-template-columns: minmax(0, 1fr); gap: 1px; }
   .emp-meta__k { padding-top: 0; }
 }
 </style>

@@ -570,8 +570,8 @@ useSeo(() => ({
 .dailyanoms { margin-top: var(--s-6); color: var(--text-muted); line-height: 1.6; font-size: var(--t-sm); }
 
 @media (max-width: 760px) {
-  .factsline, .patterns, .findings { grid-template-columns: 1fr; }
-  .anomaly__summary { grid-template-columns: 1fr; }
+  .factsline, .patterns, .findings { grid-template-columns: minmax(0, 1fr); }
+  .anomaly__summary { grid-template-columns: minmax(0, 1fr); }
   .ledger__row { grid-template-columns: 32px minmax(0, 1fr); }
   .ledger__row > :last-child { grid-column: 2; }
   .ai-note { flex-direction: column; }

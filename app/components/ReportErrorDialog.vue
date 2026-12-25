@@ -387,7 +387,7 @@ onBeforeUnmount(() => {
 .rd__act--ghost:hover { text-decoration: underline; border-color: transparent; }
 
 @media (max-width: 520px) {
-  .rd__facts { grid-template-columns: 1fr; }
+  .rd__facts { grid-template-columns: minmax(0, 1fr); }
   .rd__act--ghost { margin-left: 0; }
 }
 </style>

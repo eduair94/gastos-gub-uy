@@ -385,7 +385,7 @@ a.rank__link:hover .rank__go { color: var(--celeste-deep); transform: translateX
 }
 
 @media (max-width: 900px) {
-  .cols { grid-template-columns: 1fr; gap: var(--s-8); }
+  .cols { grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
 }
 
 @media (max-width: 640px) {

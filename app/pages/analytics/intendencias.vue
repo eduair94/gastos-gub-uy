@@ -842,7 +842,7 @@ useSeo(() => ({
 .interlink { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); }
 
 @media (max-width: 600px) {
-  .dist { grid-template-columns: 1fr; }
+  .dist { grid-template-columns: minmax(0, 1fr); }
   .controls__year, .controls__sort { max-width: 100%; flex: 1 1 100%; }
 }
 </style>

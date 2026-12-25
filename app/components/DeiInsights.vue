@@ -209,7 +209,7 @@ const points = computed<DeiMapPoint[]>(() => mapRes.value?.data?.points ?? [])
 
 @media (max-width: 480px) {
   .rank__link {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     row-gap: var(--s-1);
   }
 }

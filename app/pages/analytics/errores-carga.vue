@@ -683,7 +683,7 @@ useSeo(() => ({
 .year__n { font-size: var(--t-xs); font-weight: 600; }
 
 @media (max-width: 780px) {
-  .conc__grid { grid-template-columns: 1fr; gap: var(--s-5); }
+  .conc__grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
 }
 
 /* ---- The list ---- */

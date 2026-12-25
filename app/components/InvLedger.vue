@@ -102,13 +102,17 @@ function cellClass(c: InvLedgerColumn) {
             :class="cellClass(c)"
             :data-label="c.primary ? undefined : c.label"
           >
-            <slot
-              :name="`cell:${c.key}`"
-              :row="row"
-              :index="i"
-            >
-              {{ row[c.key] }}
-            </slot>
+            <!-- El envoltorio no existe para el layout de escritorio (`display: contents`).
+                 En la tarjeta junta las piezas de la celda al lado de su rótulo. -->
+            <span class="ilg__value">
+              <slot
+                :name="`cell:${c.key}`"
+                :row="row"
+                :index="i"
+              >
+                {{ row[c.key] }}
+              </slot>
+            </span>
           </td>
         </tr>
       </tbody>
@@ -158,6 +162,8 @@ function cellClass(c: InvLedgerColumn) {
 
 .ilg tbody tr:last-child td { border-bottom: none; }
 .ilg tbody tr:hover { background: var(--surface-sunken); }
+
+.ilg__value { display: contents; }
 
 .ilg td.u-mono { font-variant-numeric: tabular-nums; }
 .ilg td.is-primary { font-weight: 600; }
@@ -239,7 +245,7 @@ function cellClass(c: InvLedgerColumn) {
   .ilg tbody td.num {
     display: block;
     min-width: 0 !important;
-    padding: var(--s-2) 0;
+    padding: var(--s-1) 0;
     border: 0;
     border-top: 1px solid color-mix(in srgb, var(--rule) 55%, transparent);
     text-align: left;
@@ -251,10 +257,23 @@ function cellClass(c: InvLedgerColumn) {
     padding-top: 0;
   }
 
+  /* Rótulo y valor en una línea, como `<DataTable>`. Un valor largo baja a todo el ancho. */
+  .ilg tbody td[data-label] {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 2px var(--s-3);
+  }
+
+  .ilg__value {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .ilg tbody td[data-label]::before {
     content: attr(data-label);
-    display: block;
-    margin-bottom: 3px;
+    flex: 0 0 42%;
     font-family: var(--font-mono);
     font-size: var(--t-xs);
     letter-spacing: 0.05em;

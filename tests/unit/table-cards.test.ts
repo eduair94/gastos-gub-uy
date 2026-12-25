@@ -17,6 +17,15 @@ const cell = /\.dt__td:not\(\.dt__td--primary\) \{([^}]*)\}/.exec(mobile)?.[1] ?
 assert.match(cell, /flex-flow: row wrap/, 'la etiqueta y el valor comparten línea, y un valor largo baja')
 assert.match(/\.dt__label \{([^}]*)\}/.exec(mobile)?.[1] ?? '', /flex: 0 0 \d+%/, 'las etiquetas alinean los valores')
 
+// Las otras tablas que pasan a tarjeta siguen la misma regla.
+for (const [path, label] of [
+  ['assets/scss/main.scss', /\.dtable td::before \{([^}]*)\}/],
+  ['components/InvLedger.vue', /\.ilg tbody td\[data-label\]::before \{([^}]*)\}/],
+  ['components/CallBidEstimate.vue', /\.est__td\[data-label\]::before \{([^}]*)\}/],
+] as const) {
+  assert.match(label.exec(read(path))?.[1] ?? '', /flex: 0 0 \d+%/, `${path}: el rótulo comparte línea con el valor`)
+}
+
 const contract = read('pages/contracts/[id].vue')
 const preview = Number(/const ITEMS_PREVIEW = (\d+)/.exec(contract)?.[1])
 assert.ok(preview > 0 && preview <= 40, `la ficha abre con ${preview} ítems: el resto se pide con un botón`)

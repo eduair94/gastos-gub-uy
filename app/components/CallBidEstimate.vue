@@ -354,10 +354,16 @@ function downloadCsv() {
     white-space: normal;
   }
   .est__td:first-child { border-top: 0; padding-top: 0; }
+  .est__td[data-label] {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 2px var(--s-3);
+    padding: var(--s-1) 0;
+  }
   .est__td[data-label]::before {
     content: attr(data-label);
-    display: block;
-    margin-bottom: 3px;
+    flex: 0 0 42%;
     font-family: var(--font-mono);
     font-size: var(--t-xs);
     text-transform: uppercase;

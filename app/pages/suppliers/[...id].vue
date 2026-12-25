@@ -1156,13 +1156,13 @@ a.rank__link:hover { background: var(--surface-sunken); }
 
 /* ---- Responsive ---- */
 @media (max-width: 1000px) {
-  .cols { grid-template-columns: 1fr; }
+  .cols { grid-template-columns: minmax(0, 1fr); }
   .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--s-5); }
 }
 
 @media (max-width: 720px) {
   .head {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
     gap: var(--s-4);
   }

@@ -102,7 +102,7 @@ async function toggle(): Promise<void> {
 .subscribe__state { color: var(--verde); font-size: var(--t-xs); }
 .subscribe__error { color: var(--alerta); font-size: var(--t-xs); }
 @media (max-width: 700px) {
-  .subscribe { grid-template-columns: 1fr; }
+  .subscribe { grid-template-columns: minmax(0, 1fr); }
   .subscribe__action { align-items: stretch; }
 }
 </style>

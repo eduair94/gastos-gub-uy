@@ -245,12 +245,12 @@ useSeo(() => ({
 .blog__empty h2 { margin-top: 0; }
 .blog__empty p { margin-bottom: 0; color: var(--text-muted); }
 @media (max-width: 900px) {
-  .issues { grid-template-columns: 1fr; }
+  .issues { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .bloghero__inner { grid-template-columns: 1fr; align-items: start; }
+  .bloghero__inner { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .bloghero__stamp { min-width: 0; }
-  .issue__facts { grid-template-columns: 1fr; }
+  .issue__facts { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .issue { transition: none; }

@@ -321,12 +321,12 @@ useSeo(() => ({
 
 @media (max-width: 720px) {
   .map-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-4);
   }
 
   .map-hero__facts {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .map-hero__facts > div {
@@ -348,7 +348,7 @@ useSeo(() => ({
   }
 
   .map-notes {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

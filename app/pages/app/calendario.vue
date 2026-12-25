@@ -98,7 +98,7 @@ const items = computed(() => data.value?.data?.items ?? [])
 .cal__tags { display: flex; gap: var(--s-1); }
 .cal__empty { padding: var(--s-6); text-align: center; color: var(--text-muted); }
 @media (max-width: 620px) {
-  .cal__item { grid-template-columns: 1fr; gap: var(--s-1); }
+  .cal__item { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
   .cal__tags { margin-top: var(--s-1); }
 }
 </style>

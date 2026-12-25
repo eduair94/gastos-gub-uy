@@ -403,7 +403,7 @@ const priceUnitLabel = (pb: PriceBaseline) => [pb.currency, pb.unitName].filter(
 .rb__cta--ghost { border-color: var(--rule); font-weight: 500; color: var(--text-muted); }
 
 @media (max-width: 700px) {
-  .rb__cols { grid-template-columns: 1fr; }
+  .rb__cols { grid-template-columns: minmax(0, 1fr); }
   /* Price band: stack the currency cards full-width and let p25·mediana·p95
      wrap inside the box instead of spilling out of it. */
   .rb__prices { flex-direction: column; }

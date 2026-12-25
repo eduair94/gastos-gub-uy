@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check-layout-guards — seven mechanical rules the site cannot see
+ * check-layout-guards — eight mechanical rules the site cannot see
  * itself breaking, because each one fails *silently*: the page still renders,
  * it just renders wrong, and only on a phone.
  *
@@ -45,6 +45,11 @@
  * 7. EMPTY SPACE — a literal vertical padding or margin over 64px, or a
  *    `min-height` of half a screen or more. The scale stops at 4rem on purpose.
  *    `npm run check:empty-space` measures the rendered result on every page.
+ *
+ * 8. COLUMN THAT CANNOT SHRINK — `grid-template-columns: 1fr` is
+ *    `minmax(auto, 1fr)`: one unbreakable name inside widens the column and the
+ *    page scrolls sideways. Write `minmax(0, 1fr)`. This shipped on the supplier
+ *    page of ANTEL, 14px too wide on a 360px phone.
  *
  * Every check is a text scan, so it costs nothing and runs without a browser.
  */
@@ -200,6 +205,13 @@ for (const file of files) {
       add(rel(file), "empty-space", `"${b.sel}" sets min-height: ${tall[1]}vh — short content floats in a blank screen`,
         "let the content set the height; the layout already keeps the footer at the bottom")
     }
+  }
+
+  // ---- 8. single column that cannot shrink ------------------------------
+  for (const b of blocks) {
+    if (!/(^|;|\s)grid-template-columns\s*:\s*1fr\s*(;|$)/.test(b.body)) continue
+    add(rel(file), "rigid-column", `"${b.sel}" sets a lone 1fr column — a long unbroken line pushes the page sideways`,
+      "use minmax(0, 1fr)")
   }
 
   // ---- 4. numbered pager ----------------------------------------------

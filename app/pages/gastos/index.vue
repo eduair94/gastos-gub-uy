@@ -848,13 +848,13 @@ useSeo(() => ({
 
 /* ---- Responsive ---- */
 @media (max-width: 1000px) {
-  .cols { grid-template-columns: 1fr; gap: var(--s-8); }
+  .cols { grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
 }
 
 @media (max-width: 700px) {
   .block__head { flex-direction: column; align-items: flex-start; gap: var(--s-1); }
   .block__help { text-align: left; }
-  .opac { grid-template-columns: 1fr; }
+  .opac { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 640px) {

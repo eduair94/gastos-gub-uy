@@ -141,7 +141,7 @@ STE100 removes the padding around the voice, not the voice.
 - **Optional TS props** are written `?: T | undefined` (root tsconfig sets `exactOptionalPropertyTypes`).
 - **UI:** gold = money, one logarithmic magnitude scale site-wide, es/en via i18n.
   [app/DESIGN.md](app/DESIGN.md) holds the full contract and is binding. Mobile layout is part of that
-  contract. `npm run check:layout` enforces the seven rules that have shipped broken (see below).
+  contract. `npm run check:layout` enforces the eight rules that have shipped broken (see below).
 - **Filled buttons** use the global `.u-cta` class (`--cta-fill` + `--cta-fg`). Never pair
   `--celeste-deep` with `#fff`: the fill turns light in the dark theme and the label disappears.
 - **File references in Markdown** use relative links so they stay clickable.

@@ -676,7 +676,7 @@ useSeo(() => ({
                   class="ctable__c-sup"
                   :data-label="t('contracts.table.supplier')"
                 >
-                  <template v-if="contractSuppliers(c).length">
+                  <div v-if="contractSuppliers(c).length">
                     <NuxtLink
                       v-for="s in contractSuppliers(c)"
                       :key="s.name"
@@ -685,7 +685,7 @@ useSeo(() => ({
                     >
                       {{ s.name }}
                     </NuxtLink>
-                  </template>
+                  </div>
                   <span
                     v-else
                     class="u-muted"
@@ -1088,6 +1088,6 @@ useSeo(() => ({
 }
 
 @media (max-width: 380px) {
-  .stats { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

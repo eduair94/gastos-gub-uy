@@ -434,7 +434,7 @@ a.rank__link:hover { background: var(--surface-sunken); }
 }
 
 @media (max-width: 1000px) {
-  .cols { grid-template-columns: 1fr; gap: var(--s-8); }
+  .cols { grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
 }
 
 @media (max-width: 640px) {

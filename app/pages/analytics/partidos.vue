@@ -643,7 +643,7 @@ useSeo(() => ({
 
 .interlink { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); }
 @media (max-width: 860px) {
-  .mapwrap { grid-template-columns: 1fr; }
+  .mapwrap { grid-template-columns: minmax(0, 1fr); }
   .controls__metric, .controls__year { max-width: 100%; flex: 1 1 100%; }
 }
 

@@ -953,7 +953,7 @@ useSeo(() => ({
 @media (max-width: 960px) {
   .hero,
   .builder {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .signal {
@@ -991,7 +991,7 @@ useSeo(() => ({
 
   .filter-grid,
   .optional__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
 
@@ -1000,7 +1000,7 @@ useSeo(() => ({
   }
 
   .subscription__actions {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .preview__list a {

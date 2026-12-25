@@ -989,15 +989,17 @@ useSeo(() => ({
                       class="ctable__c-prod"
                       :data-label="t('contracts.table.product')"
                     >
-                      <span class="u-clamp-2">{{ c.focusItem?.description || '—' }}</span>
-                      <span
-                        v-if="featureValue(c.compraId, c.focusItem?.nro, ['marca'])"
-                        class="ctable__feat"
-                      >{{ t('contracts.table.brand') }}: {{ featureValue(c.compraId, c.focusItem?.nro, ['marca']) }}</span>
-                      <span
-                        v-if="featureValue(c.compraId, c.focusItem?.nro, ['nombre comercial', 'modelo', 'presentacion'])"
-                        class="ctable__feat"
-                      >{{ featureValue(c.compraId, c.focusItem?.nro, ['nombre comercial', 'modelo', 'presentacion']) }}</span>
+                      <div>
+                        <span class="u-clamp-2">{{ c.focusItem?.description || '—' }}</span>
+                        <span
+                          v-if="featureValue(c.compraId, c.focusItem?.nro, ['marca'])"
+                          class="ctable__feat"
+                        >{{ t('contracts.table.brand') }}: {{ featureValue(c.compraId, c.focusItem?.nro, ['marca']) }}</span>
+                        <span
+                          v-if="featureValue(c.compraId, c.focusItem?.nro, ['nombre comercial', 'modelo', 'presentacion'])"
+                          class="ctable__feat"
+                        >{{ featureValue(c.compraId, c.focusItem?.nro, ['nombre comercial', 'modelo', 'presentacion']) }}</span>
+                      </div>
                     </td>
                     <td
                       class="ctable__c-qty u-mono"
@@ -1456,13 +1458,13 @@ useSeo(() => ({
 
 /* ---- Responsive ---- */
 @media (max-width: 1080px) {
-  .explorer { grid-template-columns: 1fr; }
+  .explorer { grid-template-columns: minmax(0, 1fr); }
   .explorer__rail { display: none; }
   .railtoggle { display: inline-flex; }
 }
 
 @media (max-width: 820px) {
-  .strip { grid-template-columns: 1fr; gap: var(--s-4); }
+  .strip { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
 }
 
 @media (max-width: 560px) {

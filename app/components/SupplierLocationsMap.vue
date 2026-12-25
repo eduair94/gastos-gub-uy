@@ -766,7 +766,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 640px) {
   .supplier-map-tools {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .locate-button {

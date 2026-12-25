@@ -3650,7 +3650,7 @@ a.itable__code:hover { text-decoration: underline; }
 /* ---- State ---- */
 /* ---- Responsive ---- */
 @media (max-width: 960px) {
-  .grid { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 760px) {
@@ -3664,14 +3664,14 @@ a.itable__code:hover { text-decoration: underline; }
 }
 
 @media (max-width: 700px) {
-  .head { grid-template-columns: 1fr; }
+  .head { grid-template-columns: minmax(0, 1fr); }
   .head__title { max-width: none; }
   .head__money { min-width: 0; }
   .head__nomoney { max-width: none; }
-  .head2 { grid-template-columns: 1fr; }
+  .head2 { grid-template-columns: minmax(0, 1fr); }
 
   .amds__row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     row-gap: var(--s-1);
   }
 
