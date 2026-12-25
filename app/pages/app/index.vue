@@ -7,11 +7,11 @@ const { user } = useAuth()
 
 useSeo({ title: t('dashboard.title'), description: t('dashboard.title'), path: '/app', noindex: true })
 
-const { data: watchesData } = await useFetch<{ data: Array<{ active?: boolean, name: string, _id: string }> }>('/api/watches', { server: false })
+const { data: watchesData, status: watchesStatus } = await useFetch<{ data: Array<{ active?: boolean, name: string, _id: string }> }>('/api/watches', { server: false })
 const watches = computed(() => watchesData.value?.data ?? [])
 const activeCount = computed(() => watches.value.filter(w => w.active).length)
 
-const { data: calData } = await useFetch<{ data: { items: Array<Record<string, unknown>> } }>('/api/calendar', { server: false })
+const { data: calData, status: calStatus } = await useFetch<{ data: { items: Array<Record<string, unknown>> } }>('/api/calendar', { server: false })
 const upcoming = computed(() => (calData.value?.data?.items ?? []).slice(0, 6))
 </script>
 
@@ -65,7 +65,7 @@ const upcoming = computed(() => (calData.value?.data?.items ?? []).slice(0, 6))
           </li>
         </ul>
         <div
-          v-else
+          v-else-if="watchesStatus === 'success'"
           class="dash__empty"
         >
           <p>{{ t('dashboard.noAlerts') }}</p>
@@ -112,7 +112,7 @@ const upcoming = computed(() => (calData.value?.data?.items ?? []).slice(0, 6))
           </li>
         </ul>
         <p
-          v-else
+          v-else-if="calStatus === 'success'"
           class="u-muted dash__nomuted"
         >
           {{ t('dashboard.noUpcoming') }}

@@ -37,6 +37,9 @@ export function authErrorCode(e: unknown): string {
   return (e as { code?: string })?.code || 'unknown'
 }
 
+/** Alguien empezó a ingresar a mano: la renovación automática no puede pisar esa cuenta. */
+let signingIn = false
+
 // Auth facade over the Firebase Web SDK + the SSR session endpoints. Shared state
 // lives in useState('auth:user'), seeded on the server (plugins/auth.server.ts).
 export function useAuth() {
@@ -49,6 +52,7 @@ export function useAuth() {
   const { $i18n, $firebaseAuth } = useNuxtApp()
 
   function auth(): Auth {
+    signingIn = true
     const instance = $firebaseAuth as Auth | null
     if (!instance) {
       throw createError({ statusCode: 500, statusMessage: 'La autenticación no está configurada (falta la config de Firebase).' })
@@ -77,7 +81,15 @@ export function useAuth() {
     const instance = $firebaseAuth as Auth | null
     if (user.value || !instance) return
     await instance.authStateReady()
-    if (instance.currentUser && !user.value) await exchange(instance.currentUser)
+    if (!instance.currentUser || user.value || signingIn) return
+    try {
+      await exchange(instance.currentUser)
+    }
+    catch (error) {
+      // La cuenta cerró sesión en otro dispositivo o ya no existe: el navegador tiene que olvidarla.
+      if ((error as { statusCode?: number }).statusCode === 401) await signOut(instance)
+      else throw error
+    }
   }
 
   /** Manda el enlace que confirma el correo. Responde `verified` si ya estaba confirmado. */

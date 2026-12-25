@@ -30,7 +30,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const auth = adminAuth()
-  const decoded = await auth.verifyIdToken(idToken).catch(() => null)
+  const decoded = await auth.verifyIdToken(idToken, true).catch(() => null)
   if (!decoded) {
     throw createError({ statusCode: 401, statusMessage: 'Token inválido' })
   }
@@ -40,10 +40,13 @@ export default defineEventHandler(async (event) => {
   await connectToDatabase()
 
   const provider = decoded.firebase?.sign_in_provider
+  const email = (decoded.email || '').toLowerCase()
+  const known = await UserModel.findOne({ uid: decoded.uid }).select('email emailVerified').lean()
   const set: Record<string, unknown> = {
-    email: (decoded.email || '').toLowerCase(),
-    // El token del navegador puede ser anterior a la confirmación: nunca la deshace.
-    ...(decoded.email_verified ? { emailVerified: true } : {}),
+    email,
+    // El token del navegador puede ser anterior a la confirmación y no la deshace. Una dirección
+    // nueva sí: la marca vale para la dirección que se confirmó, no para la cuenta.
+    emailVerified: Boolean(decoded.email_verified) || (known?.email === email && known.emailVerified),
     lastLoginAt: new Date(),
   }
   if (decoded.name) set.displayName = decoded.name

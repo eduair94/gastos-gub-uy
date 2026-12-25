@@ -15,7 +15,7 @@ interface CalItem {
   matched?: boolean
 }
 
-const { data } = await useFetch<{ data: { items: CalItem[] } }>('/api/calendar', { server: false })
+const { data, status } = await useFetch<{ data: { items: CalItem[] } }>('/api/calendar', { server: false })
 const items = computed(() => data.value?.data?.items ?? [])
 </script>
 
@@ -69,7 +69,7 @@ const items = computed(() => data.value?.data?.items ?? [])
       </NuxtLink>
     </div>
     <div
-      v-else
+      v-else-if="status === 'success'"
       class="panel cal__empty"
     >
       {{ t('calendar.empty') }}

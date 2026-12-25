@@ -17,11 +17,16 @@ export default defineEventHandler(async (event) => {
     'emailVerification.token': token,
     'emailVerification.expiresAt': { $gt: new Date() },
   }).select('uid email emailVerification').lean()
-  // El enlace confirma la dirección a la que se mandó, no una que la cuenta tenga después.
-  if (!user || user.emailVerification?.email !== user.email) return { success: true, data: { verified: false } }
+  if (!user) return { success: true, data: { verified: false } }
+
+  // El enlace confirma la dirección a la que se mandó. La cuenta puede tener otra desde entonces, y
+  // Firebase la cambia sin que este sitio se entere.
+  const sentTo = user.emailVerification?.email
+  const account = await adminAuth().getUser(user.uid)
+  if (user.email !== sentTo || account.email?.toLowerCase() !== sentTo) return { success: true, data: { verified: false } }
 
   // Firebase primero: cada inicio de sesión copia su dato, y sin esto lo volvería a «sin verificar».
   await adminAuth().updateUser(user.uid, { emailVerified: true })
-  await UserModel.updateOne({ uid: user.uid }, { $set: { emailVerified: true }, $unset: { emailVerification: 1 } })
+  await UserModel.updateOne({ uid: user.uid, email: sentTo }, { $set: { emailVerified: true }, $unset: { emailVerification: 1 } })
   return { success: true, data: { verified: true } }
 })

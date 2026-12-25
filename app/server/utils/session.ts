@@ -15,6 +15,25 @@ export function usesSession(url: string): boolean {
   return !path.startsWith('/_') && !/\.[a-z0-9]+$/i.test(path)
 }
 
+const FIREBASE_WAIT_MS = 2000
+const TOO_SLOW = Symbol('too-slow')
+
+/** La respuesta de Firebase, o `TOO_SLOW` si no llega a tiempo. El SDK espera hasta 25 segundos. */
+async function within<T>(work: Promise<T>): Promise<T | typeof TOO_SLOW> {
+  let timer: NodeJS.Timeout | undefined
+  const timeout = new Promise<typeof TOO_SLOW>((resolve) => {
+    timer = setTimeout(resolve, FIREBASE_WAIT_MS, TOO_SLOW)
+  })
+  // Si el tope gana, el rechazo tardío ya no tiene quién lo escuche.
+  work.catch(() => {})
+  try {
+    return await Promise.race([work, timeout])
+  }
+  finally {
+    clearTimeout(timer)
+  }
+}
+
 const VERIFIED_MS = 60_000
 const MAX_VERIFIED = 500
 const verified = new Map<string, { uid: string, until: number }>()
@@ -23,17 +42,24 @@ const verified = new Map<string, { uid: string, until: number }>()
  * El dueño de una cookie de sesión válida. Firebase confirma por red que la sesión no fue revocada:
  * una página y sus subpedidos comparten esa respuesta durante un minuto.
  */
-export async function sessionUid(cookie: string): Promise<string> {
+export async function sessionUid(cookie: string, use: 'page' | 'read' | 'write'): Promise<string> {
   const known = verified.get(cookie)
-  if (known && known.until > Date.now()) return known.uid
+  if (use !== 'write' && known && known.until > Date.now()) return known.uid
   verified.delete(cookie)
-  const { uid } = await adminAuth().verifySessionCookie(cookie, true)
+  const checked = adminAuth().verifySessionCookie(cookie, true)
+  // Una página no espera a Google: pasado el tope, alcanza con la firma. La API sí confirma.
+  const answer = use === 'page' ? await within(checked) : await checked
+  if (answer === TOO_SLOW) return (await adminAuth().verifySessionCookie(cookie, false)).uid
+  const { uid } = answer
   if (verified.size >= MAX_VERIFIED) verified.delete(verified.keys().next().value!)
   verified.set(cookie, { uid, until: Date.now() + VERIFIED_MS })
   return uid
 }
 
-/** Cerrar sesión vale en el acto, sin esperar el minuto. */
+/**
+ * Cerrar sesión vale en el acto en este worker. El otro puede aceptar una copia de la cookie en
+ * lecturas durante un minuto: el navegador ya borró la suya, y toda escritura vuelve a confirmar.
+ */
 export function forgetSession(cookie: string): void {
   verified.delete(cookie)
 }
@@ -47,13 +73,14 @@ const recheckedAt = new Map<string, number>()
  * El dato sólo se copiaba al iniciar sesión, y la sesión dura dos semanas. Quien verificaba después
  * de registrarse seguía «sin verificar» y no recibía ningún aviso.
  */
-export async function withVerifiedEmail<T extends Pick<SessionUser, 'uid' | 'emailVerified'>>(user: T): Promise<T> {
+export async function withVerifiedEmail<T extends Pick<SessionUser, 'uid' | 'email' | 'emailVerified'>>(user: T): Promise<T> {
   if (user.emailVerified || Date.now() - (recheckedAt.get(user.uid) ?? 0) < RECHECK_MS) return user
   recheckedAt.set(user.uid, Date.now())
   try {
-    const account = await adminAuth().getUser(user.uid)
-    if (!account.emailVerified) return user
-    await UserModel.updateOne({ uid: user.uid }, { $set: { emailVerified: true } })
+    const account = await within(adminAuth().getUser(user.uid))
+    // La marca vale para una dirección: Firebase puede tener otra más nueva que la de esta cuenta.
+    if (account === TOO_SLOW || !account.emailVerified || account.email?.toLowerCase() !== user.email) return user
+    await UserModel.updateOne({ uid: user.uid, email: user.email }, { $set: { emailVerified: true } })
     return { ...user, emailVerified: true }
   }
   catch (error) {

@@ -48,7 +48,8 @@ async function load(reset = false) {
   }
 }
 
-await useAsyncData('inbox-first', () => load(true))
+// Sólo en el navegador: el servidor pide sin la cookie, y la lista vive en refs que no viajan en el HTML.
+const { status } = await useAsyncData('inbox-first', () => load(true).then(() => true), { server: false })
 
 function fmtBudget(v?: number, currency?: string): string | null {
   if (v == null || !Number.isFinite(v)) return null
@@ -112,7 +113,7 @@ async function markAll() {
     </p>
 
     <div
-      v-if="!items.length"
+      v-if="!items.length && status === 'success'"
       class="panel inbox__empty"
     >
       <v-icon

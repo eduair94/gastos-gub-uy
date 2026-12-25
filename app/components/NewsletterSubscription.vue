@@ -74,6 +74,11 @@ async function toggle(): Promise<void> {
         class="subscribe__error"
       >{{ t('newsletter.subscriptionError') }}</span>
     </div>
+    <!-- Sin el correo confirmado, la suscripción queda guardada y no llega nada. -->
+    <VerifyEmailNotice
+      v-if="subscribed"
+      class="subscribe__verify"
+    />
   </aside>
 </template>
 
@@ -93,6 +98,7 @@ async function toggle(): Promise<void> {
 .subscribe__copy > p:not(.u-eyebrow) { margin: 0; color: var(--text-muted); line-height: 1.55; }
 .subscribe__privacy { margin-top: var(--s-2) !important; font-size: var(--t-xs); }
 .subscribe__action { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-2); }
+.subscribe__verify { grid-column: 1 / -1; margin-block: 0; }
 .subscribe__state { color: var(--verde); font-size: var(--t-xs); }
 .subscribe__error { color: var(--alerta); font-size: var(--t-xs); }
 @media (max-width: 700px) {

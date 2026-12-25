@@ -27,10 +27,11 @@ export default defineEventHandler(async (event) => {
   if (!cookie || !isFirebaseAdminConfigured()) return
 
   // La respuesta depende de quien pregunta: ninguna caché compartida puede guardarla.
-  if (!url.startsWith('/api/')) setResponseHeader(event, 'cache-control', 'private, no-cache')
+  const isPage = !url.startsWith('/api/')
+  if (isPage) setResponseHeader(event, 'cache-control', 'private, no-cache')
 
   try {
-    const uid = await sessionUid(cookie)
+    const uid = await sessionUid(cookie, isPage ? 'page' : event.method === 'GET' || event.method === 'HEAD' ? 'read' : 'write')
     await connectToDatabase()
     const user = await UserModel.findOne({ uid }).lean() as unknown as SessionUser | null
     event.context.user = user && await withVerifiedEmail(user)

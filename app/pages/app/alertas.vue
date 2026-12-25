@@ -22,7 +22,7 @@ interface Watch {
   lastMatchedAt?: string
 }
 
-const { data, refresh } = await useFetch<{ data: Watch[] }>('/api/watches', { server: false })
+const { data, refresh, status } = await useFetch<{ data: Watch[] }>('/api/watches', { server: false })
 const watches = computed(() => data.value?.data ?? [])
 
 const showForm = ref(false)
@@ -166,7 +166,7 @@ async function remove(w: Watch) {
       </article>
     </div>
     <div
-      v-else-if="!showForm"
+      v-else-if="!showForm && status === 'success'"
       class="panel alertas__empty"
     >
       {{ t('alerts.empty') }}

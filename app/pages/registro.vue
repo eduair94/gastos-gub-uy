@@ -21,8 +21,10 @@ function redirectTarget(): string {
 }
 
 // La sesión se renovó sola (plugins/session.client.ts): no hay nada que escribir acá.
-watch(isAuthed, (authed) => {
-  if (authed && !loading.value) navigateTo(redirectTarget())
+watch(isAuthed, async (authed) => {
+  if (!authed || loading.value) return
+  await preCreateRubroWatch()
+  await navigateTo(redirectTarget())
 })
 
 // Carry the return path over to the login page so switching auth mode never drops it.

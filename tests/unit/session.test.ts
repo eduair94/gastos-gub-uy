@@ -22,6 +22,13 @@ const plugin = readFileSync(join(__dirname, '../../app/plugins/auth.server.ts'),
 assert.match(plugin, /context\?\.publicUser/)
 assert.doesNotMatch(plugin, /context\?\.user\b/)
 
+// La API responde a la cookie, y un pedido propio del servidor no la lleva: estas páginas piden desde el navegador.
+for (const page of ['index', 'alertas', 'calendario', 'cuenta', 'notificaciones']) {
+  const code = readFileSync(join(__dirname, `../../app/pages/app/${page}.vue`), 'utf8')
+  const fetches = code.match(/await use(?:Fetch|AsyncData)[^\n]*/g) ?? []
+  assert.ok(fetches.length > 0 && fetches.every(line => line.includes('server: false')), `${page} pide sus datos desde el navegador`)
+}
+
 const es = renderVerifyEmail({ verifyUrl: 'https://x.test/auth/verify?token=a&b="', appBaseUrl: 'https://x.test' })
 assert.match(es.subject, /Confirmá tu correo/)
 assert.match(es.html, /href="https:\/\/x\.test\/auth\/verify\?token=a&amp;b=&quot;"/)

@@ -19,7 +19,8 @@ const UserSchema = new Schema<IUser>(
         {
           token: { type: String, required: true },
           email: { type: String, required: true },
-          sentAt: { type: Date, required: true },
+          // Los envíos del último día: ponen el tope diario.
+          sentAt: { type: [Date], required: true },
           expiresAt: { type: Date, required: true },
         },
         { _id: false },
