@@ -1,4 +1,5 @@
-import { defineEventHandler, sendNoContent, setResponseHeaders } from 'h3'
+import { defineEventHandler, sendNoContent, setResponseHeader, setResponseHeaders } from 'h3'
+import { undocumentedParams } from '../utils/undocumented-params'
 
 /** Sólo lectura. Una escritura desde el sitio de otro expondría la clave de quien la use. */
 const READ_METHODS = 'GET, HEAD, OPTIONS'
@@ -19,8 +20,10 @@ export default defineEventHandler((event) => {
 
   setResponseHeaders(event, {
     'access-control-allow-origin': '*',
-    'access-control-expose-headers': 'retry-after',
+    'access-control-expose-headers': 'retry-after, x-undocumented-params',
   })
+  const extra = event.path.includes('?') ? undocumentedParams(event.path) : []
+  if (extra.length) setResponseHeader(event, 'x-undocumented-params', extra.join(', '))
   if (method !== 'OPTIONS') return
 
   setResponseHeaders(event, {

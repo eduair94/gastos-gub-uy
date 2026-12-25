@@ -41,6 +41,9 @@ curl "https://conlatuya.checkleaked.cc/api/contracts/adjudicacion-496833"
 - **Base path:** every endpoint lives under \`/api\`.
 - **Responses:** JSON. Most look like \`{ "success": true, "data": ... }\`.
 - **Errors:** non-2xx responses carry a \`statusMessage\` describing what went wrong.
+- **Unknown parameters:** a misspelled filter is ignored, so the response covers everything. The response header
+  \`X-Undocumented-Params\` names each parameter this document does not list. A few of those work for the site's own pages and can
+  change without notice. Check the header while you develop.
 - **Money:** amounts are in the contract's original currency; \`amount.primaryAmount\` is a
   normalized value in **UYU** (Uruguayan pesos) for cross-currency sorting and filtering.
 - **Dates:** ISO-8601 strings. **Dates that come from the source hold Uruguay local time, although
