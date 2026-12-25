@@ -529,6 +529,7 @@
     "excluded": "The total leaves out {n} record above 50,000 million pesos ({amount}): its page explains why. | The total leaves out {n} records above 50,000 million pesos ({amount}): each page explains why.",
     "income": "In {n} record the agency gets paid instead of paying ({amount}), for example for a concession. The total does not subtract it. | In {n} records the agency gets paid instead of paying ({amount}), for example for concessions. The total does not subtract them.",
     "needFilter": "Add a filter (year, agency, supplier or amount) to see totals.",
+    "tooManyToTotal": "There are too many purchases to add up in time. Add another filter, for example an agency or a minimum amount.",
     "everyWord": "Few or no purchases say “{search}” as a phrase. We show the ones that contain every word.",
     "noticesHaveNoAmount": "Tender notices carry no amount: the total is on the awards.",
     "itemFilter": "Filter items…",

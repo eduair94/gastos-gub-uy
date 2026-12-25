@@ -139,6 +139,9 @@ const activeFacets = computed(() => {
   return on
 })
 
+/** Hay un filtro que acota. La etapa sola no alcanza: la portada ya filtra adjudicaciones. */
+const narrowed = computed(() => activeFacets.value.some(f => f !== 'tag'))
+
 /** The params both /contracts and /contracts/stats accept. */
 const apiQueryNow = computed(() => {
   const f = filters.value
@@ -713,7 +716,7 @@ useSeo(() => ({
               v-else-if="!statsPending && !excluded && !income && count !== 0"
               class="strip__hint"
             >
-              {{ byTenderData ? t('contracts.noticesHaveNoAmount') : t('contracts.needFilter') }}
+              {{ byTenderData ? t('contracts.noticesHaveNoAmount') : t(narrowed ? 'contracts.tooManyToTotal' : 'contracts.needFilter') }}
             </p>
           </div>
 

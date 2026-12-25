@@ -49,4 +49,8 @@ ok("el umbral vive sólo en shared/utils/plausible-amount.ts", copies.length ===
 const ownRule = walk(SERVER).filter(f => /\$ifNull: \['\$amount\.primaryAmount', 0\]/.test(readFileSync(f, "utf8")));
 ok("la regla de qué es gasto vive sólo en spent-amount.ts", ownRule.length === 0, ownRule.join(", "));
 
+// «agua» desde 2024 no llegaba a sumarse, y la página pedía «Agregá un filtro (año…)» con el año puesto.
+const explorer = readFileSync(join(SERVER, "..", "pages", "contracts", "index.vue"), "utf8");
+ok("con un filtro puesto, el explorador no pide un filtro", /narrowed \? 'contracts\.tooManyToTotal' : 'contracts\.needFilter'/.test(explorer));
+
 if (failed) process.exit(1);
