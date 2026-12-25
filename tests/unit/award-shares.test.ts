@@ -44,7 +44,9 @@ assert.equal(withdrawalReason({ ...note, lane: 'oferente-unico' }), null)
 assert.equal(withdrawalReason({ ...note, lane: 'pico-organismo' }), 'wide-window')
 assert.equal(withdrawalReason({ slug: '2026-10-02-intendencia-de-salto', dayKey: '2026-10-02', lane: 'pico-organismo' }), null)
 assert.equal(withdrawalReason({ ...note, dayKey: '2026-12-25' }), null, 'el método nuevo sí se publica')
-assert.equal(withdrawalReason({ slug: '2026-09-08-doriler-sociedad-anonima', dayKey: '2026-09-08', lane: 'proveedor-nuevo' }), null)
+// Doriler ya vendía desde antes con la otra grafía de su RUT.
+assert.equal(withdrawalReason({ slug: '2026-09-08-doriler-sociedad-anonima', dayKey: '2026-09-08', lane: 'proveedor-nuevo' }), 'not-first')
+assert.equal(withdrawalReason({ slug: '2026-09-17-gestion-de-proyecto-otras-manos', dayKey: '2026-09-17', lane: 'proveedor-nuevo' }), null)
 assert.deepEqual(PUBLISHED_NOTES, { status: 'published', $nor: [WITHDRAWN_NOTES] })
 
 const issue = { dayKey: '2026-08-23', title: 'Salto de 602,7 veces', excerpt: 'x', notes: [note, { slug: 'a', lane: 'oferente-unico' }] }
