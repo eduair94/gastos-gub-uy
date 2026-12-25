@@ -92,7 +92,7 @@ export const tools: ToolDef[] = [
   },
   {
     name: 'get_buyer',
-    description: 'Get a buyer (government entity) profile with headline analytics.',
+    description: 'Get a buyer (government entity) profile: total spending, number of awards and suppliers, years and the first and last award dates.',
     inputSchema: { type: 'object', properties: { id: str }, required: ['id'] },
     run: (c, a) => c.get(`/api/buyers/${encodeURIComponent(a.id)}`),
   },

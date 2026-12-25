@@ -571,7 +571,7 @@ export const openApiDocument = {
           ...paginationParams,
         ],
         responses: {
-          200: { description: 'Buyer profile with headline analytics.', content: { 'application/json': { schema: { $ref: '#/components/schemas/BuyerDetail' } } } },
+          200: { description: 'Buyer profile: totals, years and first and last award dates.', content: { 'application/json': { schema: { $ref: '#/components/schemas/BuyerDetail' } } } },
           404: { $ref: '#/components/responses/NotFound' },
         },
       },
@@ -1436,9 +1436,8 @@ export const openApiDocument = {
           totalSpending: { type: 'number' },
           avgContractValue: { type: 'number' },
           years: { type: 'array', items: { type: 'integer' } },
-          firstContractDate: { type: 'string' },
-          lastContractDate: { type: 'string' },
-          analytics: { type: 'object' },
+          firstContractDate: { type: ['string', 'null'], format: 'date', description: 'Day of the first award on record.' },
+          lastContractDate: { type: ['string', 'null'], format: 'date', description: 'Day of the latest award on record.' },
         },
       },
       Anomaly: {

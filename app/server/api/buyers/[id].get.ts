@@ -1,8 +1,12 @@
-import { createError, defineEventHandler, getQuery, getRouterParam } from 'h3'
+import { createError, defineEventHandler, getRouterParam } from 'h3'
 import type { IBuyerPattern } from '../../../../shared/types/database'
 import { connectToDatabase } from '../../utils/database'
-import { BuyerPatternModel } from '../../utils/models'
-import { toInt } from '../../utils/query'
+import { BuyerPatternModel, ReleaseModel } from '../../utils/models'
+
+/** El día en que se registró la compra, «2026-12-23», o null si no se conoce. */
+function isoDay(date?: Date | string | null): string | null {
+  return date ? new Date(date).toISOString().slice(0, 10) : null
+}
 
 export default defineEventHandler(async (event) => {
   try {
@@ -14,11 +18,6 @@ export default defineEventHandler(async (event) => {
     await connectToDatabase()
 
     const buyerId = getRouterParam(event, 'id')
-    const query = getQuery(event)
-
-    // Pagination parameters
-    const page = toInt(query.page, 1, 1, 1_000_000)
-    const limit = toInt(query.limit, 20, 1, 100)
 
     if (!buyerId) {
       throw createError({
@@ -37,14 +36,16 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // Calculate analytics from BuyerPattern data and current page contracts
-    const spendingByYear: Record<string, number> = {}
-    const categoryDistribution: Record<string, number> = {}
-    const supplierDistribution: Record<string, number> = {}
-
-    // Calculate first and last contract dates from years array
-    const firstYear = Math.min(...buyerPattern.years)
-    const lastYear = Math.max(...buyerPattern.years)
+    // La fecha de la primera compra sale del registro. Hasta el 25-12-2026 la respuesta la inventaba
+    // con el año («2012-01-01»), y la última quedaba en el futuro («2026-12-31»).
+    // El piso por año deja que el índice buyer.id + date conteste sin recorrer los llamados anteriores.
+    const firstYear = buyerPattern.years.length ? Math.min(...buyerPattern.years) : null
+    const first = firstYear === null
+      ? null
+      : await ReleaseModel.findOne(
+          { 'buyer.id': buyerPattern.buyerId, 'tag': 'award', 'date': { $gte: new Date(Date.UTC(firstYear, 0, 1)) } },
+          { date: 1 },
+        ).sort({ date: 1 }).maxTimeMS(5000).lean()
 
     return {
       buyerId: buyerPattern.buyerId,
@@ -55,20 +56,9 @@ export default defineEventHandler(async (event) => {
       yearCount: buyerPattern.yearCount,
       years: buyerPattern.years,
       supplierCount: buyerPattern.supplierCount,
-      firstContractDate: `${firstYear}-01-01`,
-      lastContractDate: `${lastYear}-12-31`,
+      firstContractDate: isoDay(first?.date),
+      lastContractDate: isoDay(buyerPattern.lastAwardAt),
       lastUpdated: buyerPattern.lastUpdated,
-      pagination: {
-        page,
-        limit,
-        total: buyerPattern.totalContracts,
-        hasMore: (page * limit) < buyerPattern.totalContracts,
-      },
-      analytics: {
-        spendingByYear,
-        categoryDistribution,
-        supplierDistribution,
-      },
     }
   }
   catch (error: any) {

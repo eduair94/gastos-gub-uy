@@ -19,11 +19,8 @@ import { supplierPath } from '#shared/utils/supplier-path'
  *     also the CLEAN one: no suma los registros con monto imposible, y varios de los mayores son de
  *     UTE (61-1). Por eso el titular nunca es la suma en vivo.
  *   - `buyer_patterns` holds no breakdown at all: `topCategories` is an empty
- *     array on all 397 documents, `suppliers` is a bare id list, and
- *     `/api/buyers/{id}`'s own `analytics.{spendingByYear,categoryDistribution,
- *     supplierDistribution}` are declared but never written — `{}` on every
- *     response. The live aggregation is the only way to answer "on what?" and
- *     "to whom?".
+ *     array on all 397 documents and `suppliers` is a bare id list. The live
+ *     aggregation is the only way to answer "on what?" and "to whom?".
  *
  * Each panel therefore states its own basis rather than implying one number
  * explains another, and `recordHelp` tells the reader plainly that the record
