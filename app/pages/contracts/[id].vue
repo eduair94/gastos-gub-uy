@@ -1681,6 +1681,7 @@ useSeo(() => ({
             v-if="infoRequestPurchase"
             :purchase="infoRequestPurchase"
             :buyer-id="contract?.buyer?.id"
+            :site-request="(contract as any)?.infoRequest"
           />
 
           <!-- ===== Resumen: who, then the process facts =====

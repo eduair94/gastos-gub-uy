@@ -5,7 +5,10 @@
  * The person picks the documents and gets the letter. quesabes.uy receives it prefilled when the body
  * has a page there. In every case the text can be copied. The letter and the list of bodies live in
  * shared/info-request.ts.
+ *
+ * `siteRequest` is the request this site already made about the purchase, when there is one.
  */
+import type { PublicInfoRequest } from '#shared/info-requests/views'
 import {
   buildInfoRequest,
   INFO_REQUEST_TOPIC_KEYS,
@@ -17,6 +20,7 @@ import {
 const props = defineProps<{
   purchase: InfoRequestPurchase
   buyerId?: string | undefined
+  siteRequest?: PublicInfoRequest | null | undefined
 }>()
 
 const { t } = useI18n()
@@ -41,6 +45,23 @@ function toggle() {
       <h2>{{ t('infoRequest.title') }}</h2>
     </div>
     <div class="panel__body">
+      <div
+        v-if="siteRequest"
+        class="ir__site"
+      >
+        <p>
+          <strong>{{ t('infoRequest.site.asked', { authority: siteRequest.authorityName, date: formatDate(siteRequest.sentAt) }) }}</strong>
+        </p>
+        <p>
+          {{ t(`infoRequest.site.${siteRequest.status}`, { date: formatDate(siteRequest.dueAt) }) }}
+          <a
+            v-if="siteRequest.externalUrl"
+            :href="siteRequest.externalUrl"
+            target="_blank"
+            rel="noopener external"
+          >{{ t('infoRequest.site.link') }}</a>
+        </p>
+      </div>
       <p class="ir__p">
         {{ t('infoRequest.dek') }}
       </p>
@@ -139,6 +160,21 @@ function toggle() {
 
 <style scoped>
 .ir__p { margin: 0 0 var(--s-3); max-width: 72ch; font-size: var(--t-sm); line-height: 1.55; }
+.ir__site {
+  display: grid;
+  gap: var(--s-1);
+  max-width: 72ch;
+  margin-bottom: var(--s-4);
+  padding: var(--s-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+  font-size: var(--t-sm);
+  line-height: 1.55;
+}
+.ir__site p { margin: 0; }
+.ir__site a { color: var(--celeste-deep); }
+
 .ir { display: grid; gap: var(--s-3); margin-top: var(--s-4); min-width: 0; }
 
 .ir__topics { display: grid; gap: var(--s-1); margin: 0; padding: 0; border: 0; }

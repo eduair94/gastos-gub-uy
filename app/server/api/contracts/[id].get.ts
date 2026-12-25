@@ -3,14 +3,16 @@ import { isValidObjectId } from 'mongoose'
 import type { IRelease } from '../../../../shared/types/database'
 import { contractIdCandidates } from '../../utils/contract-id'
 import { connectToDatabase } from '../../utils/database'
-import { ActaBiddersModel, CallBiddersModel, TcrResolutionModel, ContractItemFeaturesModel, ItemPriceBaselineModel, ReleaseModel } from '../../utils/models'
+import { ActaBiddersModel, CallBiddersModel, InfoRequestModel, TcrResolutionModel, ContractItemFeaturesModel, ItemPriceBaselineModel, ReleaseModel } from '../../utils/models'
 import { awardUrl, compraIdFromOcid, ocdsJsonUrl, sourceUrl } from '../../utils/query'
 import { loadRateTable } from '../../utils/rates'
+import { publicInfoRequest } from '../../utils/info-request-public'
 import { attachSupplierIds } from '../../utils/supplier-records'
 import { totalTodayUyu } from '../../../../shared/utils/real-value'
 import { canonicalUnit } from '../../../../shared/utils/units'
 import { pickPartyContact } from '../../../../shared/utils/contact-point'
 import type { IContactPoint } from '../../../../shared/types/database'
+import type { IInfoRequest } from '../../../../shared/models/info_request'
 
 /**
  * The reference price distribution for each item this contract bought.
@@ -222,6 +224,13 @@ export default defineEventHandler(async (event) => {
       ).sort({ resolvedAt: -1 }).limit(5).lean()
       : []
 
+    // El pedido de documentos que hizo el sitio sobre esta compra. Es un agregado: si falla, la
+    // ficha sale igual.
+    const compraId = compraIdFromOcid(contract.ocid)
+    const infoRequest = compraId
+      ? await InfoRequestModel.findOne({ 'purchases.compraId': compraId }).maxTimeMS(3000).lean<IInfoRequest>().catch(() => null)
+      : null
+
     // Calculate additional fields for the detailed view
     const enhancedContract = {
       ...contract,
@@ -270,6 +279,7 @@ export default defineEventHandler(async (event) => {
         ? { ...callBidders, bidders: await attachSupplierIds(callBidders.bidders ?? []) }
         : null,
       tcr,
+      infoRequest: publicInfoRequest(infoRequest),
       // The amount restated in today's pesos (see above). `realNativeCurrency`
       // lets the page note when a conversion from USD/EUR also happened.
       realTodayAmount,
