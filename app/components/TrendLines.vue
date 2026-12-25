@@ -49,11 +49,11 @@ const props = withDefaults(defineProps<{
   /** Appended to the tooltip value, e.g. "cada 100.000 hab.". */
   unit?: string
   height?: number
-  /** Index of a year to mark as incomplete (drawn hollow). */
-  partialIndex?: number | null
+  /** Los puntos incompletos. Llevan una cruz y la nota «datos parciales». */
+  partialIndexes?: number[]
   /** What the chart shows. Becomes its accessible name and the table caption. */
   label: string
-}>(), { format: 'money', height: 300, partialIndex: null, decimals: 1, unit: '' })
+}>(), { format: 'money', height: 300, partialIndexes: () => [], decimals: 1, unit: '' })
 
 const { t, locale } = useI18n()
 
@@ -127,8 +127,8 @@ const chartData = computed(() => ({
     borderWidth: s.dashed ? 1.5 : 2.5,
     borderDash: s.dashed ? [5, 4] : [],
     tension: 0.25,
-    pointRadius: (ctx: any) => (ctx.dataIndex === props.partialIndex ? 4 : 2.5),
-    pointStyle: (ctx: any) => (ctx.dataIndex === props.partialIndex ? 'crossRot' : 'circle'),
+    pointRadius: (ctx: any) => (props.partialIndexes.includes(ctx.dataIndex) ? 4 : 2.5),
+    pointStyle: (ctx: any) => (props.partialIndexes.includes(ctx.dataIndex) ? 'crossRot' : 'circle'),
     pointHoverRadius: 5,
     // A missing year stays missing. `spanGaps: true` would draw straight
     // through a year with no observation — on a page whose whole claim is that
@@ -186,7 +186,7 @@ const chartOptions = computed(() => ({
       callbacks: {
         title: (items: any[]) => {
           const label = items[0]?.label ?? ''
-          return items[0]?.dataIndex === props.partialIndex ? `${label} · ${t('evolucion.partialShort')}` : label
+          return props.partialIndexes.includes(items[0]?.dataIndex) ? `${label} · ${t('evolucion.partialShort')}` : label
         },
         label: (ctx: any) => `${ctx.dataset.label}: ${withUnit(fmt(ctx.parsed.y))}`,
       },
@@ -282,7 +282,7 @@ const chartOptions = computed(() => ({
             :key="l"
           >
             <th scope="row">
-              {{ i === partialIndex ? `${l} (${t('evolucion.partialShort')})` : l }}
+              {{ partialIndexes.includes(i) ? `${l} (${t('evolucion.partialShort')})` : l }}
             </th>
             <td
               v-for="s in series"

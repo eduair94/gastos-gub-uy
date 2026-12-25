@@ -38,6 +38,10 @@ export interface FilterState {
   amountFrom: number | null
   amountTo: number | null
   hasAmount: boolean
+  /** Compras con gasto reiterado. Llega de las fichas de caso, sin control propio. */
+  hasReiteracion: boolean
+  /** Compras elegidas una por una (`ocid`). Llegan de las fichas de caso, sin control propio. */
+  ocids: string[]
 }
 
 interface Option { value: string | number, label: string, count?: number, ids?: string[] }
@@ -172,6 +176,35 @@ function optLabel(o: Option) {
       </div>
       <p class="rail__help">
         {{ t('filters.tagHelp') }}
+      </p>
+    </section>
+
+    <!-- El recorte que trajo una ficha de caso. Sin estas etiquetas filtraría sin que se vea. -->
+    <section
+      v-if="modelValue.hasReiteracion || modelValue.ocids.length"
+      class="rail__sec"
+    >
+      <span class="rail__label">{{ t('filters.linked') }}</span>
+      <div class="rail__stages">
+        <v-chip
+          v-if="modelValue.hasReiteracion"
+          closable
+          size="small"
+          @click:close="patch({ hasReiteracion: false })"
+        >
+          {{ t('filters.reiterated') }}
+        </v-chip>
+        <v-chip
+          v-if="modelValue.ocids.length"
+          closable
+          size="small"
+          @click:close="patch({ ocids: [] })"
+        >
+          {{ t('filters.chosenPurchases', { n: modelValue.ocids.length }, modelValue.ocids.length) }}
+        </v-chip>
+      </div>
+      <p class="rail__help">
+        {{ t('filters.linkedHelp') }}
       </p>
     </section>
 

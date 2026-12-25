@@ -49,6 +49,7 @@ export default defineEventHandler(async (event) => {
       data: {
         year: y.year,
         partial: !!y.partial,
+        missingBuyers: y.missingBuyers ?? [],
         nominalUyu: y.nominalUyu,
         realUyu: y.realUyu,
         usd: y.usd,

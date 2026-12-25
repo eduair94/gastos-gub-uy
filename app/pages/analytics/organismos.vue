@@ -32,10 +32,6 @@ function groupBlurb(g: any): string {
 // with an "Acumulado" option for the all-time totals. Every KPI, the ranking and the
 // table read the active year; the trend chart always shows the whole series.
 const ALL = 'all'
-// Computed server-side and serialised (useState) so SSR and client hydration agree —
-// a bare new Date() runs on both sides and could disagree across the Jan-1 boundary.
-const currentCalendarYear = useState('organ-current-year', () => new Date().getFullYear())
-
 /** Every year carrying data across all groups — union, so the list is stable when switching groups. */
 const dataYears = computed<number[]>(() => {
   const set = new Set<number>()
@@ -45,13 +41,12 @@ const dataYears = computed<number[]>(() => {
   return [...set].sort((a, b) => a - b)
 })
 
-/** Latest FULL year — the most recent year that isn't the running calendar year. */
-const defaultYear = computed<number | null>(() => {
-  const ys = dataYears.value
-  if (!ys.length) return null
-  const full = ys.filter(y => y < currentCalendarYear.value)
-  return (full.length ? full[full.length - 1] : ys[ys.length - 1]) ?? null
-})
+const { defaultYear, yearTitle, partialNote } = useComparableYears(
+  () => dataYears.value,
+  () => groups.value.flatMap(g => (g.members ?? []).map((m: any) => ({
+    name: m.label, byYear: (m.byYear ?? []).map((y: any) => [y.year, y.contracts ?? 0] as const),
+  }))),
+)
 
 // '' means "use the default"; 'all' is the cumulative view; otherwise a year string.
 const yearParam = ref<string>(queryText(route.query.year))
@@ -59,7 +54,6 @@ const selYear = computed<string>(() =>
   yearParam.value === '' ? (defaultYear.value != null ? String(defaultYear.value) : ALL) : yearParam.value)
 const isAll = computed(() => selYear.value === ALL)
 const yr = computed<number | null>(() => (isAll.value ? null : Number(selYear.value) || null))
-const isPartial = (y: number | null) => y != null && y === currentCalendarYear.value
 
 const yearModel = computed<string>({
   get: () => selYear.value,
@@ -69,7 +63,7 @@ const yearItems = computed(() => [
   { value: ALL, title: t('organismos.year.all') },
   ...[...dataYears.value].reverse().map(y => ({
     value: String(y),
-    title: isPartial(y) ? t('organismos.year.partialOpt', { year: y }) : String(y),
+    title: yearTitle(y),
   })),
 ])
 
@@ -241,21 +235,10 @@ useSeo(() => ({
             class="controls__year"
             prepend-inner-icon="mdi-calendar-range"
           />
-          <v-chip
-            v-if="isPartial(yr)"
-            color="warning"
-            variant="tonal"
-            size="small"
-            class="controls__partial"
-          >
-            <v-icon
-              start
-              size="14"
-            >
-              mdi-progress-clock
-            </v-icon>
-            {{ t('organismos.year.partialNote', { year: yr }) }}
-          </v-chip>
+          <PartialYearNote
+            class="controls__note"
+            :text="partialNote(yr)"
+          />
         </div>
 
         <!-- KPIs -->
@@ -459,8 +442,8 @@ useSeo(() => ({
 .groupblurb { margin: 0 0 var(--s-5); color: var(--text-muted); font-size: var(--t-sm); max-width: 74ch; }
 
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-bottom: var(--s-5); }
+.controls__note { flex: 1 1 18rem; }
 .controls__year { flex: 0 1 260px; }
-.controls__partial { flex: 0 0 auto; }
 
 .kpis { margin-bottom: var(--s-4); }
 .kpi { padding: var(--s-4); height: 100%; }

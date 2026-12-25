@@ -96,8 +96,10 @@ export interface ISpendingEvent {
 
 export interface ISpendingTrendYear {
   year: number;
-  /** True while the year is still running — totals are not annualised. */
+  /** El año está en curso, o cerró sin las compras de `missingBuyers`. Los totales no se anualizan. */
   partial: boolean;
+  /** Los organismos que casi no publicaron este año. Ver shared/utils/year-coverage.ts. */
+  missingBuyers: string[];
 
   // ---- Series (all rebuilt at own-month FX; artefacts removed) ----
   /** Pesos of the year itself. */
@@ -223,6 +225,7 @@ const SpendingTrendYearSchema = new Schema<ISpendingTrendYear>(
   {
     year: { type: Number, required: true },
     partial: { type: Boolean, default: false },
+    missingBuyers: { type: [String], default: [] },
 
     nominalUyu: { type: Number, required: true },
     realUyu: { type: Number, required: true },

@@ -38,12 +38,6 @@ type SortKey = 'perCapita' | 'total' | 'contracts'
 const sort = ref<SortKey>((route.query.sort as SortKey) ?? 'perCapita')
 
 const ALL = 'all'
-// The calendar year is partial, so it is excluded from the default and flagged.
-// Computed once on the server and serialised into the payload (useState) so SSR and
-// client hydration agree on the year — a bare new Date() runs on both sides and would
-// disagree across the Jan-1 timezone boundary, tripping a hydration mismatch.
-const currentCalendarYear = useState('intend-current-year', () => new Date().getFullYear())
-
 /** Years that carry priced purchases, ascending, from the national series. */
 const dataYears = computed<number[]>(() =>
   (res.value?.data?.byYear ?? [])
@@ -53,13 +47,12 @@ const dataYears = computed<number[]>(() =>
 /** Earliest year in the dataset — before it there is nothing to compare against. */
 const minDataYear = computed<number | null>(() => dataYears.value[0] ?? null)
 
-/** Latest FULL year — the most recent year that isn't the running calendar year. */
-const defaultYear = computed<number | null>(() => {
-  const ys = dataYears.value
-  if (!ys.length) return null
-  const full = ys.filter(y => y < currentCalendarYear.value)
-  return (full.length ? full[full.length - 1] : ys[ys.length - 1]) ?? null
-})
+const { defaultYear, yearTitle, partialNote } = useComparableYears(
+  () => dataYears.value,
+  () => (res.value?.data?.departments ?? []).map((d: any) => ({
+    name: d.name, byYear: (d.byYear ?? []).map((y: any) => [y.year, y.contracts ?? 0] as const),
+  })),
+)
 
 // '' means "use the default"; 'all' is the cumulative view; otherwise a year string.
 const yearParam = ref<string>(queryText(route.query.year))
@@ -67,7 +60,6 @@ const selYear = computed<string>(() =>
   yearParam.value === '' ? (defaultYear.value != null ? String(defaultYear.value) : ALL) : yearParam.value)
 const isAll = computed(() => selYear.value === ALL)
 const yr = computed<number | null>(() => (isAll.value ? null : Number(selYear.value) || null))
-const isPartial = (y: number | null) => y != null && y === currentCalendarYear.value
 
 const yearModel = computed<string>({
   get: () => selYear.value,
@@ -78,7 +70,7 @@ const yearItems = computed(() => [
   { value: ALL, title: t('intend.year.all') },
   ...[...dataYears.value].reverse().map(y => ({
     value: String(y),
-    title: isPartial(y) ? t('intend.year.partialOpt', { year: y }) : String(y),
+    title: yearTitle(y),
   })),
 ])
 
@@ -386,21 +378,10 @@ useSeo(() => ({
             hide-details
             class="controls__sort"
           />
-          <v-chip
-            v-if="isPartial(yr)"
-            color="warning"
-            variant="tonal"
-            size="small"
-            class="controls__partial"
-          >
-            <v-icon
-              start
-              size="14"
-            >
-              mdi-progress-clock
-            </v-icon>
-            {{ t('intend.year.partialNote', { year: yr }) }}
-          </v-chip>
+          <PartialYearNote
+            class="controls__note"
+            :text="partialNote(yr)"
+          />
         </div>
 
         <!-- KPIs -->
@@ -813,9 +794,9 @@ useSeo(() => ({
 .method__n:last-child { margin-bottom: 0; }
 
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-bottom: var(--s-4); }
+.controls__note { flex: 1 1 18rem; }
 .controls__year { max-width: 260px; }
 .controls__sort { max-width: 260px; }
-.controls__partial { align-self: center; }
 
 .kpis { margin-bottom: var(--s-4); }
 .kpi { padding: var(--s-4); height: 100%; }

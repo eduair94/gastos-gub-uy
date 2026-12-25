@@ -15,6 +15,7 @@
  * See ./types.ts for the editorial contract.
  */
 import { encodeQueryList } from '../../../../shared/utils/query-list'
+import { rutFromSupplierId, supplierIdSpellings } from '../../../../shared/utils/supplier-id'
 import { allSupplierSpellings } from '../query'
 import type { CasoDef, CasoQuery, CasoText, CasoThemeKey } from './types'
 import { CASO_THEMES } from './types'
@@ -119,9 +120,22 @@ export function casoToQueryParams(q: CasoQuery): Record<string, unknown> {
  * Alcohol y Portland", and a raw comma inside a value is indistinguishable
  * from the separator — the filter would split it into two fragments that name
  * nothing and match zero contracts.
+ *
+ * El explorador ignora en silencio un parámetro que no lee, y abre TODAS las adjudicaciones. Por eso
+ * el proveedor va en `suppliers`, que es el que lee. `caso-explorer-query.test.ts` compara los dos lados.
  */
 export function casoExplorerQuery(q: CasoQuery): Record<string, string> {
   const params = casoToQueryParams(q)
+  if (q.supplierIds?.length) {
+    delete params.supplierIds
+    params.suppliers = [...new Set([
+      ...(q.suppliers ?? []),
+      // El RUT solo cubre sus grafías y deja una sola etiqueta en el filtro.
+      ...q.supplierIds.flatMap(id => rutFromSupplierId(id) ?? supplierIdSpellings(id)),
+    ])]
+  }
+  // Sin `tag` el explorador abre en las adjudicaciones. Vacío quiere decir «todas las etapas».
+  if (q.allStages) params.tag = ''
   const out: Record<string, string> = {}
   for (const [k, v] of Object.entries(params)) {
     if (v == null) continue

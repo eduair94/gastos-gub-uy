@@ -91,13 +91,13 @@ function drillTo(org: any, key: SignalKey): string | null {
   if (!buyerId) return null
 
   if (key === 'concentration' && org.topSupplierName) {
-    return localePath(`/contracts?buyerIds=${encodeURIComponent(buyerId)}&suppliers=${encodeURIComponent(org.topSupplierName)}`)
+    return localePath(`/contracts?buyerIds=${encodeURIComponent(buyerId)}&suppliers=${toQueryListParam(org.topSupplierName)}`)
   }
   if (key === 'bursts' && org.burstWorstSupplier) {
     // Narrow to the year of the worst burst; the month is not a filter the explorer has.
     const year = String(org.burstWorstMonth ?? '').slice(0, 4)
     const range = /^\d{4}$/.test(year) ? `&yearFrom=${year}&yearTo=${year}` : ''
-    return localePath(`/contracts?buyerIds=${encodeURIComponent(buyerId)}&suppliers=${encodeURIComponent(org.burstWorstSupplier)}${range}`)
+    return localePath(`/contracts?buyerIds=${encodeURIComponent(buyerId)}&suppliers=${toQueryListParam(org.burstWorstSupplier)}${range}`)
   }
   if (key === 'directAward') {
     // The two non-competitive procedures, as the explorer names them.

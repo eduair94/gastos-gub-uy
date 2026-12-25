@@ -1,4 +1,10 @@
 {
+  "years": {
+    "partialOpt": "{year} (partial)",
+    "running": "{year} is a running year: partial data.",
+    "missing": "{year} is missing purchases. These bodies published almost nothing that year: {list}.",
+    "missingMore": "{year} is missing purchases. These bodies published almost nothing that year: {list} and {n} more."
+  },
   "brand": {
     "name": "Con la tuya, contribuyente",
     "tagline": "Every peso the Uruguayan state spends, traceable."
@@ -556,6 +562,10 @@
     "currency": "Currency",
     "currencyPlaceholder": "All currencies",
     "category": "Catalogue article",
+    "linked": "Filter from the link",
+    "reiterated": "Reaffirmed spending",
+    "chosenPurchases": "{n} chosen purchase | {n} chosen purchases",
+    "linkedHelp": "The page you came from set it. Remove it to widen the list.",
     "categoryHelp": "Only purchases of this article. This is the population the price comparisons use.",
     "categoryCode": "Catalogue code",
     "categoryCodeHelp": "Only purchases with this catalogue code — exactly the reference the price was compared against.",
@@ -1548,14 +1558,13 @@
     "title": "Did spending rise, or did the peso just fall?",
     "dek": "Public procurement year by year, with inflation stripped out and data artefacts removed. For each year: how much of the change is prices, how much is more bodies reporting, and how much is money that actually moved.",
     "unavailable": "This series has not been computed yet. Check back shortly.",
-    "partialShort": "year in progress",
+    "partialShort": "partial data",
     "a11y": {
       "lensGroup": "How to read the series",
       "lensAnnounce": "Series shown in {lens}.",
       "seriesChart": "Public procurement by year, in {lens}. The same data follows as a table.",
       "period": "Year"
     },
-    "partialOpt": "{year} (in progress)",
     "scope": {
       "title": "What this page measures",
       "body": "It measures the State's purchases and contracts as published in open data (OCDS, Compras Estatales). It is not the national budget: wages, pensions, transfers and debt interest are out of scope. On that base we make three corrections, because without them the series lies:",
@@ -2312,7 +2321,6 @@
       "top5": "Share of spend taken by the 5 largest suppliers.",
       "anomalyDensity": "High-severity statistical alerts per 1,000 priced contracts."
     },
-    "year": { "partialOpt": "{year} (partial)", "partialNote": "{year} in progress: partial data." },
     "legend": { "party": "Governing party", "nDepts": "{n} dept | {n} depts", "nWithData": "{n} of {total} depts with data" },
     "coverage": "coverage {n}%",
     "viewContracts": "View contracts",
@@ -2430,9 +2438,7 @@
     },
     "year": {
       "label": "Year",
-      "all": "All-time (every year)",
-      "partialOpt": "{year} (partial)",
-      "partialNote": "{year} is a running year: partial data."
+      "all": "All-time (every year)"
     },
     "kpi": {
       "total": "Spend of the 19 Intendencias",
@@ -2506,9 +2512,7 @@
     },
     "year": {
       "label": "Year",
-      "all": "All-time (every year)",
-      "partialOpt": "{year} (partial)",
-      "partialNote": "{year} is a running year: partial data."
+      "all": "All-time (every year)"
     },
     "kpi": {
       "total": "Group spend",

@@ -37,33 +37,32 @@ type Mode = 'party' | 'metric'
 const mode = ref<Mode>((route.query.mode as Mode) === 'metric' ? 'metric' : 'party')
 const metric = ref<MetricKey>((route.query.metric as MetricKey) in METRICS ? (route.query.metric as MetricKey) : 'perCapita')
 
-const currentCalendarYear = useState('partidos-current-year', () => new Date().getFullYear())
 // How many of the 19 departments actually reported priced contracts in each year.
 const coverageByYear = computed<Map<number, number>>(() => {
   const m = new Map<number, number>()
   for (const r of allRows.value) if (r.contracts > 0) m.set(r.year, (m.get(r.year) ?? 0) + 1)
   return m
 })
+const nameOf = (id: string) => DEPARTMENT_POPULATION[id]?.department ?? id
+const bodies = computed(() => {
+  const byBody = new Map<string, [number, number][]>()
+  for (const r of allRows.value) byBody.set(r.buyerId, [...(byBody.get(r.buyerId) ?? []), [r.year, r.contracts]])
+  return [...byBody].map(([id, byYear]) => ({ name: nameOf(id), byYear }))
+})
 // Default to the latest FULL year with broad coverage (≥12 of 19 depts). The most
 // recent year is both partial and a departmental-handover transition, so it reports
 // sparsely and mixes administrations — a poor first impression. Fall back gracefully.
-const defaultYear = computed<number | null>(() => {
-  const ys = dataYears.value
-  if (!ys.length) return null
-  const full = ys.filter(y => y < currentCalendarYear.value)
-  const wellCovered = full.filter(y => (coverageByYear.value.get(y) ?? 0) >= 12)
-  return (wellCovered[wellCovered.length - 1] ?? full[full.length - 1] ?? ys[ys.length - 1]) ?? null
-})
+const { defaultYear, yearTitle, partialNote } = useComparableYears(
+  () => dataYears.value, () => bodies.value, y => (coverageByYear.value.get(y) ?? 0) >= 12)
 const yearParam = ref<string>(queryText(route.query.year))
 const year = computed<number | null>(() => {
   const y = yearParam.value ? Number(yearParam.value) : defaultYear.value
   return Number.isFinite(y) ? (y as number) : null
 })
-const isPartial = computed(() => year.value === currentCalendarYear.value)
 
 const yearItems = computed(() => [...dataYears.value].reverse().map(y => ({
   value: String(y),
-  title: y === currentCalendarYear.value ? t('partidos.year.partialOpt', { year: y }) : String(y),
+  title: yearTitle(y),
 })))
 const yearModel = computed<string>({
   get: () => (year.value != null ? String(year.value) : ''),
@@ -87,7 +86,6 @@ const popMap = computed<Record<string, number>>(() => {
   for (const [id, d] of Object.entries(DEPARTMENT_POPULATION)) m[id] = d.population
   return m
 })
-const nameOf = (id: string) => DEPARTMENT_POPULATION[id]?.department ?? id
 
 const yearRows = computed<DeptRow[]>(() => allRows.value.filter(r => r.year === year.value))
 const rowById = computed<Record<string, DeptRow>>(() => {
@@ -318,20 +316,10 @@ useSeo(() => ({
             class="controls__year"
             prepend-inner-icon="mdi-calendar-range"
           />
-          <v-chip
-            v-if="isPartial"
-            color="warning"
-            variant="tonal"
-            size="small"
-          >
-            <v-icon
-              start
-              size="14"
-            >
-              mdi-progress-clock
-            </v-icon>
-            {{ t('partidos.year.partialNote', { year }) }}
-          </v-chip>
+          <PartialYearNote
+            class="controls__note"
+            :text="partialNote(year)"
+          />
         </div>
 
         <!-- Map + detail -->
@@ -598,6 +586,7 @@ useSeo(() => ({
 
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-bottom: var(--s-4); }
 .controls__metric, .controls__year { max-width: 260px; }
+.controls__note { flex: 1 1 18rem; }
 
 .mapwrap { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); gap: var(--s-4); align-items: start; }
 .mapcard { padding: var(--s-4); background: var(--surface); }

@@ -78,7 +78,7 @@ function formatDate(value?: string | Date | null): string {
 /** The firm's contracts in the explorer, by the name the procurement corpus uses. */
 function contractsLink(firm: any): string | null {
   const name = firm?.supplierName
-  return name ? localePath(`/contracts?suppliers=${encodeURIComponent(name)}`) : null
+  return name ? localePath(`/contracts?suppliers=${toQueryListParam(name)}`) : null
 }
 
 useSeo(() => ({

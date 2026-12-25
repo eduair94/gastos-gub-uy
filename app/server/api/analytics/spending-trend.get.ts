@@ -30,6 +30,7 @@ export default defineEventHandler(async () => {
     const rows = years.map((y: any) => ({
       year: y.year,
       partial: !!y.partial,
+      missingBuyers: y.missingBuyers ?? [],
       nominalUyu: y.nominalUyu,
       realUyu: y.realUyu,
       usd: y.usd,

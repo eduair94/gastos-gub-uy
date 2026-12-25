@@ -69,6 +69,8 @@ function fromRoute(): FilterState {
     amountFrom: parseNum(q.amountFrom),
     amountTo: parseNum(q.amountTo),
     hasAmount: q.hasAmount === 'true',
+    hasReiteracion: q.hasReiteracion === 'true',
+    ocids: parseList(q.ocids),
   }
 }
 
@@ -113,7 +115,7 @@ const activeCount = computed(() => {
     f.search, tagActive, f.buyers.length, f.buyerIds.length, f.suppliers.length, f.category.length, f.categoryId.length,
     f.procurementMethodDetails.length,
     f.status.length, f.currency.length, f.yearFrom, f.yearTo,
-    f.amountFrom, f.amountTo, f.hasAmount || null,
+    f.amountFrom, f.amountTo, f.hasAmount || null, f.hasReiteracion || null, f.ocids.length,
   ].filter(Boolean).length
 })
 
@@ -133,6 +135,7 @@ const activeFacets = computed(() => {
   if (f.yearFrom || f.yearTo) on.push('year')
   if (f.amountFrom !== null || f.amountTo !== null) on.push('amount')
   if (f.hasAmount) on.push('has_amount')
+  if (f.hasReiteracion || f.ocids.length) on.push('linked')
   return on
 })
 
@@ -155,6 +158,8 @@ const apiQueryNow = computed(() => {
   if (f.amountFrom !== null) q.amountFrom = f.amountFrom
   if (f.amountTo !== null) q.amountTo = f.amountTo
   if (f.hasAmount) q.hasAmount = 'true'
+  if (f.hasReiteracion) q.hasReiteracion = 'true'
+  if (f.ocids.length) q.ocids = encodeQueryList(f.ocids)
   return q
 })
 
@@ -451,7 +456,7 @@ function clearAll() {
     search: '', tag: [...DEFAULT_TAGS], buyers: [], buyerIds: [], suppliers: [], category: [], categoryId: [],
     procurementMethodDetails: [],
     status: [], currency: [], yearFrom: null, yearTo: null,
-    amountFrom: null, amountTo: null, hasAmount: false,
+    amountFrom: null, amountTo: null, hasAmount: false, hasReiteracion: false, ocids: [],
   }
   page.value = 1
 }

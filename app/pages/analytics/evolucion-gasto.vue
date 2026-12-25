@@ -26,6 +26,8 @@ const { data: res, pending, error } = await useFetch<any>('/api/analytics/spendi
 interface TrendYear {
   year: number
   partial: boolean
+  /** Falta en las respuestas guardadas en caché antes del 25-12-2026. */
+  missingBuyers?: string[]
   nominalUyu: number
   realUyu: number
   usd: number
@@ -93,7 +95,7 @@ function lensValue(y: TrendYear): number | null {
 }
 
 const labels = computed(() => years.value.map(y => String(y.year)))
-const partialIndex = computed(() => years.value.findIndex(y => y.partial))
+const partialIndexes = computed(() => years.value.flatMap((y, i) => y.partial ? [i] : []))
 
 const series = computed(() => {
   const main = {
@@ -136,12 +138,13 @@ const selectedYear = computed<number | null>(() => {
   const y = yearParam.value ? Number(yearParam.value) : lastComplete.value
   return Number.isFinite(y) ? (y as number) : null
 })
+const { noteFor } = usePartialYearNote()
 const selected = computed<TrendYear | null>(() => years.value.find(y => y.year === selectedYear.value) ?? null)
 
 const yearItems = computed(() => [...years.value]
   .filter(y => !!y.bridge)
   .reverse()
-  .map(y => ({ value: String(y.year), title: y.partial ? t('evolucion.partialOpt', { year: y.year }) : String(y.year) })))
+  .map(y => ({ value: String(y.year), title: y.partial ? t('years.partialOpt', { year: y.year }) : String(y.year) })))
 const yearModel = computed<string>({
   get: () => (selectedYear.value != null ? String(selectedYear.value) : ''),
   set: (v) => { yearParam.value = v },
@@ -431,7 +434,7 @@ useSeo(() => ({
             :labels="labels"
             :series="series"
             :format="lensFormat"
-            :partial-index="partialIndex"
+            :partial-indexes="partialIndexes"
             :height="340"
             :label="t('evolucion.a11y.seriesChart', { lens: t(`evolucion.lens.${lens}`) })"
           />
@@ -477,6 +480,10 @@ useSeo(() => ({
               :label="t('evolucion.bridge.yearLabel')"
             />
           </div>
+          <PartialYearNote
+            v-if="selected"
+            :text="noteFor(selected.year, selected.missingBuyers ?? [])"
+          />
           <p class="ev-bridge__help">
             {{ t('evolucion.bridge.help') }}
           </p>
@@ -635,7 +642,7 @@ useSeo(() => ({
               :labels="labels"
               :series="coverageSeries"
               format="count"
-              :partial-index="partialIndex"
+              :partial-indexes="partialIndexes"
               :height="220"
               :label="t('evolucion.coverage.title')"
             />
@@ -651,7 +658,7 @@ useSeo(() => ({
               :labels="labels"
               :series="releaseSeries"
               format="count"
-              :partial-index="partialIndex"
+              :partial-indexes="partialIndexes"
               :height="220"
               :label="t('evolucion.coverage.releasesTitle')"
             />

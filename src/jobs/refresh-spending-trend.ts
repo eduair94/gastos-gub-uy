@@ -43,6 +43,7 @@ import { monthKey, toNominalUyu, type RateTable } from '../../shared/utils/real-
 import { buildBridge, splitPriceQuantity, type BuyerYearTotals } from '../../shared/utils/spending-bridge'
 import { supplierKeyExpr } from '../../shared/utils/supplier-id'
 import { canonicalUnitExpr } from '../../shared/utils/units'
+import { bodiesMissingIn, type BodyYears } from '../../shared/utils/year-coverage'
 
 /**
  * A release worth more than this in TODAY's pesos is a data artefact, not a
@@ -141,6 +142,7 @@ interface MoneyRow {
   amount: number
 }
 interface CountRow { _id: number, n: number }
+interface BuyerCountRow { _id: { y: number, b: string }, n: number }
 interface LabelRow { _id: string, label: string }
 interface ItemRow {
   _id: { y: number, code: string, unit: string, cur: string }
@@ -503,10 +505,10 @@ async function run(): Promise<void> {
   // (GBP, BRL, CHF, ZAR, CAD, ARS — ~180 releases in total). Their value cannot
   // be stated in pesos of their own month, so it is reported, never guessed.
   const CONVERTIBLE = ['UYU', 'USD', 'EUR', 'UYI', 'UI', 'UUYI']
-  const [countRows, labelRows, unconvertibleRows]: [CountRow[], LabelRow[], CountRow[]] = await Promise.all([
-    ReleaseModel.aggregate<CountRow>([
+  const [countRows, labelRows, unconvertibleRows]: [BuyerCountRow[], LabelRow[], CountRow[]] = await Promise.all([
+    ReleaseModel.aggregate<BuyerCountRow>([
       { $match: { 'amount.hasAmounts': true, 'amount.primaryAmount': { $gt: 0 }, 'date': { $ne: null } } },
-      { $group: { _id: { $year: '$date' }, n: { $sum: 1 } } },
+      { $group: { _id: { y: { $year: '$date' }, b: buyerKeyExpr }, n: { $sum: 1 } } },
     ]).option(aggOpts),
     ReleaseModel.aggregate<LabelRow>([
       { $match: { 'date': { $ne: null }, 'buyer.name': { $ne: null } } },
@@ -518,7 +520,13 @@ async function run(): Promise<void> {
     ]).option(aggOpts),
   ])
   const buyerLabel = new Map(labelRows.map(r => [r._id, r.label]))
-  const releasesByYear = new Map(countRows.map(r => [r._id, r.n]))
+  const releasesByYear = new Map<number, number>()
+  const countsByBuyer = new Map<string, Array<[number, number]>>()
+  for (const { _id: { y, b }, n } of countRows) {
+    releasesByYear.set(y, (releasesByYear.get(y) ?? 0) + n)
+    countsByBuyer.set(b, [...(countsByBuyer.get(b) ?? []), [y, n]])
+  }
+  const buyerYears: BodyYears[] = [...countsByBuyer].map(([b, byYear]) => ({ name: buyerLabel.get(b) ?? b, byYear }))
   const unconvertibleByYear = new Map(unconvertibleRows.map(r => [r._id, r.n]))
 
   // -- 4. Items (price vs quantity) and distinct suppliers -------------------
@@ -569,7 +577,7 @@ async function run(): Promise<void> {
     { $project: { y: { $year: '$date' }, s: '$awards.suppliers.id' } },
     { $unwind: '$s' },
     { $unwind: '$s' },
-    // 2025 mezcla las dos grafías del RUT: sin la clave contaba dos veces a 1.705 proveedores.
+    // 2025 mezcla las dos grafías del RUT: sin la clave contaba dos veces a 1.845 proveedores.
     { $group: { _id: { y: '$y', s: supplierKeyExpr('$s') } } },
     { $group: { _id: '$_id.y', n: { $sum: 1 } } },
   ]).option(aggOpts)
@@ -809,9 +817,11 @@ async function run(): Promise<void> {
     const gdp = macro?.gdpNominalUyu ?? null
     const govExpense = macro?.centralGovExpenseUyu ?? null
 
+    const missingBuyers = bodiesMissingIn(year, buyerYears)
     const doc: ISpendingTrendYear = {
       year,
-      partial: year >= currentYear,
+      partial: year >= currentYear || missingBuyers.length > 0,
+      missingBuyers,
       nominalUyu: totals.nominal,
       realUyu: totals.real,
       usd: totals.usd,

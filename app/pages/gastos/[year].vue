@@ -75,6 +75,8 @@ const categoryBars = computed(() =>
   (y.value?.topCategories ?? []).map((c: any) => ({ label: c.label, value: c.delta, color: 'celeste' })),
 )
 
+const { noteFor } = usePartialYearNote()
+
 const events = computed<any[]>(() => y.value?.events ?? [])
 const exclusions = computed<any[]>(() => y.value?.exclusions ?? [])
 
@@ -152,12 +154,11 @@ useSeo(() => ({
         <h1 class="head__year">
           {{ t('gastosYear.h1', { year: y.year }) }}
         </h1>
-        <p
+        <PartialYearNote
           v-if="y.partial"
           class="head__partial"
-        >
-          {{ t('gastosYear.partial', { year: y.year }) }}
-        </p>
+          :text="y.missingBuyers?.length ? noteFor(y.year, y.missingBuyers) : t('gastosYear.partial', { year: y.year })"
+        />
       </header>
 
       <!-- The stored narrative, verbatim. -->
@@ -370,10 +371,8 @@ useSeo(() => ({
   line-height: 1.1;
 }
 
-.head__partial {
-  margin: var(--s-2) 0 0;
-  font-size: var(--t-sm);
-  color: var(--alerta);
+.head .head__partial {
+  margin-top: var(--s-2);
 }
 
 /* The stored narrative. Primary text; the measure cap sits on the <p> itself. */

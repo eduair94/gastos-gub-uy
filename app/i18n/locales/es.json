@@ -1,4 +1,10 @@
 {
+  "years": {
+    "partialOpt": "{year} (parcial)",
+    "running": "{year} es un año en curso: datos parciales.",
+    "missing": "A {year} le faltan compras. Estos organismos casi no publicaron ese año: {list}.",
+    "missingMore": "A {year} le faltan compras. Estos organismos casi no publicaron ese año: {list} y {n} más."
+  },
   "brand": {
     "name": "Con la tuya, contribuyente",
     "tagline": "Cada peso que gasta el Estado uruguayo, rastreable."
@@ -556,6 +562,10 @@
     "currency": "Moneda",
     "currencyPlaceholder": "Todas las monedas",
     "category": "Artículo del catálogo",
+    "linked": "Recorte del enlace",
+    "reiterated": "Gasto reiterado",
+    "chosenPurchases": "{n} compra elegida | {n} compras elegidas",
+    "linkedHelp": "Lo trajo la página de donde venís. Quitalo para ampliar la lista.",
     "categoryHelp": "Solo compras de este artículo. Es la referencia que usan las comparaciones de precio.",
     "categoryCode": "Código de catálogo",
     "categoryCodeHelp": "Solo compras con este código de artículo. Es exactamente la referencia contra la que se comparó el precio.",
@@ -1548,14 +1558,13 @@
     "title": "¿Aumentó el gasto, o solo bajó el peso?",
     "dek": "La compra pública año por año, con la inflación descontada y los artefactos de carga afuera. Para cada año: cuánto del cambio es precio, cuánto es más organismos reportando y cuánto es plata que efectivamente se movió.",
     "unavailable": "Todavía no calculamos esta serie. Volvé en un rato.",
-    "partialShort": "año en curso",
+    "partialShort": "datos parciales",
     "a11y": {
       "lensGroup": "Cómo leer la serie",
       "lensAnnounce": "Serie mostrada en {lens}.",
       "seriesChart": "Compras del Estado por año, en {lens}. Los datos también están en la tabla que sigue.",
       "period": "Año"
     },
-    "partialOpt": "{year} (en curso)",
     "scope": {
       "title": "Qué mide esta página",
       "body": "Mide las compras y contrataciones del Estado publicadas como datos abiertos (OCDS de Compras Estatales). No es el presupuesto nacional: quedan afuera sueldos, jubilaciones, transferencias e intereses de deuda. Sobre esa base hacemos tres correcciones, porque sin ellas la serie miente:",
@@ -2312,7 +2321,6 @@
       "top5": "Parte del gasto que se llevan los 5 mayores proveedores.",
       "anomalyDensity": "Alertas estadísticas de severidad alta por cada mil contratos con precio."
     },
-    "year": { "partialOpt": "{year} (parcial)", "partialNote": "{year} en curso: datos parciales." },
     "legend": { "party": "Partido gobernante", "nDepts": "{n} depto. | {n} deptos.", "nWithData": "{n} de {total} deptos. con dato" },
     "coverage": "cobertura {n}%",
     "viewContracts": "Ver contratos",
@@ -2430,9 +2438,7 @@
     },
     "year": {
       "label": "Año",
-      "all": "Acumulado (todos los años)",
-      "partialOpt": "{year} (parcial)",
-      "partialNote": "{year} es un año en curso: datos parciales."
+      "all": "Acumulado (todos los años)"
     },
     "kpi": {
       "total": "Gasto de las 19 Intendencias",
@@ -2506,9 +2512,7 @@
     },
     "year": {
       "label": "Año",
-      "all": "Acumulado (todos los años)",
-      "partialOpt": "{year} (parcial)",
-      "partialNote": "{year} es un año en curso: datos parciales."
+      "all": "Acumulado (todos los años)"
     },
     "kpi": {
       "total": "Gasto del grupo",
