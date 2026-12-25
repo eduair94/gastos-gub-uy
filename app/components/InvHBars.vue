@@ -29,7 +29,7 @@ ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 const props = withDefaults(defineProps<{
   items: { label: string, value: number, color?: string, sub?: string }[]
   /** How to format the value label + tooltip. */
-  format?: 'moneyM' | 'money' | 'count'
+  format?: 'moneyM' | 'money' | 'count' | 'percent'
   /** Bar height per row, drives the canvas height. */
   rowHeight?: number
   /** Called with the bar's index when activated. Return a URL to make the bar a
@@ -43,7 +43,7 @@ const props = withDefaults(defineProps<{
   label?: string
 }>(), { format: 'moneyM', rowHeight: 34 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 
 const theme = ref({ gold: '#c69528', verde: '#3f7d62', alerta: '#b2423b', celeste: '#3f74a6', neutral: '#9aa7b1', text: '#12212e', muted: '#576673', rule: '#d6dde2', ink: '#0f1f2e', surface: '#ffffff' })
@@ -126,6 +126,7 @@ function fmtVal(v: number): string {
   // that aren't in the millions, like per-capita spend. `moneyM` fixes the unit at
   // millions so a ranked column reads on one scale.
   if (props.format === 'count') return formatNumber(v)
+  if (props.format === 'percent') return `${formatDecimal(v)}${locale.value === 'en' ? '%' : ' %'}`
   if (props.format === 'money') return formatMoney(v, 'UYU', { compact: true })
   return `$ ${formatDecimal(v / 1e6)} M`
 }

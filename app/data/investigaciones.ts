@@ -280,6 +280,16 @@ export const INV_CONTENT = {
           "un 93,8 % que no publicamos"
         ]
       },
+      "cardNichos": {
+        "eyebrow": "Investigación propia · Mercado",
+        "title": "Nichos para venderle al Estado",
+        "dek": "Con un solo oferente, el Estado paga 26 % más por el mismo artículo que con seis o más. Buscamos los rubros donde ofertan una o dos empresas y donde, además, ganan empresas nuevas.",
+        "tags": [
+          "17.530 compras medidas",
+          "7 rubros abiertos",
+          "3 que parecen nicho y no lo son"
+        ]
+      },
       "cardMonopolios": {
         "eyebrow": "Investigación propia · Monopolios",
         "title": "Los monopolios estatales, de los dos lados del mostrador",
@@ -740,6 +750,16 @@ export const INV_CONTENT = {
           "19.5% single offer",
           "8 linked pairs",
           "a 93.8% we did not publish"
+        ]
+      },
+      "cardNichos": {
+        "eyebrow": "Own investigation · Market",
+        "title": "Niches for selling to the State",
+        "dek": "With a sole bidder, the State pays 26% more for the same item than with six or more. We looked for categories where one or two companies bid and where new companies also win.",
+        "tags": [
+          "17,530 purchases measured",
+          "7 open categories",
+          "3 that look like a niche and are not"
         ]
       },
       "cardMonopolios": {

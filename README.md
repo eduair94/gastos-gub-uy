@@ -232,7 +232,7 @@ Individual pieces:
 | [The State messages](https://conlatuya.checkleaked.cc/investigaciones/mensajes-del-estado) | [Are we getting worse?](https://conlatuya.checkleaked.cc/investigaciones/mejor-o-peor) |
 | [The FA document, fact-checked](https://conlatuya.checkleaked.cc/investigaciones/documento-fa) | [Promoted housing](https://conlatuya.checkleaked.cc/investigaciones/vivienda-promovida) |
 | [Private channels and advertising](https://conlatuya.checkleaked.cc/investigaciones/canales-privados) | [Seven purchases against suicide](https://conlatuya.checkleaked.cc/investigaciones/suicidios) |
-| [Suicide: the State's resources](https://conlatuya.checkleaked.cc/investigaciones/suicidios-recursos) | |
+| [Suicide: the State's resources](https://conlatuya.checkleaked.cc/investigaciones/suicidios-recursos) | [Niches for selling to the State](https://conlatuya.checkleaked.cc/investigaciones/nichos-para-venderle-al-estado) |
 
 ### Contact directories
 

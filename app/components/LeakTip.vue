@@ -224,4 +224,15 @@ async function copy() {
 }
 
 .leak__who { margin-top: var(--s-2); }
+
+/* Letra al doble en el navegador: «uruguayleaks.uy» no entra en un renglón y empuja la página. */
+@media (max-width: 22rem) {
+  .leak { padding: var(--s-4); }
+  .leak__btn { max-width: 100%; }
+
+  .leak__btn > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
 </style>

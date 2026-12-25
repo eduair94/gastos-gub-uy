@@ -72,6 +72,7 @@ Cada contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 
 - [Índice de investigaciones](${site}/investigaciones): las piezas de long-form, con su método y sus límites.
 - [Hallazgos propios](${site}/investigaciones/hallazgos): cada uno con la medición, la norma y lo que falta responder.
+- [Nichos para venderle al Estado](${site}/investigaciones/nichos-para-venderle-al-estado): rubros con pocos oferentes donde ganan empresas nuevas, y cuánto más se paga con un solo oferente.
 - [Fichas de caso](${site}/investigaciones/casos): más de mil fichas sobre inversión pública observada, agrupadas por tema.
 - [Curros en evidencia](${site}/curros): casos con proceso judicial o de prensa, cruzados con los datos oficiales.
 - [Recopilatorios](${site}/recopilatorios): el gasto agrupado por evento.
