@@ -63,9 +63,11 @@ export default defineEventHandler(async (event) => {
     // looked and there was none". Entries cached before either field was
     // captured have it `undefined`; those fall through and re-scrape once to
     // backfill, then short-circuit forever after.
-    if (cached && stored?.object !== undefined && stored.total !== undefined && (!stale || cachedOnly || waiting)) {
+    // Una relectura que falló espera un día, también la de una ficha a la que le falta un campo.
+    const complete = stored?.object !== undefined && stored.total !== undefined
+    if (cached && (waiting || (complete && (!stale || cachedOnly)))) {
       // The data is static once published; let clients and the CDN keep it.
-      setHeader(event, 'cache-control', stale ? 'no-store' : 'public, max-age=86400')
+      setHeader(event, 'cache-control', stale || !complete ? 'no-store' : 'public, max-age=86400')
       return {
         success: true,
         data: {
@@ -128,7 +130,7 @@ export default defineEventHandler(async (event) => {
     // Con una ficha guardada, una lectura a medias tampoco sirve: el llamado no trae el total oficial y
     // lo borraría para siempre.
     if (items === null || (anyTransient && (items.length === 0 || cached))) {
-      if (stale) await ContractItemFeaturesModel.updateOne({ compraId }, { $set: { rereadFailedAt: new Date() } })
+      if (cached) await ContractItemFeaturesModel.updateOne({ compraId }, { $set: { rereadFailedAt: new Date() } })
       // Un fallo del sitio oficial no puede quedar un día en la caché del navegador.
       setHeader(event, 'cache-control', 'no-store')
       // Re-scrape failed. If this was a backfill of an already-cached compra,

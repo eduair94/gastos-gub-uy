@@ -46,7 +46,7 @@ const dataYears = computed<number[]>(() =>
 /** Earliest year in the dataset — before it there is nothing to compare against. */
 const minDataYear = computed<number | null>(() => dataYears.value[0] ?? null)
 
-const { defaultYear, yearTitle, partialNote } = useComparableYears(
+const { defaultYear, yearTitle, partialNote, comparesWithPrevious } = useComparableYears(
   () => dataYears.value,
   () => (res.value?.data?.departments ?? []).map((d: any) => ({
     name: d.name, byYear: (d.byYear ?? []).map((y: any) => [y.year, y.contracts ?? 0] as const),
@@ -59,6 +59,9 @@ const selYear = computed<string>(() =>
   yearParam.value === '' ? (defaultYear.value != null ? String(defaultYear.value) : ALL) : yearParam.value)
 const isAll = computed(() => selYear.value === ALL)
 const yr = computed<number | null>(() => (isAll.value ? null : Number(selYear.value) || null))
+
+/** Hay una variación que mostrar. En un año parcial sería una caída del gasto que no existió. */
+const compares = computed(() => comparesWithPrevious(yr.value))
 
 const yearModel = computed<string>({
   get: () => selYear.value,
@@ -124,7 +127,7 @@ const rows = computed<Row[]>(() =>
       prevTotal = prev?.total ?? 0
       prevContracts = prev?.contracts ?? 0
     }
-    const yoy = (!isAll.value && prevTotal > 0) ? (total - prevTotal) / prevTotal : null
+    const yoy = (compares.value && prevTotal > 0) ? (total - prevTotal) / prevTotal : null
     // "new" only makes sense when a prior year exists to be absent from — on the
     // earliest year in the dataset nobody has a year-1, so it's "no comparison", not new.
     const hasPriorYear = yr.value != null && minDataYear.value != null && yr.value > minDataYear.value
@@ -157,7 +160,7 @@ const nationalTotal = computed(() => activeRows.value.reduce((s, r) => s + r.tot
 // denominator is understated and the headline change reads too high.
 const nationalPrev = computed(() => rows.value.reduce((s, r) => s + r.prevTotal, 0))
 const nationalYoy = computed(() =>
-  (!isAll.value && nationalPrev.value > 0) ? (nationalTotal.value - nationalPrev.value) / nationalPrev.value : null)
+  (compares.value && nationalPrev.value > 0) ? (nationalTotal.value - nationalPrev.value) / nationalPrev.value : null)
 const nationalPerCapita = computed(() => {
   const pop = activeRows.value.reduce((s, r) => s + (r.population ?? 0), 0)
   return pop ? nationalTotal.value / pop : null
@@ -191,7 +194,7 @@ const headers = computed(() => {
     { title: t('intend.col.dept'), key: 'department', sortable: false },
     { title: isAll.value ? t('intend.col.spend') : t('intend.col.spendYear', { year: yr.value }), key: 'total', sortable: false, align: 'end' as const },
   ]
-  if (!isAll.value) {
+  if (compares.value) {
     base.push({ title: t('intend.col.yoyVs', { year: prevYear.value }), key: 'yoy', sortable: false, align: 'end' as const })
   }
   base.push(
@@ -450,7 +453,7 @@ useSeo(() => ({
               class="kpi"
               border
             >
-              <template v-if="isAll">
+              <template v-if="!compares">
                 <div class="kpi__n u-mono">
                   {{ mvdShare !== null ? `${mvdShare.toFixed(0)}%` : '—' }}
                 </div>
@@ -649,9 +652,9 @@ useSeo(() => ({
             cols="12"
             md="6"
           >
-            <!-- Interannual (year view) or distance-from-mean (acumulado view). -->
+            <!-- La variación entre dos años completos, o la distancia a la media. -->
             <v-card
-              v-if="!isAll"
+              v-if="compares"
               border
               class="panel"
             >

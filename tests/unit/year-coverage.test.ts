@@ -23,6 +23,12 @@ assert.deepEqual(bodiesMissingIn(2026, [body('Mínimo', [2025, 19])]), [])
 // Sin año anterior no hay con qué comparar.
 assert.deepEqual(bodiesMissingIn(2026, [body('Nuevo', [2026, 500])]), [])
 assert.deepEqual(bodiesMissingIn(2026, []), [])
+// El que sigue ausente sigue faltando, aunque el año anterior tampoco haya publicado.
+const absent = [body('Ausente', [2025, 5000], [2026, 0], [2027, 0]), body('Resto', [2025, 5000], [2026, 5000], [2027, 5000])]
+assert.deepEqual(bodiesMissingIn(2027, absent), ['Ausente'])
+// Si vuelve, el año está completo. El incompleto sigue siendo el anterior.
+const back = [body('Vuelve', [2025, 5000], [2026, 0], [2027, 4800]), body('Resto', [2025, 5000], [2026, 5000], [2027, 5000])]
+assert.deepEqual([bodiesMissingIn(2026, back), bodiesMissingIn(2027, back)], [['Vuelve'], []])
 // En 2008 y 2009 cambió la mitad de los organismos: la regla no aplica.
 assert.deepEqual(bodiesMissingIn(2008, [body('Viejo', [2007, 500])]), [])
 

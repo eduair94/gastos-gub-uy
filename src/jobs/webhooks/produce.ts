@@ -124,16 +124,17 @@ export async function produceWebhookDeliveries(now: Date = new Date()): Promise<
   // El reloj es `_id`, como en /api/v1/awards/changes: `date` es anterior a la llegada de la compra.
   const awardSubs = subsFor(subs, "award.created");
   if (awardSubs.length) {
-    const releases = await ReleaseModel.find({
+    // Un cursor sin tope: con un límite, una carga grande dejaba avisos sin mandar y sin registro.
+    const releases = ReleaseModel.find({
       _id: { $gte: Types.ObjectId.createFromTime(Math.floor(since.getTime() / 1000)) },
       tag: "award",
       date: { $gte: new Date(now.getTime() - AWARD_MAX_AGE_MS) },
     })
       .select("id ocid date buyer awards.suppliers amount.primaryAmount amount.primaryCurrency tender.title")
-      .sort({ _id: -1 })
-      .limit(3000)
-      .lean();
-    for (const r of releases as any[]) {
+      .sort({ _id: 1 })
+      .lean()
+      .cursor();
+    for await (const r of releases as AsyncIterable<any>) {
       const supplierIds: string[] = (r.awards || []).flatMap((aw: any) => (aw.suppliers || []).map((sp: any) => sp.id).filter(Boolean));
       const amount = r.amount?.primaryAmount;
       for (const s of awardSubs) {

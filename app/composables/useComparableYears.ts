@@ -43,5 +43,9 @@ export function useComparableYears(
 
   const yearTitle = (year: number) => partialNote(year) ? t('years.partialOpt', { year }) : String(year)
 
-  return { defaultYear, yearTitle, partialNote }
+  /** Una variación entre dos años necesita los dos completos. */
+  const comparesWithPrevious = (year: number | null) =>
+    year != null && !partialNote(year) && !partialNote(year - 1)
+
+  return { defaultYear, yearTitle, partialNote, comparesWithPrevious }
 }

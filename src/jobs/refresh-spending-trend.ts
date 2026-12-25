@@ -706,7 +706,10 @@ async function run(): Promise<void> {
 
   for (const year of years) {
     const totals = perYear.get(year)!
-    const prev = perYear.get(year - 1)
+    const missingBuyers = bodiesMissingIn(year, buyerYears)
+    // Contra un año incompleto, la vuelta de los organismos ausentes parecería una suba del gasto.
+    const previousIncomplete = bodiesMissingIn(year - 1, buyerYears).length > 0
+    const prev = previousIncomplete ? undefined : perYear.get(year - 1)
     const uiAvg = yearAvg.get(year)?.ui ?? null
     const uiAvgPrev = yearAvg.get(year - 1)?.ui ?? null
     const macro = macroForYear(year)
@@ -780,7 +783,7 @@ async function run(): Promise<void> {
     // three comparability gates run first and everything they reject is counted
     // in `droppedCodes` rather than quietly folded in.
     let priceQuantity: ISpendingPriceQuantity | null = null
-    if (uiAvg && uiAvgPrev) {
+    if (prev && uiAvg && uiAvgPrev) {
       priceQuantity = splitPriceQuantity(
         codeUnitYear.get(year) ?? new Map<string, CodeUnit>(),
         codeUnitYear.get(year - 1) ?? new Map<string, CodeUnit>(),
@@ -815,7 +818,6 @@ async function run(): Promise<void> {
     const gdp = macro?.gdpNominalUyu ?? null
     const govExpense = macro?.centralGovExpenseUyu ?? null
 
-    const missingBuyers = bodiesMissingIn(year, buyerYears)
     const doc: ISpendingTrendYear = {
       year,
       partial: year >= currentYear || missingBuyers.length > 0,
@@ -857,6 +859,10 @@ async function run(): Promise<void> {
       const headline = events.find(e => e.share > 0.1)
       doc.narrativeEs = buildNarrative(doc, bridge, topBuyers[0], headline, priceQuantity, 'es')
       doc.narrativeEn = buildNarrative(doc, bridge, topBuyers[0], headline, priceQuantity, 'en')
+    }
+    else if (previousIncomplete) {
+      doc.narrativeEs = `A ${year - 1} le faltan compras en el registro. Por eso ${year} no se compara con ese año.`
+      doc.narrativeEn = `The register is missing purchases for ${year - 1}, so ${year} is not compared with that year.`
     }
     else if (!bridge) {
       doc.narrativeEs = `${year} es el primer año de la serie: no hay año anterior contra el cual comparar.`
