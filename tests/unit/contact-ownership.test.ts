@@ -53,45 +53,95 @@ assert.equal(own.phone, '099 111 222', 'el teléfono principal pasa al que decla
 assert.equal(own.phoneSource, 'dei')
 assert.equal(foreign?.website, site.website)
 
-// Repetir la limpieza da lo mismo: lo apartado sigue contando para saber cuántas lo comparten.
-const cleaned = { ...tenant, ...own, foreignContact: foreign }
-assert.deepEqual(resplitContact(cleaned, foreign, new ContactSharing([owner, cleaned])), { own, foreign })
+// Cada paso: los buscadores escriben algo, la limpieza corre tres veces. Tiene que dar siempre lo mismo.
+type Row = ContactFields & { foreignContact: NonNullable<ReturnType<typeof resplitContact>['foreign']> }
+const clean = (row: Row, rest: ContactFields[], label: string): Row => {
+  const once = (r: Row): Row => {
+    const s = resplitContact(r, r.foreignContact, new ContactSharing([...rest, r]))
+    return { ...r, ...s.own, foreignContact: s.foreign }
+  }
+  const first = once(row)
+  const second = once(first)
+  assert.deepEqual(second, first, `${label}: segunda corrida`)
+  assert.deepEqual(once(second), first, `${label}: tercera corrida`)
+  return first
+}
+const publishes = (row: ContactFields) => ({
+  website: row.website, websitePhone: row.websitePhone, websiteAddress: row.websiteAddress, contactFormUrl: row.contactFormUrl,
+  mapsUrl: row.mapsUrl, hours: row.hours, phone: row.phone, phones: row.phones.map(p => p.phone),
+  emails: row.emails.map(e => e.email), links: row.socialLinks.map(l => l.url),
+})
+const net = (url: string, sourceUrl: string | null = null) => ({ platform: 'instagram', url, label: '', source: 'website', sourceUrl }) as ContactFields['socialLinks'][number]
+const contacto = 'https://ferrere.com/es/contacto'
+const dirty: Row = {
+  ...tenant, websiteAddress: 'Zabala 1504', contactFormUrl: contacto, socialLinks: [net('https://instagram.com/estudio', contacto)],
+  emails: [...tenant.emails, mail('recepcion.estudio@gmail.com', 'website', contacto), mail('ejemplo@misitio.com')], foreignContact: [],
+}
+const nothing = {
+  website: null, websitePhone: null, websiteAddress: null, contactFormUrl: null, mapsUrl: null, hours: null,
+  phone: '099 111 222', phones: ['099 111 222'], emails: ['elgood@adinet.com.uy'], links: [],
+}
+const pccompu = doc('3', 'PCCOMPU SRL', { website: 'https://pccompu.com.uy', websiteSource: 'googleMaps' })
+const cowork = [doc('8', 'ZORZAL SA', { phones: [tel] }), doc('9', 'YACARE SA', { phones: [tel] })]
+const mine = { website: 'https://elgood.com.uy', websiteSource: 'webSearch' as const, websitePhone: '2400 5000' }
 
-// La búsqueda encuentra después el sitio propio: lo del estudio sigue apartado y no se pierde.
-const found = { ...cleaned, website: 'https://elgood.com.uy', websiteSource: 'webSearch' as const, websitePhone: '2400 5000' }
-const second = resplitContact(found, foreign, new ContactSharing([owner, found]))
-assert.equal(second.own.website, 'https://elgood.com.uy')
-assert.equal(second.own.websitePhone, '2400 5000')
-for (const f of ['websiteAddress', 'mapsUrl', 'hours'] as const) assert.equal(second.own[f], null, f)
-assert.deepEqual(second.own.phones.map(p => p.phone), ['099 111 222'])
-assert.deepEqual(second.own.emails.map(e => e.email), ['elgood@adinet.com.uy'])
-assert.deepEqual(second.foreign, foreign)
-const third = { ...found, ...second.own, foreignContact: second.foreign }
-assert.deepEqual(resplitContact(third, second.foreign, new ContactSharing([owner, third])), second)
+for (const others of [[owner, pccompu], [owner, pccompu, ...cowork]]) {
+  const start = clean(dirty, others, 'primera limpieza')
+  assert.deepEqual(publishes(start), nothing)
+  assert.equal(start.foreignContact.length, 1)
 
-// El segundo sitio también es ajeno: los datos del primero no vuelven con él.
-const other = doc('3', 'PCCOMPU SRL', { website: 'https://pccompu.com.uy', websiteSource: 'googleMaps' })
-const gmail = mail('recepcion.estudio@gmail.com', 'website', 'https://ferrere.com/es/contacto')
-const twiceWrong = { ...tenant, ...own, website: 'https://pccompu.com.uy', websiteSource: 'webSearch' as const, foreignContact: { ...foreign!, emails: [...foreign!.emails, gmail] } }
-let state = resplitContact(twiceWrong, twiceWrong.foreignContact, new ContactSharing([owner, other, twiceWrong]))
-for (let run = 0; run < 3; run++) {
-  assert.equal(state.own.website, null)
-  assert.deepEqual(state.own.emails.map(e => e.email), ['elgood@adinet.com.uy'], `corrida ${run}`)
-  assert.equal(state.foreign?.website, 'https://pccompu.com.uy')
-  const row = { ...twiceWrong, ...state.own, foreignContact: state.foreign }
-  const next = resplitContact(row, row.foreignContact, new ContactSharing([owner, other, row]))
-  if (run) assert.deepEqual(next, state)
-  state = next
+  // El buscador encuentra el sitio propio. Google Maps vuelve a traer la ficha del estudio.
+  const own1 = { ...nothing, website: mine.website, websitePhone: mine.websitePhone }
+  const listing = { mapsUrl: site.mapsUrl, hours: site.hours, phones: [tel, ...start.phones] }
+  assert.deepEqual(publishes(clean({ ...start, ...mine }, others, 'sitio propio')), own1)
+  const both = clean({ ...start, ...mine, ...listing }, others, 'sitio propio y ficha ajena')
+  assert.deepEqual(publishes(both), own1)
+  assert.ok(both.foreignContact.some(b => b.website === site.website), 'el sitio apartado no se pierde')
+
+  // El segundo sitio también es ajeno.
+  const wrong = clean({ ...start, website: 'https://pccompu.com.uy', websiteSource: 'webSearch', websitePhone: '2900 7777' }, others, 'segundo sitio ajeno')
+  assert.deepEqual(publishes(wrong), nothing)
+  assert.deepEqual(wrong.foreignContact.map(b => b.website), [site.website, 'https://pccompu.com.uy'])
+
+  // Vuelven datos sueltos del estudio: uno repetido sin su origen y uno nuevo leído en su sitio.
+  const bits = clean({
+    ...start, ...mine, phones: [tel, ...start.phones],
+    emails: [...start.emails, mail('recepcion.estudio@gmail.com'), mail('otra.mesa@gmail.com', 'website', contacto)],
+    socialLinks: [net('https://instagram.com/Estudio'), net('https://instagram.com/estudio_uy', contacto)],
+  }, others, 'datos sueltos')
+  assert.deepEqual(publishes(bits), own1)
+
+  // Los buscadores traen de nuevo lo mismo.
+  const again = clean({ ...start, ...dirty, foreignContact: start.foreignContact }, others, 'recaída')
+  assert.deepEqual(publishes(again), nothing)
+  assert.equal(again.foreignContact.length, 1)
 }
 
-// Google Maps vuelve a publicar el mismo sitio ajeno: se aparta otra vez.
-const relapse = { ...cleaned, ...site }
-assert.equal(resplitContact(relapse, foreign, new ContactSharing([owner, relapse])).own.website, null)
+// El sitio cayó con la ficha de Google Maps, por el teléfono. Si la búsqueda web lo trae suelto, no vuelve.
+const desked: Row = { ...doc('5', 'ALFA SA', { website: 'https://oficinas.uy', websiteSource: 'googleMaps', phones: [tel], mapsUrl: 'https://maps/z' }), foreignContact: [] }
+const undesked = clean(desked, cowork, 'ficha de un cowork')
+assert.equal(undesked.website, null)
+assert.equal(clean({ ...undesked, website: 'https://oficinas.uy', websiteSource: 'webSearch' }, cowork, 'mismo sitio por otra vía').website, null)
 
-// Si las otras dejan de mostrarlo, el dato vuelve a su ficha.
-const alone = resplitContact(cleaned, foreign, new ContactSharing([cleaned]))
-assert.equal(alone.own.website, site.website)
-assert.equal(alone.foreign, null)
+// Si las otras dejan de mostrarlo, el bloque vuelve entero.
+const start = clean(dirty, [owner], 'primera limpieza')
+const alone = clean(start, [], 'sin otras')
+assert.equal(alone.website, site.website)
+assert.equal(alone.websiteAddress, 'Zabala 1504')
+assert.deepEqual(alone.foreignContact.map(b => b.emails.map(e => e.email)), [['ejemplo@misitio.com']], 'el correo de plantilla no vuelve')
+
+// Un segundo sitio ajeno no baja la cuenta del primero.
+const three: Row[] = ['ALFA SA', 'BETA SA', 'OMEGA SA'].map((n, i) => ({ ...doc(`t${i}`, n, { website: 'cowork.uy', websiteSource: 'googleMaps' }), foreignContact: [] }))
+const all = (rows: Row[]): Row[] => rows.map((r) => {
+  const s = resplitContact(r, r.foreignContact, new ContactSharing([pccompu, ...rows]))
+  return { ...r, ...s.own, foreignContact: s.foreign }
+})
+let rows = all(three)
+rows[2] = { ...rows[2]!, website: 'https://pccompu.com.uy', websiteSource: 'webSearch' }
+for (let run = 0; run < 3; run++) {
+  rows = all(rows)
+  assert.deepEqual(rows.map(r => r.website), [null, null, null], `corrida ${run}`)
+}
 
 // Un teléfono de Google Maps ajeno arrastra al sitio de esa ficha, salvo que el sitio lleve el nombre.
 const desk = (rut: string, name: string, website: string) => doc(rut, name, { website, websiteSource: 'googleMaps', phones: [tel], mapsUrl: 'https://maps/y' })
@@ -109,9 +159,10 @@ const at = (rut: string, name: string, website: string) => doc(rut, name, { webs
 const surname = ['VEGA CASTRO PEDRO', 'CERAMICAS CASTRO S A', 'CASTRO FRANCO JESUS', 'CASTRO DIAZ ANA'].map((n, i) => at(`s${i}`, n, 'castro.com.uy'))
 const branches = ['ARNALDO C CASTRO S A', 'ARNALDO CASTRO CONSULTORES', 'ARNALDO CASTRO SRL', 'CASTRO ARNALDO SAS'].map((n, i) => at(`a${i}`, n, 'arnaldocastro.com.uy'))
 const police = ['SALTO', 'RIVERA', 'ROCHA', 'FLORES'].map((n, i) => at(`p${i}`, `JEFATURA ${n}`, 'minterior.gub.uy'))
-const town = new ContactSharing([...crowd, ...surname, ...branches, ...police])
+const named = at('n0', 'CASTRO S.A.', 'castro.com.uy')
+const town = new ContactSharing([...crowd, ...surname, ...branches, ...police, named])
 for (const d of surname) assert.equal(splitContact(d, town).own.website, null, d.name)
-for (const d of [...branches, ...police]) assert.equal(splitContact(d, town).foreign, null, d.name)
+for (const d of [...branches, ...police, named]) assert.equal(splitContact(d, town).foreign, null, d.name)
 
 // Un RUT con dos grafías es una sola empresa.
 const twice = [doc('213815180017', 'NOMBRE FANTASIA SA', { website: 'otramarca.uy', websiteSource: 'googleMaps' }), doc('213815180017', 'NOMBRE FANTASIA S.A.', { website: 'otramarca.uy', websiteSource: 'googleMaps' })]
@@ -124,7 +175,6 @@ for (const d of declared) assert.equal(splitContact(d, new ContactSharing(declar
 assert.equal(splitContact(doc('9', 'MICROCOSMOS S.A', { website: 'null', websiteSource: 'dei' }), sharing).own.website, null)
 
 // Las redes de la plantilla no son de la empresa. Las propias sí, aunque la ficha esté repetida.
-const net = (url: string) => ({ platform: 'instagram', url, label: '', source: 'website', sourceUrl: null }) as ContactFields['socialLinks'][number]
 const wix = ['ALFA SA', 'BETA SA', 'GAMMA SA'].map((n, i) => doc(String(i), n, {
   socialLinks: [net('https://www.instagram.com/wixstudio'), net(`https://www.instagram.com/${n.split(' ')[0]!.toLowerCase()}uy`)],
 }))

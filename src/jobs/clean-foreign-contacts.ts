@@ -5,8 +5,8 @@
  *   npx tsx src/jobs/clean-foreign-contacts.ts --dry-run
  *
  * La regla vive en enrich/ownership.ts. Lo apartado queda en `foreignContact`, sin publicar. Cada
- * corrida junta lo publicado con lo apartado y decide de nuevo, así que repetirla no cambia nada y
- * una regla mejor devuelve el dato. Sólo escribe las fichas que cambian.
+ * corrida decide de nuevo sobre lo publicado y lo apartado, así que repetirla no cambia nada y una
+ * regla mejor devuelve el dato. Sólo escribe las fichas que cambian.
  */
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { SupplierContactModel } from "../../shared/models/supplier_contacts";
@@ -18,7 +18,7 @@ const FIELDS = [
   "websiteAddress", "contactFormUrl", "socialLinks", "mapsUrl", "hours", "foreignContact",
 ] as const;
 
-type Row = ContactFields & { _id: unknown; updatedAt?: Date; status: string; primaryEmail: string | null; foreignContact?: ForeignContact | null };
+type Row = ContactFields & { _id: unknown; updatedAt?: Date; status: string; primaryEmail: string | null; foreignContact?: ForeignContact[] | null };
 
 /** Una lista vacía y un campo ausente dicen lo mismo. */
 const flat = (value: unknown): string => Array.isArray(value) && !value.length ? "null" : JSON.stringify(value ?? null);
@@ -42,11 +42,11 @@ export async function cleanForeignContacts(dryRun = false) {
   };
 
   for (const row of rows) {
-    const { own, foreign } = resplitContact(row, row.foreignContact, sharing);
-    if (foreign?.website) count.sitios++;
-    count.correos += foreign?.emails.length ?? 0;
-    count.telefonos += foreign?.phones.length ?? 0;
-    const next: Record<string, unknown> = { ...own, foreignContact: foreign };
+    const { own, foreign } = resplitContact(row, row.foreignContact ?? [], sharing);
+    if (foreign.some(b => b.website)) count.sitios++;
+    count.correos += foreign.reduce((n, b) => n + b.emails.length, 0);
+    count.telefonos += foreign.reduce((n, b) => n + b.phones.length, 0);
+    const next: Record<string, unknown> = { ...own, foreignContact: foreign.length ? foreign : null };
     const now = row as unknown as Record<string, unknown>;
     const changed = FIELDS.filter(f => flat(next[f]) !== flat(now[f]));
     if (!changed.length) continue;

@@ -106,7 +106,7 @@ export interface ISupplierContact {
   mapsEnrichedAt: Date | null;
   mapsEnrichmentVersion: number;
   /** Contacto de otra empresa, apartado por clean-foreign-contacts. Nunca se publica. */
-  foreignContact?: Record<string, unknown> | null | undefined;
+  foreignContact?: Record<string, unknown>[] | null | undefined;
 }
 
 const EmailEntrySchema = new Schema<IEmailEntry>({
