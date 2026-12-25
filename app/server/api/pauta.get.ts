@@ -1,5 +1,6 @@
 import { createError, defineEventHandler } from 'h3'
 import { connectToDatabase, mongoose } from '../utils/database'
+import { attachEnrichment } from '../utils/enrichment'
 import { organismRankStages, toRankedOrganisms } from '../utils/organism-rank'
 
 /**
@@ -82,30 +83,13 @@ export default defineEventHandler(async () => {
   const outlets = named(result?.outlets)
   const grandTotal = totals.total ?? 0
 
-  // Attach AI enrichment (category + one-line description) to the recipients.
-  // The category is the reliable, low-risk signal; the free-text description is
-  // shown only when confident and when it isn't just the legal name echoed back.
-  const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toUpperCase()
-  const enrichRows = await mongoose.connection.db!
-    .collection('supplier_enrichment')
-    .find({ name: { $in: outlets.map(o => o.name) } }, { projection: { name: 1, category: 1, description: 1, confidence: 1 } })
-    .toArray()
-  const enrichMap = new Map(enrichRows.map(e => [e.name, e]))
-  const enrichOf = (name: string) => {
-    const e = enrichMap.get(name) as { category?: string, description?: string, confidence?: number } | undefined
-    if (!e) return { category: null as string | null, description: null as string | null }
-    const conf = e.confidence ?? 0
-    const category = conf >= 0.5 && e.category && e.category !== 'otro' ? e.category : null
-    const desc = e.description ?? ''
-    const description = conf >= 0.6 && desc && norm(desc) !== norm(name) ? desc : null
-    return { category, description }
-  }
+  const enriched = await attachEnrichment(outlets, o => o.name)
 
   const data = {
     total: grandTotal,
     formatCount: totals.formats ?? 0,
     topOutlet: outlets[0] ?? null,
-    outlets: outlets.map(o => ({ ...o, share: grandTotal ? o.value / grandTotal : 0, ...enrichOf(o.name) })),
+    outlets: enriched.map(o => ({ ...o, share: grandTotal ? o.value / grandTotal : 0 })),
     buyers: toRankedOrganisms(result?.buyers),
     formats: (result?.formats ?? []).map((f: { name: string, value: number, contracts: number }) => ({
       name: f.name,

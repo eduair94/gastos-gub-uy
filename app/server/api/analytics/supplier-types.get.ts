@@ -1,4 +1,5 @@
 import { createError, defineEventHandler } from 'h3'
+import { publishedCategory } from '../../../../shared/utils/supplier-category'
 import { connectToDatabase, mongoose } from '../../utils/database'
 
 /**
@@ -38,21 +39,20 @@ export default defineEventHandler(async () => {
           as: 'p',
         },
       },
-      { $addFields: { spend: { $ifNull: [{ $arrayElemAt: ['$p.totalValue', 0] }, 0] } } },
-      {
-        $group: {
-          _id: '$category',
-          spend: { $sum: '$spend' },
-          suppliers: { $sum: 1 },
-        },
-      },
-      { $sort: { spend: -1 } },
+      // Una razón social con dos grafías del RUT tiene dos fichas: se suman las dos.
+      { $project: { _id: 0, name: 1, category: 1, spend: { $sum: '$p.totalValue' } } },
     ])
-    .toArray()
+    .toArray() as Array<{ name: string, category: string, spend: number }>
 
-  const types = rows
-    .filter(r => typeof r._id === 'string' && r._id)
-    .map(r => ({ category: r._id as string, spend: r.spend ?? 0, suppliers: r.suppliers ?? 0 }))
+  const byCategory = new Map<string, { category: string, spend: number, suppliers: number }>()
+  for (const row of rows) {
+    const category = publishedCategory(row.name, row.category) ?? 'otro'
+    const type = byCategory.get(category) ?? { category, spend: 0, suppliers: 0 }
+    type.spend += row.spend
+    type.suppliers++
+    byCategory.set(category, type)
+  }
+  const types = [...byCategory.values()].sort((a, b) => b.spend - a.spend)
 
   const totalSpend = types.reduce((a, t) => a + t.spend, 0)
   const totalSuppliers = types.reduce((a, t) => a + t.suppliers, 0)

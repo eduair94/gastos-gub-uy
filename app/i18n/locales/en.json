@@ -380,7 +380,7 @@
       "persona": "Person",
       "otro": "Other"
     },
-    "aiNote": "Each supplier's category is AI-generated (Gemini) from the name: it's indicative, can be wrong, verify against the source.",
+    "aiNote": "Each supplier's category comes from its registered name, by rules and by an AI. It does not say what it sold and can be wrong. Check its contracts.",
     "aiTitle": "AI-generated category",
     "filter": {
       "category": "Type",
@@ -450,7 +450,7 @@
       "buyers": "Buying bodies"
     },
     "typesTitle": "Spending by supplier type",
-    "typesHelp": "What kind of supplier the money goes to: companies, public bodies, media, agencies, co-ops or individuals. The category is inferred by AI from the name.",
+    "typesHelp": "What kind of supplier the money goes to: companies, public bodies, media, agencies, co-ops or individuals. The category comes from the registered name, by rules and by an AI: it can be wrong.",
     "typesLink": "See advertising to media",
     "typesNote": "Across the {n} biggest suppliers by spend, already categorized. It does not cover the tail of thousands of small suppliers.",
     "suppliersWord": "suppliers",

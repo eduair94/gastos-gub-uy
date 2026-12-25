@@ -380,7 +380,7 @@
       "persona": "Persona",
       "otro": "Otro"
     },
-    "aiNote": "La categoría de cada proveedor la genera una IA (Gemini) a partir del nombre: es orientativa, puede equivocarse, verificá contra la fuente.",
+    "aiNote": "La categoría de cada proveedor sale de su razón social, por reglas y por una IA. No dice qué vendió: puede equivocarse. Verificá en sus contratos.",
     "aiTitle": "Categoría generada por IA",
     "filter": {
       "category": "Tipo",
@@ -450,7 +450,7 @@
       "buyers": "Organismos compradores"
     },
     "typesTitle": "Gasto por tipo de proveedor",
-    "typesHelp": "A qué clase de proveedor va la plata: empresas, organismos, medios, agencias, cooperativas o personas. La categoría la infiere una IA a partir del nombre.",
+    "typesHelp": "A qué clase de proveedor va la plata: empresas, organismos, medios, agencias, cooperativas o personas. La categoría sale de la razón social, por reglas y por una IA: puede equivocarse.",
     "typesLink": "Ver la pauta a medios",
     "typesNote": "Sobre los {n} proveedores más grandes por gasto, ya categorizados. No cubre la cola de miles de proveedores chicos.",
     "suppliersWord": "proveedores",

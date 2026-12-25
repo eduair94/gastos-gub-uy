@@ -110,10 +110,6 @@ useSeo(() => ({
                 <span class="rank__name">{{ o.name }}</span>
                 <SupplierChip :category="o.category" />
               </span>
-              <span
-                v-if="o.description"
-                class="rank__desc"
-              >{{ o.description }}</span>
             </span>
             <span class="rank__meta">{{ pct(o.share) }}</span>
             <MoneyAmount
@@ -352,7 +348,6 @@ a.rank__link:hover .rank__go { color: var(--celeste-deep); transform: translateX
 .rank__id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rank__nameline { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); }
 .rank__name { font-size: var(--t-sm); font-weight: 600; line-height: 1.3; }
-.rank__desc { font-size: var(--t-xs); color: var(--text-muted); line-height: 1.35; }
 
 .rank__meta {
   font-family: var(--font-mono);

@@ -43,6 +43,7 @@
 
 import { mongoose } from "../../shared/connection/database";
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
+import { hasLegalForm, publishedCategory } from "../../shared/utils/supplier-category";
 import { SUPPLIER_CATEGORIES, SupplierEnrichmentModel } from "../../shared/models/supplier_enrichment";
 import { estimateCostUsd, FLASH_LITE_PRICING, GeminiSchema, GeminiUsage } from "./ai/gemini-client";
 import { callStructured } from "../../shared/ai/structured";
@@ -153,7 +154,7 @@ function classifyByRules(rawName: string): RuleResult {
 
   // A registered company (has a legal form) → category is safe, no description needed.
   const hasCompanyForm
-    = /\b(S\.?A\.?S?|S\.?R\.?L|SAS|SRL|LTDA|LIMITADA|SOCIEDAD ANONIMA)\b/.test(U)
+    = hasLegalForm(name)
       || /\b(ASOCIACION|FUNDACION|CAMARA|FEDERACION)\b/.test(U);
   if (hasCompanyForm) {
     return { category: "empresa", confidence: 0.8, needsLLM: false };
@@ -276,7 +277,9 @@ async function main(): Promise<void> {
       totalUsage.candidatesTokens += usage.candidatesTokens;
       totalUsage.totalTokens += usage.totalTokens;
 
-      const category = (SUPPLIER_CATEGORIES as readonly string[]).includes(data.category) ? data.category : "otro";
+      const guess = (SUPPLIER_CATEGORIES as readonly string[]).includes(data.category) ? data.category : "otro";
+      // Con el nombre solo, el modelo llama «Diario» a una empresa de limpieza.
+      const category = publishedCategory(name, guess) ?? "otro";
       const isPerson = category === "persona";
       await SupplierEnrichmentModel.updateOne(
         { name },
