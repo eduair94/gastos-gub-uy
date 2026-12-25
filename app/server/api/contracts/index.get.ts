@@ -49,6 +49,17 @@ function getSortField(sortBy: string): string {
  * unauthenticated endpoint.
  */
 function nameFilter(field: string, values: string[]): Record<string, unknown> | null {
+  const { exact, partial } = splitNames(values)
+  const clauses: Record<string, unknown>[] = []
+  if (exact.length) clauses.push({ [field]: { $in: exact } })
+  if (partial.length) clauses.push({ [field]: { $in: partial } })
+
+  if (!clauses.length) return null
+  return clauses.length === 1 ? clauses[0]! : { $or: clauses }
+}
+
+/** Separa los nombres exactos de los que traen `*`, ya convertidos en patrón. */
+export function splitNames(values: string[]): { exact: string[], partial: RegExp[] } {
   const exact: string[] = []
   const partial: RegExp[] = []
 
@@ -64,12 +75,7 @@ function nameFilter(field: string, values: string[]): Record<string, unknown> | 
     }
   }
 
-  const clauses: Record<string, unknown>[] = []
-  if (exact.length) clauses.push({ [field]: { $in: exact } })
-  if (partial.length) clauses.push({ [field]: { $in: partial } })
-
-  if (!clauses.length) return null
-  return clauses.length === 1 ? clauses[0]! : { $or: clauses }
+  return { exact, partial }
 }
 
 /** Wraps sibling clauses in `$or`, or returns the single clause unwrapped. */

@@ -1,6 +1,6 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
-import { CROSS_REFERENCE_META, requireDatabase, runCrossReference } from '../../utils/cross-reference'
-import { curroToQueryParams, getCurroDef, listCurroDefs } from '../../utils/curros'
+import { CROSS_REFERENCE_META, requireDatabase } from '../../utils/cross-reference'
+import { curroCrossReference, getCurroDef, listCurroDefs } from '../../utils/curros'
 
 /**
  * One curro, resolved live. Given a slug, it looks up the case and runs the
@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   }
 
   await requireDatabase()
-  const crossRef = await runCrossReference(curroToQueryParams(def.query), { ledgerLimit: 40 })
+  const crossRef = await curroCrossReference(def)
 
   // Related = the other cases, for lateral navigation.
   const related = listCurroDefs()

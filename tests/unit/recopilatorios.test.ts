@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict'
 import { listRecopDefs, recopPeriod } from '../../app/server/utils/recopilatorios'
-import { keepMatchingLines } from '../../shared/utils/award-amounts'
+import { keepAwardsOf, keepMatchingLines } from '../../shared/utils/award-amounts'
 
 const LINES: Array<[string, string | null]> = [
   ['TRIBUNAS DESFILE INAUGURAL Y SAMBA 2024', 'carnaval-montevideo'],
@@ -28,6 +28,12 @@ const stages = JSON.stringify(keepMatchingLines('criolla'))
 assert.match(stages, /"_kept\.0":\{"\$exists":true\}/)
 assert.match(stages, /"awards":"\$_kept"/)
 assert.match(stages, /"amount\.primaryAmount":/)
+
+// Una ficha que nombra empresas suma sólo lo que ganaron ellas: por id, por nombre exacto o por patrón.
+const awards = JSON.stringify(keepAwardsOf({ ids: ['R/1'], exact: ['PRENORTE S.R.L.'], partial: [/siemm/i] }))
+assert.match(awards, /\["\$\$supplier\.id",\["R\/1"\]\]/)
+assert.match(awards, /\["\$\$supplier\.name",\["PRENORTE S\.R\.L\."\]\]/)
+assert.match(awards, /\$regexMatch/)
 
 const year = (y: number) => ({ year: y, count: 1, value: 1 })
 assert.equal(recopPeriod([year(2022), year(2024), year(2025)]), '2022–2025')

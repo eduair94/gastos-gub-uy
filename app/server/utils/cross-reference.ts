@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
 import { createError } from 'h3'
 import type { PipelineStage } from 'mongoose'
-import { itemScale, keepMatchingLines, supplierShares, UNWOUND_ITEM_UYU } from '../../../shared/utils/award-amounts'
+import { itemScale, keepAwardsOf, keepMatchingLines, supplierShares, UNWOUND_ITEM_UYU } from '../../../shared/utils/award-amounts'
 import { ReleaseModel } from '../../../shared/models/release'
-import { buildContractFilters } from '../api/contracts/index.get'
+import { buildContractFilters, chosenSuppliers, splitNames } from '../api/contracts/index.get'
 import { connectToDatabase, mongoose } from './database'
 import { organismRankStages, toRankedOrganisms } from './organism-rank'
 import { sourceUrl } from './query'
@@ -117,7 +117,7 @@ export function ledgerStages(limit: number): PipelineStage.FacetPipelineStage[] 
  * Si cambian las etapas o `SPENT_AMOUNT`, subí la versión del prefijo.
  */
 const cachedCross = createSharedCache<CrossReference>({
-  prefix: 'cross-reference:v3',
+  prefix: 'cross-reference:v4',
   freshMs: 60 * 60 * 1000,
   keepMs: 24 * 60 * 60 * 1000,
   store: () => useStorage('apiCache'),
@@ -166,6 +166,9 @@ async function computeCrossReference(
   else if (filters.text) pre.push({ $match: filters.text })
   if (filters.and.length) pre.push({ $match: { $and: filters.and } })
   if (lines) pre.push(...keepMatchingLines(lines.pattern))
+  // Una ficha que nombra empresas suma lo que ganaron ellas, no la compra que compartieron.
+  const { ids, names } = chosenSuppliers(queryParams)
+  if (ids.length || names.length) pre.push(...keepAwardsOf({ ids, ...splitNames(names) }))
 
   const facets: Record<string, PipelineStage.FacetPipelineStage[]> = {
     totals: [

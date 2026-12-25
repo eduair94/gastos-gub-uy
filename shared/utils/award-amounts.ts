@@ -70,64 +70,96 @@ export const itemScale = (total: unknown) => ({
 export const FX_SCALE = itemScale("$amount.primaryAmount");
 
 /**
- * Deja en cada compra sólo los renglones que nombran `pattern`, con su parte del total. Saca la compra
- * que no tiene ninguno. Lo que sigue en el pipeline suma como si la compra fuera sólo eso.
+ * Cambia cada compra por la parte de `kept`, una lista de adjudicaciones ya recortada, con su porción del
+ * total. Saca la compra que quedó sin nada. Lo que sigue en el pipeline suma como si la compra fuera eso.
+ */
+const keepOnly = (kept: unknown) => [
+  { $set: { _kept: kept } },
+  { $match: { "_kept.0": { $exists: true } } },
+  {
+    $set: {
+      "awards": "$_kept",
+      // Sin precios por renglón no hay proporción: la compra vale entera, como en el resto del sitio.
+      "amount.primaryAmount": {
+        $let: {
+          vars: { raw: RELEASE_RAW_TOTAL, kept: awardsRawTotal("$_kept") },
+          in: {
+            $cond: [
+              { $or: [{ $eq: ["$$raw", 0] }, { $eq: ["$$raw", "$$kept"] }] },
+              "$amount.primaryAmount",
+              { $multiply: ["$amount.primaryAmount", { $divide: ["$$kept", { $cond: [{ $eq: ["$$raw", 0] }, 1, "$$raw"] }] }] },
+            ],
+          },
+        },
+      },
+    },
+  },
+  { $unset: "_kept" },
+];
+
+/**
+ * Sólo los renglones que nombran `pattern`.
  *
  * Una compra reúne varios asuntos. La Intendencia de Montevideo contrató en una sola las tribunas del
  * Desfile de Llamadas y las gradas de la Criolla: sumarla entera ponía $ 27,9 M en los dos eventos.
  */
 export const keepMatchingLines = (pattern: string) => {
   const matches = (text: string) => ({ $regexMatch: { input: { $ifNull: [text, ""] }, regex: pattern, options: "i" } });
-  return [
-    {
-      $set: {
-        _kept: {
-          $filter: {
-            input: {
-              $map: {
-                input: { $ifNull: ["$awards", []] },
-                as: "award",
-                in: {
-                  $mergeObjects: ["$$award", {
-                    items: {
-                      $filter: {
-                        input: { $ifNull: ["$$award.items", []] },
-                        as: "line",
-                        cond: { $or: [matches("$$line.classification.description"), matches("$$line.description")] },
-                      },
-                    },
-                  }],
+  return keepOnly({
+    $filter: {
+      input: {
+        $map: {
+          input: { $ifNull: ["$awards", []] },
+          as: "award",
+          in: {
+            $mergeObjects: ["$$award", {
+              items: {
+                $filter: {
+                  input: { $ifNull: ["$$award.items", []] },
+                  as: "line",
+                  cond: { $or: [matches("$$line.classification.description"), matches("$$line.description")] },
                 },
               },
-            },
-            as: "award",
-            cond: { $gt: [{ $size: "$$award.items" }, 0] },
+            }],
           },
         },
       },
+      as: "award",
+      cond: { $gt: [{ $size: "$$award.items" }, 0] },
     },
-    { $match: { "_kept.0": { $exists: true } } },
-    {
-      $set: {
-        "awards": "$_kept",
-        // Sin precios por renglón no hay proporción: la compra vale entera, como en el resto del sitio.
-        "amount.primaryAmount": {
-          $let: {
-            vars: { raw: RELEASE_RAW_TOTAL, kept: awardsRawTotal("$_kept") },
-            in: {
-              $cond: [
-                { $or: [{ $eq: ["$$raw", 0] }, { $eq: ["$$raw", "$$kept"] }] },
-                "$amount.primaryAmount",
-                { $multiply: ["$amount.primaryAmount", { $divide: ["$$kept", { $cond: [{ $eq: ["$$raw", 0] }, 1, "$$raw"] }] }] },
-              ],
-            },
-          },
-        },
-      },
-    },
-    { $unset: "_kept" },
-  ];
+  });
 };
+
+/** Los proveedores de un filtro: ids, nombres exactos y patrones de nombre. */
+export interface SupplierChoice { ids: string[]; exact: string[]; partial: RegExp[] }
+
+/**
+ * Sólo lo que ganaron esos proveedores.
+ *
+ * «Lo que facturó Prenorte» no incluye lo que ganaron otros en la misma compra. La ficha de Artigas les
+ * sumaba $ 9 M ajenos a las dos empresas que nombra, y la de SIGMU, $ 89 M de Safran.
+ */
+export const keepAwardsOf = ({ ids, exact, partial }: SupplierChoice) => keepOnly({
+  $filter: {
+    input: { $ifNull: ["$awards", []] },
+    as: "award",
+    cond: {
+      $anyElementTrue: {
+        $map: {
+          input: { $ifNull: ["$$award.suppliers", []] },
+          as: "supplier",
+          in: {
+            $or: [
+              { $in: ["$$supplier.id", ids] },
+              { $in: ["$$supplier.name", exact] },
+              ...partial.map(regex => ({ $regexMatch: { input: { $ifNull: ["$$supplier.name", ""] }, regex } })),
+            ],
+          },
+        },
+      },
+    },
+  },
+});
 
 /** El renglón en curso, en pesos. Necesita `_fx`. */
 export const UNWOUND_ITEM_UYU = { $multiply: [UNWOUND_ITEM_RAW, "$_fx"] };
