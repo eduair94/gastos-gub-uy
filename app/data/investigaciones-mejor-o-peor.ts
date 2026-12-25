@@ -14,7 +14,7 @@
  * qué se compare: 2004 es el piso de la peor crisis del país y hace ver bien casi
  * cualquier presente; 2014 es el final del boom y es la comparación que la gente
  * hace de verdad. Un indicador se marca «igual» dentro de una banda —5% relativo,
- * o una banda absoluta cuando la escala es acotada (PISA, Gini, IDH, notches)—
+ * o una banda absoluta cuando la escala es acotada (PISA, Gini, IDH, notches, esperanza de vida)—
  * para que el ruido de medición no se lea como cambio.
  *
  * Como el resto de las investigaciones, esto es una FOTO verificada a una fecha
@@ -93,8 +93,8 @@ export const MOP_INDICATORS: IndicatorRow[] = [
     vs14: 'peor',
     source: 'Ministerio del Interior — Área de Estadística y Criminología Aplicada (AECA, ex Observatorio Nacional sobre Violencia y Criminalidad), Anuario AECA 2025, Tabla 2.1; población INE (Revisión 2013)',
     sourceUrl: 'https://www.gub.uy/ministerio-interior/comunicacion/publicaciones/anuario-aeca-2025-evolucion-anual-2013-2025',
-    noteEs: 'El indicador que le da la razón al pesimismo. Uruguay tuvo unos 6 homicidios cada 100.000 durante treinta años (1989-2011). Saltó a 7,8 en 2012, a 12 en 2018, y se estabilizó cerca de 10,3. El nivel de hoy es casi el doble del histórico.',
-    noteEn: 'The indicator that vindicates the pessimism. Uruguay ran at about 6 homicides per 100,000 for thirty years (1989-2011). It jumped to 7.8 in 2012, to 12 in 2018, and settled near 10.3. Today\'s level is close to double the historical norm.',
+    noteEs: 'El indicador que le da la razón al pesimismo. Uruguay tuvo unos 6 homicidios cada 100.000 durante más de veinte años (1989-2011). Saltó a 7,8 en 2012 y a 12 en 2018. En 2025 fue 10,3: 1,7 veces el nivel de 2004.',
+    noteEn: 'The indicator that vindicates the pessimism. Uruguay ran at about 6 homicides per 100,000 for more than twenty years (1989-2011). It jumped to 7.8 in 2012 and to 12 in 2018. In 2025 it was 10.3: 1.7 times the 2004 level.',
     series: [
       {
         year: 1989,
@@ -389,8 +389,8 @@ export const MOP_INDICATORS: IndicatorRow[] = [
     vs14: 'mejor',
     source: 'Ministerio del Interior — AECA, Anuario AECA 2025, Tabla 15.1 (Sistema de Gestión de Seguridad Pública); población INE (Revisión 2013)',
     sourceUrl: 'https://www.gub.uy/ministerio-interior/comunicacion/publicaciones/anuario-aeca-2025-evolucion-anual-2013-2025',
-    noteEs: 'El que más contradice el relato: 582,7 en 2014, pico de 870,8 en 2019 y 436,2 en 2025 — el valor más bajo de la serie y 25% por debajo de 2014. El delito que más gente sufre viene bajando hace seis años.',
-    noteEn: 'The one that most contradicts the story: 582.7 in 2014, a peak of 870.8 in 2019 and 436.2 in 2025 — the lowest in the series and 25% below 2014. The crime most people actually suffer has been falling for six years.',
+    noteEs: 'El que más contradice el relato: 582,7 en 2014, pico de 870,8 en 2019 y 436,2 en 2025 — el valor más bajo de la serie y 25% por debajo de 2014. Baja hace seis años seguidos.',
+    noteEn: 'The one that most contradicts the story: 582.7 in 2014, a peak of 870.8 in 2019 and 436.2 in 2025 — the lowest in the series and 25% below 2014. It has fallen six years in a row.',
     series: [
       {
         year: 2013,
@@ -733,8 +733,8 @@ export const MOP_INDICATORS: IndicatorRow[] = [
     vs14: 'mejor',
     source: 'INE — Encuesta Continua de Hogares (ECH)',
     sourceUrl: 'https://www5.ine.gub.uy/documents/Demograf%C3%ADayEESS/HTML/ECH/Pobreza/2024/Estimacion%20de%20la%20pobreza%20por%20el%20metodo%20de%20ingreso%20anual%202024.html',
-    noteEs: 'El indicador que más cambió en veinte años: 39,9% de las personas bajo la línea en 2004, 8,3% en 2024. No fue lineal — tocó piso en 7,9% (2017), volvió a 11,6% en 2020 y recién ahora está por debajo.',
-    noteEn: 'The biggest twenty-year change: 39.9% of people below the poverty line in 2004, 8.3% in 2024. Not linear — it bottomed at 7.9% (2017), rebounded to 11.6% in 2020 and only now sits lower.',
+    noteEs: 'El indicador que más cambió en veinte años: 39,9% de las personas bajo la línea en 2004, 8,3% en 2024. No fue lineal — tocó piso en 7,9% (2017), volvió a 11,6% en 2020 y en 2024 seguía por encima de ese piso.',
+    noteEn: 'The biggest twenty-year change: 39.9% of people below the poverty line in 2004, 8.3% in 2024. Not linear — it bottomed at 7.9% (2017), rebounded to 11.6% in 2020 and in 2024 was still above that low.',
     series: [
       {
         year: 2004,
@@ -4305,8 +4305,8 @@ export const MOP_INDICATORS: IndicatorRow[] = [
     vs14: 'sin-dato',
     source: 'Corporación Latinobarómetro (informes anuales 2007, 2017, 2018 y 2024)',
     sourceUrl: 'https://www.latinobarometro.org/documents/LAT-2024/latinobarometro-informe-2024.pdf',
-    noteEs: '34% en 2007, 36% en 2024. No se movió.',
-    noteEn: '34% in 2007, 36% in 2024. Unmoved.',
+    noteEs: '34% en 2007, 21% en 2018 y 36% en 2024. Cayó y se recuperó.',
+    noteEn: '34% in 2007, 21% in 2018 and 36% in 2024. It fell and recovered.',
     series: [
       {
         year: 2007,
@@ -4871,8 +4871,8 @@ export const MOP_MECHANISMS: PerceptionMechanism[] = [
     key: 'brecha-personal-pais',
     titleEs: '«Yo estoy bien, el país está mal»',
     titleEn: '"I am fine, the country is not"',
-    bodyEs: 'Sobre su propia vida la gente responde desde la experiencia; sobre el país responde desde lo que le llega mediado. Las dos respuestas se separan siempre en la misma dirección, y en Uruguay la brecha no se cerró: se ensanchó de 31 puntos en 2013 a 46 en 2024. Significa que la pregunta «¿estamos peor?» no mide la vida de quien la contesta.',
-    bodyEn: 'About their own life people answer from experience; about the country they answer from what reaches them mediated. The two answers always separate in the same direction, and in Uruguay the gap did not close: it widened from 31 points in 2013 to 46 in 2024. It means the question "are we worse off?" does not measure the life of whoever answers it.',
+    bodyEs: 'Sobre su propia vida la gente responde desde la experiencia; sobre el país responde desde lo que le llega mediado. Las dos respuestas se separan siempre en la misma dirección, y en Uruguay la brecha no se cerró: 31 puntos en 2013, 55 en 2018 y 46 en 2024. Significa que la pregunta «¿estamos peor?» no mide la vida de quien la contesta.',
+    bodyEn: 'About their own life people answer from experience; about the country they answer from what reaches them mediated. The two answers always separate in the same direction, and in Uruguay the gap did not close: 31 points in 2013, 55 in 2018 and 46 in 2024. It means the question "are we worse off?" does not measure the life of whoever answers it.',
     evidenceEs: 'Latinobarómetro sobre su propia serie de veinte años: «los latinoamericanos están todos mejor que lo que creen que están sus países». En Uruguay: 81% satisfecho con su vida contra 50% que ve al país progresando (2013); 87% contra 41% (2024).',
     evidenceEn: 'Latinobarómetro on its own twenty-year series: "Latin Americans are all better off than they believe their countries are". In Uruguay: 81% satisfied with their life against 50% seeing the country progressing (2013); 87% against 41% (2024).',
     source: 'Corporación Latinobarómetro, Informes 2013, 2015 y 2024',
@@ -4895,8 +4895,8 @@ export const MOP_MECHANISMS: PerceptionMechanism[] = [
     titleEn: 'The bar moves: what used to be tolerable no longer is',
     bodyEs: 'La gente no compara el país de hoy con el de 2004: lo compara con lo que espera. Cuando una urgencia se descomprime, el problema que seguía sube al primer lugar y el mismo nivel objetivo pasa a leerse como inaceptable. Por eso un indicador de percepción puede empeorar mientras el indicador duro mejora, sin que nadie mienta.',
     bodyEn: 'People do not compare today\'s country with 2004: they compare it with what they expect. When one urgency eases, the next problem moves to the top and the same objective level starts reading as unacceptable. That is how a perception indicator can worsen while the hard indicator improves, with nobody lying.',
-    evidenceEs: 'En Uruguay se ve en cinco años: la inseguridad como principal problema cayó a 7% en agosto de 2021, con la pandemia arriba de la agenda, y volvió a 47% en marzo de 2024 cuando esa urgencia aflojó. Latinobarómetro lo formula así: «lo que era tolerable antes, no es tolerable hoy».',
-    evidenceEn: 'Uruguay shows it in five years: insecurity as the main problem fell to 7% in August 2021, with the pandemic at the top of the agenda, and returned to 47% in March 2024 once that urgency eased. Latinobarómetro puts it as: "what was tolerable before is not tolerable today".',
+    evidenceEs: 'En Uruguay se ve en tres años: la inseguridad como principal problema cayó a 7% en agosto de 2021, con la pandemia arriba de la agenda, y volvió a 47% en marzo de 2024 cuando esa urgencia aflojó. Latinobarómetro lo formula así: «lo que era tolerable antes, no es tolerable hoy».',
+    evidenceEn: 'Uruguay shows it in three years: insecurity as the main problem fell to 7% in August 2021, with the pandemic at the top of the agenda, and returned to 47% in March 2024 once that urgency eased. Latinobarómetro puts it as: "what was tolerable before is not tolerable today".',
     source: 'Corporación Latinobarómetro (Informes 2015 y 2016) y CIFRA (olas 2021 y 2024)',
     sourceUrl: 'https://www.latinobarometro.org/documents/LAT-2016/informe-latinobarometro-2016.pdf',
   },
@@ -4904,10 +4904,10 @@ export const MOP_MECHANISMS: PerceptionMechanism[] = [
     key: 'deterioro-real-saliente',
     titleEs: 'Un dominio empeoró de verdad, y tiñe el juicio sobre todos los demás',
     titleEn: 'One domain really did get worse, and it colours the judgement of all the others',
-    bodyEs: 'Este no explica un error: explica un acierto que se generaliza. Los homicidios se duplicaron y son el dominio más visible, más noticiable y más presente en la conversación diaria. Cuando la pregunta es abierta —«¿estamos peor?»— el dominio que empeoró contesta por todos los demás, incluso por aquellos donde los datos mejoraron. Quien dice «estamos peor» pensando en seguridad no se equivoca: está contestando otra pregunta que la de pobreza o ingreso.',
-    bodyEn: 'This one does not explain an error: it explains a correct judgement being generalised. Homicides doubled and are the most visible, most reportable, most present domain in daily conversation. When the question is open — "are we worse off?" — the domain that worsened answers for all the others, including those where the data improved. Whoever says "we are worse off" thinking about security is not wrong: they are answering a different question from the one about poverty or income.',
-    evidenceEs: 'Ministerio del Interior: la tasa de homicidios pasó de 6,0 cada 100.000 en 2004 a un máximo de 12,0 en 2018 y quedó en 10,3 en 2025 — cerca del doble del nivel de referencia, sostenido por más de un lustro.',
-    evidenceEn: 'Ministry of the Interior: the homicide rate went from 6.0 per 100,000 in 2004 to a peak of 12.0 in 2018 and stood at 10.3 in 2025 — close to double the reference level, sustained for over five years.',
+    bodyEs: 'Este no explica un error: explica un acierto que se generaliza. La tasa de homicidios es 1,7 veces la de 2004. Es el dominio más visible, más noticiable y más presente en la conversación diaria. Cuando la pregunta es abierta —«¿estamos peor?»— el dominio que empeoró contesta por todos los demás, incluso por aquellos donde los datos mejoraron. Quien dice «estamos peor» pensando en seguridad no se equivoca: está contestando otra pregunta que la de pobreza o ingreso.',
+    bodyEn: 'This one does not explain an error: it explains a correct judgement being generalised. The homicide rate is 1.7 times that of 2004. It is the most visible, most reportable, most present domain in daily conversation. When the question is open — "are we worse off?" — the domain that worsened answers for all the others, including those where the data improved. Whoever says "we are worse off" thinking about security is not wrong: they are answering a different question from the one about poverty or income.',
+    evidenceEs: 'Ministerio del Interior: la tasa de homicidios pasó de 6,0 cada 100.000 en 2004 a un máximo de 12,0 en 2018 y quedó en 10,3 en 2025: 1,7 veces el nivel de referencia.',
+    evidenceEn: 'Ministry of the Interior: the homicide rate went from 6.0 per 100,000 in 2004 to a peak of 12.0 in 2018 and stood at 10.3 in 2025: 1.7 times the reference level.',
     source: 'Ministerio del Interior — Área de Estadística y Criminología Aplicada',
     sourceUrl: 'https://www.gub.uy/ministerio-interior/comunicacion/publicaciones/anuario-aeca-2025-evolucion-anual-2013-2025',
   },

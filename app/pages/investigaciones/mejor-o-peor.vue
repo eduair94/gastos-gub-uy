@@ -29,7 +29,7 @@ const ES = {
   file: { org: 'URUGUAY', scope: '52 series oficiales', period: '2004 – 2026', source: 'INE · BCU · MEF · Ministerio del Interior · MSP · INEEd · Latinobarómetro' },
   kicker: 'Investigación · El país en números',
   title: '¿Cada vez estamos peor? Depende de contra qué año te compares',
-  dek: 'Cincuenta y dos series oficiales, de 2004 a hoy, cada una buscada por un agente y después re-buscada por un verificador independiente. Contra 2004 mejoraron 21 indicadores y empeoraron 2. Contra 2014 mejoraron 19, se frenaron 10 y empeoraron 4 — y los que empeoraron son justo los que se ven. Mientras tanto, 87% de los uruguayos está conforme con su propia vida y sólo 41% cree que el país progresa.',
+  dek: 'Cincuenta y dos series oficiales, de 2004 a hoy, cada una buscada por un agente y después re-buscada por un verificador independiente. Contra 2004 mejoraron 21 indicadores y empeoraron 2. Contra 2014 mejoraron 19, se frenaron 10 y empeoraron 4: homicidios, suicidios, desempleo y deuda. Mientras tanto, 87% de los uruguayos está conforme con su propia vida y sólo 41% cree que el país progresa.',
   chips: ['21 mejor / 2 peor vs 2004', '10 frenados desde 2014', 'homicidios ×1,7', 'brecha yo / país: 46 puntos'],
   tiles: {
     a: 'Mejoraron / empeoraron vs 2004', aSub: 'sobre 37 indicadores objetivos comparables',
@@ -40,9 +40,9 @@ const ES = {
 
   baseTag: 'El método',
   baseTitle: 'La trampa está en el año contra el que comparás',
-  base1: 'Casi toda discusión sobre si el país mejoró o empeoró se gana o se pierde en la elección del año de referencia, y casi nadie la explicita. **2004 es el piso de la peor crisis económica de la historia uruguaya**: pobreza en 39,9%, desempleo en 13,1%, deuda del Gobierno Central en 85,4% del PIB, la deuda soberana calificada como bono basura. Comparar contra ese año hace ver bien a cualquier presente. Es cierto que estamos mucho mejor que en 2004, y también es una vara tramposa.',
-  base2: '**2014 es el otro año, el que la gente usa sin decirlo.** Es el final del ciclo de commodities, el punto donde la mayoría de las series dejó de mejorar rápido. Contra 2014 el panorama cambia: la cantidad de indicadores frenados pasa de 2 a 10, y los cuatro que empeoraron son de los más visibles que hay. Quien tenía veinte años en 2014 hoy tiene treinta y dos y no vivió de adulto ninguna otra cosa que la meseta. Su pesimismo es cronológicamente coherente aunque la comparación larga sea positiva.',
-  base3: 'Por eso cada indicador de esta página lleva dos veredictos y no uno. Un indicador se marca «igual» sólo dentro de una banda —5% relativo, o una banda absoluta cuando la escala es acotada, como PISA, Gini, IDH o los escalones de calificación— para que el ruido de medición no se lea como cambio.',
+  base1: 'Casi toda discusión sobre si el país mejoró o empeoró se gana o se pierde en la elección del año de referencia, y casi nadie la explicita. **2004 todavía carga la crisis de 2002**: pobreza en 39,9%, el valor más alto de la serie, desempleo en 13,1%, deuda del Gobierno Central en 85,4% del PIB y la deuda soberana calificada como bono basura. Comparar contra ese año hace ver bien a cualquier presente. Es cierto que estamos mucho mejor que en 2004, y también es una vara tramposa.',
+  base2: '**2014 es el otro año, el que la gente usa sin decirlo.** Es el final del ciclo de commodities, el punto donde la mayoría de las series dejó de mejorar rápido. Contra 2014 el panorama cambia: la cantidad de indicadores frenados pasa de 2 a 10, y empeoran cuatro: homicidios, suicidios, desempleo y deuda. Quien tenía veinte años en 2014 hoy tiene treinta y dos y no vivió de adulto ninguna otra cosa que la meseta. Su pesimismo es cronológicamente coherente aunque la comparación larga sea positiva.',
+  base3: 'Por eso cada indicador de esta página lleva dos veredictos y no uno. Un indicador se marca «igual» sólo dentro de una banda —5% relativo, o una banda absoluta cuando la escala es acotada, como PISA, Gini, IDH o los escalones de calificación— para que el ruido de medición no se lea como cambio. La esperanza de vida usa una banda de medio año, porque el 5% serían casi cuatro años.',
 
   cardsTitle: 'Los dos tableros, lado a lado',
   vsStartLabel: 'Contra 2004-2006',
@@ -50,18 +50,18 @@ const ES = {
   mejor: 'mejoraron', peor: 'empeoraron', igual: 'se frenaron', sinDato: 'sin dato en ese año', neutro: 'sin dirección buena',
 
   worseTag: 'Lo que sí empeoró',
-  worseTitle: 'Siete deterioros que no admiten matices',
-  worseIntro: 'Empezamos por acá y no por las buenas noticias, porque el reclamo merece que se le conteste primero lo que tiene razón. Tres de estos siete no tienen ancla en 2004 —la serie oficial arranca después— y se comparan contra el primer año disponible, que se indica en cada fila.',
-  worseFinding: 'La tasa de homicidios de Uruguay estuvo clavada en torno a 6 cada 100.000 habitantes durante treinta años, de 1989 a 2011. Saltó a 7,8 en 2012, a 12,0 en 2018, y desde entonces se estabilizó cerca de 10,3. No fue un deterioro gradual: fueron dos escalones, y el nivel de hoy es casi el doble del que este país tuvo durante tres décadas.',
+  worseTitle: 'Siete deterioros, y contra qué año',
+  worseIntro: 'Empezamos por acá y no por las buenas noticias, porque el reclamo merece que se le conteste primero lo que tiene razón. El desempleo y la deuda empeoraron contra 2014, no contra 2004. La población carcelaria creció, y eso admite dos lecturas: más delito o más castigo. El resultado fiscal y los asentamientos no tienen dato de 2004 ni de 2014: se comparan contra el primer año disponible, que figura en cada fila.',
+  worseFinding: 'La tasa de homicidios de Uruguay estuvo clavada en torno a 6 cada 100.000 habitantes durante más de veinte años, de 1989 a 2011. Saltó a 7,8 en 2012, a 12,0 en 2018, bajó a 8,7 en 2021 y cerró 2025 en 10,3. No fue un deterioro gradual: fueron dos escalones, y el nivel de hoy es 1,7 veces el de 2004.',
 
   contraTag: 'Lo que contradice el relato',
-  contraTitle: 'El delito que más gente sufre viene bajando hace seis años',
+  contraTitle: 'Las rapiñas bajan hace seis años seguidos',
   contra1: 'Las rapiñas denunciadas treparon de 524 cada 100.000 habitantes en 2013 a un pico de 871 en 2019: un aumento del 66% en seis años. **Ese período existió y fue real**, y es probablemente donde se formó buena parte del discurso. Desde entonces cayeron a 436 en 2025, el valor más bajo de toda la serie disponible y un 25% por debajo de 2014. Los hurtos siguen el mismo camino, más lento.',
   contra2: 'Lo que quedó, entonces, es un diagnóstico que fue exacto entre 2013 y 2019 y que sobrevivió a los datos que lo sostenían. Con una salvedad que no hay que perder de vista: los homicidios no acompañaron esa baja. Se puede estar más seguro frente a la rapiña y menos frente al homicidio al mismo tiempo, y eso es exactamente lo que muestran las dos series.',
 
   gapTag: 'La brecha',
   gapTitle: 'Yo estoy bien, el país está mal',
-  gapIntro: 'El número más importante de esta investigación no es un indicador económico: es la distancia entre dos preguntas de la misma encuesta. Cuando a un uruguayo le preguntan por su propia vida contesta desde la experiencia; cuando le preguntan por el país contesta desde lo que le llega. La distancia entre las dos respuestas era de 31 puntos en 2013 y es de 46 en 2024. No se cerró: se ensanchó mientras casi todos los indicadores duros mejoraban.',
+  gapIntro: 'El número más importante de esta investigación no es un indicador económico: es la distancia entre dos preguntas de la misma encuesta. Cuando a un uruguayo le preguntan por su propia vida contesta desde la experiencia; cuando le preguntan por el país contesta desde lo que le llega. La distancia entre las dos respuestas era de 31 puntos en 2013 y es de 46 en 2024. Llegó a 55 en 2018. No se cerró, mientras la mayoría de los indicadores objetivos mejoraba.',
   gapLife: 'Satisfecho con su propia vida',
   gapCountry: 'Cree que el país progresa',
   gapDiff: 'brecha',
@@ -98,7 +98,7 @@ const ES = {
   } as Partial<Record<IndicatorGroup, string>>,
 
   ceilTitle: 'Ojo con los «frenados»',
-  ceilBody: 'Tres de los diez indicadores que se frenaron desde 2014 están contra el techo, no estancados por fracaso: la indigencia se quedó en 0,3% porque ya casi no queda dónde bajar, la generación eléctrica renovable en 98,2% por lo mismo, y la percepción de corrupción en 73 puntos siendo la mejor de América Latina. Los otros siete —desigualdad, pobreza infantil, femicidios, egreso de PISA, saneamiento— sí son estancamiento del que duele.',
+  ceilBody: 'Tres de los diez indicadores que se frenaron desde 2014 están contra el techo, no estancados por fracaso: la indigencia se quedó en 0,3% porque ya casi no queda dónde bajar, la generación eléctrica renovable en 98,2% por lo mismo, y la percepción de corrupción en 73 puntos siendo la mejor de América Latina. La calificación soberana subió un escalón, que cae dentro de la banda. Los otros seis —desigualdad, pobreza infantil, femicidios, PISA lectura, PISA matemática y saneamiento— sí son estancamiento del que duele.',
 
   transTag: 'Un indicador que este sitio puede medir solo',
   transTitle: 'Hace veinte años esta página no se podía escribir',
@@ -122,7 +122,7 @@ const EN: typeof ES = {
   file: { org: 'URUGUAY', scope: '52 official series', period: '2004 – 2026', source: 'INE · BCU · MEF · Ministry of the Interior · MSP · INEEd · Latinobarómetro' },
   kicker: 'Investigation · The country in numbers',
   title: 'Are we getting worse? It depends which year you compare against',
-  dek: 'Fifty-two official series, from 2004 to today, each found by one agent and then re-sourced by an independent verifier. Against 2004, 21 indicators improved and 2 got worse. Against 2014, 19 improved, 10 stalled and 4 got worse — and the ones that got worse are precisely the visible ones. Meanwhile 87% of Uruguayans are satisfied with their own life and only 41% think the country is progressing.',
+  dek: 'Fifty-two official series, from 2004 to today, each found by one agent and then re-sourced by an independent verifier. Against 2004, 21 indicators improved and 2 got worse. Against 2014, 19 improved, 10 stalled and 4 got worse: homicides, suicides, unemployment and debt. Meanwhile 87% of Uruguayans are satisfied with their own life and only 41% think the country is progressing.',
   chips: ['21 better / 2 worse vs 2004', '10 stalled since 2014', 'homicides x1.7', 'me vs country gap: 46 points'],
   tiles: {
     a: 'Improved / worsened vs 2004', aSub: 'out of 37 comparable objective indicators',
@@ -133,9 +133,9 @@ const EN: typeof ES = {
 
   baseTag: 'The method',
   baseTitle: 'The trap is the year you compare against',
-  base1: 'Almost every argument about whether the country improved or worsened is won or lost on the choice of reference year, and almost nobody states it. **2004 is the floor of the worst economic crisis in Uruguayan history**: poverty at 39.9%, unemployment at 13.1%, Central Government debt at 85.4% of GDP, sovereign debt rated junk. Comparing against that year flatters any present. It is true that we are far better off than in 2004, and it is also a rigged yardstick.',
-  base2: '**2014 is the other year, the one people use without saying so.** It is the end of the commodity cycle, the point where most series stopped improving fast. Against 2014 the picture changes: stalled indicators go from 2 to 10, and the four that worsened are among the most visible there are. Someone who was twenty in 2014 is thirty-two today and has known no adult life other than the plateau. Their pessimism is chronologically coherent even when the long comparison is positive.',
-  base3: 'That is why every indicator here carries two verdicts rather than one. An indicator is marked "stalled" only inside a band — 5% relative, or an absolute band where the scale is bounded, as with PISA, Gini, HDI or rating notches — so that measurement noise does not read as change.',
+  base1: 'Almost every argument about whether the country improved or worsened is won or lost on the choice of reference year, and almost nobody states it. **2004 still carries the 2002 crisis**: poverty at 39.9%, the highest value in the series, unemployment at 13.1%, Central Government debt at 85.4% of GDP and sovereign debt rated junk. Comparing against that year flatters any present. It is true that we are far better off than in 2004, and it is also a rigged yardstick.',
+  base2: '**2014 is the other year, the one people use without saying so.** It is the end of the commodity cycle, the point where most series stopped improving fast. Against 2014 the picture changes: stalled indicators go from 2 to 10, and four worsened: homicides, suicides, unemployment and debt. Someone who was twenty in 2014 is thirty-two today and has known no adult life other than the plateau. Their pessimism is chronologically coherent even when the long comparison is positive.',
+  base3: 'That is why every indicator here carries two verdicts rather than one. An indicator is marked "stalled" only inside a band — 5% relative, or an absolute band where the scale is bounded, as with PISA, Gini, HDI or rating notches — so that measurement noise does not read as change. Life expectancy uses a band of half a year, because 5% would be almost four years.',
 
   cardsTitle: 'The two scoreboards, side by side',
   vsStartLabel: 'Against 2004-2006',
@@ -143,18 +143,18 @@ const EN: typeof ES = {
   mejor: 'improved', peor: 'worsened', igual: 'stalled', sinDato: 'no data that year', neutro: 'no good direction',
 
   worseTag: 'What really did get worse',
-  worseTitle: 'Seven deteriorations that admit no nuance',
-  worseIntro: 'We start here rather than with the good news, because the complaint deserves to be answered first on what it gets right. Three of these seven have no 2004 anchor — the official series starts later — and are compared against the first available year, shown in each row.',
-  worseFinding: 'Uruguay\'s homicide rate sat at around 6 per 100,000 people for thirty years, from 1989 to 2011. It jumped to 7.8 in 2012, to 12.0 in 2018, and has since settled near 10.3. It was not a gradual deterioration: it was two steps, and today\'s level is close to double what this country lived with for three decades.',
+  worseTitle: 'Seven deteriorations, and against which year',
+  worseIntro: 'We start here rather than with the good news, because the complaint deserves to be answered first on what it gets right. Unemployment and debt worsened against 2014, not against 2004. The prison population grew, and that has two readings: more crime or more punishment. The fiscal balance and informal settlements have no 2004 or 2014 figure: they are compared against the first available year, shown in each row.',
+  worseFinding: 'Uruguay\'s homicide rate sat at around 6 per 100,000 people for more than twenty years, from 1989 to 2011. It jumped to 7.8 in 2012, to 12.0 in 2018, fell to 8.7 in 2021 and ended 2025 at 10.3. It was not a gradual deterioration: it was two steps, and today\'s level is 1.7 times that of 2004.',
 
   contraTag: 'What contradicts the story',
-  contraTitle: 'The crime most people actually suffer has been falling for six years',
+  contraTitle: 'Robberies have fallen six years in a row',
   contra1: 'Reported robberies climbed from 524 per 100,000 people in 2013 to a peak of 871 in 2019: a 66% rise in six years. **That period existed and was real**, and it is probably where much of the discourse was formed. They have since fallen to 436 in 2025, the lowest value in the available series and 25% below 2014. Thefts follow the same path, more slowly.',
   contra2: 'What is left, then, is a diagnosis that was accurate between 2013 and 2019 and outlived the data that supported it. With one caveat worth keeping in view: homicides did not follow that fall. You can be safer from robbery and less safe from homicide at the same time, and that is exactly what the two series show.',
 
   gapTag: 'The gap',
   gapTitle: 'I am fine, the country is not',
-  gapIntro: 'The most important number in this investigation is not economic: it is the distance between two questions in the same survey. Asked about their own life, a Uruguayan answers from experience; asked about the country, they answer from what reaches them. The distance between the two answers was 31 points in 2013 and is 46 in 2024. It did not close: it widened while almost every hard indicator improved.',
+  gapIntro: 'The most important number in this investigation is not economic: it is the distance between two questions in the same survey. Asked about their own life, a Uruguayan answers from experience; asked about the country, they answer from what reaches them. The distance between the two answers was 31 points in 2013 and is 46 in 2024. It reached 55 in 2018. It did not close, while most of the objective indicators improved.',
   gapLife: 'Satisfied with their own life',
   gapCountry: 'Think the country is progressing',
   gapDiff: 'gap',
@@ -191,7 +191,7 @@ const EN: typeof ES = {
   } as Partial<Record<IndicatorGroup, string>>,
 
   ceilTitle: 'Careful with the "stalled" ones',
-  ceilBody: 'Three of the ten indicators stalled since 2014 are against the ceiling, not stuck through failure: extreme poverty stayed at 0.3% because there is almost nowhere left to fall, renewable electricity at 98.2% for the same reason, and corruption perceptions at 73 points while remaining the best in Latin America. The other seven — inequality, child poverty, femicides, secondary completion, PISA, sewerage — are the kind of stagnation that hurts.',
+  ceilBody: 'Three of the ten indicators stalled since 2014 are against the ceiling, not stuck through failure: extreme poverty stayed at 0.3% because there is almost nowhere left to fall, renewable electricity at 98.2% for the same reason, and corruption perceptions at 73 points while remaining the best in Latin America. The sovereign rating rose one notch, which falls inside the band. The other six — inequality, child poverty, femicides, PISA reading, PISA maths and sewerage — are the kind of stagnation that hurts.',
 
   transTag: 'One indicator this site can measure on its own',
   transTitle: 'Twenty years ago this page could not have been written',

@@ -183,7 +183,7 @@ export const INV_CONTENT = {
       "cardMejorPeor": {
         "eyebrow": "52 series oficiales · 2004–2026",
         "title": "¿Cada vez estamos peor?",
-        "dek": "Contra 2004 mejoraron 21 indicadores y empeoraron 2. Contra 2014 se frenaron 10 y empeoraron 4 — y los que empeoraron son justo los que se ven. Mientras tanto, 87% está conforme con su vida y sólo 41% cree que el país progresa.",
+        "dek": "Contra 2004 mejoraron 21 indicadores y empeoraron 2. Contra 2014 se frenaron 10 y empeoraron 4: homicidios, suicidios, desempleo y deuda. Mientras tanto, 87% está conforme con su vida y sólo 41% cree que el país progresa.",
         "tags": [
           "dos años de referencia",
           "homicidios ×1,7",
@@ -645,7 +645,7 @@ export const INV_CONTENT = {
       "cardMejorPeor": {
         "eyebrow": "52 official series · 2004-2026",
         "title": "Are we getting worse?",
-        "dek": "Against 2004, 21 indicators improved and 2 worsened. Against 2014, 10 stalled and 4 worsened — and the ones that worsened are precisely the visible ones. Meanwhile 87% are satisfied with their own life and only 41% think the country is progressing.",
+        "dek": "Against 2004, 21 indicators improved and 2 worsened. Against 2014, 10 stalled and 4 worsened: homicides, suicides, unemployment and debt. Meanwhile 87% are satisfied with their own life and only 41% think the country is progressing.",
         "tags": [
           "two reference years",
           "homicides x1.7",
