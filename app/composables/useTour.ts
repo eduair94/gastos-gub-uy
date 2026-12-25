@@ -43,6 +43,16 @@ function waitForEl(selector: string, tries = 30, delay = 90): Promise<Element | 
   })
 }
 
+/**
+ * Un ancla puede estar en dos elementos: la columna de filtros en escritorio y el botón que los abre
+ * en el teléfono. El recorrido marca el que se ve. Marcaba el oculto, y el globo no señalaba nada.
+ */
+function visibleTarget(selector: string): Element {
+  const found = [...document.querySelectorAll(selector)]
+  // Sin ninguno a la vista, driver.js decide: espera al elemento o saltea el paso.
+  return (found.find(el => el.getClientRects().length > 0) ?? found[0]) as Element
+}
+
 export function useTour() {
   const state = useState<TourState>('tour:state', () => ({ tourId: null, stepIndex: 0 }))
   const pickerOpen = useState<boolean>('tour:picker', () => false)
@@ -133,8 +143,9 @@ export function useTour() {
   function toDriveStep(all: TourStep[], s: TourStep, gi: number): DriveStep {
     const isLast = gi >= all.length - 1
     const hasPrev = gi > 0
+    const { element } = s
     return {
-      element: s.element,
+      element: element ? () => visibleTarget(element) : undefined,
       popover: {
         title: s.title,
         description: s.body,

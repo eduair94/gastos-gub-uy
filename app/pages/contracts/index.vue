@@ -607,6 +607,7 @@ useSeo(() => ({
       <button
         class="railtoggle"
         type="button"
+        data-tour="explorer-filters"
         @click="railOpen = true"
       >
         <v-icon size="18">
