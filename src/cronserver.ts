@@ -1527,7 +1527,7 @@ class CronServer {
       // Fold in award corrections (ajuste_adjudicacion / awardUpdate) published for the
       // contracts we just ingested. The government never rewrites the original award
       // release when it corrects a data-entry error (e.g. qty 10000 -> 1); it publishes a
-      // separate awardUpdate release. Since every money consumer filters tag:'award', that
+      // separate awardUpdate release. Since no money consumer sums an awardUpdate, that
       // correction is otherwise invisible and the inflated original is what gets summed.
       // Incremental (last 10 days of amendments) so this stays a few-hundred-doc pass.
       try {

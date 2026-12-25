@@ -16,3 +16,9 @@ export function excludesTenderStages(tags: readonly string[]): boolean {
 export function stagesForTenderFilter(tags: readonly string[]): string[] {
   return excludesTenderStages(tags) ? [] : [...tags]
 }
+
+/**
+ * Las etapas que traen el monto de una compra. El ajuste no está: repite su adjudicación, ver award-amounts.ts.
+ * Sirve donde el filtro por `tag` necesita su índice, porque con `$ne` Mongo lo recorre casi entero.
+ */
+export const SPENDING_STAGES = ['award', 'tender']

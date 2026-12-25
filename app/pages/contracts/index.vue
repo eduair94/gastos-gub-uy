@@ -399,7 +399,8 @@ const noTotalReason = computed(() => {
   if (statsPending.value || total === undefined || count.value === 0) return null
   if (byTenderData.value) return t('contracts.noticesHaveNoAmount')
   if (filters.value.tag.join() === 'awardUpdate') return t('contracts.amendmentsNotAdded')
-  if (total === 0) return excluded.value || income.value ? null : t('contracts.noAmountOnRecord')
+  if (total === 0 && (excluded.value || income.value)) return null
+  if (total === 0) return t(stats.value.amendments?.count ? 'contracts.amendmentsNotAdded' : 'contracts.noAmountOnRecord')
   return t(narrowed.value ? 'contracts.tooManyToTotal' : 'contracts.needFilter')
 })
 

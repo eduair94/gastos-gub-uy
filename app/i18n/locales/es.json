@@ -531,7 +531,7 @@
     "needFilter": "Agregá un filtro (año, organismo, proveedor o monto) para ver totales.",
     "tooManyToTotal": "Son demasiadas compras para sumarlas a tiempo. Agregá otro filtro, por ejemplo un organismo o un monto mínimo.",
     "everyWord": "Ninguna o casi ninguna compra dice «{search}» de corrido. Mostramos las que tienen todas esas palabras.",
-    "amendmentsNotAdded": "Un ajuste repite una compra que ya está en su adjudicación. Por eso no se suma.",
+    "amendmentsNotAdded": "Un ajuste corrige una adjudicación. El total no suma los ajustes.",
     "noAmountOnRecord": "Estos registros no informan monto.",
     "noticesHaveNoAmount": "Los llamados no informan monto: el total está en las adjudicaciones.",
     "itemFilter": "Filtrar artículos…",

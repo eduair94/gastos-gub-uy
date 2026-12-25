@@ -8,6 +8,8 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { supplierShares } from '../../shared/utils/award-amounts'
+import { SPENDING_STAGES } from '../../shared/utils/release-stages'
+import { IS_IMPOSSIBLE, IS_INCOME, IS_PRICED_AMENDMENT, SPENT_AMOUNT } from '../../app/server/utils/spent-amount'
 import { matchedPriceJump, type PricePair } from '../../src/jobs/lib/daily-leads'
 import { PUBLISHED_NOTES, WITHDRAWN_NOTES, withdrawalReason, withoutWithdrawnNotes } from '../../shared/daily/withdrawn'
 
@@ -22,17 +24,73 @@ for (const file of [
   }
 }
 
-// Un ajuste repite la compra que ya está en su adjudicación. Todo job que suma compras lo saltea, con la
+// Un ajuste repite la compra que ya está en su adjudicación. Todo pipeline que suma compras lo saltea, con la
 // regla compartida o pidiendo sólo adjudicaciones. /gastos/2026 publicaba $ 10.850 M de más por uno.
-const summers = [
-  ...readdirSync('src/jobs').filter(f => f.endsWith('.ts')).map(f => `src/jobs/${f}`),
-  ...readdirSync('src/jobs/lib').filter(f => f.endsWith('.ts')).map(f => `src/jobs/lib/${f}`),
-  'app/server/api/analytics/intendencias.get.ts',
-].filter(f => /\$sum: [^\n]*(amount\.primaryAmount|\$ta\.v)/.test(readFileSync(f, 'utf8')))
-assert.ok(summers.length >= 5, `sólo ${summers.length} archivos que suman`)
-for (const file of summers) {
-  assert.match(readFileSync(file, 'utf8'), /WITHOUT_AMENDMENTS|tag["']?: ["']award["']/, `${file}: suma los ajustes además de la adjudicación`)
+const jobFiles = ['src/jobs', 'src/jobs/lib'].flatMap(dir => readdirSync(dir).filter(f => f.endsWith('.ts')).map(f => `${dir}/${f}`))
+const SUMS_PURCHASES = /\$sum: [^\n]*(amount\.primaryAmount|\$ta\.v)/
+const SKIPS_AMENDMENTS = /WITHOUT_AMENDMENTS|IS_AMENDMENT|tag["']?: ["']award["']/
+/** Las constantes y funciones del archivo que llevan la regla: `AWARD_MATCH`, `pricedCapped`, `expenseWindow()`. */
+const rulesOf = (source: string) => [...source.matchAll(/^( *)(?:export )?(?:const|function) (\w+)[^\n]*\{\n([\s\S]*?)^\1\}/gm)]
+  .filter(([, , , body]) => SKIPS_AMENDMENTS.test(body!) && !/\.aggregate\b/.test(body!))
+  .map(([, , name]) => name!)
+// Las de `src/jobs/lib` se importan en los jobs.
+const sharedRules = jobFiles.flatMap(f => rulesOf(readFileSync(f, 'utf8'))).filter(name => name === name.toUpperCase())
+let summing = 0
+for (const file of [...jobFiles, 'app/server/api/analytics/intendencias.get.ts']) {
+  const source = readFileSync(file, 'utf8')
+  const rules = [...rulesOf(source), ...sharedRules]
+  // Cada trozo va desde la palabra `pipeline` o `aggregate` hasta la siguiente.
+  for (const piece of source.split(/(?=\bpipeline\b[^\n]*= \[|\.aggregate\b)/).slice(1)) {
+    const lines = piece.split('\n')
+    // La regla vale en el filtro del pipeline o en la suma misma, no en la suma de al lado.
+    const filters = lines.filter(line => !line.includes('$sum:')).join('\n')
+    for (const line of lines.filter(line => SUMS_PURCHASES.test(line))) {
+      summing++
+      const text = `${filters}\n${line}`
+      const skips = SKIPS_AMENDMENTS.test(text) || rules.some(name => new RegExp(`\\b${name}\\b`).test(text))
+      assert.ok(skips, `${file}: suma los ajustes además de la adjudicación en\n${line.trim()}`)
+    }
+  }
 }
+assert.ok(summing >= 8, `sólo ${summing} sumas de compras`)
+
+// La ficha de un organismo lista sus compras más grandes y suma sus renglones.
+assert.match(readFileSync('app/pages/buyers/[id].vue', 'utf8'), /tag: toQueryListParam\(SPENDING_STAGES\)/)
+assert.deepEqual(SPENDING_STAGES, ['award', 'tender'])
+
+// La regla, aplicada a registros. Cubre sólo los operadores que usa spent-amount.ts.
+type Row = { tag?: string[], amount?: { primaryAmount?: number } }
+const evaluate = (expr: any, row: Row): any => {
+  if (typeof expr === 'string' && expr.startsWith('$')) return expr.slice(1).split('.').reduce((o: any, k) => o?.[k], row)
+  if (Array.isArray(expr)) return expr.map(e => evaluate(e, row))
+  if (expr === null || typeof expr !== 'object') return expr
+  const [[operator, args]] = Object.entries(expr) as [[string, any]]
+  const v = [evaluate(args, row)].flat()
+  switch (operator) {
+    case '$and': return v.every(Boolean)
+    case '$or': return v.some(Boolean)
+    case '$not': return !v[0]
+    case '$isNumber': return typeof v[0] === 'number'
+    case '$gte': return v[0] !== undefined && v[0] >= v[1]
+    case '$lt': return v[0] === undefined || v[0] < v[1]
+    case '$ifNull': return evaluate(args[0], row) ?? evaluate(args[1], row)
+    case '$in': return evaluate(args[1], row).includes(evaluate(args[0], row))
+    case '$cond': return evaluate(args[evaluate(args[0], row) ? 1 : 2], row)
+    default: throw new Error(`operador sin cubrir: ${operator}`)
+  }
+}
+const row = (tag: string[] | undefined, primaryAmount?: number): Row => ({ ...(tag ? { tag } : {}), amount: primaryAmount === undefined ? {} : { primaryAmount } })
+const outcome = (r: Row) => [SPENT_AMOUNT, IS_IMPOSSIBLE, IS_INCOME, IS_PRICED_AMENDMENT].map(e => evaluate(e, r) ?? null)
+assert.deepEqual(outcome(row(['award'], 100)), [100, false, false, false])
+assert.deepEqual(outcome(row(['tender'], 100)), [100, false, false, false], 'un llamado con monto se suma')
+assert.deepEqual(outcome(row(undefined, 100)), [100, false, false, false], 'sin etapa se suma')
+assert.deepEqual(outcome(row(['award'])), [null, false, false, false])
+assert.deepEqual(outcome(row(['award'], 6e10)), [null, true, false, false])
+assert.deepEqual(outcome(row(['award'], -5)), [null, false, true, false])
+for (const amount of [100, 6e10, -5]) {
+  assert.deepEqual(outcome(row(['awardUpdate'], amount)), [null, false, false, true], 'un ajuste sale en un solo grupo')
+}
+assert.deepEqual(outcome(row(['awardUpdate'])), [null, false, false, false])
 
 // Una compra en dos monedas se reparte por valor y no por número: USD 100 pesan más que $ 100.
 const weights = JSON.stringify(supplierShares('$amount.primaryAmount'))

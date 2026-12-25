@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { createError } from 'h3'
 import type { PipelineStage } from 'mongoose'
-import { itemScale, keepAwardsOf, keepMatchingLines, supplierShares, UNWOUND_ITEM_UYU } from '../../../shared/utils/award-amounts'
+import { itemScale, keepAwardsOf, keepMatchingLines, supplierShares, UNWOUND_ITEM_UYU, WITHOUT_AMENDMENTS } from '../../../shared/utils/award-amounts'
 import { ReleaseModel } from '../../../shared/models/release'
 import { buildContractFilters, chosenSuppliers, splitNames } from '../api/contracts/index.get'
 import { connectToDatabase, mongoose } from './database'
@@ -86,9 +86,12 @@ const toNamed = (rows: NamedRow[] = []): NamedValue[] =>
  *
  * Sale de la misma lectura que los totales. Antes era una segunda consulta, y con una frase
  * en el filtro Mongo volvía a traer todos los documentos: la ficha tardaba el doble.
+ *
+ * Un ajuste no entra: la compra ya está en la lista por su adjudicación, y el total tampoco lo suma.
  */
 export function ledgerStages(limit: number): PipelineStage.FacetPipelineStage[] {
   return [
+    { $match: WITHOUT_AMENDMENTS },
     { $sort: { 'amount.primaryAmount': -1 } },
     { $limit: limit },
     {

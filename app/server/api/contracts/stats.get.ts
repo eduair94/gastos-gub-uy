@@ -4,11 +4,13 @@ import { ReleaseModel } from '../../../../shared/models/release'
 import { supplierShares } from '../../../../shared/utils/award-amounts'
 import { mean, medianWindow } from '../../../../shared/utils/median-window'
 import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-amount'
+import { SPENDING_STAGES } from '../../../../shared/utils/release-stages'
 import { connectToDatabase, mongoose } from '../../utils/database'
 import { FilterDataModel } from '../../utils/models'
 import { createSharedCache } from '../../utils/shared-cache'
 import { organismRankStages, toRankedOrganisms } from '../../utils/organism-rank'
-import { IS_IMPOSSIBLE, IS_INCOME, SPENT_AMOUNT } from '../../utils/spent-amount'
+import { IS_IMPOSSIBLE, IS_INCOME, IS_PRICED_AMENDMENT, SPENT_AMOUNT } from '../../utils/spent-amount'
+import { toArray } from '../../utils/query'
 import { isTimeLimitError } from '../../utils/search-contracts'
 import { applySearchPlan, buildContractFilters, chosenSuppliers, toMatchDocument, type ContractFilters } from './index.get'
 
@@ -103,11 +105,17 @@ async function typicalContract(query: Record<string, unknown>, filters: Contract
   })
 }
 
-/** Recorre el índice por monto. Un monto positivo ya implica `hasAmount`, y repetirlo obliga a leer cada compra. */
+/**
+ * Recorre el índice por etapa y monto. Un monto positivo ya implica `hasAmount`, y repetirlo obliga a leer
+ * cada compra. Sin etapa pedida nombra las que suman, así un ajuste no cuenta dos veces: 2 s en producción.
+ */
 async function medianByWalk(query: Record<string, unknown>): Promise<number | null> {
-  const { and } = buildContractFilters(query)
+  const asked = toArray(query.tag)
+  const tag = (asked.length ? asked : SPENDING_STAGES).filter(stage => stage !== 'awardUpdate')
+  if (!tag.length) return null
+  const { and } = buildContractFilters({ ...query, tag })
   const match = { $and: [...and, { 'amount.primaryAmount': PLAUSIBLE_AMOUNT }] }
-  const hint = hasParam(query, 'tag') ? 'tag_1_amount.primaryAmount_-1' : 'amount.primaryAmount_-1_date_-1'
+  const hint = 'tag_1_amount.primaryAmount_-1'
 
   const n = await ReleaseModel.countDocuments(match, { maxTimeMS: 6000, hint })
   if (!n) return null
@@ -128,8 +136,8 @@ async function medianByWalk(query: Record<string, unknown>): Promise<number | nu
 async function medianOfMatch(match: Record<string, unknown>): Promise<number | null> {
   const amounts: PipelineStage[] = [
     { $match: match },
-    { $project: { _id: 0, amount: { $add: ['$amount.primaryAmount', 0] } } },
-    { $match: { amount: PLAUSIBLE_AMOUNT } },
+    { $project: { _id: 0, amount: SPENT_AMOUNT } },
+    { $match: { amount: { $gt: 0 } } },
   ]
   const run = <T>(stages: PipelineStage[]) =>
     ReleaseModel.aggregate<T>([...amounts, ...stages]).option({ maxTimeMS: 8000, allowDiskUse: true })
@@ -185,6 +193,7 @@ interface ContractStats {
   supplierShare?: { totalValue: number, byYear: StatsBucket[], topBuyers: NamedBucket[] }
   excluded?: { count: number, value: number }
   income?: { count: number, value: number }
+  amendments?: { count: number }
   /** `complete: false`: un cálculo no llegó a tiempo. Ese resultado se entrega y nunca se guarda. */
   meta: { unbounded: boolean, complete: boolean } & Record<string, unknown>
 }
@@ -204,7 +213,7 @@ const cacheOptions = {
  * 1,4 M de compras cuesta segundos con cualquier índice.
  */
 const broadStats = createSharedCache<ContractStats>({
-  ...cacheOptions, prefix: 'contract-stats-broad:v3', freshMs: 60 * 60 * 1000, keepMs: 7 * 24 * 60 * 60 * 1000,
+  ...cacheOptions, prefix: 'contract-stats-broad:v4', freshMs: 60 * 60 * 1000, keepMs: 7 * 24 * 60 * 60 * 1000,
 })
 
 /** Un filtro que siempre tarda de más se vuelve a intentar cada 2 minutos: cada intento cuesta hasta 10 s de Mongo. */
@@ -418,9 +427,9 @@ async function summarize(query: Record<string, unknown>, filters: ContractFilter
               excludedValue: { $sum: { $cond: [IS_IMPOSSIBLE, '$amount.primaryAmount', 0] } },
               incomeCount: { $sum: { $cond: [IS_INCOME, 1, 0] } },
               incomeValue: { $sum: { $cond: [IS_INCOME, '$amount.primaryAmount', 0] } },
-              countWithAmount: {
-                $sum: { $cond: [{ $gt: ['$amount.primaryAmount', null] }, 1, 0] },
-              },
+              amendmentCount: { $sum: { $cond: [IS_PRICED_AMENDMENT, 1, 0] } },
+              // Los que entran en `avgValue`: el promedio y su denominador salen de la misma regla.
+              countWithAmount: { $sum: { $cond: [{ $isNumber: SPENT_AMOUNT }, 1, 0] } },
             },
           },
         ],
@@ -498,6 +507,8 @@ async function summarize(query: Record<string, unknown>, filters: ContractFilter
     excluded: { count: totals.excludedCount ?? 0, value: totals.excludedValue ?? 0 },
     /** Registros en que el organismo cobra: están en la lista y no están en las sumas. Valor en positivo. */
     income: { count: totals.incomeCount ?? 0, value: Math.abs(totals.incomeValue ?? 0) },
+    /** Ajustes con monto: están en la lista y no están en las sumas, porque la compra ya se suma en su adjudicación. */
+    amendments: { count: totals.amendmentCount ?? 0 },
     meta: {
       unbounded: false,
       complete,

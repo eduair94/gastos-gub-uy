@@ -285,6 +285,8 @@ export const openApiDocument = {
           + '`excluded` reports how many there are and the amount left out.\n\n'
           + '**The sums do not subtract income.** A negative amount is money the agency receives, for '
           + 'example for a concession. `income` reports how many there are and their total.\n\n'
+          + '**The sums do not add amendments.** An `awardUpdate` record repeats a purchase already in its '
+          + 'award. `amendments` reports how many matched records are amendments with an amount.\n\n'
           + '**`avgValue` averages only contracts that have an amount** — it is not `totalValue / count`. '
           + 'Compare against `meta.countWithAmount`.\n\n'
           + '**A purchase can have several suppliers.** `topSuppliers` adds up what each supplier won, not '
@@ -1241,8 +1243,8 @@ export const openApiDocument = {
           totalValue: {
             type: ['number', 'null'],
             description: 'Sum of `amount.primaryAmount` (UYU) over the matched set. **`null` when no '
-              + 'filters are applied.** Leaves out amounts >= 5e10 UYU (see `excluded`) and negative '
-              + 'amounts (see `income`).',
+              + 'filters are applied.** Leaves out amounts >= 5e10 UYU (see `excluded`), negative '
+              + 'amounts (see `income`) and amendments (see `amendments`).',
             example: 216946306118,
           },
           avgValue: {
@@ -1261,10 +1263,15 @@ export const openApiDocument = {
               + 'list, not in the sums. `value` is positive.',
             properties: { count: { type: 'integer', example: 38 }, value: { type: 'number' } },
           },
+          amendments: {
+            type: 'object',
+            description: 'Filtered only. Matched amendments (`awardUpdate`) with an amount: in the list, not in the sums.',
+            properties: { count: { type: 'integer', example: 12 } },
+          },
           medianValue: {
             type: ['number', 'null'],
             description: 'Exact median of `amount.primaryAmount` (UYU) over matched contracts with an '
-              + 'amount > 0 and < 5e10, found by index seek. Returned even when unfiltered. `null` if no '
+              + 'amount > 0 and < 5e10, without amendments. Returned even when unfiltered. `null` if no '
               + 'contract in the set has a usable amount. **This is the honest "typical contract" figure:** '
               + 'half of all matched purchases are smaller than this.\n\nFor scale: across the whole '
               + 'collection the median is ~17,000 UYU. For `year=2024` the median is ~41,113 UYU while '
@@ -1355,7 +1362,7 @@ export const openApiDocument = {
               + 'median even though this field is not echoed there.',
             example: 100000000000,
           },
-          countWithAmount: { type: 'integer', description: 'Filtered only — how many matched contracts have an amount, i.e. the denominator behind `avgValue`.' },
+          countWithAmount: { type: 'integer', description: 'Filtered only — how many matched contracts have an amount that the sums add, i.e. the denominator behind `avgValue`.' },
           avgValueBasis: { type: 'string', description: 'Filtered only.', example: 'contracts with a recorded amount' },
           topSuppliersValueBasis: { type: 'string', description: 'Filtered only.', example: 'each supplier adds up its own awards, not the whole purchase' },
         },

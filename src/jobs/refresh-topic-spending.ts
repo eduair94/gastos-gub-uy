@@ -161,6 +161,7 @@ async function findCandidates(topic: SpendingTopic, limit: number | null): Promi
   const rx = topicRegex(topic);
   const codes = topic.catalogCodes.map(c => c.code);
   const filter = {
+    ...WITHOUT_AMENDMENTS,
     $or: [
       { "tender.title": rx },
       { "tender.description": rx },
@@ -190,7 +191,7 @@ async function findCandidates(topic: SpendingTopic, limit: number | null): Promi
     "awards.items.description": 1,
     "awards.items.classification": 1,
     "amount.primaryAmount": 1,
-  }).lean<RawRelease[]>();
+  }).hint({ $natural: 1 }).lean<RawRelease[]>(); // El filtro por texto lee todo. Por el índice de `tag` tarda 17 veces más.
 
   if (limit) q.limit(limit);
   return q.maxTimeMS(15 * 60 * 1000);
@@ -474,12 +475,9 @@ async function runTopic(topic: SpendingTopic, opts: Options): Promise<void> {
       },
     });
   }
-  // One row per COMPRA, not per release. A compra shows up several times in
-  // `releases` (the award, then each ajuste/aclaración), and every version can carry
-  // its own `amount.primaryAmount` — summing them double-counts the contract. Keep the
-  // largest amount, which is the reconciled figure once
-  // src/jobs/reconcile-award-amendments.ts has folded the corrections in. Deterministic
-  // on purpose: a "last write wins" upsert made the published total depend on cursor order.
+  // Una fila por COMPRA. El llamado y la adjudicación son dos registros con el mismo ocid, y los dos
+  // pueden traer monto. Queda el mayor. Los ajustes ya no llegan acá: uno con el precio mal cargado
+  // ganaba por ser el mayor. La regla es fija para que el total no dependa del orden de lectura.
   const byOcid = new Map<string, { raw: RawRelease; doc: ITopicContract }>();
   for (const c of candidates) {
     const prev = byOcid.get(c.doc.ocid);

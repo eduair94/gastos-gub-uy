@@ -11,9 +11,8 @@
  * The correction is published as a SEPARATE release `ajuste_adjudicacion-<ajusteId>`
  * (tag `awardUpdate`), sharing the same `ocid` and the same award id.
  *
- * Every money consumer in this codebase filters `tag: 'award'` (contracts explorer,
- * dashboard stats, anomaly baselines, product/provider analytics, webhooks). None
- * of them sum `awardUpdate`. So the correction is invisible: aggregations keep
+ * No money consumer sums `awardUpdate`: it filters `tag: 'award'` or uses `WITHOUT_AMENDMENTS`
+ * (shared/utils/award-amounts.ts). So the correction is invisible: aggregations keep
  * summing the stale, inflated award, and the single-contract page (keyed on the
  * `adjudicacion-<id>` release) shows the wrong figure.
  *

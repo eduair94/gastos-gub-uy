@@ -22,7 +22,7 @@
  * number, and a Spanish/English sentence describing all of it.
  *
  * Run: `npm run refresh-spending-trend` (add `--ai` to have Gemini rewrite the
- * generated sentences; the numbers are always ours). Monthly on the cron
+ * generated sentences; the numbers are always ours). Daily on the cron
  * server. Read-only over `releases`; writes only `spending_trend`.
  */
 import { Types } from 'mongoose'
@@ -418,7 +418,8 @@ async function run(): Promise<void> {
   const overrides = await ReleaseModel.find(
     { ...WITHOUT_AMENDMENTS, 'amount.verifiedOverride': { $exists: true } },
     { ocid: 1, date: 1, 'buyer.id': 1, 'buyer.name': 1, 'amount.primaryAmount': 1 },
-  ).lean()
+    // Sin esto Mongo entra por el índice de `tag` y lee casi todo salteado: 70 s contra 4 s.
+  ).hint({ $natural: 1 }).lean()
 
   /** Own-month UYU for a totalAmounts map. `null` currencies are reported back. */
   const nominalOf = (

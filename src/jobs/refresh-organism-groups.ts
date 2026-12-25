@@ -62,7 +62,7 @@ async function run(): Promise<void> {
         _id: '$buyer.id',
         total: { $sum: { $cond: [pricedCapped, '$amount.primaryAmount', 0] } },
         contracts: { $sum: { $cond: [pricedCapped, 1, 0] } },
-        excluded: { $sum: { $cond: [{ $gt: ['$amount.primaryAmount', CORRUPT_CEIL] }, 1, 0] } },
+        excluded: { $sum: { $cond: [{ $and: [{ $not: IS_AMENDMENT }, { $gt: ['$amount.primaryAmount', CORRUPT_CEIL] }] }, 1, 0] } },
         minYear: { $min: '$sourceYear' },
         maxYear: { $max: '$sourceYear' },
       },

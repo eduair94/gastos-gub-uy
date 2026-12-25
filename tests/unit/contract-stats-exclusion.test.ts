@@ -25,6 +25,8 @@ ok("la respuesta informa lo que dejó afuera", /excluded: \{ count: .*, value: /
 
 // Una concesión de $ 956 M que Montevideo cobra bajaba su «gasto» de 2025.
 assert.deepEqual(SPENT_AMOUNT, { $cond: [{ $or: [IS_IMPOSSIBLE, IS_INCOME, IS_AMENDMENT] }, null, "$amount.primaryAmount"] });
+ok("la respuesta cuenta los ajustes que no sumó", /amendments: \{ count: /.test(stats));
+ok("la mediana usa la regla del gasto", /amount: SPENT_AMOUNT \}/.test(stats) && /stage !== 'awardUpdate'/.test(stats));
 ok("la respuesta informa lo que el organismo cobra", /income: \{ count: .*, value: Math\.abs/.test(stats));
 
 // El 24-12-2026 el histograma sumaba 2.240.299 compras al lado de «1.448.499 contratos».
@@ -55,6 +57,6 @@ const explorer = readFileSync(join(SERVER, "..", "pages", "contracts", "index.vu
 ok("con un filtro puesto, el explorador no pide un filtro", /narrowed\.value \? 'contracts\.tooManyToTotal' : 'contracts\.needFilter'/.test(explorer));
 // Un total de 0 y un pedido que falló no son «demasiadas compras».
 ok("sin respuesta de la API, el explorador no explica nada", /total === undefined \|\| count\.value === 0\) return null/.test(explorer));
-ok("un total de 0 dice que falta el monto", /total === 0\) return [^\n]*contracts\.noAmountOnRecord/.test(explorer));
+ok("un total de 0 dice que falta el monto", /total === 0\) return [^\n]*amendments\?\.count \? [^\n]*contracts\.noAmountOnRecord/.test(explorer));
 
 if (failed) process.exit(1);

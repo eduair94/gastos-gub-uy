@@ -39,6 +39,7 @@ import { supplierPath } from '#shared/utils/supplier-path'
  */
 import { organismAliases } from '#shared/news-search'
 import { toQueryListParam } from '#shared/utils/query-list'
+import { SPENDING_STAGES } from '#shared/utils/release-stages'
 
 interface BuyerDetail {
   buyerId: string
@@ -105,6 +106,8 @@ const [
   useFetch<any>('/api/contracts', {
     query: computed(() => ({
       buyerIds: buyerId.value,
+      // Un ajuste repite su adjudicación. Uno con el precio por mil encabezaba la ficha de ANCAP con $ 10.850 M.
+      tag: toQueryListParam(SPENDING_STAGES),
       limit: 8,
       sortBy: 'amount',
       sortOrder: 'desc',
