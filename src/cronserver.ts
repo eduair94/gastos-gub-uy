@@ -1332,6 +1332,24 @@ class CronServer {
     );
     this.logger.info(`Organism news refresh scheduled with expression: ${organismNewsExpression} (Uruguay timezone)`);
 
+    // El contacto que es de otra empresa sale de la ficha. Los buscadores de contactos agregan datos
+    // todo el día, y cuántas empresas comparten un sitio sólo se sabe mirando la colección entera.
+    const foreignContactsExpression = "35 5 * * *";
+    cron.schedule(
+      foreignContactsExpression,
+      async () => {
+        try {
+          this.logger.info("Starting foreign-contacts cleanup...");
+          await this.runJobProcess("jobs/clean-foreign-contacts");
+          this.logger.info("Foreign-contacts cleanup completed successfully");
+        } catch (error) {
+          this.logger.error("Foreign-contacts cleanup failed:", error instanceof Error ? error : String(error));
+        }
+      },
+      { timezone: "America/Montevideo" }
+    );
+    this.logger.info(`Foreign-contacts cleanup scheduled with expression: ${foreignContactsExpression} (Uruguay timezone)`);
+
     // Year-over-year spending decomposition, Sundays at 04:00 (~170s) — after the two
     // rollups above so the three heavy full-collection scans never overlap. Rebuilds
     // spending_trend, which /analytics/evolucion-gasto reads. `--ai` is deliberately NOT

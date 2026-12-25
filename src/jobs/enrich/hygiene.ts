@@ -14,6 +14,8 @@ const ROLE_LOCALS = new Set([
 const JUNK_DOMAINS = new Set([
   "example.com", "example.org", "email.com", "test.com", "sentry.io",
   "domain.com", "yourdomain.com", "empresa.com", "databasesets.com",
+  "dominio.com", "tudominio.com", "mydomain.com", "misitio.com", "mysite.com", "company.com", "company.site",
+  "yourcompany.com", "yourbusiness.com", "correo.com", "address.com", "datos.nop",
 ]);
 
 export function normalizeEmail(raw: string): string | null {
@@ -38,7 +40,12 @@ export function isJunkEmail(email: string): boolean {
   if (JUNK_DOMAINS.has(d)) return true;
   // obvious placeholders
   if (/^(no-?reply|noreply|donotreply)@/.test(email)) return true;
-  if (/@(sentry|wixpress)\./.test(email)) return true;
+  // Claves de Sentry que las páginas de Wix llevan en el código: 705 empresas tenían la misma.
+  if (/[@.](sentry|wixpress|sentry-next)\./.test(email) || /^[0-9a-f]{24,}@/.test(email)) return true;
+  // Textos de ejemplo de una plantilla: «correo@dominio.com», «tu.email@ejemplo.com».
+  if (/^(ejemplo|example|mail\.ejemplo|sample|usuario|user|nombre|name|your|you|su|tu)@/.test(email)) return true;
+  if (/^(tu|su|your)[-._]?(correo|e?mail|nombre|name)@/.test(email)) return true;
+  if (/@([a-z0-9-]+\.)?(ejemplo|example)\./.test(email)) return true;
   return false;
 }
 

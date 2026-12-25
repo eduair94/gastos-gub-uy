@@ -105,6 +105,8 @@ export interface ISupplierContact {
   /** Independent Google Maps checkpoint so fast Maps passes do not skip Crawl4AI work. */
   mapsEnrichedAt: Date | null;
   mapsEnrichmentVersion: number;
+  /** Contacto de otra empresa, apartado por clean-foreign-contacts. Nunca se publica. */
+  foreignContact?: Record<string, unknown> | null | undefined;
 }
 
 const EmailEntrySchema = new Schema<IEmailEntry>({
@@ -189,6 +191,7 @@ const SupplierContactSchema = new Schema<ISupplierContact>({
   enrichmentVersion: { type: Number, default: 0 },
   mapsEnrichedAt: { type: Date, default: null },
   mapsEnrichmentVersion: { type: Number, default: 0 },
+  foreignContact: { type: Schema.Types.Mixed, default: null },
 }, { timestamps: true, collection: "supplier_contacts" });
 
 // Declared for parity; BUILT by scripts/ensure-indexes.ts (autoIndex is off).
