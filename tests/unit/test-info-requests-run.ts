@@ -1,0 +1,210 @@
+/**
+ * El job de los pedidos de información, con una base y un correo en memoria.
+ *
+ *   npx tsx tests/unit/test-info-requests-run.ts
+ */
+import type { RequestAuthority } from "../../shared/info-requests/authorities";
+import type { Candidate, RequestPurchase } from "../../shared/info-requests/select";
+import type { RequestStatus } from "../../shared/info-requests/state";
+import { toCandidate } from "../../src/jobs/info-requests/candidate";
+import { renderNotice } from "../../src/jobs/info-requests/notices";
+import { closeStale, type Deps, type NoticeKind, notifyPending, remindOverdue, selectRequests, sendDue, type StoredRequest } from "../../src/jobs/info-requests/run";
+import type { OwnerLetter, OwnerSendResult } from "../../src/services/owner-mailer";
+
+let failed = 0;
+function check(name: string, condition: boolean, detail: unknown = ""): void {
+  if (!condition) failed++;
+  (condition ? console.log : console.error)(`  ${condition ? "✓" : "✗"} ${name}${condition ? "" : ` -> ${JSON.stringify(detail)}`}`);
+}
+
+const purchase = (compraId: string, ...findings: string[]): RequestPurchase => ({
+  compraId,
+  releaseId: `adjudicacion-${compraId}`,
+  organism: "OSE",
+  suppliers: ["PROVEEDOR S A"],
+  officialUrl: `https://www.comprasestatales.gub.uy/consultas/detalle/id/${compraId}`,
+  excessUyu: 50_000,
+  items: findings.map(f => ({ anomalyId: f, description: `ARTICULO ${f}`, unitPrice: 10, currency: "UYU" })),
+});
+const AUTHORITIES: Record<string, RequestAuthority> = { 66: { name: "OSE", channel: "email", address: "pasiva@ose.test", sourceUrl: "https://ose.test", verifiedAt: "2026-12-25" } };
+const IDENTITY = { name: "NOMBRE-SECRETO", idNumber: "CEDULA-SECRETA", address: "DOMICILIO-SECRETO", contact: "CONTACTO-SECRETO" };
+const TUESDAY_9 = "2027-01-12T12:00:30Z";
+const WEDNESDAY_10 = "2027-01-13T13:00:05Z";
+
+function world(purchases = [purchase("1", "a"), purchase("2", "b")]) {
+  const w = {
+    clock: new Date(TUESDAY_9),
+    candidates: purchases.map((p): Candidate => ({ authorityKey: "66", purchase: p })),
+    rows: [] as StoredRequest[],
+    letters: [] as OwnerLetter[],
+    notices: [] as { kind: NoticeKind; status: RequestStatus; text: string }[],
+    noticeWorks: true,
+    ready: true,
+    outcome: (): Promise<OwnerSendResult> => Promise.resolve({ outcome: "sent", messageId: "m" }),
+    deps: null as unknown as Deps,
+  };
+  const pick = (f: (r: StoredRequest) => boolean) => Promise.resolve(w.rows.filter(f).map(r => structuredClone(r)));
+  w.deps = {
+    now: () => w.clock,
+    authorities: AUTHORITIES,
+    identity: IDENTITY,
+    log: () => {},
+    collect: () => Promise.resolve(structuredClone(w.candidates)),
+    letters: {
+      ready: () => Promise.resolve(w.ready),
+      send: (l) => {
+        w.letters.push(l);
+        return w.outcome();
+      },
+    },
+    notify: (kind, r) => {
+      if (w.noticeWorks) w.notices.push({ kind, status: r.status, text: JSON.stringify([r, renderNotice(kind, r, a => `https://sitio.test/${a}`)]) });
+      return Promise.resolve(w.noticeWorks);
+    },
+    store: {
+      prior: () => pick(() => true),
+      asked: ids => Promise.resolve(new Set(w.rows.flatMap(r => r.purchases.map(p => p.compraId)).filter(id => ids.includes(id)))),
+      insert: (r) => {
+        w.rows.push({ ...structuredClone(r), id: String(w.rows.length + 1) });
+        return Promise.resolve(true);
+      },
+      unnotified: () => pick(r => r.status === "scheduled" && !r.notifiedAt),
+      due: now => pick(r => r.status === "scheduled" && !!r.sendAfter && r.sendAfter <= now),
+      stale: before => pick(r => r.status === "sending" && !!r.sendingAt && r.sendingAt < before),
+      pastDue: today => pick(r => r.status === "sent" && !!r.dueAt && r.dueAt < today && !r.overdueNoticeAt),
+      update: (id, from, patch) => {
+        const row = w.rows.find(r => r.id === id && r.status === from);
+        if (row) Object.assign(row, structuredClone(patch));
+        return Promise.resolve(!!row);
+      },
+    },
+  };
+  return w;
+}
+async function scheduled(purchases?: RequestPurchase[]) {
+  const w = world(purchases);
+  await selectRequests(w.deps);
+  await notifyPending(w.deps);
+  return w;
+}
+
+async function main() {
+  console.log("🧪 aviso y espera");
+  let w = await scheduled();
+  check("un pedido con las dos compras, avisado", w.rows.length === 1 && w.rows[0]!.purchases.length === 2 && w.notices.length === 1);
+  await selectRequests(w.deps);
+  check("una compra pedida no entra otra vez", w.rows.length === 1);
+  await sendDue(w.deps);
+  w.clock = new Date("2027-01-13T12:00:05Z");
+  await sendDue(w.deps);
+  check("no sale antes de las 24 horas", w.letters.length === 0);
+  w.clock = new Date(WEDNESDAY_10);
+  await sendDue(w.deps);
+  await sendDue(w.deps);
+  check("sale una vez", w.letters.length === 1 && w.rows[0]!.status === "sent", w.rows[0]);
+  check("va a la dirección del organismo, con identificador estable", w.letters[0]!.to === "pasiva@ose.test" && w.letters[0]!.messageId.includes("1"));
+  check("el plazo son 20 días hábiles", w.rows[0]!.dueAt === "2027-02-12", w.rows[0]!.dueAt);
+
+  console.log("🧪 identidad");
+  check("la carta lleva la identidad", Object.values(IDENTITY).every(v => w.letters[0]!.text.includes(v)));
+  check("ni la base ni los avisos la llevan", !/SECRET/.test(JSON.stringify([w.rows, w.notices])));
+
+  console.log("🧪 aviso que falla");
+  w = world();
+  w.noticeWorks = false;
+  await selectRequests(w.deps);
+  check("dice que el aviso falló", await notifyPending(w.deps).then(() => false, () => true));
+  w.clock = new Date("2027-01-14T13:00:00Z");
+  await sendDue(w.deps);
+  check("sin aviso no sale", w.letters.length === 0 && !w.rows[0]!.notifiedAt);
+  w.noticeWorks = true;
+  await notifyPending(w.deps);
+  check("las 24 horas cuentan desde el aviso que llegó", w.rows[0]!.sendAfter?.toISOString() === "2027-01-15T13:00:00.000Z", w.rows[0]!.sendAfter);
+
+  console.log("🧪 cambios antes de salir");
+  w = await scheduled([purchase("1", "a", "a2"), purchase("2", "b")]);
+  w.candidates = [{ authorityKey: "66", purchase: purchase("1", "a") }];
+  w.clock = new Date(WEDNESDAY_10);
+  await sendDue(w.deps);
+  const text = w.letters[0]!.text;
+  check("sale sólo lo que sigue sin explicación", text.includes("N.º 1") && text.includes("ARTICULO a.") && !text.includes("ARTICULO a2") && !text.includes("N.º 2"), text);
+  w = await scheduled();
+  w.candidates = [];
+  w.clock = new Date(WEDNESDAY_10);
+  await sendDue(w.deps);
+  check("sin compras se cancela y avisa", w.letters.length === 0 && w.rows[0]!.status === "cancelled" && w.notices.at(-1)!.status === "cancelled");
+  w = await scheduled();
+  w.rows[0]!.status = "cancelled";
+  w.clock = new Date(WEDNESDAY_10);
+  await sendDue(w.deps);
+  check("un cancelado no sale", w.letters.length === 0);
+
+  console.log("🧪 fallas del envío");
+  for (const [name, outcome, status] of [
+    ["rechazado", () => Promise.resolve({ outcome: "rejected", code: "EENVELOPE 550" } as const), "failed"],
+    ["dudoso", () => Promise.resolve({ outcome: "unknown", code: "ETIMEDOUT" } as const), "uncertain"],
+    ["excepción", () => Promise.reject(new Error("x")), "uncertain"],
+  ] as [string, () => Promise<OwnerSendResult>, RequestStatus][]) {
+    w = await scheduled();
+    w.outcome = outcome;
+    w.clock = new Date(WEDNESDAY_10);
+    await sendDue(w.deps);
+    await sendDue(w.deps);
+    check(`${name}: queda ${status}, avisa y no reintenta`, w.rows[0]!.status === status && w.letters.length === 1 && w.notices.at(-1)!.kind === "problem", w.rows[0]);
+  }
+  w = await scheduled();
+  w.clock = new Date(WEDNESDAY_10);
+  const both = await Promise.all([sendDue(w.deps), sendDue(w.deps)]);
+  check("dos corridas a la vez mandan una carta", w.letters.length === 1, both);
+  w = await scheduled();
+  w.ready = false;
+  w.clock = new Date(WEDNESDAY_10);
+  check("sin conexión no toma el pedido", await sendDue(w.deps).then(() => false, () => true) && w.rows[0]!.status === "scheduled");
+  w.rows[0]!.status = "sending";
+  w.rows[0]!.sendingAt = new Date("2027-01-13T12:20:00Z");
+  w.ready = true;
+  await closeStale(w.deps);
+  await sendDue(w.deps);
+  check("un envío cortado queda dudoso y no se repite", w.rows[0]!.status === "uncertain" && w.letters.length === 0);
+
+  console.log("🧪 horario y plazo");
+  w = await scheduled();
+  for (const at of ["2027-01-16T13:00:00Z", "2027-01-13T23:00:00Z", "2027-02-08T13:00:00Z"]) {
+    w.clock = new Date(at);
+    await sendDue(w.deps);
+  }
+  check("no sale un sábado, de noche ni en carnaval", w.letters.length === 0);
+  w.clock = new Date(WEDNESDAY_10);
+  await sendDue(w.deps);
+  w.clock = new Date("2027-02-12T15:00:00Z");
+  await remindOverdue(w.deps);
+  check("el último día todavía está en plazo", w.notices.at(-1)!.kind === "sent");
+  w.clock = new Date("2027-02-15T15:00:00Z");
+  await remindOverdue(w.deps);
+  await remindOverdue(w.deps);
+  check("vencido avisa una vez y no cambia el estado", w.notices.filter(n => n.kind === "due").length === 1 && w.rows[0]!.status === "sent");
+
+  console.log("🧪 de la anomalía al caso");
+  const anomaly = {
+    releaseId: "adjudicacion-1", dataVersion: "c1", detectedValue: 300, currency: "USD", expectedRange: { max: 100 },
+    metadata: { supplierName: "P", itemQuantity: 10, itemClassification: { description: "GUANTE" } },
+    aiVerdict: { dataVersion: "c1", scoredAt: new Date("2027-01-01T00:00:00Z") },
+  };
+  const release = { id: "adjudicacion-1", ocid: "ocds-yfs5dr-1", date: new Date("2026-10-05T00:00:00Z"), buyer: { id: "3-1", name: "Dirección General de Secretaría de Estado" } };
+  const rates = { byMonth: { "2026-10": { usd: 40 } }, latestUi: null };
+  const now = new Date(TUESDAY_9);
+  const c = toCandidate(anomaly, release, "OBJETO", rates, now);
+  check("pasa el exceso a pesos del mes de la compra", c?.purchase.excessUyu === 80_000, c);
+  check("la clave es la autoridad y el nombre dice el ministerio", c?.authorityKey === "3" && c.purchase.organism.startsWith("Ministerio de Defensa"), c);
+  check("sin cotización no entra", toCandidate(anomaly, release, "", { byMonth: {}, latestUi: null }, now) === null);
+  check("con un veredicto viejo no entra", toCandidate({ ...anomaly, dataVersion: "c2" }, release, "", rates, now) === null);
+  check("sin número de compra no entra", toCandidate(anomaly, { ...release, ocid: undefined }, "", rates, now) === null);
+  check("una cantidad en cero vale uno", toCandidate({ ...anomaly, currency: "UYU", detectedValue: 30_100, metadata: { ...anomaly.metadata, itemQuantity: 0 } }, release, "", rates, now)?.purchase.excessUyu === 30_000);
+
+  if (failed) {
+    console.error(`\n❌ ${failed} fallas`);
+    process.exit(1);
+  }
+  console.log("\n✅ job de pedidos");
+}
+void main();

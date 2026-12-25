@@ -204,3 +204,25 @@ export function renderVerifyEmail(params: VerifyEmailParams): RenderedEmail {
 <p style="margin:0"><a href="${esc(params.verifyUrl)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:${CELESTE};color:#fff;font-weight:700;font-size:15px;text-decoration:none">${action}</a></p>`;
   return { subject, html: page(inner, params.appBaseUrl, foot), text: `${intro}\n\n${params.verifyUrl}\n\n${foot}` };
 }
+
+export interface PlainEmailParams {
+  subject: string;
+  lead: string;
+  links: { label: string; url: string }[];
+  /** Texto que se muestra tal cual, con sus saltos de línea. */
+  quote: string;
+  foot: string;
+  appBaseUrl?: string | undefined;
+}
+
+/** Un aviso interno: una frase, sus enlaces y un texto citado. */
+export function renderPlainEmail(p: PlainEmailParams): RenderedEmail {
+  const base = p.appBaseUrl ?? "https://conlatuya.checkleaked.cc";
+  const links = p.links.map(l => `<a href="${esc(l.url)}" style="display:inline-block;margin:0 10px 10px 0;padding:9px 14px;border:1px solid ${CELESTE};border-radius:8px;color:${CELESTE};text-decoration:none;font-weight:600;font-size:14px">${esc(l.label)}</a>`).join("");
+  return {
+    subject: p.subject,
+    html: page(`<p style="margin:0 0 16px;font-size:15px;line-height:1.5">${esc(p.lead)}</p>${links}
+<div style="margin-top:12px;padding:14px 16px;border:1px solid ${RULE};border-radius:10px;white-space:pre-wrap;font-size:13px;line-height:1.5">${esc(p.quote)}</div>`, base, esc(p.foot)),
+    text: [p.lead, ...p.links.map(l => `${l.label}: ${l.url}`), "---", p.quote].join("\n\n"),
+  };
+}

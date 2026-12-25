@@ -86,3 +86,19 @@ InfoRequestSchema.index({ authorityKey: 1, createdAt: -1 });
 export const InfoRequestModel: Model<IInfoRequest>
   = (mongoose.models.InfoRequest as Model<IInfoRequest>)
     || mongoose.model<IInfoRequest>("InfoRequest", InfoRequestSchema);
+
+/**
+ * Escribe sólo si el pedido sigue en el estado `from`. Devuelve si escribió.
+ *
+ * El job y los enlaces del dueño escriben la misma fila: gana uno. `undefined` borra el campo.
+ */
+export async function updateInfoRequest(id: string, from: RequestStatus, patch: Partial<IInfoRequest>): Promise<boolean> {
+  const entries = Object.entries(patch);
+  const set = entries.filter(([, value]) => value !== undefined);
+  const unset = entries.filter(([, value]) => value === undefined).map(([key]) => [key, 1] as const);
+  const result = await InfoRequestModel.updateOne({ _id: id, status: from }, {
+    ...(set.length ? { $set: Object.fromEntries(set) } : {}),
+    ...(unset.length ? { $unset: Object.fromEntries(unset) } : {}),
+  });
+  return result.matchedCount === 1;
+}

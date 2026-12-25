@@ -11,6 +11,9 @@ const HOUR_MS = 3_600_000;
 const FIRST_HOUR = 9;
 const LAST_HOUR = 17;
 
+/** El plazo del art. 15 de la ley 18.381, en días hábiles. La prórroga suma otro igual. */
+export const REQUEST_DAYS = 20;
+
 const FIXED = new Set(["01-01", "01-06", "05-01", "06-19", "07-18", "08-25", "11-02", "12-25"]);
 /** Feriados que la Ley 16.805 corre al lunes. */
 const MOVABLE = ["04-19", "05-18", "10-12"];

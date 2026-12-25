@@ -66,6 +66,7 @@ class CronServer {
   private isOpenCallsRunning: boolean = false;
   private remindersStatus: CronJobStatus;
   private isRemindersRunning: boolean = false;
+  private isInfoRequestsRunning: boolean = false;
   private digestStatus: CronJobStatus;
   private isDigestRunning: boolean = false;
   // Weekly public blog issue + subscribed-user email/Web Push delivery.
@@ -922,6 +923,14 @@ class CronServer {
       { timezone: "America/Montevideo" }
     );
     this.logger.info(`Deadline reminders scheduled with expression: ${remindersExpression} (Uruguay timezone)`);
+
+    // Pedidos automáticos de información (Ley 18.381). A las 9 elige casos, después del detector
+    // (04:15) y su triage. Cada hora hasta las 17 envía los que ya cumplieron las 24 horas del aviso.
+    // Apagado salvo INFO_REQUESTS_ENABLED=true.
+    for (const [expression, args] of [["0 9 * * 1-5", ["--select", "--send"]], ["0 10-17 * * 1-5", ["--send"]]] as const) {
+      cron.schedule(expression, () => this.runInfoRequestsJob([...args]), { timezone: "America/Montevideo" });
+      this.logger.info(`Information requests scheduled with expression: ${expression} (Uruguay timezone)`);
+    }
 
     // Daily alert digest at 08:00 (for frequency:'daily' users).
     const digestExpression = "0 8 * * *";
@@ -2067,6 +2076,21 @@ class CronServer {
   }
 
   /** Daily deadline reminders for saved calls approaching their close date. */
+  private async runInfoRequestsJob(args: string[]): Promise<void> {
+    if (this.isInfoRequestsRunning) {
+      this.logger.warn("Skipping information requests - already running");
+      return;
+    }
+    this.isInfoRequestsRunning = true;
+    try {
+      await this.runJobProcess("jobs/info-requests", args);
+    } catch (error) {
+      this.logger.error("Information requests failed:", error instanceof Error ? error : String(error));
+    } finally {
+      this.isInfoRequestsRunning = false;
+    }
+  }
+
   private async runRemindersJob(): Promise<void> {
     if (this.isRemindersRunning) {
       this.logger.warn("Skipping reminders - already running");

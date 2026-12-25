@@ -1,0 +1,150 @@
+#!/usr/bin/env tsx
+
+/**
+ * Pedidos automáticos de información (Ley 18.381) sobre compras con un precio sin explicación.
+ *
+ * Firma el dueño. Recibe un aviso y tiene 24 horas para cancelar. Después el pedido sale solo, desde
+ * su buzón. Los pasos y sus reglas están en `info-requests/run.ts`.
+ *
+ *   npm run info-requests -- --dry-run          # muestra qué pediría hoy; no escribe ni envía
+ *   npm run info-requests -- --test-to-owner    # manda una carta de ejemplo al dueño; no toca la base
+ *   npm run info-requests -- --select --send    # lo que corre el cron
+ *   npm run info-requests -- --release=<id>     # libera un pedido rebotado, con la dirección actual
+ *
+ * Sin INFO_REQUESTS_ENABLED=true, `--select` se comporta como `--dry-run` y `--send` no hace nada.
+ */
+import "../../shared/config"; // carga el .env
+import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
+import { createLinkToken } from "../../shared/alerts/link-token";
+import { buildAnomalyRequest } from "../../shared/info-request";
+import { REQUEST_AUTHORITIES } from "../../shared/info-requests/authorities";
+import { InfoRequestModel } from "../../shared/models/info_request";
+import { createMailer } from "../services/mailer";
+import { createOwnerMailer, ownerIdentityFromEnv, signLetter } from "../services/owner-mailer";
+import { appBaseUrl } from "./alerts/dispatch";
+import { collectCandidates } from "./info-requests/collect";
+import { renderNotice } from "./info-requests/notices";
+import { closeStale, type Deps, notifyPending, planToday, remindOverdue, selectRequests, sendDue } from "./info-requests/run";
+import { infoRequestStore } from "./info-requests/store";
+
+/** Más que el plazo con su prórroga: el enlace del aviso sirve hasta el final. */
+const LINK_TTL_SEC = 180 * 86_400;
+const REQUIRED = [
+  "INFO_REQUESTS_OWNER_NAME", "INFO_REQUESTS_OWNER_ID", "INFO_REQUESTS_OWNER_ADDRESS", "INFO_REQUESTS_OWNER_CONTACT",
+  "INFO_REQUESTS_SMTP_HOST", "INFO_REQUESTS_SMTP_USER", "INFO_REQUESTS_SMTP_PASS",
+  "INFO_REQUESTS_NOTICE_EMAIL", "INFO_REQUESTS_LINK_SECRET",
+] as const;
+
+const log = (message: string) => console.log(`[info-requests] ${message}`);
+
+function owner() {
+  const missing = REQUIRED.filter(name => !process.env[name]?.trim());
+  const identity = ownerIdentityFromEnv(process.env);
+  const letters = createOwnerMailer(process.env);
+  if (missing.length || !identity || !letters) throw new Error(`falta configurar: ${missing.join(", ")}`);
+  return { identity, letters, email: process.env.INFO_REQUESTS_NOTICE_EMAIL!, secret: process.env.INFO_REQUESTS_LINK_SECRET! };
+}
+
+function realDeps(): Deps {
+  const { identity, letters, email, secret } = owner();
+  const mailer = createMailer();
+  return {
+    now: () => new Date(),
+    authorities: REQUEST_AUTHORITIES,
+    identity,
+    letters,
+    store: infoRequestStore,
+    collect: () => collectCandidates(new Date()),
+    async notify(kind, r) {
+      const notice = renderNotice(kind, r, action =>
+        `${appBaseUrl()}/pedidos/accion?token=${encodeURIComponent(createLinkToken(`${r.id}:${action}`, secret, LINK_TTL_SEC))}`);
+      return (await mailer.send({ to: email, ...notice })).ok;
+    },
+    log,
+  };
+}
+
+async function dryRun(): Promise<void> {
+  const started = Date.now();
+  const candidates = await collectCandidates(new Date());
+  const seconds = ((Date.now() - started) / 1000).toFixed(1);
+  log(`${candidates.length} casos pasan el filtro, leídos en ${seconds} s`);
+  for (const c of candidates) {
+    const authority = REQUEST_AUTHORITIES[c.authorityKey];
+    log(`  ${c.purchase.compraId} ${c.purchase.organism} · canal: ${authority?.channel ?? "sin verificar"} · exceso $ ${Math.round(c.purchase.excessUyu)}`);
+  }
+  const plan = await planToday({ now: () => new Date(), authorities: REQUEST_AUTHORITIES, store: infoRequestStore, collect: () => Promise.resolve(candidates) });
+  for (const r of plan) log(`pediría a ${r.authorityName}:\n${r.title}\n\n${r.body}\n`);
+}
+
+async function testToOwner(): Promise<void> {
+  const { identity, letters, email } = owner();
+  const letter = buildAnomalyRequest("Organismo de prueba", [{
+    compraId: "0000000", releaseId: "prueba", organism: "Unidad de prueba", suppliers: ["PROVEEDOR DE PRUEBA"],
+    officialUrl: "https://www.comprasestatales.gub.uy/", excessUyu: 0,
+    items: [{ anomalyId: "prueba", description: "ARTÍCULO DE PRUEBA", unitPrice: 100, currency: "UYU" }],
+  }]);
+  const result = await letters.send({
+    to: email, subject: `[PRUEBA] ${letter.title}`, text: signLetter(letter.body, identity),
+    messageId: `<prueba-${Date.now()}@conlatuya.checkleaked.cc>`,
+  });
+  log(`prueba al dueño: ${result.outcome}${"code" in result ? ` (${result.code})` : ""}`);
+  if (result.outcome !== "sent") process.exitCode = 1;
+}
+
+async function release(id: string): Promise<void> {
+  const request = await InfoRequestModel.findOne({ _id: id, status: "failed" }).lean();
+  const address = request && REQUEST_AUTHORITIES[request.authorityKey]?.address;
+  if (!address) throw new Error("no hay un pedido rebotado con ese id, o el organismo no tiene dirección");
+  await infoRequestStore.update(id, "failed", {
+    status: "scheduled", address, notifiedAt: undefined, sendAfter: undefined, sentAt: undefined, dueAt: undefined, overdueNoticeAt: undefined, lastError: undefined,
+  });
+  log(`pedido ${id} liberado: se avisa otra vez en la próxima corrida`);
+}
+
+/** Un paso que falla no frena a los demás. La corrida termina con error igual. */
+async function runSteps(steps: ((d: Deps) => Promise<number>)[]): Promise<void> {
+  const deps = realDeps();
+  const errors: string[] = [];
+  for (const step of steps) {
+    try {
+      await step(deps);
+    }
+    catch (err) {
+      errors.push(`${step.name}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  if (errors.length) throw new Error(errors.join(" | "));
+}
+
+async function main(): Promise<void> {
+  const args = process.argv.slice(2);
+  const enabled = process.env.INFO_REQUESTS_ENABLED === "true";
+  const has = (flag: string) => args.includes(flag);
+  const releaseId = args.find(a => a.startsWith("--release="))?.slice("--release=".length);
+
+  if (has("--test-to-owner")) return await testToOwner();
+  if (!enabled && !has("--dry-run") && !has("--select") && !releaseId) {
+    log("apagado (INFO_REQUESTS_ENABLED): no hace nada");
+    return;
+  }
+
+  await connectToDatabase();
+  if (releaseId) return await release(releaseId);
+  if (!enabled || has("--dry-run")) return await dryRun();
+  await runSteps([
+    closeStale,
+    ...(has("--select") ? [selectRequests] : []),
+    ...(has("--send") ? [notifyPending, sendDue, remindOverdue] : []),
+  ]);
+}
+
+main()
+  .catch((err) => {
+    console.error(`[info-requests] ${err instanceof Error ? err.message : String(err)}`);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await disconnectFromDatabase().catch(() => {});
+    process.exit();
+  });
