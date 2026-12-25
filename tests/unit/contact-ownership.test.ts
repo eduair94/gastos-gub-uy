@@ -71,4 +71,11 @@ for (const d of declared) assert.equal(splitContact(d, new ContactSharing(declar
 
 assert.equal(splitContact(doc('9', 'MICROCOSMOS S.A', { website: 'null', websiteSource: 'dei' }), sharing).own.website, null)
 
+// Las redes de la plantilla no son de la empresa. Las propias sí, aunque la ficha esté repetida.
+const net = (url: string) => ({ platform: 'instagram', url, label: '', source: 'website', sourceUrl: null }) as ContactFields['socialLinks'][number]
+const wix = ['ALFA SA', 'BETA SA', 'GAMMA SA'].map((n, i) => doc(String(i), n, {
+  socialLinks: [net('https://www.instagram.com/wixstudio'), net(`https://www.instagram.com/${n.split(' ')[0]!.toLowerCase()}uy`)],
+}))
+assert.deepEqual(splitContact(wix[1]!, new ContactSharing(wix)).own.socialLinks.map(l => l.url), ['https://www.instagram.com/betauy'])
+
 console.log('contact-ownership: ok')

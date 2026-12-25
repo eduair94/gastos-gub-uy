@@ -123,10 +123,11 @@ export class ContactSharing {
       ...(site ? [`web:${site}`] : []),
       ...(d.emails ?? []).map(e => `mail:${e.email.toLowerCase()}`),
       ...(d.phones ?? []).filter(p => p.source === "googleMaps").map(p => `tel:${phoneKey(p.phone)}`),
+      ...(d.socialLinks ?? []).map(l => `red:${l.url.toLowerCase()}`),
     ];
   }
 
-  /** `site` es el sitio, o el dominio del correo. Un teléfono no tiene. */
+  /** `site` es el sitio, el dominio del correo o la cuenta de la red. Un teléfono no tiene. */
   isForeign(doc: Pick<ContactFields, "name" | "rut">, key: string, site: string | null): boolean {
     if (site && nameMatchesSite(doc.name, site)) return false;
     const company = phoneKey(doc.rut ?? "") || doc.name;
@@ -160,7 +161,9 @@ export function splitContact(doc: ContactFields, sharing: ContactSharing): {
     (badSite && siteOf(e.sourceUrl) === site)
     || sharing.isForeign(doc, `mail:${e.email.toLowerCase()}`, e.email.slice(e.email.lastIndexOf("@") + 1))
   ));
-  const dropLink = (l: ISocialLink): boolean => badSite && (!l.sourceUrl || siteOf(l.sourceUrl) === site);
+  // La plantilla de un sitio trae las redes de quien la vende: «instagram.com/wixstudio».
+  const dropLink = (l: ISocialLink): boolean => (badSite && (!l.sourceUrl || siteOf(l.sourceUrl) === site))
+    || sharing.isForeign(doc, `red:${l.url.toLowerCase()}`, l.url.toLowerCase().replace(/^https?:\/\/[^/]+\/?/, ""));
 
   const foreign: ForeignContact = {
     website: badSite ? doc.website : null,
