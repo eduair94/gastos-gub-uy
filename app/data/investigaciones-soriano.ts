@@ -16,7 +16,7 @@
  *      vehículos, el cruce con el RUPE y el conteo de resoluciones del Tribunal de Cuentas.
  *
  * TRES COSAS QUE NO SE PUEDEN ESCRIBIR EN ESTA PÁGINA, y por eso están acá arriba:
- *   - Que el Tribunal de Cuentas observó los pagos a talleres. Nuestra copia registra 13
+ *   - Que el Tribunal de Cuentas observó los pagos a talleres. Nuestra copia registra 85
  *     resoluciones por gastos observados de la Intendencia, pero la resolución no dice qué gasto
  *     se observó: ese detalle vive sólo en el PDF de cada expediente.
  *   - Que las empresas del RUPE son los talleres. El cruce es por nombre y departamento. El RUPE
@@ -134,12 +134,12 @@ export const CORPUS = {
   adjudicacionesTalleres: 0,
 }
 
-/** Resoluciones del Tribunal de Cuentas sobre la Intendencia. Nuestra copia llega hasta 2022. */
+/** Resoluciones del Tribunal de Cuentas sobre la Intendencia, de noviembre de 2012 a junio de 2022. Medido el 24-12-2026. */
 export const TCR = {
-  desde: 2018,
+  desde: 2012,
   hasta: 2022,
-  resoluciones: 34,
-  gastosObservados: 13,
+  resoluciones: 130,
+  gastosObservados: 85,
   sobreTalleres: 0,
 }
 
@@ -221,7 +221,7 @@ export const SOR_CONTENT = {
     camionTitle: 'Una entrada al taller cada 21 días',
     camion: [
       'El camión Mercedes Benz de matrícula KOF 0132 entró 96 veces al taller Zubiaurre entre enero de 2021 y julio de 2026. Son 66 meses. El promedio da una entrada cada 21 días.',
-      'El ritmo sube. En 2025 el camión entró 22 veces. En los primeros siete meses de 2026 entró 12 veces. La respuesta detalla tres tipos de reparación repetidos y no cubre el resto de las entradas.',
+      'El ritmo subió en 2025. Entre 2021 y 2024 el camión entró 62 veces, unas 15 por año. En 2025 entró 22 veces. En los primeros siete meses de 2026 entró 12 veces. La respuesta detalla tres tipos de reparación repetidos y no cubre el resto de las entradas.',
       'No es un caso aislado. Otros siete camiones Foton suman entre 62 y 86 reparaciones cada uno en la misma ventana. El intendente Guillermo Besozzi atribuyó la frecuencia del KOF 0132 a la antigüedad del vehículo.',
     ],
     camionQuote: 'En una flota de estas dimensiones existe permanentemente un determinado número de unidades sometidas a servicio, a mantenimiento preventivo o reparación.',
@@ -258,13 +258,14 @@ export const SOR_CONTENT = {
     rupeExtra: 'Ninguno de los tres RUT tiene una sola adjudicación en los 2,17 millones de registros del corpus. Le venden a la Intendencia, que es justamente el comprador que no publica.',
 
     tcrTag: 'El Tribunal de Cuentas',
+    tcrTiles: ['resoluciones sobre la Intendencia', 'por gastos observados'],
     tcrTitle: 'Ya venía observando gasto de la Intendencia',
     tcr: [
-      'Nuestra copia de resoluciones del Tribunal de Cuentas cubre 2018 a 2022. En esa ventana hay 34 resoluciones sobre la Intendencia de Soriano. Trece son por gastos observados o por reiteraciones de gastos observados, trimestre a trimestre.',
+      'Nuestra copia de resoluciones del Tribunal de Cuentas va de noviembre de 2012 a junio de 2022. En esa ventana hay 130 resoluciones sobre la Intendencia de Soriano. Ochenta y cinco son por gastos observados o por su reiteración: una por mes hasta 2018 y una por trimestre después.',
       'La resolución no dice qué gasto se observó. Ese detalle vive sólo en el PDF de cada expediente. No se puede afirmar que el Tribunal observó los pagos a talleres, y esta página no lo afirma.',
     ],
     tcrFindingKicker: 'Lo que no se puede decir',
-    tcrFindingBody: 'Trece resoluciones por gastos observados no son trece observaciones a los talleres. Son trece trimestres en los que la Contadora Delegada informó gastos observados de la Intendencia, sobre cualquier concepto.',
+    tcrFindingBody: 'Ochenta y cinco resoluciones por gastos observados no son 85 observaciones a los talleres. Son 85 informes de la Contadora Delegada sobre gastos observados de la Intendencia, por cualquier concepto.',
 
     ctxTag: 'Contexto',
     ctxTitle: 'La causa judicial del intendente es otro expediente',
@@ -331,7 +332,7 @@ export const SOR_CONTENT = {
     camionTitle: 'One shop visit every 21 days',
     camion: [
       'The Mercedes Benz truck with plate KOF 0132 entered the Zubiaurre shop 96 times between January 2021 and July 2026. That is 66 months. The average is one visit every 21 days.',
-      'The pace rises. In 2025 the truck went in 22 times. In the first seven months of 2026 it went in 12 times. The answer details three repeated repair types and does not cover the remaining visits.',
+      'The pace rose in 2025. Between 2021 and 2024 the truck went in 62 times, about 15 a year. In 2025 it went in 22 times. In the first seven months of 2026 it went in 12 times. The answer details three repeated repair types and does not cover the remaining visits.',
       'It is not an isolated case. Seven other Foton trucks add between 62 and 86 repairs each over the same window. Intendant Guillermo Besozzi attributed the frequency of the KOF 0132 to the vehicle\'s age.',
     ],
     camionQuote: 'In a fleet of these dimensions there is permanently a certain number of units under service, preventive maintenance or repair.',
@@ -368,13 +369,14 @@ export const SOR_CONTENT = {
     rupeExtra: 'None of the three tax IDs has a single award in the 2.17 million records of the corpus. They sell to the departmental government, which is precisely the buyer that does not publish.',
 
     tcrTag: 'The Court of Accounts',
+    tcrTiles: ['rulings on the departmental government', 'on flagged spending'],
     tcrTitle: 'It was already flagging the government\'s spending',
     tcr: [
-      'Our copy of Court of Accounts rulings covers 2018 to 2022. In that window there are 34 rulings on the Soriano departmental government. Thirteen concern flagged spending or repeat spending over a flag, quarter by quarter.',
+      'Our copy of Court of Accounts rulings runs from November 2012 to June 2022. In that window there are 130 rulings on the Soriano departmental government. Eighty-five concern flagged spending or its repetition over a flag: one per month until 2018 and one per quarter after that.',
       'The ruling does not say which spending was flagged. That detail lives only in the PDF of each file. It cannot be claimed that the Court flagged the payments to repair shops, and this page does not claim it.',
     ],
     tcrFindingKicker: 'What cannot be said',
-    tcrFindingBody: 'Thirteen rulings on flagged spending are not thirteen objections to the repair shops. They are thirteen quarters in which the delegate comptroller reported flagged spending by the departmental government, on any item.',
+    tcrFindingBody: 'Eighty-five rulings on flagged spending are not 85 objections to the repair shops. They are 85 reports by the delegate comptroller on flagged spending by the departmental government, on any item.',
 
     ctxTag: 'Context',
     ctxTitle: 'The intendant\'s criminal case is a separate file',

@@ -285,8 +285,8 @@ const leakFacts = computed(() => [
       <InvTiles
         :columns="2"
         :items="[
-          { value: nf.format(TCR.resoluciones), label: cx.tcrTag, sub: `${TCR.desde}–${TCR.hasta}` },
-          { value: nf.format(TCR.gastosObservados), label: cx.tcrFindingKicker, sub: cx.tcrTitle, tone: 'alerta' },
+          { value: nf.format(TCR.resoluciones), label: cx.tcrTiles[0]!, sub: `${TCR.desde}–${TCR.hasta}` },
+          { value: nf.format(TCR.gastosObservados), label: cx.tcrTiles[1]!, sub: `${TCR.desde}–${TCR.hasta}`, tone: 'alerta' },
         ]"
       />
 

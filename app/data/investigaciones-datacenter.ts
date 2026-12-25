@@ -124,7 +124,7 @@ export const DC_CONTENT = {
 
     rastroTag: 'El rastro que sí existe',
     rastroTitle: 'Quince años de decisiones, en el Diario Oficial',
-    rastroIntro: 'Cada eslabón de esta cadena es un documento público. Los cuatro primeros los leímos directo; el último es prensa y va marcado como tal.',
+    rastroIntro: 'Cada eslabón de esta cadena es un documento público. Los cuatro primeros los leímos directo. El quinto está escaneado, y su contenido lo tomamos de la prensa. El último es prensa y va marcado como tal.',
     timeline: {
       zf2009: 'El Poder Ejecutivo autoriza a Parque de las Ciencias S.A. a explotar una zona franca privada bajo la Ley 15.921, en el padrón 46.779 de Canelones.',
       zf2020: 'Primera ampliación: la zona franca pasa de 51 hectáreas 3.469 metros a 80 hectáreas 5.841 metros, sumando ocho padrones que se fusionan en el 47.763. Es el terreno donde se anunció el proyecto.',
@@ -218,7 +218,7 @@ export const DC_CONTENT = {
 
     rastroTag: 'The trail that does exist',
     rastroTitle: 'Fifteen years of decisions, in the Official Gazette',
-    rastroIntro: 'Every link in this chain is a public document. We read the first four directly; the last is press and is labelled as such.',
+    rastroIntro: 'Every link in this chain is a public document. We read the first four directly. The fifth is a scan, and we took its content from the press. The last is press and is labelled as such.',
     timeline: {
       zf2009: 'The Executive authorises Parque de las Ciencias S.A. to run a private free zone under Law 15,921, on plot 46,779 in Canelones.',
       zf2020: 'First expansion: the free zone grows from 51 hectares 3,469 metres to 80 hectares 5,841 metres, adding eight plots merged into 47,763. This is the land where the project was announced.',

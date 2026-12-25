@@ -61,7 +61,8 @@ import { FAMILY_NAME, FAMILY_PAGE, FAMILY_SITES } from '~/utils/siteFamily'
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0 var(--s-2);
+  /* Con 8px la fila pedía 339px y un teléfono de 360 tiene 336: «Trama» caía a otro renglón. */
+  gap: 0 var(--s-1);
   margin-block: 0;
   padding-inline: var(--s-3);
   list-style: none;
