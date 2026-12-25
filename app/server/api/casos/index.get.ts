@@ -1,5 +1,5 @@
-import { defineEventHandler, getQuery } from 'h3'
-import { CASO_THEMES, casoThemeCountsAsync, listAllCasoDefs } from '../../utils/casos'
+import { createError, defineEventHandler, getQuery } from 'h3'
+import { CASO_THEMES, casoThemeCountsOf, listAllCasoDefs } from '../../utils/casos'
 import { casoMatcher } from '../../utils/casos/search'
 
 /**
@@ -65,7 +65,12 @@ export default defineEventHandler(async (event) => {
         en: { title: c.en.title, dek: c.en.dek },
       }))
 
-  const counts = await casoThemeCountsAsync()
+  const counts = casoThemeCountsOf(defs)
+  // Ningún tema está vacío. Un cero es la base que no contestó: la página del tema no puede salir
+  // con 200 y sin fichas. El índice sí sale, con lo curado.
+  if (theme && counts[theme] === 0) {
+    throw createError({ statusCode: 503, statusMessage: 'Case files not available' })
+  }
 
   return {
     success: true,

@@ -37,8 +37,10 @@ const totalPages = computed<number>(() => res.value?.data?.totalPages ?? 1)
 /** El total del tema, que NO es lo que vino en esta página. */
 const total = computed<number>(() => res.value?.data?.total ?? 0)
 const theme = computed(() => themes.value.find((th: any) => th.key === tema.value) ?? null)
-// Un tema inventado respondía 200. Una falla de la API no es un tema que falta.
-if (import.meta.server && !error.value && !theme.value) setResponseStatus(useRequestEvent()!, 404)
+// Una falla de la API no es un tema que falta: corta con su propio código. Ver app/utils/fetch-error.ts.
+throwIfTransientFetchError(error.value)
+// Un tema inventado respondía 200.
+if (import.meta.server && !theme.value) setResponseStatus(useRequestEvent()!, 404)
 const themeText = computed(() => (theme.value ? (locale.value === 'en' ? theme.value.en : theme.value.es) : null))
 const others = computed(() => themes.value.filter((th: any) => th.key !== tema.value))
 const otherThemeItems = computed(() => others.value.map((th: any) => ({

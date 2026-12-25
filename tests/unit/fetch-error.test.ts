@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { detailFetchStatus, fetchErrorStatus, serverReason, throwDetailFetchError, throwIfTransientFetchError } from '../../app/utils/fetch-error'
 
 // En Nuxt `createError` es un auto-import. Acá alcanza con un doble que devuelve lo que recibe.
@@ -50,5 +52,16 @@ assert.equal(thrownStatus(() => throwDetailFetchError({ statusCode: 502 }, false
 assert.equal(thrownStatus(() => throwDetailFetchError({ statusCode: 404 }, false, 'x')), 404, '404 de la API')
 assert.equal(thrownStatus(() => throwDetailFetchError(null, false, 'x')), 404, 'sin dato → 404')
 assert.equal(thrownStatus(() => throwDetailFetchError(null, true, 'x')), null, 'con dato sigue')
+
+// Una página que se marca `noindex` cuando le falta el dato primero corta la falla transitoria.
+// Hasta el 25-12-2026 una ficha de caso contestaba 200 + noindex + «no encontramos esa ficha».
+const PAGES = join(__dirname, '../../app/pages')
+const noindexOnMissing = globSync('**/*.vue', { cwd: PAGES })
+  .map(file => ({ file, source: readFileSync(join(PAGES, file), 'utf8') }))
+  .filter(({ source }) => /^\s*noindex: !\w+\.value/m.test(source))
+assert.ok(noindexOnMissing.length >= 2, 'el patrón encuentra las páginas de casos y de temas')
+for (const { file, source } of noindexOnMissing) {
+  assert.match(source, /^throwIfTransientFetchError\(error\.value\)$/m, `${file}: una falla transitoria la saca de Google`)
+}
 
 console.log('fetch-error.test OK')

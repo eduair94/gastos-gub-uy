@@ -19,7 +19,7 @@ check(typeof casos.listCuratedCasoDefs === 'function', 'falta listCuratedCasoDef
 check(typeof casos.listAllCasoDefs === 'function', 'falta listAllCasoDefs')
 check(typeof casos.listAllCasoDefsByTheme === 'function', 'falta listAllCasoDefsByTheme')
 check(typeof casos.getAnyCasoDef === 'function', 'falta getAnyCasoDef')
-check(typeof casos.casoThemeCountsAsync === 'function', 'falta casoThemeCountsAsync')
+check(typeof casos.casoThemeCountsOf === 'function', 'falta casoThemeCountsOf')
 
 // Lo curado se lee sin red y sin base: es lo que hace barata la página de tema.
 const curated = casos.listCuratedCasoDefs()

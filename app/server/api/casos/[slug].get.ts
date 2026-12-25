@@ -31,7 +31,10 @@ function explorerQueryLength(q: Record<string, string>): number {
 export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, 'slug') ?? ''
   // Busca primero en lo curado, que no toca la base, y sólo después en lo derivado.
-  const def = await getAnyCasoDef(slug)
+  // Una falla de la base no es una ficha que falta: con un 404 Google la saca del índice.
+  const def = await getAnyCasoDef(slug).catch((cause: unknown) => {
+    throw createError({ statusCode: 503, statusMessage: 'Case lookup failed', cause })
+  })
   if (!def) {
     throw createError({ statusCode: 404, statusMessage: 'Caso not found' })
   }
@@ -41,7 +44,7 @@ export default defineEventHandler(async (event) => {
   // Lateral navigation: theme siblings first (they share the reader's current
   // question), then any explicit `related` from other themes.
   const siblings = (await listAllCasoDefsByTheme(def.theme)).filter(c => c.slug !== def.slug)
-  const explicit = (await Promise.all((def.related ?? []).map(s => getAnyCasoDef(s))))
+  const explicit = (await Promise.all((def.related ?? []).map(s => getAnyCasoDef(s).catch(() => null))))
     .filter((c): c is NonNullable<typeof c> => Boolean(c) && c!.slug !== def.slug && c!.theme !== def.theme)
   const related = [...siblings, ...explicit].slice(0, 8).map(c => ({
     slug: c.slug,
