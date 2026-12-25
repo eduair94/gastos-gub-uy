@@ -4,9 +4,8 @@ import { WebhookDeliveryModel } from "../../../shared/models/webhook_delivery";
 import { OpenCallModel } from "../../../shared/models/open_call";
 import { AnomalyModel } from "../../../shared/models/anomaly";
 import { ReleaseModel } from "../../../shared/models/release";
-import { awardMatchesFilters, watchMatchesCall } from "../../../shared/matching/match";
+import { awardMatchesFilters, callMatchesFilters } from "../../../shared/matching/match";
 import { isIntegratedBacklog } from "../open-calls/sync";
-import type { WatchInput } from "../../../shared/matching/match";
 import type { IWebhookSubscription, OpenCallStatus, WebhookEvent } from "../../../shared/types/monitor";
 
 // Scan-based webhook producer. Rather than hooking into the existing ingest/detect
@@ -37,19 +36,6 @@ function subsFor(subs: IWebhookSubscription[], event: WebhookEvent): IWebhookSub
   return subs.filter((s) => s.active && s.events.includes(event));
 }
 
-function filtersToWatch(s: IWebhookSubscription): WatchInput {
-  const f = s.filters || {};
-  return {
-    categories: f.categories || [],
-    keywords: f.keywords || [],
-    keywordMode: "any",
-    buyers: f.buyers || [],
-    minValue: f.minAmount,
-    maxValue: undefined,
-    procurementMethods: undefined,
-  };
-}
-
 export async function produceWebhookDeliveries(now: Date = new Date()): Promise<number> {
   const since = new Date(now.getTime() - WINDOW_MS);
   const subs = (await WebhookSubscriptionModel.find({ active: true }).lean()) as unknown as IWebhookSubscription[];
@@ -74,7 +60,7 @@ export async function produceWebhookDeliveries(now: Date = new Date()): Promise<
         procurementMethodDetails: call.procurementMethodDetails,
       };
       for (const s of tenderSubs) {
-        if (!watchMatchesCall(filtersToWatch(s), view)) continue;
+        if (!callMatchesFilters(s.filters || {}, view)) continue;
         const ok = await enqueue(String(s._id), "tender.matched", call.compraId, {
           event: "tender.matched",
           compraId: call.compraId,

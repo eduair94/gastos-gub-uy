@@ -51,22 +51,27 @@ function prepareKeywords(keywords: string[]): Keyword[] {
   return out;
 }
 
-export function watchMatchesCall(watch: WatchInput, call: OpenCallMatchView): MatchReason | null {
-  // --- Refinements (cheap rejects) ---
+function passesRefinements(watch: WatchInput, call: OpenCallMatchView): boolean {
   if (watch.buyers?.length) {
-    if (!call.buyerId || !watch.buyers.includes(call.buyerId)) return null;
+    if (!call.buyerId || !watch.buyers.includes(call.buyerId)) return false;
   }
   if (watch.procurementMethods?.length) {
     if (!call.procurementMethodDetails || !watch.procurementMethods.includes(call.procurementMethodDetails)) {
-      return null;
+      return false;
     }
   }
   // Value range only excludes a call that HAS a value outside the range. A call
   // with no published estimate is never excluded (deadlines matter more).
   if (typeof call.estimatedValue === "number") {
-    if (typeof watch.minValue === "number" && call.estimatedValue < watch.minValue) return null;
-    if (typeof watch.maxValue === "number" && call.estimatedValue > watch.maxValue) return null;
+    if (typeof watch.minValue === "number" && call.estimatedValue < watch.minValue) return false;
+    if (typeof watch.maxValue === "number" && call.estimatedValue > watch.maxValue) return false;
   }
+  return true;
+}
+
+export function watchMatchesCall(watch: WatchInput, call: OpenCallMatchView): MatchReason | null {
+  // --- Refinements (cheap rejects) ---
+  if (!passesRefinements(watch, call)) return null;
 
   const categories = watch.categories ?? [];
   const keywords = prepareKeywords(watch.keywords ?? []);
@@ -93,6 +98,22 @@ export function watchMatchesCall(watch: WatchInput, call: OpenCallMatchView): Ma
 
   if (matchedCategories.length === 0 && matchedKeywords.length === 0) return null;
   return { categories: matchedCategories, keywords: matchedKeywords };
+}
+
+/**
+ * Si un llamado cumple los filtros de un webhook. Sin rubro ni palabra pasan todos los llamados:
+ * una alerta vacía no pide nada, y un webhook sin filtros pide todo.
+ */
+export function callMatchesFilters(filters: IWebhookFilters, call: OpenCallMatchView): boolean {
+  const watch: WatchInput = {
+    categories: filters.categories ?? [],
+    keywords: filters.keywords ?? [],
+    keywordMode: "any",
+    buyers: filters.buyers ?? [],
+    minValue: filters.minAmount,
+  };
+  const hasTriggers = watch.categories.length > 0 || watch.keywords.length > 0;
+  return hasTriggers ? watchMatchesCall(watch, call) !== null : passesRefinements(watch, call);
 }
 
 export interface AwardMatchView {

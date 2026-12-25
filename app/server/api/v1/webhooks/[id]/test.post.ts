@@ -3,11 +3,13 @@ import { isValidObjectId } from 'mongoose'
 import { connectToDatabase } from '../../../../utils/database'
 import { WebhookSubscriptionModel } from '../../../../../../shared/models/webhook_subscription'
 import { postToPublicUrl } from '../../../../../../shared/net/public-host'
+import { WEBHOOK_HEALTHY } from '../../../../../../shared/webhooks/health'
 import { signPayload } from '../../../../../../shared/webhooks/sign'
 import { requireWrite } from '../../../../utils/auth'
 
 // Send a sample event to the subscription's URL so the integrator can confirm
 // their receiver works. Does not persist a delivery. Returns the target's status.
+// Una prueba correcta reactiva una suscripción apagada: el destino ya volvió a contestar.
 export default defineEventHandler(async (event) => {
   const user = requireWrite(event)
   const id = getRouterParam(event, 'id')
@@ -35,6 +37,7 @@ export default defineEventHandler(async (event) => {
       'x-gastosgub-delivery': `test-${id}`,
       'x-gastosgub-signature': signature,
     }, 5000)
+    if (data.ok) await WebhookSubscriptionModel.updateOne({ _id: sub._id }, WEBHOOK_HEALTHY)
     return { success: true, data }
   }
   catch (e) {

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { filtersForEvents, WEBHOOK_EVENTS } from '#shared/webhooks/filters'
+import type { IWebhookFilters, WebhookEvent } from '#shared/types/monitor'
+import { splitKeywords } from '#shared/utils/text'
+
 definePageMeta({ middleware: 'auth' })
 
 const { t } = useI18n()
@@ -17,22 +21,9 @@ interface Hook {
   createdAt: string
 }
 
-const hooks = ref<Hook[]>([])
-const loading = ref(true)
+const { data, refresh, status } = await useFetch<{ data: Hook[] }>('/api/v1/webhooks', { server: false })
+const hooks = computed(() => data.value?.data ?? [])
 
-async function refresh() {
-  loading.value = true
-  try {
-    const res = await api.webhooks.list()
-    hooks.value = res.data as Hook[]
-  }
-  finally {
-    loading.value = false
-  }
-}
-onMounted(refresh)
-
-const EVENT_KEYS = ['tender.matched', 'anomaly.detected', 'award.created'] as const
 function eventLabel(e: string): string {
   if (e === 'tender.matched') return t('webhooks.eventTenderMatched')
   if (e === 'anomaly.detected') return t('webhooks.eventAnomalyDetected')
@@ -44,9 +35,11 @@ function eventLabel(e: string): string {
 const createOpen = ref(false)
 const form = reactive({
   url: '',
-  events: [] as string[],
+  events: [] as WebhookEvent[],
   minAmount: null as number | null,
   categories: '',
+  keywords: '',
+  supplierId: '',
 })
 const creating = ref(false)
 const createError = ref('')
@@ -56,32 +49,46 @@ function openCreate() {
   form.events = []
   form.minAmount = null
   form.categories = ''
+  form.keywords = ''
+  form.supplierId = ''
   createError.value = ''
   createOpen.value = true
+}
+
+// Un filtro que algún evento elegido no entiende se esconde: el servidor lo rechaza.
+const usable = computed(() => filtersForEvents(form.events))
+const amountHint = computed(() => {
+  if (form.events.includes('tender.matched')) return t('webhooks.minAmountTender')
+  if (form.events.includes('anomaly.detected')) return t('webhooks.minAmountAnomaly')
+  return ''
+})
+
+function readFilters(): IWebhookFilters {
+  const all: IWebhookFilters = {
+    categories: splitKeywords([form.categories]),
+    keywords: splitKeywords([form.keywords]),
+    supplierId: form.supplierId.trim() || undefined,
+    minAmount: form.minAmount ?? undefined,
+  }
+  return Object.fromEntries(usable.value.filter(name => name in all).map(name => [name, all[name]]))
 }
 
 // ---- One-time secret reveal ----
 const revealOpen = ref(false)
 const newSecret = ref('')
-const copied = ref(false)
 
 async function submitCreate() {
   if (form.events.length === 0) {
     createError.value = t('webhooks.needEvent')
     return
   }
-  const filters: Record<string, unknown> = {}
-  if (form.minAmount !== null) filters.minAmount = form.minAmount
-  const cats = form.categories.split(',').map(s => s.trim()).filter(Boolean)
-  if (cats.length) filters.categories = cats
-
   creating.value = true
   createError.value = ''
   try {
     const res = await api.webhooks.create({
       url: form.url.trim(),
       events: form.events,
-      ...(Object.keys(filters).length ? { filters } : {}),
+      filters: readFilters(),
     })
     newSecret.value = res.data.secret
     track('webhook_create', { events: form.events.join(',') })
@@ -89,19 +96,11 @@ async function submitCreate() {
     revealOpen.value = true
     await refresh()
   }
-  catch {
-    createError.value = t('webhooks.createError')
+  catch (e) {
+    createError.value = serverReason(e) || t('webhooks.createError')
   }
   finally {
     creating.value = false
-  }
-}
-
-async function copySecret() {
-  if (import.meta.client && navigator.clipboard) {
-    await navigator.clipboard.writeText(newSecret.value)
-    copied.value = true
-    track('webhook_secret_copy')
   }
 }
 
@@ -117,6 +116,7 @@ async function testHook(row: Hook) {
     // The endpoint's own HTTP status is the whole point of a test — it tells us
     // whether integrators are failing on 404s, 401s or timeouts.
     track('webhook_test', { ok: !!res.data.ok, status: res.data.status ?? 0 })
+    if (res.data.ok && !row.active) await refresh()
   }
   catch {
     testResult[row._id] = t('webhooks.testFail')
@@ -124,10 +124,17 @@ async function testHook(row: Hook) {
   }
 }
 
+const actionError = ref('')
 async function remove(row: Hook) {
-  if (import.meta.client && !window.confirm(t('webhooks.removeConfirm'))) return
-  await api.webhooks.remove(row._id)
-  track('webhook_delete')
+  if (!window.confirm(t('webhooks.removeConfirm'))) return
+  actionError.value = ''
+  try {
+    await api.webhooks.remove(row._id)
+    track('webhook_delete')
+  }
+  catch (e) {
+    actionError.value = serverReason(e) || t('auth.genericError')
+  }
   await refresh()
 }
 
@@ -180,9 +187,17 @@ function fmtDate(iso: string | null): string {
       </v-btn>
     </div>
 
+    <p
+      v-if="actionError"
+      class="wh__err"
+      role="alert"
+    >
+      {{ actionError }}
+    </p>
+
     <section class="panel wh__section">
       <div
-        v-if="loading"
+        v-if="status === 'pending' || status === 'idle'"
         class="wh__empty"
       >
         <v-progress-circular
@@ -190,6 +205,12 @@ function fmtDate(iso: string | null): string {
           size="24"
         />
       </div>
+      <p
+        v-else-if="status === 'error'"
+        class="wh__empty"
+      >
+        {{ t('errors.generic.body') }}
+      </p>
       <p
         v-else-if="hooks.length === 0"
         class="wh__empty"
@@ -236,6 +257,12 @@ function fmtDate(iso: string | null): string {
               >
                 {{ row.active ? t('webhooks.active') : t('webhooks.disabledState') }}
               </v-chip>
+              <p
+                v-if="!row.active"
+                class="wh__hint"
+              >
+                {{ t('webhooks.disabledHint') }}
+              </p>
             </td>
             <td>{{ fmtDate(row.createdAt) }}</td>
             <td class="wh__actions">
@@ -285,7 +312,7 @@ function fmtDate(iso: string | null): string {
             {{ t('webhooks.events') }}
           </p>
           <v-checkbox
-            v-for="ek in EVENT_KEYS"
+            v-for="ek in WEBHOOK_EVENTS"
             :key="ek"
             v-model="form.events"
             :value="ek"
@@ -293,21 +320,46 @@ function fmtDate(iso: string | null): string {
             hide-details
             density="compact"
           />
-          <p class="wh__grouplabel">
-            {{ t('webhooks.filtersOptional') }}
-          </p>
-          <AmountField
-            v-model="form.minAmount"
-            :label="t('webhooks.minAmount')"
-            density="compact"
-            class="mb-2"
-          />
-          <v-text-field
-            v-model="form.categories"
-            :label="t('webhooks.categories')"
-            hide-details
-            density="compact"
-          />
+          <template v-if="form.events.length">
+            <p class="wh__grouplabel">
+              {{ t('webhooks.filtersOptional') }}
+            </p>
+            <v-text-field
+              v-if="usable.includes('keywords')"
+              v-model="form.keywords"
+              :label="t('webhooks.keywords')"
+              hide-details
+              density="compact"
+              class="mb-2"
+            />
+            <v-text-field
+              v-if="usable.includes('categories')"
+              v-model="form.categories"
+              :label="t('webhooks.categories')"
+              hide-details
+              density="compact"
+              class="mb-2"
+            />
+            <v-text-field
+              v-if="usable.includes('supplierId')"
+              v-model="form.supplierId"
+              :label="t('webhooks.supplierId')"
+              hide-details
+              density="compact"
+              class="mb-2"
+            />
+            <AmountField
+              v-model="form.minAmount"
+              :label="t('webhooks.minAmount')"
+              density="compact"
+            />
+            <p
+              v-if="amountHint"
+              class="wh__hint"
+            >
+              {{ amountHint }}
+            </p>
+          </template>
           <p
             v-if="createError"
             class="wh__err"
@@ -335,48 +387,13 @@ function fmtDate(iso: string | null): string {
       </v-card>
     </SiteDialog>
 
-    <!-- One-time secret reveal -->
-    <SiteDialog
+    <OneTimeSecret
       v-model="revealOpen"
-      :label="t('webhooks.createdTitle')"
-      max-width="520"
-      persistent
-    >
-      <v-card>
-        <v-card-title>{{ t('webhooks.createdTitle') }}</v-card-title>
-        <v-card-text>
-          <v-alert
-            type="warning"
-            variant="tonal"
-            density="compact"
-            class="mb-3"
-          >
-            {{ t('webhooks.createdWarning') }}
-          </v-alert>
-          <div class="wh__token">
-            <code class="wh__tokencode">{{ newSecret }}</code>
-            <v-btn
-              size="small"
-              variant="tonal"
-              :color="copied ? 'success' : 'primary'"
-              prepend-icon="mdi-content-copy"
-              @click="copySecret"
-            >
-              {{ copied ? t('webhooks.copied') : t('webhooks.copy') }}
-            </v-btn>
-          </div>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn
-            color="primary"
-            @click="revealOpen = false; copied = false"
-          >
-            {{ t('webhooks.done') }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </SiteDialog>
+      :value="newSecret"
+      :title="t('webhooks.createdTitle')"
+      :warning="t('webhooks.createdWarning')"
+      @copied="track('webhook_secret_copy')"
+    />
   </div>
 </template>
 
@@ -396,10 +413,8 @@ function fmtDate(iso: string | null): string {
 .wh__grouplabel { margin: var(--s-4) 0 var(--s-1); font-size: var(--t-sm); color: var(--text-muted); }
 /* --rojo is not a token in this system; it fell back to a hex that ignores the
    theme, so error text stayed dark red on the dark surface. --alerta is the signal. */
+.wh__hint { margin: var(--s-1) 0 0; font-size: var(--t-xs); color: var(--text-muted); }
 .wh__err { color: var(--alerta); font-size: var(--t-sm); margin-top: var(--s-2); }
-.wh__token { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
-.wh__tokencode { flex: 1 1 260px; padding: var(--s-3); border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--surface-sunken); font-family: var(--font-mono); font-size: var(--t-sm); word-break: break-all; }
 .mr-1 { margin-right: 4px; }
 .mb-2 { margin-bottom: var(--s-2); }
-.mb-3 { margin-bottom: var(--s-3); }
 </style>

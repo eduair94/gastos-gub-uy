@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { detailFetchStatus, fetchErrorStatus, throwDetailFetchError, throwIfTransientFetchError } from '../../app/utils/fetch-error'
+import { detailFetchStatus, fetchErrorStatus, serverReason, throwDetailFetchError, throwIfTransientFetchError } from '../../app/utils/fetch-error'
 
 // En Nuxt `createError` es un auto-import. Acá alcanza con un doble que devuelve lo que recibe.
 ;(globalThis as { createError?: unknown }).createError = (opts: { statusCode: number }) => Object.assign(new Error('h3'), opts)
@@ -19,6 +19,11 @@ assert.equal(fetchErrorStatus({ statusCode: 503 }), 503, 'statusCode')
 assert.equal(fetchErrorStatus({ response: { status: 502 } }), 502, 'response.status')
 assert.equal(fetchErrorStatus(new Error('timeout')), 0, 'sin código → 0')
 assert.equal(fetchErrorStatus(null), 0, 'sin error → 0')
+
+// El motivo del servidor, o vacío para que la página ponga el suyo.
+assert.equal(serverReason({ data: { statusMessage: 'Alcanzaste el máximo' } }), 'Alcanzaste el máximo')
+assert.equal(serverReason({ statusMessage: 'Bad Gateway' }), '', 'el texto genérico de HTTP no es un motivo')
+assert.equal(serverReason(null), '')
 
 // 404 sólo cuando la API lo dice, o cuando contestó bien sin dato.
 assert.equal(detailFetchStatus({ statusCode: 404 }, false), 404, 'la API dijo 404')

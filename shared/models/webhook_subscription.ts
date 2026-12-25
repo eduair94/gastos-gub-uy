@@ -26,6 +26,7 @@ const WebhookSubscriptionSchema = new Schema<IWebhookSubscription>(
     secret: { type: String, required: true },
     active: { type: Boolean, default: true },
     failureCount: { type: Number, default: 0 },
+    failingSince: { type: Date },
     lastDeliveryAt: { type: Date },
   },
   { timestamps: true, collection: 'webhook_subscriptions' },

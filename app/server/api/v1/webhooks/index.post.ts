@@ -1,27 +1,11 @@
 import { createError, defineEventHandler, readBody } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
 import { WEBHOOK_SUBSCRIPTION_CAP, WebhookSubscriptionModel } from '../../../../../shared/models/webhook_subscription'
-import type { IWebhookFilters, WebhookEvent } from '../../../../../shared/types/monitor'
+import type { IWebhookFilters } from '../../../../../shared/types/monitor'
 import { assertPublicHttpsUrl } from '../../../../../shared/net/public-host'
+import { parseWebhookFilters, WEBHOOK_EVENTS } from '../../../../../shared/webhooks/filters'
 import { generateWebhookSecret } from '../../../../../shared/webhooks/sign'
 import { requireWrite } from '../../../utils/auth'
-
-const EVENTS: WebhookEvent[] = ['tender.matched', 'anomaly.detected', 'award.created']
-
-function parseFilters(raw: unknown): IWebhookFilters | undefined {
-  if (!raw || typeof raw !== 'object') return undefined
-  const f = raw as Record<string, unknown>
-  const out: IWebhookFilters = {}
-  const strArr = (v: unknown) => (Array.isArray(v) ? v.map(String).slice(0, 100) : undefined)
-  if (strArr(f.categories)) out.categories = strArr(f.categories)
-  if (strArr(f.keywords)) out.keywords = strArr(f.keywords)
-  if (strArr(f.buyers)) out.buyers = strArr(f.buyers)
-  if (typeof f.minAmount === 'number') out.minAmount = f.minAmount
-  if (typeof f.minZ === 'number') out.minZ = f.minZ
-  if (typeof f.severity === 'string') out.severity = f.severity
-  if (typeof f.supplierId === 'string') out.supplierId = f.supplierId
-  return Object.keys(out).length ? out : undefined
-}
 
 // Create a webhook subscription (REST Hook subscribe). Returns the signing
 // `secret` once. Requires a write-scoped API key or the web session.
@@ -39,9 +23,17 @@ export default defineEventHandler(async (event) => {
   }
 
   const requested = Array.isArray(body?.events) ? body.events.map(String) : []
-  const events = EVENTS.filter(e => requested.includes(e))
+  const events = WEBHOOK_EVENTS.filter(e => requested.includes(e))
   if (events.length === 0) {
-    throw createError({ statusCode: 400, statusMessage: `Elegí al menos un evento: ${EVENTS.join(', ')}` })
+    throw createError({ statusCode: 400, statusMessage: `Elegí al menos un evento: ${WEBHOOK_EVENTS.join(', ')}` })
+  }
+
+  let filters: IWebhookFilters | undefined
+  try {
+    filters = parseWebhookFilters(body?.filters, events)
+  }
+  catch (e) {
+    throw createError({ statusCode: 400, statusMessage: e instanceof Error ? e.message : 'Filtros inválidos' })
   }
 
   await connectToDatabase()
@@ -56,7 +48,7 @@ export default defineEventHandler(async (event) => {
     apiKeyId: apiKey?.id,
     url,
     events,
-    filters: parseFilters(body?.filters),
+    filters,
     secret,
   })
 

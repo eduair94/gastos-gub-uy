@@ -173,8 +173,7 @@ async function save() {
     emit('saved')
   }
   catch (e) {
-    const err = e as { data?: { statusMessage?: string }, statusMessage?: string }
-    error.value = err?.data?.statusMessage || err?.statusMessage || t('auth.genericError')
+    error.value = serverReason(e) || t('auth.genericError')
   }
   finally { saving.value = false }
 }

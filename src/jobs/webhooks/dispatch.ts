@@ -1,12 +1,12 @@
 import { WebhookDeliveryModel, WEBHOOK_MAX_ATTEMPTS } from "../../../shared/models/webhook_delivery";
 import { WebhookSubscriptionModel } from "../../../shared/models/webhook_subscription";
 import { postToPublicUrl } from "../../../shared/net/public-host";
+import { afterFailure, WEBHOOK_HEALTHY } from "../../../shared/webhooks/health";
 import { signPayload } from "../../../shared/webhooks/sign";
 import type { IWebhookSubscription } from "../../../shared/types/monitor";
 
 const BATCH = Number(process.env.WEBHOOK_DISPATCH_BATCH || 100);
 const REQUEST_TIMEOUT_MS = 10_000;
-const AUTO_DISABLE_AT = 15; // consecutive sub failures → deactivate
 
 function backoffMs(attempts: number): number {
   // 2^attempts minutes, capped at 60 min.
@@ -32,10 +32,13 @@ export async function dispatchWebhookDeliveries(now: Date = new Date()): Promise
     return s;
   }
 
+  // Un destino que falló no se vuelve a probar en la misma corrida: sus otras entregas esperan con él.
+  const down = new Set<string>();
   let sent = 0;
   let failed = 0;
 
   for (const d of due) {
+    if (down.has(String(d.subscriptionId))) continue;
     const sub = await getSub(String(d.subscriptionId));
     if (!sub || !sub.active) {
       // Subscription gone or disabled — the delivery can never succeed.
@@ -66,11 +69,12 @@ export async function dispatchWebhookDeliveries(now: Date = new Date()): Promise
 
     if (ok) {
       await WebhookDeliveryModel.updateOne({ _id: d._id }, { $set: { status: "sent", sentAt: now } });
-      await WebhookSubscriptionModel.updateOne({ _id: sub._id }, { $set: { failureCount: 0, lastDeliveryAt: now } });
+      await WebhookSubscriptionModel.updateOne({ _id: sub._id }, { ...WEBHOOK_HEALTHY, $set: { ...WEBHOOK_HEALTHY.$set, lastDeliveryAt: now } });
       sent++;
     } else {
       const attempts = (d.attempts || 0) + 1;
       const isFinal = attempts >= WEBHOOK_MAX_ATTEMPTS;
+      const nextAttemptAt = new Date(now.getTime() + backoffMs(attempts));
       await WebhookDeliveryModel.updateOne(
         { _id: d._id },
         {
@@ -78,16 +82,17 @@ export async function dispatchWebhookDeliveries(now: Date = new Date()): Promise
             status: isFinal ? "failed" : "pending",
             attempts,
             lastError: errMsg.slice(0, 500),
-            nextAttemptAt: isFinal ? null : new Date(now.getTime() + backoffMs(attempts)),
+            nextAttemptAt: isFinal ? null : nextAttemptAt,
           },
         }
       );
-      const newFailureCount = (sub.failureCount || 0) + 1;
-      const update: Record<string, unknown> = { failureCount: newFailureCount, lastDeliveryAt: now };
-      if (newFailureCount >= AUTO_DISABLE_AT) update.active = false;
-      await WebhookSubscriptionModel.updateOne({ _id: sub._id }, { $set: update });
-      // Refresh the cached copy so subsequent deliveries this run see the new state.
-      subCache.set(String(sub._id), { ...sub, failureCount: newFailureCount, active: newFailureCount < AUTO_DISABLE_AT } as unknown as IWebhookSubscription);
+      await WebhookSubscriptionModel.updateOne({ _id: sub._id }, { $set: { ...afterFailure(sub, now), lastDeliveryAt: now } });
+      // Las demás se corren sin gastar un intento. Si quedaran vencidas, taparían la cola de los otros.
+      await WebhookDeliveryModel.updateMany(
+        { subscriptionId: d.subscriptionId, status: "pending", _id: { $ne: d._id }, $or: [{ nextAttemptAt: null }, { nextAttemptAt: { $lt: nextAttemptAt } }] },
+        { $set: { nextAttemptAt } }
+      );
+      down.add(String(d.subscriptionId));
       if (isFinal) failed++;
     }
   }

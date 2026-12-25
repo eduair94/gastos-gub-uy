@@ -291,8 +291,10 @@ export interface IWebhookSubscription extends Document {
   // HMAC signing secret. Returned once at creation, then only used server-side.
   secret: string
   active: boolean
-  // Consecutive delivery failures; auto-disabled past a cap.
+  // Fallas seguidas. `shared/webhooks/health.ts` decide cuándo se apaga.
   failureCount: number
+  // La primera falla de la racha actual. Ausente = la última entrega salió bien.
+  failingSince?: Date | undefined
   lastDeliveryAt?: Date | undefined
   createdAt: Date
   updatedAt: Date

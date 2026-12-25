@@ -9,6 +9,12 @@ export function fetchErrorStatus(error: unknown): number {
   return e?.statusCode ?? e?.response?.status ?? 0
 }
 
+/** El motivo que escribió el servidor en un `createError`. Vacío si el fallo no trae uno. */
+export function serverReason(error: unknown): string {
+  const e = error as { data?: { statusMessage?: string } } | null | undefined
+  return e?.data?.statusMessage ?? ''
+}
+
 /**
  * Si un error de `useFetch` dejó a la página sin un dato que existe.
  *

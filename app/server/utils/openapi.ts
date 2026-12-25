@@ -1022,7 +1022,8 @@ export const openApiDocument = {
         description: 'Register an HTTPS endpoint to receive push events. Returns the signing `secret` ONCE. Deliveries '
           + 'carry `X-GastosGub-Signature: sha256=<hmac(secret, rawBody)>`, plus `X-GastosGub-Event` and '
           + '`X-GastosGub-Delivery` headers — verify the HMAC to trust the payload. The URL must be public HTTPS '
-          + '(private/loopback ranges are rejected). Failing endpoints back off and auto-disable after repeated failures.',
+          + '(private/loopback ranges are rejected). Failing endpoints back off, and are disabled after 24 hours of consecutive failures; a '
+          + 'successful test event enables them again.',
         security: [{ apiKeyHeader: [] }, { bearerAuth: [] }],
         requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/WebhookInput' } } } },
         responses: { 200: { description: 'The subscription incl. the one-time `secret`.', content: { 'application/json': { schema: okWrapper({ $ref: '#/components/schemas/WebhookCreated' }) } } }, 400: { $ref: '#/components/responses/BadRequest' }, 401: { $ref: '#/components/responses/Unauthorized' }, 403: { $ref: '#/components/responses/Forbidden' }, 409: { description: 'Subscription cap reached.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } } },
@@ -1041,7 +1042,7 @@ export const openApiDocument = {
       post: {
         tags: ['Webhooks'],
         summary: 'Send a test event',
-        description: 'Delivers a signed sample `ping` event to the subscription URL so you can confirm your receiver. Does not persist a delivery.',
+        description: 'Delivers a signed sample `ping` event to the subscription URL so you can confirm your receiver. Does not persist a delivery. A successful test re-enables a disabled subscription.',
         security: [{ apiKeyHeader: [] }, { bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: { 200: { description: 'Delivery result.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { ok: { type: 'boolean' }, status: { type: 'integer' } } }) } } }, 401: { $ref: '#/components/responses/Unauthorized' }, 404: { $ref: '#/components/responses/NotFound' } },
@@ -1789,14 +1790,14 @@ export const openApiDocument = {
           events: { type: 'array', items: { type: 'string', enum: ['tender.matched', 'anomaly.detected', 'award.created'] }, example: ['tender.matched'] },
           filters: {
             type: 'object',
-            description: 'Optional narrowing. For `tender.matched` these feed the same matcher as email alerts.',
+            description: 'Optional narrowing; without filters you receive every event. `tender.matched` accepts categories, keywords, buyers and minAmount; `anomaly.detected` accepts minZ, severity and minAmount; `award.created` accepts supplierId, buyers and minAmount. A filter that does not apply to every chosen event is rejected with 400.',
             properties: {
               categories: { type: 'array', items: { type: 'string' } },
               keywords: { type: 'array', items: { type: 'string' } },
               buyers: { type: 'array', items: { type: 'string' } },
-              minAmount: { type: 'number' },
+              minAmount: { type: 'number', description: 'For awards, the total in UYU. For anomalies, the unit price in the currency of the event. Tenders rarely publish an amount, and one without an amount always passes.' },
               minZ: { type: 'number' },
-              severity: { type: 'string' },
+              severity: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] },
               supplierId: { type: 'string', description: 'Supplier id or bare 12-digit RUT. Any spelling matches every spelling of the same supplier.' },
             },
           },
@@ -1810,7 +1811,7 @@ export const openApiDocument = {
           events: { type: 'array', items: { type: 'string' } },
           filters: { type: ['object', 'null'] },
           active: { type: 'boolean' },
-          failureCount: { type: 'integer', description: 'Consecutive delivery failures; auto-disabled past 15.' },
+          failureCount: { type: 'integer', description: 'Consecutive failed attempts. The subscription is disabled after 15 or more spread over at least 24 hours.' },
           lastDeliveryAt: { type: ['string', 'null'], format: 'date-time' },
           createdAt: { type: 'string', format: 'date-time' },
         },

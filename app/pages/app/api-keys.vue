@@ -16,21 +16,8 @@ interface KeyRow {
   createdAt: string
 }
 
-const keys = ref<KeyRow[]>([])
-const loading = ref(true)
-
-async function refresh() {
-  loading.value = true
-  try {
-    const res = await api.apiKeys.list()
-    keys.value = res.data as KeyRow[]
-  }
-  finally {
-    loading.value = false
-  }
-}
-
-onMounted(refresh)
+const { data, refresh, status } = await useFetch<{ data: KeyRow[] }>('/api/account/api-keys', { server: false })
+const keys = computed(() => data.value?.data ?? [])
 
 // ---- Create dialog ----
 const createOpen = ref(false)
@@ -66,8 +53,8 @@ async function submitCreate() {
     revealOpen.value = true
     await refresh()
   }
-  catch {
-    createError.value = t('apiKeys.createError')
+  catch (e) {
+    createError.value = serverReason(e) || t('apiKeys.createError')
     track('api_key_create_error')
   }
   finally {
@@ -75,20 +62,18 @@ async function submitCreate() {
   }
 }
 
-// ---- Copy + revoke ----
-const copied = ref(false)
-async function copyToken() {
-  if (import.meta.client && navigator.clipboard) {
-    await navigator.clipboard.writeText(newToken.value)
-    copied.value = true
-    track('api_key_copy')
-  }
-}
-
+// ---- Revoke ----
+const actionError = ref('')
 async function revoke(row: KeyRow) {
-  if (import.meta.client && !window.confirm(t('apiKeys.revokeConfirm'))) return
-  await api.apiKeys.revoke(row._id)
-  track('api_key_revoke')
+  if (!window.confirm(t('apiKeys.revokeConfirm'))) return
+  actionError.value = ''
+  try {
+    await api.apiKeys.revoke(row._id)
+    track('api_key_revoke')
+  }
+  catch (e) {
+    actionError.value = serverReason(e) || t('auth.genericError')
+  }
   await refresh()
 }
 
@@ -140,9 +125,17 @@ function fmtDate(iso: string | null): string {
       </v-btn>
     </div>
 
+    <p
+      v-if="actionError"
+      class="keys__err"
+      role="alert"
+    >
+      {{ actionError }}
+    </p>
+
     <section class="panel keys__section">
       <div
-        v-if="loading"
+        v-if="status === 'pending' || status === 'idle'"
         class="keys__empty"
       >
         <v-progress-circular
@@ -150,6 +143,12 @@ function fmtDate(iso: string | null): string {
           size="24"
         />
       </div>
+      <p
+        v-else-if="status === 'error'"
+        class="keys__empty"
+      >
+        {{ t('errors.generic.body') }}
+      </p>
       <p
         v-else-if="keys.length === 0"
         class="keys__empty"
@@ -267,48 +266,13 @@ function fmtDate(iso: string | null): string {
       </v-card>
     </SiteDialog>
 
-    <!-- One-time secret reveal -->
-    <SiteDialog
+    <OneTimeSecret
       v-model="revealOpen"
-      :label="t('apiKeys.createdTitle')"
-      max-width="520"
-      persistent
-    >
-      <v-card>
-        <v-card-title>{{ t('apiKeys.createdTitle') }}</v-card-title>
-        <v-card-text>
-          <v-alert
-            type="warning"
-            variant="tonal"
-            density="compact"
-            class="mb-3"
-          >
-            {{ t('apiKeys.createdWarning') }}
-          </v-alert>
-          <div class="keys__token">
-            <code class="keys__tokencode">{{ newToken }}</code>
-            <v-btn
-              size="small"
-              variant="tonal"
-              :color="copied ? 'success' : 'primary'"
-              prepend-icon="mdi-content-copy"
-              @click="copyToken"
-            >
-              {{ copied ? t('apiKeys.copied') : t('apiKeys.copy') }}
-            </v-btn>
-          </div>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn
-            color="primary"
-            @click="revealOpen = false; copied = false"
-          >
-            {{ t('apiKeys.done') }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </SiteDialog>
+      :value="newToken"
+      :title="t('apiKeys.createdTitle')"
+      :warning="t('apiKeys.createdWarning')"
+      @copied="track('api_key_copy')"
+    />
   </div>
 </template>
 
@@ -326,8 +290,5 @@ function fmtDate(iso: string | null): string {
 /* --rojo is not a token in this system; it fell back to a hex that ignores the
    theme, so error text stayed dark red on the dark surface. --alerta is the signal. */
 .keys__err { color: var(--alerta); font-size: var(--t-sm); margin-top: var(--s-2); }
-.keys__token { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
-.keys__tokencode { flex: 1 1 260px; padding: var(--s-3); border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--surface-sunken); font-family: var(--font-mono); font-size: var(--t-sm); word-break: break-all; }
 .mr-1 { margin-right: 4px; }
-.mb-3 { margin-bottom: var(--s-3); }
 </style>

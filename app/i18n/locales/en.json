@@ -3750,9 +3750,6 @@
     "confirmCreate": "Create",
     "createdTitle": "Save your API key",
     "createdWarning": "Copy it now: for security it won't be shown again.",
-    "copy": "Copy",
-    "copied": "Copied",
-    "done": "Done",
     "colLabel": "Label",
     "colPrefix": "Prefix",
     "colScopes": "Permissions",
@@ -3785,6 +3782,12 @@
     "mcpTitle": "MCP server",
     "mcpBody": "Connect the API to Claude or other MCP clients with the official package, authenticated with your API key."
   },
+  "secret": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Your browser blocked the copy. Click the key to select all of it and copy it by hand.",
+    "done": "Done"
+  },
   "webhooks": {
     "title": "Webhooks",
     "lead": "Receive push events (a matching tender, an anomaly, an award) at your URL.",
@@ -3798,16 +3801,13 @@
     "eventTenderMatched": "New matching tender",
     "eventAnomalyDetected": "New anomaly",
     "eventAwardCreated": "New award",
-    "filtersOptional": "Filters (optional)",
-    "minAmount": "Minimum amount (UYU)",
+    "filtersOptional": "Filters (optional). Without filters you receive every event.",
+    "minAmount": "Minimum amount",
     "categories": "Category codes (comma-separated)",
     "cancel": "Cancel",
     "confirmCreate": "Create",
     "createdTitle": "Save your signing secret",
     "createdWarning": "Copy it now: it won't be shown again. Use it to verify the HMAC signature of each delivery.",
-    "copy": "Copy",
-    "copied": "Copied",
-    "done": "Done",
     "colUrl": "URL",
     "colEvents": "Events",
     "colStatus": "Status",
@@ -3821,7 +3821,12 @@
     "removeConfirm": "Delete this webhook? It will stop receiving events.",
     "empty": "You don't have any webhooks yet.",
     "createError": "We couldn't create the webhook. Check that the URL is public and https.",
-    "needEvent": "Choose at least one event."
+    "needEvent": "Choose at least one event.",
+    "keywords": "Keywords (comma-separated)",
+    "supplierId": "Supplier RUT (tax id)",
+    "minAmountTender": "Tenders almost never publish an amount. One without an amount still reaches you.",
+    "minAmountAnomaly": "For an anomaly, the amount is the unit price in the currency of the purchase.",
+    "disabledHint": "It failed for 24 hours. Use “Test”: if your URL answers correctly, it is enabled again."
   },
   "dashboard": {
     "title": "My dashboard",
