@@ -1050,10 +1050,10 @@
       "sources": "Sources"
     },
     "source": {
-      "webSearch": "Crawl4AI · web search",
-      "verifiedWebsite": "Crawl4AI · verified site",
-      "website": "Crawl4AI · website",
-      "crawl4ai": "Crawl4AI · verified site",
+      "webSearch": "Web search",
+      "verifiedWebsite": "Verified website",
+      "website": "Website",
+      "crawl4ai": "Verified website",
       "googleMaps": "Google Maps",
       "manual": "Manual validation",
       "dei": "DEI · MIEM",
@@ -1268,7 +1268,7 @@
     },
     "ai": {
       "label": "AI review",
-      "note": "AI triage (Gemini) over the statistical flag: advisory only, it does not replace human judgement. Always verify against the official source.",
+      "note": "AI triage over the statistical flag: advisory only, it does not replace human judgement. Always verify against the official source.",
       "detailsToggle": "Detailed analysis",
       "evidence": "Evidence",
       "documents": "Attached documents",
@@ -2228,7 +2228,7 @@
     },
     "method": {
       "title": "How it's built",
-      "body": "A flag is a 'data-load error' when the extreme unit price is not a real overprice but a mistake when loading the data: a quantity of 10,000 where it should be 1, the line total loaded as the unit price, or a figure in the wrong currency. A second AI review (Gemini) classifies them. Here we group them by provider and by agency to see which ones repeat. Recomputed every 24 hours.",
+      "body": "A flag is a 'data-load error' when the extreme unit price is not a real overprice but a mistake when loading the data: a quantity of 10,000 where it should be 1, the line total loaded as the unit price, or a figure in the wrong currency. A second AI review classifies them. Here we group them by provider and by agency to see which ones repeat. Recomputed every 24 hours.",
       "distortion": "The 'mis-loaded amount' is an estimate of how much the bad record inflated the reported figure: (loaded price − top of the usual range) × quantity, brought to today's pesos. It is not money the provider billed — it is a distortion in the data — which is why it shows in celeste, not gold.",
       "clamped": "One flag with an implausible quantity was capped so a bad record can't dominate the totals. | {n} flags with an implausible quantity were capped so a bad record can't dominate the totals."
     },
@@ -2759,7 +2759,7 @@
     },
     "blog": {
       "title": "Weekly public-procurement spending and anomalies — Uruguay",
-      "description": "The largest awards published each week by the Uruguayan state, with Gemini analysis and an objective report of statistical signals."
+      "description": "The largest awards published each week by the Uruguayan state, with AI analysis and an objective report of statistical signals."
     },
     "currosDetail": {
       "title": "{title} — the case, cross-referenced with the data"
@@ -3648,7 +3648,7 @@
     "topicsNote": "Contracts the topic tracker saw for the first time this week. The purchase may be older: what is new is that it is now visible.",
     "eyebrow": "Weekly public record",
     "indexTitle": "The state's largest purchases, week by week",
-    "indexLead": "A verifiable record of the largest awards published and new statistical signals. Facts come from the data; Gemini helps read them.",
+    "indexLead": "A verifiable record of the largest awards published and new statistical signals. Facts come from the data: AI helps read them.",
     "weeklyStamp": "Weekly public record",
     "dailyStamp": "Daily edition",
     "dayTotal": "awarded the day before",
@@ -3681,12 +3681,12 @@
     "generatedWith": "Analysis generated with {model}",
     "published": "Published on {date}",
     "aiLabel": "AI reading",
-    "aiDisclosure": "Gemini wrote this interpretation over a closed data set. Amounts, rankings, and counts are computed without AI.",
+    "aiDisclosure": "An AI wrote this interpretation over a closed data set. Amounts, rankings, and counts are computed without AI.",
     "rankingEyebrow": "Award record",
     "rankingTitle": "The largest purchases published",
     "rankingLead": "One OCDS process at a time, ranked by amount.primaryAmount normalised to Uruguayan pesos.",
     "patternsEyebrow": "Reading the week",
-    "patternsTitle": "Patterns observed by Gemini",
+    "patternsTitle": "Patterns observed by AI",
     "anomaliesEyebrow": "Objective report",
     "anomaliesTitle": "Signals worth reviewing",
     "dataErrors": "Possible data-entry errors",

@@ -9,13 +9,13 @@ defineProps<{ methods: string[] }>()
 
 const { t } = useI18n()
 
-const LABELS: Record<string, string> = {
+const LABELS = computed<Record<string, string>>(() => ({
   dei: 'DEI',
   rupe: 'RUPE',
-  crawl4ai: 'crawl4ai',
+  crawl4ai: t('contacts.source.website'),
   googleMaps: 'Google Maps',
   impo: 'IMPO',
-}
+}))
 </script>
 
 <template>

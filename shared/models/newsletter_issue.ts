@@ -101,7 +101,7 @@ const NewsletterIssueSchema = new Schema<INewsletterIssue>(
       cautions: { type: [String], default: [] },
     },
     ai: {
-      provider: { type: String, enum: ["gemini"], required: true },
+      provider: { type: String, enum: ["claude", "gemini", "groq"], required: true },
       model: { type: String, required: true },
       generatedAt: { type: Date, required: true },
       promptTokens: { type: Number, default: 0 },

@@ -95,7 +95,7 @@ export interface INewsletterIssue extends Document {
   topicHighlights?: INewsletterTopicHighlight[] | undefined;
   analysis: INewsletterAiAnalysis;
   ai: {
-    provider: "gemini";
+    provider: "claude" | "gemini" | "groq";
     model: string;
     generatedAt: Date;
     promptTokens: number;

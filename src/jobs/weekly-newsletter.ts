@@ -4,7 +4,7 @@
  * One idempotent issue per completed Uruguay week:
  *   1. selects the largest plausible UYU-normalised award releases;
  *   2. computes the anomaly report deterministically from firstDetectedAt;
- *   3. asks Gemini only for bounded interpretation of those supplied facts;
+ *   3. asks the model ladder only for bounded interpretation of those supplied facts;
  *   4. publishes the blog issue and drains the email/Web Push delivery outbox.
  *
  * Usage:
@@ -19,6 +19,7 @@ import { PushSubscriptionModel } from "../../shared/models/push_subscription";
 import { TopicContractModel } from "../../shared/models/topic_contract";
 import { UserModel } from "../../shared/models/user";
 import { callStructured } from "../../shared/ai/structured";
+import { providerOf } from "../../shared/utils/newsletter-model";
 import type { GeminiSchema } from "../../shared/ai/gemini-client";
 import { resolveChannels } from "../../shared/alerts/channels";
 import { SPENDING_TOPICS } from "../../shared/spending-topics";
@@ -297,7 +298,7 @@ async function generateAnalysis(input: {
     ].join(" "),
     prompt: `Prepará el análisis del expediente semanal a partir de este conjunto cerrado de hechos:\n${JSON.stringify(facts)}`,
   });
-  return { analysis: normalizeNewsletterAnalysis(result.data), model, usage: result.usage };
+  return { analysis: normalizeNewsletterAnalysis(result.data), model: result.modelUsed, usage: result.usage };
 }
 
 function appBaseUrl(): string {
@@ -529,7 +530,7 @@ async function main(): Promise<void> {
       topicHighlights,
       analysis: generated.analysis,
       ai: {
-        provider: "gemini" as const,
+        provider: providerOf(generated.model),
         model: generated.model,
         generatedAt: new Date(),
         ...generated.usage,

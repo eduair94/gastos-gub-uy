@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { knownModel } from '#shared/utils/newsletter-model'
 const { t, locale } = useI18n()
 const { counted } = useCounted()
 const localePath = useLocalePath()
@@ -71,7 +72,7 @@ interface Issue {
   anomalyFindings: Finding[]
   topicHighlights?: TopicHighlight[]
   analysis: { headline: string, overview: string[], spendingPatterns: string[], cautions: string[] }
-  ai: { provider: 'gemini', model: string, generatedAt: string }
+  ai: { model: string, generatedAt: string }
   methodology: { expenseScope: string, anomalyDisclaimer: string }
 }
 
@@ -173,7 +174,7 @@ useSeo(() => ({
           {{ issue.excerpt }}
         </p>
         <div class="issuehero__meta">
-          <span v-if="!isDaily">{{ t('newsletter.generatedWith', { model: issue.ai.model }) }}</span>
+          <span v-if="!isDaily && knownModel(issue.ai)">{{ t('newsletter.generatedWith', { model: knownModel(issue.ai) }) }}</span>
           <span>{{ t('newsletter.published', { date: formatter.format(new Date(issue.publishedAt)) }) }}</span>
         </div>
       </div>
