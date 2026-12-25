@@ -187,5 +187,9 @@ function changeDecision() {
 .ck__btn:focus-visible { outline: 2px solid var(--celeste); outline-offset: 2px; }
 
 .ck__name { white-space: nowrap; color: var(--text); }
-.ck__dur { white-space: nowrap; }
+
+/* En la tarjeta del teléfono, una sola línea cortaba el plazo a la derecha. */
+@media (min-width: 761px) {
+  .ck__dur { white-space: nowrap; }
+}
 </style>

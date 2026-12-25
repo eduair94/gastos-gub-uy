@@ -317,12 +317,15 @@ tbody .dt__row:hover .dt__td { background: var(--surface-sunken); }
     border: 0 !important;
   }
 
-  /* Every other cell: label above value, both left-read, full width. */
+  /* Every other cell: label and value share a line, both left-read. A value
+     that does not fit beside its label drops below it, at full width. Stacking
+     them always left half the card empty: a 366-item purchase was 60.748px tall. */
   .dt__td:not(.dt__td--primary) {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: var(--s-2) 0;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 2px var(--s-3);
+    padding: var(--s-1) 0;
   }
 
   .dt__td:not(.dt__td--primary) + .dt__td:not(.dt__td--primary) {
@@ -331,6 +334,7 @@ tbody .dt__row:hover .dt__td { background: var(--surface-sunken); }
 
   .dt__label {
     display: block;
+    flex: 0 0 42%;
     font-family: var(--font-mono);
     font-size: var(--t-xs);
     font-weight: 500;

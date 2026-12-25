@@ -274,7 +274,8 @@ for site-derived money.
 
 ### DataTable and PaginatedList
 
-`<DataTable>` is the semantic table/card reflow primitive.
+`<DataTable>` is the semantic table/card reflow primitive. On a card, label and
+value share a line; a value that does not fit drops below at full width.
 `<PaginatedList>` owns both pagers and return-to-results behavior. Do not compose
 raw Vuetify data tables for public record directories unless the shared
 component cannot represent the data.

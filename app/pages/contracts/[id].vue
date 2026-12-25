@@ -412,9 +412,10 @@ const shownItemRows = computed(() => filteredItemGroups.value.reduce((n, g) => n
 
 /**
  * Cuántas filas dibuja la página de entrada. Una compra de medicamentos tiene 1.605 y su HTML
- * pesaba 4,2 MB. El filtro busca en todas, estén o no a la vista.
+ * pesaba 4,2 MB. En un teléfono, 100 filas dejaban los documentos a 80 pantallas del inicio.
+ * El filtro busca en todas, estén o no a la vista.
  */
-const ITEMS_PREVIEW = 100
+const ITEMS_PREVIEW = 30
 const showAllItems = ref(false)
 const visibleItemGroups = computed<ItemGroup[]>(() => {
   if (showAllItems.value) return filteredItemGroups.value
@@ -3034,17 +3035,21 @@ a.party__name:hover { text-decoration: underline; }
    Tighter cell gutters (8px instead of 16px) buy back ~110px — enough to fit
    without dropping a column or truncating a figure. Scoped to this table so
    every other DataTable on the site keeps the roomier default. */
-.itemstable :deep(.dt__th),
-.itemstable :deep(.dt__td) { padding-inline: var(--s-2); }
+@media (min-width: 761px) {
+  .itemstable :deep(.dt__th),
+  .itemstable :deep(.dt__td) { padding-inline: var(--s-2); }
+}
 
 /* …but only BETWEEN columns. The outer edges keep the panel's own inset so
    the table's first and last columns line up with the heading, the help text
    and the footnotes above and below it, instead of running edge to edge. */
-.itemstable :deep(.dt__th:first-child),
-.itemstable :deep(.dt__td:first-child) { padding-left: var(--s-5); }
+@media (min-width: 761px) {
+  .itemstable :deep(.dt__th:first-child),
+  .itemstable :deep(.dt__td:first-child) { padding-left: var(--s-5); }
 
-.itemstable :deep(.dt__th:last-child),
-.itemstable :deep(.dt__td:last-child) { padding-right: var(--s-5); }
+  .itemstable :deep(.dt__th:last-child),
+  .itemstable :deep(.dt__td:last-child) { padding-right: var(--s-5); }
+}
 
 /* The verdict column's header is the longest label in the row; letting it
    wrap keeps it from setting the column's minimum width on its own. */
