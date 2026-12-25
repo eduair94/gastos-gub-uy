@@ -217,6 +217,31 @@ export default defineNuxtConfig({
     '/es/**': { redirect: { to: '/**', statusCode: 301 } },
     '/index.html': { redirect: { to: '/', statusCode: 301 } },
 
+    // El sitio habla español y sus rutas están en inglés. Quien escribe la palabra que lee en el menú
+    // llegaba a un 404. `spanish-aliases.test.ts` revisa que cada destino exista.
+    ...Object.fromEntries(Object.entries({
+      '/contratos': '/contracts',
+      '/contratos/**': '/contracts/**',
+      '/compras': '/contracts',
+      '/proveedores': '/suppliers',
+      '/organismos': '/buyers',
+      '/productos': '/products',
+      '/productos/**': '/products/**',
+      '/licitaciones': '/llamados',
+      '/anomalias': '/analytics/anomalies',
+      '/casos': '/investigaciones/casos',
+      '/diario': '/investigaciones/diario',
+      '/encuestas': '/analytics/encuestas',
+      '/agenda': '/analytics/agenda',
+      '/mapa': '/analytics/mapa',
+      '/intendencias': '/analytics/intendencias',
+      '/partidos': '/analytics/partidos',
+      '/newsletter': '/blog',
+      '/acerca': '/about',
+      '/metodologia': '/about',
+      '/rss': '/analytics/rss-anomalias',
+    }).map(([from, to]) => [from, { redirect: { to, statusCode: 301 as const } }])),
+
     // Direcciones que los lectores de RSS y los iPhone piden sin mirar el HTML.
     '/feed': { redirect: { to: '/rss/anomalies.xml', statusCode: 301 } },
     '/rss.xml': { redirect: { to: '/rss/anomalies.xml', statusCode: 301 } },
