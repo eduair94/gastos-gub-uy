@@ -534,6 +534,7 @@
     "itemFilterNoMatch": "No item matches."
   },
   "filters": {
+    "searchFailed": "The search failed. Type again in a few seconds.",
     "title": "Filters",
     "active": "{n} filter active | {n} filters active",
     "search": "Free text",
@@ -3016,6 +3017,7 @@
     "callbackChecking": "Confirming your link…",
     "callbackError": "We couldn't confirm the link. Try signing in again.",
     "notConfigured": "Authentication is unavailable right now.",
+    "logoutFailed": "We could not sign you out: you are still signed in on this device. Try again.",
     "genericError": "We couldn't complete that. Check your details and try again.",
     "errors": {
       "credentials": "The email and password don't match. If you signed in with Google before, use “Continue with Google”. You can also ask for a link by email.",
@@ -3532,6 +3534,9 @@
     "categoriesHint": "Search and pick the categories you care about.",
     "products": "Products / categories you offer",
     "productsHint": "Search or browse the official procurement catalogue and add whole categories (they cover all their articles) or individual articles.",
+    "searchEmpty": "The catalogue has no products matching “{q}”. Add it below as a keyword.",
+    "searchFailed": "We could not search the catalogue. Try again.",
+    "catalogFailed": "We could not load the categories.",
     "searchProducts": "Search a product or category…",
     "level_familia": "Family",
     "level_subfamilia": "Subfamily",
@@ -4118,6 +4123,9 @@
       }
     },
   "inbox": {
+    "loadFailed": "We could not load your notifications. Try again in a few minutes.",
+    "markFailed": "We could not mark them as read. Try again.",
+    "moreFailed": "We could not load more. Try again.",
     "title": "Notifications",
     "lead": "The tenders that matched your alerts.",
     "empty": "No notifications yet.",

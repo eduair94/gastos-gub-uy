@@ -119,10 +119,10 @@ const otherLocales = computed(() =>
 
 // Auth — the user menu / login control in the top bar and drawer. When Firebase
 // isn't configured the auth area is disabled, so the login control is hidden entirely.
-const { user, logout } = useAuth()
+const { user, logout, logoutFailed } = useAuth()
 const authEnabled = useAuthEnabled()
 async function onLogout() {
-  await logout()
+  if (!await logout()) return
   drawer.value = false
   await navigateTo(localePath('/'))
 }
@@ -1122,6 +1122,13 @@ const exploreLinks = computed<NavLeaf[]>(() => {
     <DonationCard />
     <TourHost />
     <LazyFeedbackDialog v-if="feedbackDialog.state.value.mounted" />
+    <v-snackbar
+      v-model="logoutFailed"
+      :timeout="8000"
+      role="alert"
+    >
+      {{ t('auth.logoutFailed') }}
+    </v-snackbar>
   </v-app>
 </template>
 

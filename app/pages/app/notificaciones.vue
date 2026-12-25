@@ -15,7 +15,7 @@ interface InboxItem {
   createdAt: string
   call: {
     compraId: string
-    title: string
+    subject: string
     buyer?: { name?: string }
     status: string
     tenderPeriod?: { endDate?: string }
@@ -26,10 +26,14 @@ interface InboxItem {
 }
 
 const items = ref<InboxItem[]>([])
-const unread = ref(0)
+// La campanita muestra el mismo número: marcar acá lo cambia allá.
+const unread = useState('inbox-unread', () => 0)
 const total = ref(0)
 const hasMore = ref(false)
 const loading = ref(false)
+/** Qué acción falló, para decirlo al lado de su botón. */
+const failed = ref<'more' | 'mark' | null>(null)
+const marking = ref(false)
 const PAGE = 20
 
 async function load(reset = false) {
@@ -64,6 +68,16 @@ function chips(item: InboxItem): string[] {
   return [...(m.keywords ?? []), ...(m.categories ?? [])].slice(0, 5)
 }
 
+async function loadMore() {
+  failed.value = null
+  try {
+    await load(false)
+  }
+  catch {
+    failed.value = 'more'
+  }
+}
+
 async function onOpen(item: InboxItem) {
   if (!item.readAt) {
     item.readAt = new Date().toISOString()
@@ -73,10 +87,21 @@ async function onOpen(item: InboxItem) {
   await navigateTo(localePath(`/llamados/${item.compraId}`))
 }
 
+// La lista cambia cuando el servidor confirma. Antes cambiaba igual, y al recargar volvía todo sin leer.
 async function markAll() {
-  unread.value = 0
-  items.value = items.value.map(i => ({ ...i, readAt: i.readAt ?? new Date().toISOString() }))
-  await api.notifications.readAll().catch(() => {})
+  failed.value = null
+  marking.value = true
+  try {
+    await api.notifications.readAll()
+    unread.value = 0
+    items.value = items.value.map(i => ({ ...i, readAt: i.readAt ?? new Date().toISOString() }))
+  }
+  catch {
+    failed.value = 'mark'
+  }
+  finally {
+    marking.value = false
+  }
 }
 </script>
 
@@ -99,11 +124,20 @@ async function markAll() {
         variant="tonal"
         size="small"
         prepend-icon="mdi-check-all"
+        :loading="marking"
         @click="markAll"
       >
         {{ t('inbox.markAllRead') }}
       </v-btn>
     </header>
+
+    <p
+      v-if="failed === 'mark'"
+      class="inbox__error"
+      role="alert"
+    >
+      {{ t('inbox.markFailed') }}
+    </p>
 
     <p
       v-if="unread > 0"
@@ -112,8 +146,10 @@ async function markAll() {
       {{ unread }} {{ t('inbox.newCount') }}
     </p>
 
+    <LoadError v-if="status === 'error'" />
+
     <div
-      v-if="!items.length && status === 'success'"
+      v-else-if="!items.length && status === 'success'"
       class="panel inbox__empty"
     >
       <v-icon
@@ -199,10 +235,17 @@ async function markAll() {
       <v-btn
         variant="outlined"
         :loading="loading"
-        @click="load(false)"
+        @click="loadMore"
       >
         {{ t('inbox.loadMore') }}
       </v-btn>
+      <p
+        v-if="failed === 'more'"
+        class="inbox__error"
+        role="alert"
+      >
+        {{ t('inbox.moreFailed') }}
+      </p>
     </div>
   </div>
 </template>
@@ -211,6 +254,7 @@ async function markAll() {
 .inbox { padding-block: var(--s-6) var(--s-8); max-width: 760px; }
 .inbox__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-4); margin-bottom: var(--s-4); }
 .inbox__lead { color: var(--text-muted); font-size: var(--t-sm); margin-top: var(--s-2); }
+.inbox__error { color: var(--alerta); font-size: var(--t-sm); margin-block: var(--s-3); }
 .inbox__count { color: var(--celeste-deep); font-size: var(--t-sm); font-weight: 600; margin-bottom: var(--s-3); }
 
 .inbox__empty { display: flex; flex-direction: column; align-items: center; gap: var(--s-3); padding: var(--s-8) var(--s-4); text-align: center; color: var(--text-muted); }

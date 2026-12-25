@@ -534,6 +534,7 @@
     "itemFilterNoMatch": "Ningún artículo coincide."
   },
   "filters": {
+    "searchFailed": "No pudimos buscar. Escribí de nuevo en unos segundos.",
     "title": "Filtros",
     "active": "{n} filtro activo | {n} filtros activos",
     "search": "Texto libre",
@@ -3016,6 +3017,7 @@
     "callbackChecking": "Confirmando tu enlace…",
     "callbackError": "No pudimos confirmar el enlace. Probá ingresar de nuevo.",
     "notConfigured": "La autenticación no está disponible en este momento.",
+    "logoutFailed": "No pudimos cerrar la sesión: seguís conectado en este dispositivo. Probá de nuevo.",
     "genericError": "No pudimos completar la operación. Revisá los datos e intentá de nuevo.",
     "errors": {
       "credentials": "El email y la contraseña no coinciden. Si entraste antes con Google, usá «Continuar con Google». También podés pedir un enlace por email.",
@@ -3532,6 +3534,9 @@
     "categoriesHint": "Buscá y elegí los rubros que te interesan.",
     "products": "Productos / rubros que ofrecés",
     "productsHint": "Buscá o navegá el catálogo oficial de compras y agregá rubros enteros (cubren todos sus artículos) o artículos puntuales.",
+    "searchEmpty": "El catálogo no tiene productos con «{q}». Agregala abajo como palabra clave.",
+    "searchFailed": "No pudimos buscar en el catálogo. Probá de nuevo.",
+    "catalogFailed": "No pudimos cargar los rubros.",
     "searchProducts": "Buscar producto o rubro…",
     "level_familia": "Familia",
     "level_subfamilia": "Subfamilia",
@@ -4118,6 +4123,9 @@
       }
     },
   "inbox": {
+    "loadFailed": "No pudimos cargar tus notificaciones. Probá de nuevo en unos minutos.",
+    "markFailed": "No pudimos marcarlas como leídas. Probá de nuevo.",
+    "moreFailed": "No pudimos cargar más. Probá de nuevo.",
     "title": "Notificaciones",
     "lead": "Los llamados que coincidieron con tus alertas.",
     "empty": "Todavía no hay notificaciones.",

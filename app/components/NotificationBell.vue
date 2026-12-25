@@ -12,11 +12,14 @@ interface InboxItem {
   compraId: string
   readAt: string | null
   createdAt: string
-  call: { title: string, buyer?: { name?: string }, tenderPeriod?: { endDate?: string }, estimatedValue?: number, currency?: string } | null
+  call: { subject: string, buyer?: { name?: string }, tenderPeriod?: { endDate?: string }, estimatedValue?: number, currency?: string } | null
 }
 
 const items = ref<InboxItem[]>([])
-const unread = ref(0)
+const unread = useState('inbox-unread', () => 0)
+/** La última carga falló. Con la lista vacía hay que decirlo: «no hay» sería falso. */
+const loadFailed = ref(false)
+const markFailed = ref(false)
 const open = ref(false)
 const loading = ref(false)
 
@@ -27,9 +30,10 @@ async function load() {
     const res = await api.notifications.list({ limit: 8 })
     items.value = res.data.items as InboxItem[]
     unread.value = res.data.unread
+    loadFailed.value = false
   }
   catch {
-    // silent — the bell is non-critical chrome
+    loadFailed.value = true
   }
   finally {
     loading.value = false
@@ -55,10 +59,16 @@ async function onItemClick(item: InboxItem) {
 }
 
 async function markAll() {
-  unread.value = 0
-  items.value = items.value.map(i => ({ ...i, readAt: i.readAt ?? new Date().toISOString() }))
-  track('notification_mark_all_read')
-  await api.notifications.readAll().catch(() => {})
+  markFailed.value = false
+  try {
+    await api.notifications.readAll()
+    unread.value = 0
+    items.value = items.value.map(i => ({ ...i, readAt: i.readAt ?? new Date().toISOString() }))
+    track('notification_mark_all_read')
+  }
+  catch {
+    markFailed.value = true
+  }
 }
 
 // Refresh when the menu opens, plus a light poll for the badge.
@@ -112,6 +122,14 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
         </button>
       </header>
 
+      <p
+        v-if="markFailed"
+        class="bellpanel__error"
+        role="alert"
+      >
+        {{ t('inbox.markFailed') }}
+      </p>
+
       <div
         v-if="!items.length"
         class="bellpanel__empty"
@@ -122,7 +140,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
         >
           mdi-bell-sleep-outline
         </v-icon>
-        <p>{{ t('inbox.empty') }}</p>
+        <p>{{ loadFailed ? t('inbox.loadFailed') : t('inbox.empty') }}</p>
       </div>
 
       <ul
@@ -213,6 +231,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 }
 .bellpanel__mark:hover { text-decoration: underline; }
 
+.bellpanel__error { color: var(--alerta); font-size: var(--t-sm); margin: 0; padding: var(--s-2) var(--s-4); }
 .bellpanel__empty {
   display: flex;
   flex-direction: column;

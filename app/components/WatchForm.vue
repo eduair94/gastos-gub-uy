@@ -59,24 +59,30 @@ function removeNode(token: string) {
 // --- Rubro drilldown columns (familia → subfamilia → clase → subclase → artículos) ---
 const columns = ref<Array<{ parent: CatItem | null, items: CatItem[] }>>([])
 const columnsLoading = ref(false)
+const columnsFailed = ref(false)
 async function loadRoot() {
   columnsLoading.value = true
+  columnsFailed.value = false
   try {
     const res = await api.categories.browse()
     columns.value = [{ parent: null, items: res.data }]
   }
-  catch { columns.value = [] }
+  catch {
+    columns.value = []
+    columnsFailed.value = true
+  }
   finally { columnsLoading.value = false }
 }
 async function drill(colIndex: number, item: CatItem) {
   if (item.level === 'articulo') return
   columnsLoading.value = true
+  columnsFailed.value = false
   try {
     const res = await api.categories.browse(item.token)
     columns.value = columns.value.slice(0, colIndex + 1)
     columns.value.push({ parent: item, items: res.data })
   }
-  catch { /* keep current columns */ }
+  catch { columnsFailed.value = true }
   finally { columnsLoading.value = false }
 }
 
@@ -84,15 +90,31 @@ async function drill(colIndex: number, item: CatItem) {
 const searchQuery = ref('')
 const searchResults = ref<CatItem[]>([])
 const searchLoading = ref(false)
+/** Por qué no hay resultados: el catálogo no tiene la palabra, o la búsqueda falló. */
+const searchNotice = ref<'empty' | 'failed' | null>(null)
 let searchTimer: ReturnType<typeof setTimeout> | null = null
+/** Sólo cuenta la última búsqueda: una respuesta lenta pisaba la lista nueva, o la que se borró. */
+let lastSearch = 0
 watch(searchQuery, (q) => {
   if (searchTimer) clearTimeout(searchTimer)
+  const thisSearch = ++lastSearch
+  searchNotice.value = null
+  searchLoading.value = false
   if (!q || !q.trim()) { searchResults.value = []; return }
   searchTimer = setTimeout(async () => {
     searchLoading.value = true
-    try { searchResults.value = (await api.categories.search(q.trim(), 40)).data }
-    catch { searchResults.value = [] }
-    finally { searchLoading.value = false }
+    try {
+      const { data } = await api.categories.search(q.trim(), 40)
+      if (thisSearch !== lastSearch) return
+      searchResults.value = data
+      if (!data.length) searchNotice.value = 'empty'
+    }
+    catch {
+      if (thisSearch !== lastSearch) return
+      searchResults.value = []
+      searchNotice.value = 'failed'
+    }
+    finally { if (thisSearch === lastSearch) searchLoading.value = false }
     track('alert_catalog_search')
   }, 250)
 })
@@ -106,18 +128,23 @@ const methodOptions = ref<MethodOption[]>([])
 const preview = ref<{ total: number, sample: Array<{ compraId: string, title: string }> } | null>(null)
 const previewLoading = ref(false)
 let previewTimer: ReturnType<typeof setTimeout> | null = null
+let lastPreview = 0
 function schedulePreview() {
   if (previewTimer) clearTimeout(previewTimer)
+  const thisPreview = ++lastPreview
   preview.value = null
+  previewLoading.value = false
   if (!form.categories.length && !form.keywords.length) return
   previewTimer = setTimeout(async () => {
     previewLoading.value = true
     try {
-      preview.value = (await api.watches.test(buildPayload())).data
-      track('alert_preview', { matches: preview.value.total })
+      const { data } = await api.watches.test(buildPayload())
+      if (thisPreview !== lastPreview) return
+      preview.value = data
+      track('alert_preview', { matches: data.total })
     }
-    catch { preview.value = null }
-    finally { previewLoading.value = false }
+    catch { if (thisPreview === lastPreview) preview.value = null }
+    finally { if (thisPreview === lastPreview) previewLoading.value = false }
   }, 500)
 }
 watch(() => [form.categories, form.keywords, form.keywordMode, form.minValue, form.maxValue, form.procurementMethods], schedulePreview, { deep: true })
@@ -233,6 +260,28 @@ async function save() {
         density="comfortable"
         hide-details
       />
+
+      <p
+        v-if="searchNotice"
+        class="wform__hint u-muted"
+        role="status"
+      >
+        {{ searchNotice === 'empty' ? t('alerts.searchEmpty', { q: searchQuery }) : t('alerts.searchFailed') }}
+      </p>
+      <p
+        v-if="columnsFailed"
+        class="wform__hint u-muted"
+        role="status"
+      >
+        {{ t('alerts.catalogFailed') }}
+        <v-btn
+          size="small"
+          variant="text"
+          @click="loadRoot"
+        >
+          {{ t('errors.generic.action') }}
+        </v-btn>
+      </p>
 
       <!-- Search results -->
       <v-list

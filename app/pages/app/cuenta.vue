@@ -138,8 +138,7 @@ async function unlinkTelegram() {
 const telegramConfigured = computed(() => !!useRuntimeConfig().public.telegramBotUsername)
 
 async function onLogout() {
-  await logout()
-  await navigateTo(localePath('/'))
+  if (await logout()) await navigateTo(localePath('/'))
 }
 </script>
 

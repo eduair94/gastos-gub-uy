@@ -52,6 +52,15 @@ const search = ref('')
 /** value -> label, so a selected value always has a chip title. */
 const labels = ref<Record<string, string>>({})
 
+/** La búsqueda falló. Decir «sin resultados» haría creer que la empresa no existe. */
+const failed = ref(false)
+
+const emptyText = computed(() => {
+  if (search.value.length < props.minChars) return props.placeholder ?? t('filters.noOptions')
+  if (failed.value) return t('filters.searchFailed')
+  return props.noDataText ?? t('filters.noOptions')
+})
+
 /** Sólo cuenta la última búsqueda: una respuesta lenta anterior pisaba las opciones nuevas. */
 let lastSearch = 0
 
@@ -63,13 +72,18 @@ const runSearch = debounce(async (q: string) => {
     return
   }
   loading.value = true
+  failed.value = false
   try {
     const opts = await props.fetchOptions(q.trim())
     if (thisSearch !== lastSearch) return
     for (const o of opts) labels.value[o.value] = o.title
     items.value = opts
   }
-  catch { if (thisSearch === lastSearch) items.value = [] }
+  catch {
+    if (thisSearch !== lastSearch) return
+    items.value = []
+    failed.value = true
+  }
   finally { if (thisSearch === lastSearch) loading.value = false }
 }, 300)
 
@@ -145,7 +159,7 @@ function subtitleOf(item: any): string | undefined {
     :search="search"
     :custom-filter="matches"
     :placeholder="placeholder"
-    :no-data-text="search.length < minChars ? (placeholder ?? t('filters.noOptions')) : (noDataText ?? t('filters.noOptions'))"
+    :no-data-text="emptyText"
     multiple
     chips
     closable-chips

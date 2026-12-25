@@ -47,6 +47,8 @@ export function useAuth() {
   const isAuthed = computed(() => !!user.value)
   /** El correo de confirmación salió en esta visita. El registro lo manda solo y el aviso lo dice. */
   const verificationSent = useState('auth:verification-sent', () => false)
+  /** El último cierre de sesión falló. El layout lo avisa, esté donde esté el botón. */
+  const logoutFailed = useState('auth:logout-failed', () => false)
   // Success is tracked here rather than in the pages: every entry point converges on
   // exchange(), but the *method* only exists in the wrapper. Failures stay in the
   // pages, where the Firebase error is caught.
@@ -160,16 +162,25 @@ export function useAuth() {
     await sendPasswordResetEmail(auth(), email)
   }
 
-  async function logout(): Promise<void> {
+  /** Cierra la sesión. Devuelve `false` si el servidor no contestó: la cookie sigue viva. */
+  async function logout(): Promise<boolean> {
+    logoutFailed.value = false
     try {
       await signOut(auth())
     }
     catch {
       // Ignore — clearing the cookie below is what actually logs out server-side.
     }
-    await $fetch('/api/auth/logout', { method: 'POST' })
+    try {
+      await $fetch('/api/auth/logout', { method: 'POST' })
+    }
+    catch {
+      logoutFailed.value = true
+      return false
+    }
     user.value = null
     track('logout')
+    return true
   }
 
   async function refresh(): Promise<void> {
@@ -180,6 +191,7 @@ export function useAuth() {
   return {
     user,
     isAuthed,
+    logoutFailed,
     loginEmail,
     registerEmail,
     loginGoogle,
