@@ -234,7 +234,7 @@ useSeo(() => ({
           v-if="onlyTopic && hiddenByTopic > 0"
           class="ftools__note"
         >
-          {{ t('canalesYt.hiddenNote', { n: hiddenByTopic }) }}
+          {{ t('canalesYt.hiddenNote', { n: hiddenByTopic }, hiddenByTopic) }}
         </p>
         <p
           v-if="stale"

@@ -24,6 +24,10 @@ assert.match(contractPage, /if \(isAdjustment\(contract\.value\) \|\| row\.nro =
 assert.equal(noMoneyKey({ tag: ['awardCancellation'] }), 'contract.noMoneyAnnulled')
 assert.equal(noMoneyKey({ tag: ['tender'] }), 'contract.noMoneyStage')
 
+// Cero es «sin monto». Las fichas del Tribunal decían «$ 0 Adjudicado» de compras que sólo tienen el llamado.
+assert.match(readFileSync(join(APP, 'pages/investigaciones/casos/[slug].vue'), 'utf8'), /:amount="kpis\.total \|\| null"/)
+assert.match(readFileSync(join(APP, 'components/ContractLedger.vue'), 'utf8'), /:amount="c\.amount \|\| null"/)
+
 // Sólo una adjudicación con monto y proveedor cita plata.
 assert.equal(contractSeoKind({ tag: ['award'], awards, amount: { primaryAmount: 7715 } }), 'award')
 assert.equal(contractSeoKind({ tag: ['awardUpdate'], awards, amount: { primaryAmount: 7715 } }), 'stage', 'un ajuste corrige una línea: «adjudicó $ 378» era falso')

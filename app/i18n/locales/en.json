@@ -889,7 +889,7 @@
   },
   "suppliers": {
     "competitionTitle": "What it bid for, and against whom",
-    "competitionHelp": "Open data publishes only the winner, so losing bids appear nowhere. This comes from the bidders each purchase record publishes. It covers the {n} calls of this company we have checked so far, not all of them: the scan advances gradually.",
+    "competitionHelp": "Open data publishes only the winner, so losing bids appear nowhere. This comes from the bidders each purchase record publishes. It covers the only call of this company we have checked so far, not all of them: the scan advances gradually. | Open data publishes only the winner, so losing bids appear nowhere. This comes from the bidders each purchase record publishes. It covers the {n} calls of this company we have checked so far, not all of them: the scan advances gradually.",
     "competitionWon": "won of those checked",
     "competitionRate": "win rate",
     "competitionRivalsAvg": "rivals per call, on average",
@@ -972,7 +972,7 @@
       "aria": "Interactive map of provider locations",
       "markerLabel": "Open record for {name}",
       "loading": "Finding businesses in this area…",
-      "loaded": "{count} visible locations",
+      "loaded": "{count} visible location | {count} visible locations",
       "zoomHint": "More results are available: zoom in to see them.",
       "error": "Locations for this area could not be loaded.",
       "retry": "Try again",
@@ -1286,7 +1286,7 @@
       "evidence": "Evidence",
       "documents": "Attached documents",
       "document": "Document",
-      "usedFeatures": "{n} characteristics read from the official page",
+      "usedFeatures": "{n} characteristic read from the official page | {n} characteristics read from the official page",
       "filter": {
         "all": "All",
         "unexplained": "Unexplained",
@@ -1427,7 +1427,7 @@
     "lead": "Prices the AI identified as data-entry mistakes — not real overpricing: a quantity of 10,000 where it should be 1, a line total loaded as the unit price, or a figure in the wrong currency. Listed here so they can be reported and fixed at the source.",
     "banner": "These are data errors, not necessarily corruption. Fixing them improves the figures across the whole site.",
     "bannerLink": "How to report an error",
-    "newFlags": "{n} new data-load errors detected",
+    "newFlags": "{n} new data-load error detected | {n} new data-load errors detected",
     "newFlagsAction": "View",
     "report": "Report",
     "reason": "Why it looks like a load error",
@@ -1587,7 +1587,7 @@
       "body": "It measures the State's purchases and contracts as published in open data (OCDS, Compras Estatales). It is not the national budget: wages, pensions, transfers and debt interest are out of scope. On that base we make three corrections, because without them the series lies:",
       "fx": "Every foreign-currency amount is converted at the rate of its own month, not today's.",
       "inflation": "Everything can be read in today's pesos, deflated by the Unidad Indexada of each contract's month.",
-      "artifacts": "{n} records with an impossible amount are excluded (a contract total loaded as a unit price).",
+      "artifacts": "{n} record with an impossible amount is excluded (a contract total loaded as a unit price). | {n} records with an impossible amount are excluded (a contract total loaded as a unit price).",
       "artifactsLink": "See the full list."
     },
     "kpi": {
@@ -2046,7 +2046,7 @@
       "endsAt": "The series ends in {year} because the source ends there: OPP stopped updating budget credit broken down by expense object in July 2022, and no other body publishes the national budget at that level of detail. We checked the open-data catalogue for later years — there are none."
     },
     "flag": {
-      "partial": "partial year: {n} bodies",
+      "partial": "partial year: {n} body | partial year: {n} bodies",
       "noExecution": "no execution published"
     },
     "cats": {
@@ -2066,7 +2066,7 @@
     "rows": {
       "title": "The detail",
       "noData": "no data",
-      "count": "{n} budget lines · the filters narrow this table, not the figures above",
+      "count": "{n} budget line · the filters narrow this table, not the figures above | {n} budget lines · the filters narrow this table, not the figures above",
       "empty": "No budget line matches those filters. That is a valid result: not every reason appears in every year."
     },
     "col": {
@@ -2190,7 +2190,7 @@
     "captiveHelp": "Has more than one flag: all of the provider's flags come from a single buyer.",
     "captiveBadge": "single body · {n}",
     "captiveTag": "single body",
-    "ofBuyers": "of {n} buyers",
+    "ofBuyers": "of {n} buyer | of {n} buyers",
     "seeItsFlags": "see its flags",
     "pager": {
       "first": "First page",
@@ -2272,7 +2272,7 @@
     "captiveHelp": "Concentrated: all of the provider's errors come from a single agency.",
     "captiveBadge": "one agency · {n}",
     "captiveTag": "one agency",
-    "ofBuyers": "of {n} agencies",
+    "ofBuyers": "of {n} agency | of {n} agencies",
     "seeItsFlags": "see its errors",
     "pager": {
       "first": "First page",
@@ -3121,7 +3121,7 @@
     "seeAll": "See the topic of the session | See all {n} topics of the session",
     "empty": "No sessions summarised yet.",
     "backToIndex": "All sessions",
-    "sessionMeta": "{h} hours of session · {words} words auto-transcribed",
+    "sessionMeta": "{h} hour of session · {words} words auto-transcribed | {h} hours of session · {words} words auto-transcribed",
     "topicsTitle": "What was discussed",
     "topicsHelp": "In the order it happened. The minute opens the video right there.",
     "whyLabel": "Who it touches",
@@ -3143,7 +3143,7 @@
     "votesCaveat": "The numbers come from automatic captions and may be wrong. Every vote carries the minute of the video: check it there.",
     "votesEmpty": "No vote was found in this session.",
     "voteTally": "{inFavor} of {present}",
-    "voteProcedural": "{n} procedural votes are left out: leaves of absence, referrals and recesses.",
+    "voteProcedural": "{n} procedural vote is left out: leaves of absence, referrals and recesses. | {n} procedural votes are left out: leaves of absence, referrals and recesses.",
     "voteNone": "This entry records no vote on this topic.",
     "result": {
       "afirmativa": "Passed",
@@ -3173,7 +3173,7 @@
     "feedHelp": "The latest videos from the channels below, read from their public feeds. It is an automatic read: we neither pick nor review any video.",
     "feedStamp": "Read on {date}",
     "onlyTopic": "Spending and politics only",
-    "hiddenNote": "The filter leaves out {n} videos from these same channels.",
+    "hiddenNote": "The filter leaves out {n} video from these same channels. | The filter leaves out {n} videos from these same channels.",
     "staleNote": "YouTube did not answer on the last read. This is the previous one.",
     "feedEmpty": "No video in the feed passes the active filters.",
     "filterAll": "All",
@@ -4009,7 +4009,7 @@
         "sources": "sources cited",
         "topics": "topics"
       },
-      "sourcesTotal": "{n} sources cited",
+      "sourcesTotal": "{n} source cited | {n} sources cited",
       "themesTitle": "By topic",
       "themesLead": "{n} fronts where Uruguay's public money is argued over.",
       "allThemes": "All topics",
@@ -4117,7 +4117,7 @@
       },
       "relatedTitle": "Read next",
       "readInvestigation": "Read the full investigation",
-      "themePageLead": "{n} files on this topic.",
+      "themePageLead": "{n} file on this topic. | {n} files on this topic.",
       "themeAllCta": "See all {n} topics",
       "notFound": {
         "title": "We could not find that file",

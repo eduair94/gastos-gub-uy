@@ -204,7 +204,7 @@ useSeo(() => ({
         @click="showNew"
       >
         <span class="hero__new-dot" />
-        {{ t('erroresCarga.newFlags', { n: formatNumber(newCount) }) }}
+        {{ t('erroresCarga.newFlags', { n: formatNumber(newCount) }, newCount) }}
         <span class="hero__new-act">{{ t('erroresCarga.newFlagsAction') }} →</span>
       </button>
     </header>

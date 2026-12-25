@@ -134,7 +134,7 @@ useSeo(() => ({
           {{ t('parl.sessionMeta', {
             h: Math.round(session.durationSeconds / 3600),
             words: formatNumber(session.transcriptWords),
-          }) }}
+          }, Math.round(session.durationSeconds / 3600)) }}
         </p>
       </div>
     </section>
@@ -350,7 +350,7 @@ useSeo(() => ({
           v-if="proceduralVotes > 0"
           class="vnote"
         >
-          {{ t('parl.voteProcedural', { n: proceduralVotes }) }}
+          {{ t('parl.voteProcedural', { n: proceduralVotes }, proceduralVotes) }}
         </p>
       </section>
 

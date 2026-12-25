@@ -331,7 +331,7 @@ useSeo(() => ({
             <li>{{ t('evolucion.scope.fx') }}</li>
             <li>{{ t('evolucion.scope.inflation') }}</li>
             <li>
-              {{ t('evolucion.scope.artifacts', { n: totalExcluded }) }}
+              {{ t('evolucion.scope.artifacts', { n: totalExcluded }, totalExcluded) }}
               <a href="#auditoria">{{ t('evolucion.scope.artifactsLink') }}</a>
             </li>
           </ul>

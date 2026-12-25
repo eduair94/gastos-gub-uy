@@ -803,7 +803,7 @@ useSeo(() => ({
                   </div>
 
                   <p class="aidet__meta u-mono">
-                    <span v-if="aiOf(a)!.usedFeatures">{{ t('anomalies.ai.usedFeatures', { n: aiOf(a)!.usedFeatures }) }} · </span>
+                    <span v-if="aiOf(a)!.usedFeatures">{{ t('anomalies.ai.usedFeatures', { n: aiOf(a)!.usedFeatures }, Number(aiOf(a)!.usedFeatures)) }} · </span>
                     <span>{{ aiOf(a)!.model }}</span>
                     <span v-if="aiScoredAt(a)"> · {{ aiScoredAt(a) }}</span>
                   </p>

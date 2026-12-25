@@ -48,7 +48,7 @@ const pct = (v: number | null | undefined) => (v == null ? '—' : `${Math.round
     </div>
     <div class="panel__body">
       <p class="scomp__lead u-muted">
-        {{ t('suppliers.competitionHelp', { n: comp.probed }) }}
+        {{ t('suppliers.competitionHelp', { n: comp.probed }, comp.probed) }}
       </p>
 
       <div class="scomp__kpis">

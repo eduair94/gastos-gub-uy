@@ -446,7 +446,7 @@ useSeo(() => ({
             v-if="summary && summary.clampedFlags > 0"
             class="method__n"
           >
-            {{ t('provLoadErr.method.clamped', { n: summary.clampedFlags }) }}
+            {{ t('provLoadErr.method.clamped', { n: summary.clampedFlags }, summary.clampedFlags) }}
           </p>
           <p class="method__n">
             {{ t('provLoadErr.disclaimer') }}
@@ -708,7 +708,7 @@ useSeo(() => ({
               <span
                 v-if="item.buyerCount > 1"
                 class="cell-buyer__c u-mono"
-              >{{ t('provLoadErr.ofBuyers', { n: item.buyerCount }) }}</span>
+              >{{ t('provLoadErr.ofBuyers', { n: item.buyerCount }, item.buyerCount) }}</span>
             </template>
 
             <template #[`item.actions`]="{ item }">
@@ -780,7 +780,7 @@ useSeo(() => ({
                     <span
                       v-if="item.buyerCount > 1"
                       class="cell-buyer__c u-mono"
-                    >{{ t('provLoadErr.ofBuyers', { n: item.buyerCount }) }}</span>
+                    >{{ t('provLoadErr.ofBuyers', { n: item.buyerCount }, item.buyerCount) }}</span>
                   </div>
                 </div>
                 <v-icon

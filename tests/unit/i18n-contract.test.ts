@@ -147,8 +147,23 @@ check('toda clave literal existe en los dos idiomas', () => {
 // corrección a medias diría «40 Organismo comprador».
 check('un texto con singular y plural recibe la cantidad', () => {
   const plural = (k: string) => [fes[k], fen[k]].some(v => typeof v === 'string' && v.includes(' | '))
-  const sinCantidad = files.flatMap(f => [...readFileSync(f, 'utf8').matchAll(/\bt\(\s*['"]([a-zA-Z][\w.]*)['"]\s*\)/g)]
-    .filter(m => plural(m[1]!)).map(m => `${m[1]} (${f.replace(APP, 'app')})`))
+  /** Los argumentos de primer nivel de la llamada que empieza en `open`. */
+  const argCount = (src: string, open: number) => {
+    let depth = 0
+    let args = 1
+    for (let i = open; i < src.length; i++) {
+      if ('([{'.includes(src[i]!)) depth++
+      else if (')]}'.includes(src[i]!) && --depth === 0) return args
+      else if (src[i] === ',' && depth === 1 && !/^,\s*\)/.test(src.slice(i, i + 40))) args++
+    }
+    return args
+  }
+  const sinCantidad = files.flatMap((f) => {
+    const src = readFileSync(f, 'utf8')
+    return [...src.matchAll(/\bt\(\s*['"]([a-zA-Z][\w.]*)['"]\s*([,)])\s*(\{?)/g)]
+      .filter(m => plural(m[1]!) && (m[2] === ')' || (m[3] === '{' && argCount(src, m.index + 1) < 3)))
+      .map(m => `${m[1]} (${f.replace(APP, 'app')})`)
+  })
   assert.deepEqual(sinCantidad, [], `t() sin cantidad:\n    ${sinCantidad.join('\n    ')}`)
 })
 

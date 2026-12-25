@@ -109,7 +109,7 @@ useSeo(() => ({
         :back-label="t('casos.backToAll')"
       >
         <p class="hero__meta u-mono">
-          {{ t('casos.themePageLead', { n: formatNumber(total) }) }} · {{ t('casos.sourcesTotal', { n: formatNumber(sourceTotal) }) }}
+          {{ t('casos.themePageLead', { n: formatNumber(total) }, total) }} · {{ t('casos.sourcesTotal', { n: formatNumber(sourceTotal) }, sourceTotal) }}
         </p>
       </RecordHero>
 

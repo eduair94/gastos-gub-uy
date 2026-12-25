@@ -889,7 +889,7 @@
   },
   "suppliers": {
     "competitionTitle": "A qué se presentó y contra quién",
-    "competitionHelp": "Los datos abiertos publican sólo al ganador, así que las ofertas perdidas no figuran en ningún lado. Esto sale de los oferentes que publica la ficha de cada compra. Es sobre los {n} llamados de esta empresa que llegamos a mirar, no sobre todos: el sondeo avanza de a poco.",
+    "competitionHelp": "Los datos abiertos publican sólo al ganador, así que las ofertas perdidas no figuran en ningún lado. Esto sale de los oferentes que publica la ficha de cada compra. Es sobre el único llamado de esta empresa que llegamos a mirar, no sobre todos: el sondeo avanza de a poco. | Los datos abiertos publican sólo al ganador, así que las ofertas perdidas no figuran en ningún lado. Esto sale de los oferentes que publica la ficha de cada compra. Es sobre los {n} llamados de esta empresa que llegamos a mirar, no sobre todos: el sondeo avanza de a poco.",
     "competitionWon": "ganados de los mirados",
     "competitionRate": "tasa de éxito",
     "competitionRivalsAvg": "rivales por llamado, en promedio",
@@ -972,7 +972,7 @@
       "aria": "Mapa interactivo de ubicaciones de proveedores",
       "markerLabel": "Abrir ficha de {name}",
       "loading": "Buscando empresas en esta zona…",
-      "loaded": "{count} ubicaciones visibles",
+      "loaded": "{count} ubicación visible | {count} ubicaciones visibles",
       "zoomHint": "Hay más resultados: acercate para verlos.",
       "error": "No se pudieron cargar las ubicaciones de esta zona.",
       "retry": "Reintentar",
@@ -1286,7 +1286,7 @@
       "evidence": "Evidencia",
       "documents": "Documentos adjuntos",
       "document": "Documento",
-      "usedFeatures": "{n} características leídas de la página oficial",
+      "usedFeatures": "{n} característica leída de la página oficial | {n} características leídas de la página oficial",
       "filter": {
         "all": "Todas",
         "unexplained": "Sin explicación",
@@ -1427,7 +1427,7 @@
     "lead": "Precios que la IA identificó como errores al cargar el dato — no sobreprecios reales: una cantidad de 10.000 donde iba 1, el total del renglón cargado como precio unitario, o una cifra en otra moneda. Se listan para que puedan reportarse y corregirse en la fuente.",
     "banner": "Esto son errores de datos, no necesariamente corrupción. Corregirlos mejora las cifras de todo el sitio.",
     "bannerLink": "Cómo reportar un error",
-    "newFlags": "{n} nuevos errores de carga detectados",
+    "newFlags": "{n} nuevo error de carga detectado | {n} nuevos errores de carga detectados",
     "newFlagsAction": "Ver",
     "report": "Reportar",
     "reason": "Por qué parece un error de carga",
@@ -1587,7 +1587,7 @@
       "body": "Mide las compras y contrataciones del Estado publicadas como datos abiertos (OCDS de Compras Estatales). No es el presupuesto nacional: quedan afuera sueldos, jubilaciones, transferencias e intereses de deuda. Sobre esa base hacemos tres correcciones, porque sin ellas la serie miente:",
       "fx": "Cada monto en moneda extranjera se convierte al tipo de cambio de su propio mes, no al de hoy.",
       "inflation": "Todo se puede leer en pesos de hoy, deflactado por la Unidad Indexada del mes de cada contrato.",
-      "artifacts": "Se excluyen {n} registros con un monto imposible (un total de contrato cargado como precio unitario).",
+      "artifacts": "Se excluye {n} registro con un monto imposible (un total de contrato cargado como precio unitario). | Se excluyen {n} registros con un monto imposible (un total de contrato cargado como precio unitario).",
       "artifactsLink": "Ver la lista completa."
     },
     "kpi": {
@@ -2046,7 +2046,7 @@
       "endsAt": "La serie termina en {year} porque ahí termina la fuente: OPP dejó de actualizar el crédito presupuestal abierto por objeto del gasto en julio de 2022, y ningún otro organismo publica el presupuesto nacional con ese nivel de detalle. Revisamos el catálogo de datos abiertos por años posteriores y no existen."
     },
     "flag": {
-      "partial": "año parcial: {n} organismos",
+      "partial": "año parcial: {n} organismo | año parcial: {n} organismos",
       "noExecution": "sin ejecución publicada"
     },
     "cats": {
@@ -2066,7 +2066,7 @@
     "rows": {
       "title": "El detalle",
       "noData": "sin dato",
-      "count": "{n} partidas · los filtros acotan esta tabla, no las cifras de arriba",
+      "count": "{n} partida · los filtros acotan esta tabla, no las cifras de arriba | {n} partidas · los filtros acotan esta tabla, no las cifras de arriba",
       "empty": "No hay ninguna partida con esos filtros. Es un resultado válido: no todos los motivos aparecen todos los años."
     },
     "col": {
@@ -2190,7 +2190,7 @@
     "captiveHelp": "Tiene más de una alerta: todas las alertas del proveedor provienen de un único comprador.",
     "captiveBadge": "un solo organismo · {n}",
     "captiveTag": "un solo organismo",
-    "ofBuyers": "de {n} compradores",
+    "ofBuyers": "de {n} comprador | de {n} compradores",
     "seeItsFlags": "ver sus alertas",
     "pager": {
       "first": "Primera página",
@@ -2272,7 +2272,7 @@
     "captiveHelp": "Concentrado: todos los errores del proveedor provienen de un único organismo.",
     "captiveBadge": "un solo organismo · {n}",
     "captiveTag": "un organismo",
-    "ofBuyers": "de {n} organismos",
+    "ofBuyers": "de {n} organismo | de {n} organismos",
     "seeItsFlags": "ver sus errores",
     "pager": {
       "first": "Primera página",
@@ -3121,7 +3121,7 @@
     "seeAll": "Ver el tema de la sesión | Ver los {n} temas de la sesión",
     "empty": "Todavía no hay sesiones resumidas.",
     "backToIndex": "Todas las sesiones",
-    "sessionMeta": "{h} horas de sesión · {words} palabras transcriptas automáticamente",
+    "sessionMeta": "{h} hora de sesión · {words} palabras transcriptas automáticamente | {h} horas de sesión · {words} palabras transcriptas automáticamente",
     "topicsTitle": "De qué se habló",
     "topicsHelp": "En el orden en que pasó. El minuto abre el video justo ahí.",
     "whyLabel": "A quién toca",
@@ -3143,7 +3143,7 @@
     "votesCaveat": "Los números salen del subtitulado automático y pueden estar equivocados. Cada votación trae el minuto del video: ahí se verifica.",
     "votesEmpty": "No se encontró ninguna votación en esta sesión.",
     "voteTally": "{inFavor} en {present}",
-    "voteProcedural": "Quedan afuera {n} votaciones de trámite: licencias, envíos de exposiciones y cuartos intermedios.",
+    "voteProcedural": "Queda afuera {n} votación de trámite: licencias, envíos de exposiciones y cuartos intermedios. | Quedan afuera {n} votaciones de trámite: licencias, envíos de exposiciones y cuartos intermedios.",
     "voteNone": "Esta ficha no registra una votación de este tema.",
     "result": {
       "afirmativa": "Afirmativa",
@@ -3173,7 +3173,7 @@
     "feedHelp": "Los últimos videos de los canales de abajo, leídos de su feed público. Es una lectura automática: no elegimos ni revisamos ningún video.",
     "feedStamp": "Leído el {date}",
     "onlyTopic": "Sólo gasto y política",
-    "hiddenNote": "El filtro deja afuera {n} videos de estos mismos canales.",
+    "hiddenNote": "El filtro deja afuera {n} video de estos mismos canales. | El filtro deja afuera {n} videos de estos mismos canales.",
     "staleNote": "YouTube no respondió en la última lectura. Se muestra la anterior.",
     "feedEmpty": "Ningún video del feed pasa los filtros activos.",
     "filterAll": "Todos",
@@ -4009,7 +4009,7 @@
         "sources": "fuentes citadas",
         "topics": "temas"
       },
-      "sourcesTotal": "{n} fuentes citadas",
+      "sourcesTotal": "{n} fuente citada | {n} fuentes citadas",
       "themesTitle": "Por tema",
       "themesLead": "{n} frentes donde se discute el dinero público uruguayo.",
       "allThemes": "Todos los temas",
@@ -4117,7 +4117,7 @@
       },
       "relatedTitle": "Seguí leyendo",
       "readInvestigation": "Leer la investigación completa",
-      "themePageLead": "{n} fichas sobre este tema.",
+      "themePageLead": "{n} ficha sobre este tema. | {n} fichas sobre este tema.",
       "themeAllCta": "Ver los {n} temas",
       "notFound": {
         "title": "No encontramos esa ficha",

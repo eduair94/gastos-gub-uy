@@ -283,9 +283,10 @@ useSeo(() => ({
           </p>
 
           <div class="kpis">
+            <!-- Cero no es un gasto: es un llamado sin adjudicar o un registro sin monto. -->
             <div class="kpi kpi--money">
               <MoneyAmount
-                :amount="kpis.total"
+                :amount="kpis.total || null"
                 size="xl"
                 align="start"
               />

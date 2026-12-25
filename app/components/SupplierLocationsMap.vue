@@ -514,7 +514,7 @@ onBeforeUnmount(() => {
       />
       <span v-if="error">{{ t('contacts.map.error') }}</span>
       <span v-else-if="loading">{{ t('contacts.map.loading') }}</span>
-      <span v-else>{{ t('contacts.map.loaded', { count: formatNumber(loaded) }) }}</span>
+      <span v-else>{{ t('contacts.map.loaded', { count: formatNumber(loaded) }, loaded) }}</span>
       <span
         v-if="scanRadiusMeters && !loading && !error"
         class="supplier-map-readout__radius"

@@ -239,7 +239,7 @@ useSeo(() => ({
                 <span
                   v-if="s.partial"
                   class="flag flag--partial"
-                >{{ t('sentencias.flag.partial', { n: s.fileOrganismos }) }}</span>
+                >{{ t('sentencias.flag.partial', { n: s.fileOrganismos }, s.fileOrganismos) }}</span>
                 <span
                   v-if="!s.executionAvailable"
                   class="flag flag--noexec"
@@ -346,7 +346,7 @@ useSeo(() => ({
           </div>
 
           <p class="rows__count u-mono">
-            {{ t('sentencias.rows.count', { n: totalRows }) }}
+            {{ t('sentencias.rows.count', { n: totalRows }, totalRows) }}
           </p>
 
           <PaginatedList

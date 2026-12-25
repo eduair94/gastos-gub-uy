@@ -197,7 +197,7 @@ useSeo(() => ({
             mdi-arrow-right
           </v-icon>
         </NuxtLink>
-        <span class="casohub__meta u-mono">{{ t('casos.sourcesTotal', { n: formatNumber(casoSources) }) }}</span>
+        <span class="casohub__meta u-mono">{{ t('casos.sourcesTotal', { n: formatNumber(casoSources) }, casoSources) }}</span>
       </div>
     </InvSection>
 

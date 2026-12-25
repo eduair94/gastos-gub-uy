@@ -53,7 +53,7 @@ const localePath = useLocalePath()
           </span>
         </span>
         <MoneyAmount
-          :amount="c.amount"
+          :amount="c.amount || null"
           compact
           size="sm"
         />
