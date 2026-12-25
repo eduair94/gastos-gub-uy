@@ -245,10 +245,9 @@ export const VP_BY_TYPE = [
   { key: 'monoambiente', usd: 97051 },
   { key: 'uno', usd: 126774 },
   { key: 'dos', usd: 166175 },
-  { key: 'tres', usd: 254890 },
+  { key: 'tres', usd: 254980 },
 ]
-/** El mismo informe anota 254.980 en su Cuadro 4. Publicamos la prosa y declaramos la diferencia. */
-export const VP_TRES_DORM_DISCREPANCIA = 254980
+/** El valor de tres dormitorios es el del Cuadro 4. La prosa del mismo informe dice 254.890. */
 
 /**
  * Composición de lo aprobado, abril 2020 a diciembre 2024, todo el país.
@@ -296,9 +295,9 @@ export const VP_POR_DEPARTAMENTO = [
   { key: 'canelones', usd: 2845, ui: 17885 },
   { key: 'montevideo', usd: 2411, ui: 15125 },
   { key: 'maldonado', usd: 2173, ui: 13531 },
-  { key: 'colonia', usd: 2108, ui: 0 },
-  { key: 'tacuarembo', usd: 1932, ui: 0 },
-  { key: 'salto', usd: 1843, ui: 0 },
+  { key: 'colonia', usd: 2108, ui: 13383 },
+  { key: 'tacuarembo', usd: 1932, ui: 11980 },
+  { key: 'salto', usd: 1843, ui: 11637 },
 ]
 
 // ── Entre Todos: el canal que sí apuntaba a la población objetivo ────────────
@@ -380,7 +379,7 @@ interface VpText {
 const ES: VpText = {
   kicker: 'Con la tuya, contribuyente · Investigaciones',
   titulo: 'La vivienda que el Estado no compra',
-  bajada: 'La Ley 18.795 exonera impuestos a quien construye vivienda promovida. Es la política de vivienda más grande de los últimos quince años y no deja un solo contrato en el registro de compras estatales. Esto es lo que sí se puede medir, y lo que el Estado no publica.',
+  bajada: 'La Ley 18.795 exonera impuestos a quien construye vivienda promovida. En quince años promovió 52.713 viviendas y no deja un solo contrato en el registro de compras estatales. Esto es lo que sí se puede medir, y lo que el Estado no publica.',
   scope: 'Régimen de vivienda promovida, Ley 18.795, 2011–2026',
   origin: 'ANV, DGI, IMPO, MVOT y prensa citada. Ninguna cifra sale del corpus de compras estatales, y eso es el punto.',
 
@@ -424,11 +423,11 @@ const ES: VpText = {
 
   fiscal: {
     titulo: 'Cuánto resigna el Estado',
-    dek: 'Cinco líneas separadas, dos ediciones que no coinciden y ningún total publicado.',
+    dek: 'Cinco líneas separadas, ediciones que no coinciden y ningún total publicado.',
     parrafos: [
       'La Dirección General Impositiva estima el gasto tributario del régimen en cinco líneas: IVA, IRAE, Impuesto al Patrimonio, Impuesto a las Trasmisiones Patrimoniales e IRNR. Publica cada una por separado y no publica un renglón consolidado de la Ley 18.795. Sumarlas produciría una cifra nuestra, no una cifra oficial, así que acá no se suman.',
-      'La línea más cara es la exoneración de IVA sobre las ventas de viviendas nuevas amparadas: 3.399.976.790 pesos en 2023, según la edición 2021-2024. La que más crece en términos relativos es la del Impuesto a las Trasmisiones Patrimoniales, que en la edición 2022-2025 se multiplica por 2,6 entre 2022 y 2025.',
-      'La DGI revisa sus propias cifras entre ediciones y sus proyecciones fallan en las dos direcciones. El IRAE de 2022 se proyectó en 993.170.794 pesos y después se estimó en 637.015.036: la proyección quedó un 55% por encima. El de 2024 se proyectó en 816.292.363 y después se estimó en 1.226.819.063: quedó un 33% por debajo. No es un error del organismo; es el límite de titular con una proyección.',
+      'La línea más cara es la exoneración de IVA sobre las ventas de viviendas nuevas amparadas: 3.399.976.790 pesos en 2023, según la edición 2021-2024. La que más crece en términos relativos es la del Impuesto a las Trasmisiones Patrimoniales, que en la edición 2022-2025 se multiplica por 2,6 entre 2022 y 2025. El valor de 2025 es una proyección.',
+      'La DGI revisa sus propias cifras entre ediciones y sus proyecciones fallan en las dos direcciones. El IRAE de 2022 se proyectó en 993.170.794 pesos y después se estimó en 637.015.036: la proyección quedó un 56% por encima. El de 2024 se proyectó en 816.292.363 y después se estimó en 1.226.819.063: quedó un 33% por debajo. No es un error del organismo; es el límite de titular con una proyección.',
       'El 14 de abril de 2026 el diputado Gustavo Salle Lorier pidió al Ministerio de Economía los montos exonerados entre 2012 y 2025 de IRAE, Impuesto al Patrimonio e ITP. En el escrito consignó que el Ministerio de Vivienda le había respondido antes que sólo podía informar el IVA, porque no poseía los otros datos. El Ministerio de Economía contestó el 14 de mayo remitiendo lo informado por la DGI: una serie que arranca en 2015 y excluye 2025, porque las estimaciones de ese ejercicio todavía no habían sido elevadas para su aprobación.',
       'El gasto tributario mide el valor de la excepción, no la recaudación que se obtendría si la excepción se eliminara. Lo dice la propia DGI en su informe. Cualquier lectura del tipo «esta plata podría haber ido a otra cosa» excede lo que la fuente sostiene.',
     ],
@@ -450,7 +449,7 @@ const ES: VpText = {
     dek: 'En dólares la serie sube. En unidades indexadas, no. Las dos se publican.',
     parrafos: [
       'La ANV publica el precio promedio de venta por metro cuadrado construido de vivienda promovida en Montevideo, por semestre, desde 2012. En dólares pasó de 1.396 en el segundo semestre de 2012 a 2.477 en el primero de 2026. En unidades indexadas, la misma serie va de 11.094 a 15.073, y su punto más alto no es el último: es 17.302, del segundo semestre de 2021.',
-      'El promedio nacional del año móvil a abril de 2026 es de 2.450 dólares y 15.369 unidades indexadas por metro cuadrado construido. Subió 6,3% en dólares y bajó 1,3 en unidades indexadas contra el año móvil anterior. Las dos monedas cuentan historias distintas y por eso van juntas.',
+      'El promedio nacional del año móvil a abril de 2026 es de 2.450 dólares y 15.369 unidades indexadas por metro cuadrado construido. Subió 6,3% en dólares y bajó 1,3% en unidades indexadas contra el año móvil anterior. Las dos monedas cuentan historias distintas y por eso van juntas.',
       'El metraje promedio de la unidad vendida en Montevideo cayó de 64 metros cuadrados en el primer semestre de 2017 a 59 en el primero de 2026. La caída y la incorporación del monoambiente al reglamento coinciden en el tiempo. Ningún estudio verificado establece que una cosa haya causado la otra.',
       'Los inversores presentaron 26.242 declaraciones juradas de venta hasta el 1 de mayo de 2026, y Montevideo concentra el 79,7%.',
       'Una investigación de la Universidad de la República presentada a la Comisión Asesora de Vivienda concluye que sólo los quintiles cuarto y quinto de ingresos pueden acceder a crédito hipotecario para comprar una de estas viviendas. Desde el tercer quintil se puede acceder por alquiler, afectando hasta el 30% del ingreso del hogar. El mismo equipo concluye que, con los datos analizados, no es posible determinar que haya habido una mejora de la asequibilidad para los destinatarios explícitos en el texto de la ley.',
@@ -466,7 +465,7 @@ const ES: VpText = {
       'La ANV atribuye la evolución del departamento a una localidad concreta. En Ciudad de la Costa el metro cuadrado construido de vivienda promovida es 25% más caro que en Montevideo medido en dólares, y 26% medido en unidades indexadas.',
       'La brecha se achicó. El informe anterior, sobre el año móvil a diciembre de 2025, la medía en 28% y 29%. Y la localidad crece menos que su departamento: Canelones subió 11,1% en dólares y 3,2% en unidades indexadas contra el año móvil anterior, mientras Ciudad de la Costa subió 9,8% y 2,1%. El titular del auge describe un movimiento que ya está desacelerando.',
       'El 71% de las declaraciones juradas de venta de Canelones del año 2025 corresponden a viviendas de Ciudad de la Costa, y la propia ANV aclara que ese registro es menor al de informes anteriores. En agosto de 2026 circuló en prensa un 87% para esa misma participación. Ese número no está en el informe de la ANV que las notas citan por su nombre, y no encontramos documento público que lo sostenga.',
-      'El cierre devuelve la pieza a su eje. No existe ninguna cifra oficial de cuánto impuesto se resignó en Ciudad de la Costa, ni de cuántas viviendas promovidas se terminaron ahí. La DGI no abre el gasto tributario por territorio y la ANV abre las viviendas terminadas por departamento, no por localidad. El único dato territorial de obra es departamental: 2.390 viviendas terminadas en todo Canelones al 30 de abril de 2026.',
+      'No existe ninguna cifra oficial de cuánto impuesto se resignó en Ciudad de la Costa, ni de cuántas viviendas promovidas se terminaron ahí. La DGI no abre el gasto tributario por territorio y la ANV abre las viviendas terminadas por departamento, no por localidad. El único dato territorial de obra es departamental: 2.390 viviendas terminadas en todo Canelones al 30 de abril de 2026.',
     ],
   },
 
@@ -555,7 +554,7 @@ const ES: VpText = {
     areaChart: 'Metraje promedio de la unidad vendida, Montevideo',
     areaHelp: 'Área construida, en metros cuadrados. El sobre legal del reglamento mide área habitable, que es otra medida: va como contexto, no como la misma variable.',
     typeChart: 'Precio promedio por tipología, Montevideo',
-    typeHelp: 'Año móvil a abril de 2026, en dólares. El mismo informe anota 254.980 para tres dormitorios en su Cuadro 4.',
+    typeHelp: 'Año móvil a abril de 2026, en dólares. Los valores son del Cuadro 4. La prosa del mismo informe dice 254.890 para tres dormitorios.',
     compChart: 'Composición de lo aprobado, abril 2020 a diciembre 2024',
     compHelp: 'Sobre 22.706 viviendas, todo el país. Estudio de FADU-Udelar informado por El Observador.',
     deptChart: 'Precio por metro cuadrado construido, por departamento',
@@ -590,7 +589,7 @@ const ES: VpText = {
 const EN: VpText = {
   kicker: 'Con la tuya, contribuyente · Investigations',
   titulo: 'The housing the state does not buy',
-  bajada: 'Law 18.795 waives taxes for developers who build promoted housing. It is Uruguay\'s largest housing policy of the past fifteen years and it leaves not one contract in the public procurement record. This is what can be measured, and what the state does not publish.',
+  bajada: 'Law 18.795 waives taxes for developers who build promoted housing. In fifteen years it promoted 52,713 homes, and it leaves not one contract in the public procurement record. This is what can be measured, and what the state does not publish.',
   scope: 'Promoted housing regime, Law 18.795, 2011–2026',
   origin: 'ANV, DGI, IMPO, MVOT and the press cited. No figure comes from the procurement corpus, and that is the point.',
 
@@ -637,8 +636,8 @@ const EN: VpText = {
     dek: 'Five separate lines, editions that do not agree, and no published total.',
     parrafos: [
       'The tax office estimates the regime\'s tax expenditure in five lines: VAT, corporate income tax, wealth tax, property transfer tax and non-resident income tax. It publishes each separately and publishes no consolidated line for Law 18.795. Adding them would produce our figure, not an official one, so they are not added here.',
-      'The costliest line is the VAT exemption on sales of new covered homes: 3,399,976,790 pesos in 2023, per the 2021-2024 edition. The fastest-growing in relative terms is the property transfer tax, which in the 2022-2025 edition multiplies by 2.6 between 2022 and 2025.',
-      'The tax office revises its own figures between editions, and its projections miss in both directions. Corporate income tax for 2022 was projected at 993,170,794 pesos and later estimated at 637,015,036: the projection was 55% too high. For 2024 it was projected at 816,292,363 and later estimated at 1,226,819,063: 33% too low. This is not an error by the agency; it is the limit of headlining with a projection.',
+      'The costliest line is the VAT exemption on sales of new covered homes: 3,399,976,790 pesos in 2023, per the 2021-2024 edition. The fastest-growing in relative terms is the property transfer tax, which in the 2022-2025 edition multiplies by 2.6 between 2022 and 2025. The 2025 value is a projection.',
+      'The tax office revises its own figures between editions, and its projections miss in both directions. Corporate income tax for 2022 was projected at 993,170,794 pesos and later estimated at 637,015,036: the projection was 56% too high. For 2024 it was projected at 816,292,363 and later estimated at 1,226,819,063: 33% too low. This is not an error by the agency; it is the limit of headlining with a projection.',
       'On 14 April 2026 deputy Gustavo Salle Lorier asked the Ministry of Economy for the amounts waived between 2012 and 2025 under corporate income tax, wealth tax and property transfer tax. In the filing he recorded that the Housing Ministry had previously answered it could only report VAT, because it held no other data. The Ministry of Economy replied on 14 May, forwarding the tax office figures: a series starting in 2015 and excluding 2025, because that year\'s estimates had not yet been submitted for approval.',
       'Tax expenditure measures the value of the exception, not the revenue that would be collected if the exception were removed. The tax office says so in its own report. Any reading along the lines of "this money could have gone elsewhere" exceeds what the source supports.',
     ],
@@ -660,7 +659,7 @@ const EN: VpText = {
     dek: 'In dollars the series rises. In inflation-indexed units, it does not. Both are published.',
     parrafos: [
       'The ANV publishes the average sale price per square metre built of promoted housing in Montevideo, by half-year, from 2012. In dollars it went from 1,396 in the second half of 2012 to 2,477 in the first half of 2026. In inflation-indexed units the same series runs from 11,094 to 15,073, and its peak is not the last point: it is 17,302, in the second half of 2021.',
-      'The national average for the rolling year to April 2026 is 2,450 dollars and 15,369 indexed units per square metre built. It rose 6.3% in dollars and fell 1.3 in indexed units against the previous rolling year. The two currencies tell different stories, which is why they travel together.',
+      'The national average for the rolling year to April 2026 is 2,450 dollars and 15,369 indexed units per square metre built. It rose 6.3% in dollars and fell 1.3% in indexed units against the previous rolling year. The two currencies tell different stories, which is why they travel together.',
       'The average floor area of the unit sold in Montevideo fell from 64 square metres in the first half of 2017 to 59 in the first half of 2026. The fall and the addition of the studio type to the regulation coincide in time. No verified study establishes that one caused the other.',
       'Investors filed 26,242 sworn sale declarations up to 1 May 2026, and Montevideo accounts for 79.7%.',
       'Research by the University of the Republic presented to the Housing Advisory Commission concludes that only the fourth and fifth income quintiles can obtain mortgage credit to buy one of these homes. From the third quintile access is possible through renting, taking up to 30% of household income. The same team concludes that, with the data analysed, it is not possible to determine that affordability improved for the beneficiaries the law explicitly names.',
@@ -676,7 +675,7 @@ const EN: VpText = {
       'The ANV attributes the department\'s trajectory to one locality. In Ciudad de la Costa the square metre built of promoted housing is 25% more expensive than in Montevideo measured in dollars, and 26% measured in indexed units.',
       'The gap narrowed. The previous report, covering the rolling year to December 2025, measured it at 28% and 29%. And the locality is growing more slowly than its department: Canelones rose 11.1% in dollars and 3.2% in indexed units against the previous rolling year, while Ciudad de la Costa rose 9.8% and 2.1%. The boom in the headline describes a movement already slowing.',
       '71% of Canelones\' 2025 sworn sale declarations correspond to homes in Ciudad de la Costa, and the ANV itself notes that this count is lower than in earlier reports. In August 2026 a figure of 87% for that same share circulated in the press. That number is not in the ANV report the articles cite by name, and we found no public document supporting it.',
-      'The close returns the piece to its axis. There is no official figure for how much tax was given up in Ciudad de la Costa, nor for how many promoted homes were finished there. The tax office does not break tax expenditure down by territory, and the ANV breaks finished homes down by department, not by locality. The only territorial construction figure is departmental: 2,390 homes finished in all of Canelones as of 30 April 2026.',
+      'There is no official figure for how much tax was given up in Ciudad de la Costa, nor for how many promoted homes were finished there. The tax office does not break tax expenditure down by territory, and the ANV breaks finished homes down by department, not by locality. The only territorial construction figure is departmental: 2,390 homes finished in all of Canelones as of 30 April 2026.',
     ],
   },
 
@@ -765,7 +764,7 @@ const EN: VpText = {
     areaChart: 'Average floor area of the unit sold, Montevideo',
     areaHelp: 'Built area, in square metres. The regulation\'s envelope measures habitable area, a different measure: it appears as context, not as the same variable.',
     typeChart: 'Average price by unit type, Montevideo',
-    typeHelp: 'Rolling year to April 2026, in dollars. The same report records 254,980 for three-bedroom units in its Table 4.',
+    typeHelp: 'Rolling year to April 2026, in dollars. The values come from Table 4. The prose of the same report says 254,890 for three-bedroom units.',
     compChart: 'Composition of what was approved, April 2020 to December 2024',
     compHelp: 'Out of 22,706 homes, nationwide. FADU-Udelar study reported by El Observador.',
     deptChart: 'Price per square metre built, by department',
