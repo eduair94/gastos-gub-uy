@@ -1,4 +1,4 @@
-import { pickPartyContact } from '../../shared/utils/contact-point'
+import { pickPartyContact, splitEmails } from '../../shared/utils/contact-point'
 import assert from 'node:assert'
 
 // Real shape from ocid ocds-yfs5dr-1357118.
@@ -27,5 +27,18 @@ assert.strictEqual(pickPartyContact([{ roles: ['supplier'], name: 'S', contactPo
 assert.strictEqual(pickPartyContact([{ roles: ['procuringEntity'], name: 'P', contactPoint: { faxNumber: '', name: '  ' } }]), undefined, 'no email/tel → undefined')
 assert.strictEqual(pickPartyContact(null), undefined, 'null-safe')
 assert.strictEqual(pickPartyContact([]), undefined, 'empty-safe')
+
+// Correos escritos a mano por el organismo. Los casos son reales.
+for (const [raw, want] of [
+  ['r.c.4@ejercito.mil.uy, comprasdei@ejercito.mil.uy', ['r.c.4@ejercito.mil.uy', 'comprasdei@ejercito.mil.uy']],
+  ['gprosper@ine.gub.uy,compras@ine.gub.uy', ['gprosper@ine.gub.uy', 'compras@ine.gub.uy']],
+  ['licitaciones@imcanelones.gub,uy', ['licitaciones@imcanelones.gub.uy']],
+  ['comprahp@montevideo.com.uy.', ['comprahp@montevideo.com.uy']],
+  ['Compras@OSE.com.uy', ['compras@ose.com.uy']],
+  ['compras@imcanelones.gub,u', []], ['comprahp@montevideo', []], ['no tiene', []], [null, []],
+] as const) {
+  const got = splitEmails(raw)
+  if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${raw} → ${JSON.stringify(got)}`)
+}
 
 console.log('OK test-contact-point')

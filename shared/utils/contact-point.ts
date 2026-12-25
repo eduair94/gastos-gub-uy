@@ -12,6 +12,22 @@ const s = (v?: string | null): string | undefined => {
 }
 
 /**
+ * Las direcciones utilizables de un campo de correo escrito a mano por el organismo.
+ *
+ * El campo trae dos correos juntos («a@x.uy, b@x.uy»), un punto de más o una coma por punto
+ * («@imcanelones.gub,uy»). Lo que no se puede leer sin adivinar no sale.
+ */
+export function splitEmails(raw?: string | null): string[] {
+  const found = (raw ?? '')
+    .toLowerCase()
+    .replace(/,(?=(?:uy|com|gub)(?:$|[\s,;.]))/g, '.')
+    .split(/[\s,;/]+/)
+    .map(e => e.replace(/^[.<(]+|[.>)]+$/g, ''))
+    .filter(e => /^[a-z0-9._%+'-]+@(?:[a-z0-9-]+\.)+(?!gub$)[a-z]{2,}$/.test(e))
+  return [...new Set(found)]
+}
+
+/**
  * The contracting-unit contact for a release, from its OCDS parties.
  *
  * Prefers the `procuringEntity` party, falls back to `buyer`. The gov feed

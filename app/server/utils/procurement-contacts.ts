@@ -6,6 +6,7 @@
  * mirroring app/server/utils/contacts.ts for suppliers.
  */
 import type { IProcurementContact } from '../../../shared/models/procurement_contacts'
+import { splitEmails } from '../../../shared/utils/contact-point'
 import { groupOrganismClause, organismGroupLabel, organismGroupOptions } from '../../../shared/organism-groups'
 
 export const PROC_CONTACTS_MAX_TIME_MS = 15_000
@@ -70,17 +71,13 @@ export interface PublicProcurementContact {
 }
 
 export function serializeProcurementContact(doc: Partial<IProcurementContact>): PublicProcurementContact {
-  const emails = [...new Set(
-    [doc.email, ...(doc.variants ?? []).map(v => v.email)]
-      .filter((e): e is string => !!e && e.includes('@'))
-      .map(e => e.trim().toLowerCase()),
-  )]
+  const emails = [...new Set([doc.email, ...(doc.variants ?? []).map(v => v.email)].flatMap(splitEmails))]
   return {
     organismId: doc.organismId ?? '',
     organismName: doc.organismName ?? '',
     group: doc.organismId ? organismGroupLabel(doc.organismId) : null,
     contactName: doc.contactName ?? null,
-    email: doc.email ?? emails[0] ?? null,
+    email: emails[0] ?? null,
     emails,
     telephone: doc.telephone ?? null,
     faxNumber: doc.faxNumber ?? null,
