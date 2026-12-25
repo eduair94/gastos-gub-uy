@@ -78,7 +78,10 @@ async function save() {
   const sent = copyForm()
   try {
     // Sólo lo que cambió: mandar todo anotaba una baja del boletín a quien sólo tocó el idioma.
-    await api.account.updatePrefs(Object.fromEntries(changed.value.map(key => [key, sent[key]])))
+    const keys = new Set(changed.value)
+    // Al suscribirse se elige también la cadencia que la pantalla muestra al lado.
+    if (keys.has('newsletterSubscribed') && sent.newsletterSubscribed) keys.add('newsletterFrequency')
+    await api.account.updatePrefs(Object.fromEntries([...keys].map(key => [key, sent[key]])))
     saved.value = sent
     savedOk.value = true
     const channels = Object.entries(sent.channels).filter(([, on]) => on).map(([k]) => k).join(',')

@@ -65,7 +65,6 @@
     "daily-investigation": "tsx src/jobs/daily-investigation.ts",
     "daily-newsletter": "tsx src/jobs/daily-newsletter.ts",
     "verify-daily-investigations": "tsx scripts/verify-daily-investigations.ts",
-    "migrate-newsletter-frequency": "tsx scripts/migrate-newsletter-frequency.ts",
     "webhooks": "tsx src/jobs/webhooks/run.ts",
     "pliego-summary": "tsx src/jobs/pliego-summary.ts",
     "refresh-pliego-summaries": "tsx scripts/refresh-pliego-summaries.ts",

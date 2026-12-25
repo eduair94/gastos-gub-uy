@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { noticeFor } from '#shared/newsletter/notices'
 import { knownModel } from '#shared/utils/newsletter-model'
 
 const { t, locale } = useI18n()
@@ -82,6 +83,7 @@ const { data: response, error } = await useFetch<{ data: Issue }>(`/api/blog/${e
 // Un fallo transitorio de la API sale como 5xx, no como 404. Ver app/utils/fetch-error.ts.
 throwDetailFetchError(error.value, !!response.value?.data, t('newsletter.notFound'))
 const issue = computed(() => response.value!.data)
+const notice = noticeFor(slug)
 
 /**
  * La edición diaria tiene otra forma que la semanal y por eso la página se bifurca.
@@ -263,6 +265,22 @@ useSeo(() => ({
       v-else
       class="u-container issuebody"
     >
+      <section
+        v-if="notice"
+        class="lede"
+      >
+        <h2>{{ notice.title }}</h2>
+        <p
+          v-for="paragraph in notice.paragraphs"
+          :key="paragraph"
+        >
+          {{ paragraph }}
+        </p>
+        <NuxtLink :to="localePath(notice.path)">
+          {{ notice.linkLabel }}
+        </NuxtLink>
+      </section>
+
       <section class="lede">
         <p
           v-for="paragraph in overview"

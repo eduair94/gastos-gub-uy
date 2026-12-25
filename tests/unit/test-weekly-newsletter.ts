@@ -58,6 +58,20 @@ assert.ok(mail.html.includes("token%20123"));
 assert.ok(mail.text.includes("$ 1.250.000"));
 assert.ok(mail.text.includes("Una alerta estadística no prueba irregularidad."));
 assert.ok(mail.text.includes("26/07/2026"));
+assert.ok(!mail.text.includes("CORRECCIÓN"), "sólo la edición del 21-12-2026 lleva la corrección");
+
+// La edición que sale el lunes 28-12-2026 lleva la corrección, y la cadencia sólo a quien se le cambió.
+const correctionWeek = previousUruguayWeek(new Date("2026-12-28T12:15:00Z"));
+const correction = (movedBackToWeekly: boolean) => renderNewsletterMail({
+  title: "Resumen", excerpt: "Bajada", slug: correctionWeek.slug, periodStart: correctionWeek.start, periodEnd: correctionWeek.end,
+  topExpenses: [], anomalySummary: { total: 0, highCritical: 0, unexplained: 0 }, analysis,
+} as never, { appBaseUrl: "https://example.test/", unsubscribeToken: "t", movedBackToWeekly });
+for (const body of [correction(true).html, correction(true).text]) {
+  assert.ok(body.includes("Doriler"));
+  assert.ok(body.includes("https://example.test/investigaciones/diario/correcciones"));
+  assert.ok(body.includes("aceptaste un resumen semanal"));
+}
+assert.ok(!correction(false).text.includes("aceptaste un resumen semanal"));
 assert.ok(!mail.text.includes("27/07/2026"));
 
 assert.deepEqual(

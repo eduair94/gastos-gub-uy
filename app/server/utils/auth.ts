@@ -21,6 +21,8 @@ export interface SessionUser {
     subscribedAt?: Date | undefined
     unsubscribedAt?: Date | undefined
     source?: 'registration' | 'login' | 'account' | undefined
+    frequency?: 'daily' | 'weekly' | undefined
+    frequencyChangedAt?: Date | undefined
   } | undefined
   telegram?: ITelegramLink | undefined
   unsubscribeToken: string

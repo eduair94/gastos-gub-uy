@@ -3655,6 +3655,17 @@
       "wrong-total": "The note used the total on the official purchase page. The signed resolution, attached to the same page, states an amount hundreds of times smaller. The body entered the quantity or the price wrong."
     },
     "fixed": "We corrected the method on 24 December 2026 and measured every earlier note again. We withdrew the ones that did not hold.",
+    "reasonTitle": {
+      "not-first": "It was not their first award",
+      "shared-amount": "An amount won by several companies credited to one",
+      "mixed-price": "A price jump that mixed units or currencies",
+      "wide-window": "Spending that covered more days than stated",
+      "wrong-total": "A total entered wrong on the official page"
+    },
+    "correctionsTitle": "Withdrawn daily notes",
+    "correctionsDek": "We published these notes with a wrong figure and withdrew them. The companies and people named did not cause the error.",
+    "correctionsScope": "{n} note withdrawn | {n} notes withdrawn",
+    "toCorrections": "See the full list",
     "toList": "See the current findings",
     "withdrawnCount": "We withdrew {n} notes published before 25 December 2026: their figure had a method error. The address of each one explains why.",
     "withdrawnInIssue": "We withdrew the note of this issue: its figure had a method error."

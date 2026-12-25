@@ -1,6 +1,7 @@
 import { defineEventHandler, readBody } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { UserModel } from '../../../../shared/models/user'
+import { shownSubscription } from '../../../../shared/newsletter/cadence'
 import { requireWrite } from '../../utils/auth'
 import type { NotificationChannel } from '../../../../shared/types/monitor'
 
@@ -60,7 +61,7 @@ export default defineEventHandler(async (event) => {
     success: true,
     data: {
       notificationPrefs: updated?.notificationPrefs,
-      newsletter: updated?.newsletter ?? { subscribed: false },
+      newsletter: shownSubscription(updated?.newsletter),
       locale: updated?.locale,
     },
   }

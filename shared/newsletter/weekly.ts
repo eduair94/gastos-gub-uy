@@ -1,3 +1,4 @@
+import { noticeFor } from "./notices";
 import type { INewsletterAiAnalysis, INewsletterIssue } from "../types/newsletter";
 
 const URUGUAY_OFFSET_MS = 3 * 60 * 60 * 1000;
@@ -101,7 +102,7 @@ export function renderNewsletterMail(
   issue: Pick<INewsletterIssue,
     "title" | "excerpt" | "slug" | "periodStart" | "periodEnd" | "topExpenses"
     | "anomalySummary" | "analysis"> & Partial<Pick<INewsletterIssue, "topicHighlights">>,
-  options: { appBaseUrl: string; unsubscribeToken: string },
+  options: { appBaseUrl: string; unsubscribeToken: string; movedBackToWeekly?: boolean | undefined },
 ): NewsletterMail {
   const base = options.appBaseUrl.replace(/\/+$/, "");
   const issueUrl = `${base}/blog/${encodeURIComponent(issue.slug)}`;
@@ -127,6 +128,24 @@ export function renderNewsletterMail(
       <p style="margin:0 0 8px"><a href="${base}/analytics/${encodeURIComponent(topic.slug)}" style="color:#3c6d9c">Ver el tema completo</a></p>`).join("")
     : "";
 
+  const notice = noticeFor(issue.slug);
+  const noticeParagraphs = [
+    ...(notice?.paragraphs ?? []),
+    ...(notice && options.movedBackToWeekly
+      ? ["Además, aceptaste un resumen semanal y te enviábamos un correo por día. Desde ahora recibís sólo éste. El boletín diario se activa en tu cuenta."]
+      : []),
+  ];
+  const noticeHtml = notice
+    ? `<div style="border:1px solid #d3dade;background:#f6f8f9;padding:18px 20px;margin:0 0 26px">
+        <h2 style="font-size:18px;margin:0 0 10px">${escapeHtml(notice.title)}</h2>
+        ${noticeParagraphs.map(p => `<p style="line-height:1.6">${escapeHtml(p)}</p>`).join("")}
+        <p style="margin:0"><a href="${base}${notice.path}" style="color:#3c6d9c;font-weight:700">${escapeHtml(notice.linkLabel)}</a></p>
+      </div>`
+    : "";
+  const noticeText = notice
+    ? `${notice.title.toUpperCase()}\n${noticeParagraphs.join("\n\n")}\n${notice.linkLabel}: ${base}${notice.path}\n\n`
+    : "";
+
   const html = `<!doctype html>
 <html lang="es"><body style="margin:0;background:#eef1f2;color:#0f2233;font-family:Arial,sans-serif">
   <div style="max-width:680px;margin:0 auto;padding:28px 18px">
@@ -136,6 +155,7 @@ export function renderNewsletterMail(
       <p style="margin:0;color:#dce8f3;line-height:1.5">${escapeHtml(issue.excerpt)}</p>
     </div>
     <div style="background:#fff;border:1px solid #d3dade;border-top:0;padding:26px">
+      ${noticeHtml}
       ${overviewHtml}
       <h2 style="font-size:18px;margin:28px 0 14px">Las adjudicaciones más grandes</h2>
       <ol style="padding-left:22px">${expensesHtml}</ol>
@@ -157,7 +177,7 @@ export function renderNewsletterMail(
     + `${topic.newTotalUyu > 0 ? `, ${formatUyu(topic.newTotalUyu)} con monto` : ""}.`,
   );
   const topicsText = topicLines.length ? `\n\nTEMAS DE GASTO\n${topicLines.join("\n")}` : "";
-  const text = `${issue.title}\n${period}\n\n${issue.excerpt}\n\n${issue.analysis.overview.join("\n\n")}\n\nLAS ADJUDICACIONES MÁS GRANDES\n${expensesText}\n\nALERTAS DETECTADAS\n${issue.anomalySummary.total} señales nuevas; ${issue.anomalySummary.highCritical} altas o críticas; ${issue.anomalySummary.unexplained} sin explicación suficiente.${topicsText}\n\nUna alerta estadística no prueba irregularidad.\n\nLeer: ${issueUrl}\nCancelar suscripción: ${unsubscribeUrl}`;
+  const text = `${issue.title}\n${period}\n\n${issue.excerpt}\n\n${noticeText}${issue.analysis.overview.join("\n\n")}\n\nLAS ADJUDICACIONES MÁS GRANDES\n${expensesText}\n\nALERTAS DETECTADAS\n${issue.anomalySummary.total} señales nuevas; ${issue.anomalySummary.highCritical} altas o críticas; ${issue.anomalySummary.unexplained} sin explicación suficiente.${topicsText}\n\nUna alerta estadística no prueba irregularidad.\n\nLeer: ${issueUrl}\nCancelar suscripción: ${unsubscribeUrl}`;
 
   return { subject: issue.title, html, text };
 }

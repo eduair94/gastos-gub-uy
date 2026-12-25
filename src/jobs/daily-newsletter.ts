@@ -24,6 +24,7 @@ import { NewsletterDeliveryModel } from "../../shared/models/newsletter_delivery
 import { PushSubscriptionModel } from "../../shared/models/push_subscription";
 import { UserModel } from "../../shared/models/user";
 import { resolveChannels } from "../../shared/alerts/channels";
+import { newsletterCadence } from "../../shared/newsletter/cadence";
 import { dailyListUnsubscribeHeaders, dayBefore, renderDailyMail } from "../../shared/newsletter/daily";
 import { createMailer } from "../services/mailer";
 import { createPusher, isPushConfigured } from "../services/webpush";
@@ -96,20 +97,12 @@ async function refreshFigures(today: string): Promise<number> {
   return changed;
 }
 
-/** Los suscriptos que reciben el diario: cadencia diaria, o sin campo (migración pendiente). */
-function dailyAudienceFilter() {
-  return {
-    status: "active" as const,
-    "newsletter.subscribed": true,
-    $or: [{ "newsletter.frequency": "daily" as const }, { "newsletter.frequency": { $exists: false } }],
-  };
-}
-
 async function enqueueDeliveries(issue: INewsletterDailyIssue): Promise<number> {
   if (issue.deliveryEnqueuedAt) return 0;
-  const users = await UserModel.find(dailyAudienceFilter())
-    .select("uid email emailVerified notificationPrefs")
+  const subscribers = await UserModel.find({ status: "active", "newsletter.subscribed": true })
+    .select("uid email emailVerified notificationPrefs newsletter")
     .lean();
+  const users = subscribers.filter(user => user.newsletter && newsletterCadence(user.newsletter) === "daily");
 
   const operations: Array<Record<string, unknown>> = [];
   for (const user of users) {
@@ -160,7 +153,7 @@ async function dispatchEmail(issue: INewsletterDailyIssue): Promise<{ sent: numb
   for (const delivery of deliveries) {
     const user = userMap.get(delivery.userId);
     // Se re-chequea la cadencia acá: entre el encolado y el envío el usuario pudo bajarla.
-    const wantsDaily = (user?.newsletter?.frequency ?? "daily") === "daily";
+    const wantsDaily = !!user?.newsletter && newsletterCadence(user.newsletter) === "daily";
     if (!user || user.status !== "active" || !user.newsletter?.subscribed || !user.emailVerified || !user.email || !wantsDaily) {
       await NewsletterDeliveryModel.updateOne({ _id: delivery._id }, { $set: { status: "skipped", lastError: "user not eligible for the daily cadence" } });
       skipped++;

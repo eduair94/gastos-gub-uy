@@ -3655,6 +3655,17 @@
       "wrong-total": "La nota tomaba el total de la ficha oficial de la compra. La resolución firmada, adjunta en la misma ficha, dice un monto cientos de veces menor. El organismo cargó mal la cantidad o el precio."
     },
     "fixed": "Corregimos el método el 24 de diciembre de 2026 y volvimos a medir todas las notas anteriores. Retiramos las que no se sostenían.",
+    "reasonTitle": {
+      "not-first": "No era su primera adjudicación",
+      "shared-amount": "Un monto de varias empresas atribuido a una",
+      "mixed-price": "Un salto de precio que mezclaba unidades o monedas",
+      "wide-window": "Un gasto que sumaba más días que los anunciados",
+      "wrong-total": "Un total mal cargado en la ficha oficial"
+    },
+    "correctionsTitle": "Notas diarias retiradas",
+    "correctionsDek": "Publicamos estas notas con una cifra equivocada y las retiramos. Las empresas y las personas nombradas no causaron el error.",
+    "correctionsScope": "{n} nota retirada | {n} notas retiradas",
+    "toCorrections": "Ver la lista completa",
     "toList": "Ver los hallazgos vigentes",
     "withdrawnCount": "Retiramos {n} notas anteriores al 25 de diciembre de 2026: su cifra tenía un error de método. La dirección de cada una explica el motivo.",
     "withdrawnInIssue": "Retiramos la nota de esta edición: su cifra tenía un error de método."

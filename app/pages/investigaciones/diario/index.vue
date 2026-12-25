@@ -101,6 +101,9 @@ const nf = computed(() => new Intl.NumberFormat(locale.value === 'en' ? 'en-US' 
         class="dia-withdrawn"
       >
         {{ t('dailyNote.withdrawnCount', { n: nf.format(res.data.withdrawn) }) }}
+        <NuxtLink :to="localePath('/investigaciones/diario/correcciones')">
+          {{ t('dailyNote.toCorrections') }}
+        </NuxtLink>
       </p>
       <PaginatedList
         :page="page"

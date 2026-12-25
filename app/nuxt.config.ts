@@ -537,7 +537,9 @@ export default defineNuxtConfig({
       background_color: '#0f2233',
       display: 'standalone',
       orientation: 'portrait',
-      start_url: '/app',
+      // El `id` conserva la identidad de las instalaciones hechas cuando el inicio era /app.
+      id: '/app',
+      start_url: '/',
       scope: '/',
       icons: [
         { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
@@ -622,6 +624,7 @@ export default defineNuxtConfig({
           '/recuperar',
           '/unsubscribe',
           '/newsletter/**',
+          '/investigaciones/diario/correcciones',
           // Son `noindex` a propósito. Un sitemap que las lista se contradice y Search Console lo marca.
           '/proveedores/contactos',
           '/proveedores/contactos/**',

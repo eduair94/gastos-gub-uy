@@ -24,6 +24,7 @@ import type { GeminiSchema } from "../../shared/ai/gemini-client";
 import { resolveChannels } from "../../shared/alerts/channels";
 import { SPENDING_TOPICS } from "../../shared/spending-topics";
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
+import { wasMovedBackToWeekly } from "../../shared/newsletter/cadence";
 import {
   newsletterListUnsubscribeHeaders,
   normalizeNewsletterAnalysis,
@@ -369,7 +370,11 @@ async function dispatchEmail(issue: INewsletterIssue): Promise<{ sent: number; f
       skipped++;
       continue;
     }
-    const message = renderNewsletterMail(issue, { appBaseUrl: appBaseUrl(), unsubscribeToken: user.unsubscribeToken });
+    const message = renderNewsletterMail(issue, {
+      appBaseUrl: appBaseUrl(),
+      unsubscribeToken: user.unsubscribeToken,
+      movedBackToWeekly: wasMovedBackToWeekly(user.newsletter),
+    });
     const result = await mailer.send({
       to: user.email,
       ...message,
