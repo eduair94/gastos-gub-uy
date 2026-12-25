@@ -1,6 +1,7 @@
 import { createError, defineEventHandler } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { OrganismGroupStatsModel, ReleaseModel } from '../../utils/models'
+import { WITHOUT_AMENDMENTS } from '../../../../shared/utils/award-amounts'
 import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../../shared/utils/plausible-amount'
 
 /**
@@ -70,7 +71,7 @@ export default defineEventHandler(async () => {
 
     // Fallback: live aggregation (job has never run).
     const [facet] = await ReleaseModel.aggregate([
-      { $match: { 'buyer.id': { $in: INTENDENCIA_IDS } } },
+      { $match: { ...WITHOUT_AMENDMENTS, 'buyer.id': { $in: INTENDENCIA_IDS } } },
       {
         $facet: {
           // Per-department capped totals.

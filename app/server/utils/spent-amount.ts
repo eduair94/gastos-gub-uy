@@ -1,9 +1,10 @@
+import { IS_AMENDMENT } from '../../../shared/utils/award-amounts'
 import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../shared/utils/plausible-amount'
 
 /**
  * Qué monto de una compra cuenta como gasto, para un `$sum` o un `$avg` de Mongo.
  *
- * Quedan afuera dos casos, y cada endpoint los informa en vez de esconderlos:
+ * Quedan afuera tres casos. Un ajuste repite una compra que ya se suma. Los otros dos se informan:
  *   - un monto imposible es un error de carga (ver shared/utils/plausible-amount.ts);
  *   - un monto negativo es plata que el organismo cobra: una concesión, un alquiler, un remate.
  *
@@ -16,4 +17,4 @@ export const IS_IMPOSSIBLE = { $gte: ['$amount.primaryAmount', MAX_PLAUSIBLE_REL
 export const IS_INCOME = { $and: [{ $isNumber: '$amount.primaryAmount' }, { $lt: ['$amount.primaryAmount', 0] }] }
 
 /** `$sum` y `$avg` saltean el `null`, y también un monto ausente. */
-export const SPENT_AMOUNT = { $cond: [{ $or: [IS_IMPOSSIBLE, IS_INCOME] }, null, '$amount.primaryAmount'] }
+export const SPENT_AMOUNT = { $cond: [{ $or: [IS_IMPOSSIBLE, IS_INCOME, IS_AMENDMENT] }, null, '$amount.primaryAmount'] }

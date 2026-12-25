@@ -18,7 +18,7 @@
  *
  * Scheduled monthly by cronserver.ts; run manually with `npm run refresh-dept-indicators`.
  */
-import { supplierShares } from '../../shared/utils/award-amounts'
+import { IS_AMENDMENT, supplierShares, WITHOUT_AMENDMENTS } from '../../shared/utils/award-amounts'
 import { connectToDatabase } from '../../shared/connection/database'
 import { AnomalyModel, DeptIndicatorModel, ReleaseModel } from '../../shared/models'
 import type { IDeptIndicatorYear } from '../../shared/models'
@@ -43,6 +43,7 @@ async function run(): Promise<void> {
 
   const pricedCapped = {
     $and: [
+      { $not: IS_AMENDMENT },
       { $gt: ['$amount.primaryAmount', 0] },
       { $lte: ['$amount.primaryAmount', CORRUPT_CEIL] },
     ],
@@ -67,6 +68,7 @@ async function run(): Promise<void> {
   const suppliers: SupplierRow[] = await ReleaseModel.aggregate([
     {
       $match: {
+        ...WITHOUT_AMENDMENTS,
         'buyer.id': { $in: INTENDENCIA_IDS },
         'sourceYear': { $gt: 0 },
         'amount.primaryAmount': { $gt: 0, $lte: CORRUPT_CEIL },

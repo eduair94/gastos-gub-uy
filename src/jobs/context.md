@@ -16,7 +16,7 @@ Nothing here sits on the request path. [`src/cronserver.ts`](../cronserver.ts) s
 | [refresh-product-analytics.ts](refresh-product-analytics.ts) | Rollup per catalogue code → `product_analytics`. Swaps by `dataVersion`. Reads `releases` + `sice_catalog`. |
 | [refresh-product-variants.ts](refresh-product-variants.ts) | For catalogue codes carrying an unexplained anomaly: samples awards, caches características, rolls up Marca/Presentación/… → `product_variants`. |
 | [refresh-organism-groups.ts](refresh-organism-groups.ts) | Weekly capped spend per `buyer.id`, folded into the `ORGANISM_GROUPS` taxonomy → `organism_group_stats`. |
-| [refresh-spending-trend.ts](refresh-spending-trend.ts) | Weekly year-over-year spending decomposition → `spending_trend`. Rebuilds every amount from `amount.totalAmounts` at its OWN month's FX (NOT `primaryAmount`), deflates by the month's UI, and drops as artefacts the releases whose REAL value clears 5e10. Writes the exact base+inflation+entrants+exits+panel bridge. `--ai` lets Gemini reword the sentences (rejected unless the digits are identical). |
+| [refresh-spending-trend.ts](refresh-spending-trend.ts) | Daily year-over-year spending decomposition → `spending_trend`. Rebuilds every amount from `amount.totalAmounts` at its OWN month's FX (NOT `primaryAmount`), deflates by the month's UI, and drops as artefacts the releases whose REAL value clears 5e10. Writes the exact base+inflation+entrants+exits+panel bridge. `--ai` lets Gemini reword the sentences (rejected unless the digits are identical). |
 | [refresh-integrity-signals.ts](refresh-integrity-signals.ts) | **Señales de gestión.** One doc per `buyer.id` over a trailing 36-month window → `integrity_signals`, with five measured indicators (supplier concentration, award bursts, direct-award share, express bidding windows, unexplained price flags). Levels are a POPULATION PERCENTILE (p90/p97) plus an absolute floor, not fixed bars. Compute-then-swap with a `$lt` sweep and a write-count check. |
 | [refresh-dept-indicators.ts](refresh-dept-indicators.ts) | Weekly indicators per (buyer.id, year) for the 19 Intendencias (80-1…98-1) → `dept_indicators`. COLLSCANs over `releases` + `anomalies`. |
 | [cross-provider-anomalies.ts](cross-provider-anomalies.ts) | Groups AI-unexplained flags (`UNEXPLAINED_PRICE` in [unexplained.ts](../../shared/utils/unexplained.ts): la IA no halló motivo y el precio es ≥ 1,5× el techo) by supplier/buyer → `provider_anomaly_stats` + `provider_anomaly_summary`. |
@@ -157,7 +157,7 @@ Cron schedule (all `America/Montevideo`, defined in [`src/cronserver.ts`](../cro
 | `20 3 * * *` | `jobs/extract-acta-bidders --limit=400` — bounded on purpose; the backlog drains over nights instead of grinding the gov site |
 | `15 6 * * 1` | `jobs/load-jutep-omisos` — weekly; JUTEP republishes a few times a year, the load is a 5s upsert |
 | `30 5 * * *` | `jobs/refresh-integrity-signals` — after the 04:15 detector, because it reads the anomalies its AI lane triages |
-| `0 3 * * 1` / `0 3 * * 0` / `30 3 * * 0` / `0 4 * * 0` | `jobs/import-sice-catalog` / `jobs/refresh-organism-groups` / `jobs/refresh-dept-indicators` / `jobs/refresh-spending-trend` |
+| `0 3 * * 1` / `0 3 * * 0` / `30 3 * * 0` / `0 4 * * *` | `jobs/import-sice-catalog` / `jobs/refresh-organism-groups` / `jobs/refresh-dept-indicators` / `jobs/refresh-spending-trend` |
 
 ## Conventions
 

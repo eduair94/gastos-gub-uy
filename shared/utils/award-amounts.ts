@@ -15,6 +15,21 @@
  */
 
 /**
+ * Un ajuste (`awardUpdate`) repite la compra que ya está en su adjudicación. El job
+ * reconcile-award-amendments.ts lleva la corrección a la adjudicación, así que sumar los dos registros
+ * cuenta la compra dos veces.
+ *
+ * El 25-12-2026 había 7.268 ajustes con monto, por $ 23.170 M. Uno de ANCAP traía el precio por mil
+ * ($ 10.850 M en vez de $ 10,8 M) y figuraba segundo entre las compras más grandes de 2026.
+ *
+ * El llamado con monto sí se suma: son 928 compras viejas sin registro de adjudicación aparte.
+ */
+export const WITHOUT_AMENDMENTS = { tag: { $ne: "awardUpdate" } };
+
+/** La misma regla como expresión, para un `$cond`. */
+export const IS_AMENDMENT = { $in: ["awardUpdate", { $ifNull: ["$tag", []] }] };
+
+/**
  * Pesos por unidad de cada moneda, redondeados. No sirven para convertir un monto. El peso uruguayo va
  * primero: es casi todo el corpus, y Mongo compara en orden.
  */

@@ -19,6 +19,7 @@ import { connectToDatabase } from '../../shared/connection/database'
 import { OrganismGroupStatsModel, ReleaseModel } from '../../shared/models'
 import type { IOrganismGroupStats, IOrganismMemberStat, IOrganismYearStat } from '../../shared/models'
 import { ORGANISM_GROUPS, memberMatchesBuyerId } from '../../shared/organism-groups'
+import { IS_AMENDMENT, WITHOUT_AMENDMENTS } from '../../shared/utils/award-amounts'
 
 const CORRUPT_CEIL = 5e10
 
@@ -47,6 +48,7 @@ async function run(): Promise<void> {
 
   const pricedCapped = {
     $and: [
+      { $not: IS_AMENDMENT },
       { $gt: ['$amount.primaryAmount', 0] },
       { $lte: ['$amount.primaryAmount', CORRUPT_CEIL] },
     ],
@@ -71,6 +73,7 @@ async function run(): Promise<void> {
   const perBuyerYear: PerBuyerYear[] = await ReleaseModel.aggregate([
     {
       $match: {
+        ...WITHOUT_AMENDMENTS,
         'buyer.id': { $exists: true, $ne: null },
         'amount.primaryAmount': { $gt: 0, $lte: CORRUPT_CEIL },
         'sourceYear': { $gt: 0 },

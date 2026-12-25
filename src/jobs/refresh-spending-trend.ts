@@ -39,6 +39,7 @@ import type {
   ISpendingPriceQuantity,
   ISpendingTrendYear,
 } from '../../shared/models'
+import { WITHOUT_AMENDMENTS } from '../../shared/utils/award-amounts'
 import { monthKey, toNominalUyu, type RateTable } from '../../shared/utils/real-value'
 import { buildBridge, splitPriceQuantity, type BuyerYearTotals } from '../../shared/utils/spending-bridge'
 import { supplierKeyExpr } from '../../shared/utils/supplier-id'
@@ -397,7 +398,7 @@ async function run(): Promise<void> {
   // by one: they are pulled out of the bulk aggregation and folded back in Node.
   console.log('[spending-trend] scanning artefact candidates…')
   const candidates = await ReleaseModel.find(
-    { 'amount.primaryAmount': { $gt: ARTIFACT_CANDIDATE_FLOOR } },
+    { ...WITHOUT_AMENDMENTS, 'amount.primaryAmount': { $gt: ARTIFACT_CANDIDATE_FLOOR } },
     {
       ocid: 1,
       date: 1,
@@ -415,7 +416,7 @@ async function run(): Promise<void> {
   ).lean()
 
   const overrides = await ReleaseModel.find(
-    { 'amount.verifiedOverride': { $exists: true } },
+    { ...WITHOUT_AMENDMENTS, 'amount.verifiedOverride': { $exists: true } },
     { ocid: 1, date: 1, 'buyer.id': 1, 'buyer.name': 1, 'amount.primaryAmount': 1 },
   ).lean()
 
@@ -479,6 +480,7 @@ async function run(): Promise<void> {
   const moneyRows: MoneyRow[] = await ReleaseModel.aggregate([
     {
       $match: {
+        ...WITHOUT_AMENDMENTS,
         'amount.hasAmounts': true,
         'amount.primaryAmount': { $gt: 0 },
         'date': { $ne: null },
@@ -505,7 +507,7 @@ async function run(): Promise<void> {
   const CONVERTIBLE = ['UYU', 'USD', 'EUR', 'UYI', 'UI', 'UUYI']
   const [countRows, labelRows, unconvertibleRows]: [BuyerCountRow[], LabelRow[], CountRow[]] = await Promise.all([
     ReleaseModel.aggregate<BuyerCountRow>([
-      { $match: { 'amount.hasAmounts': true, 'amount.primaryAmount': { $gt: 0 }, 'date': { $ne: null } } },
+      { $match: { ...WITHOUT_AMENDMENTS, 'amount.hasAmounts': true, 'amount.primaryAmount': { $gt: 0 }, 'date': { $ne: null } } },
       { $group: { _id: { y: { $year: '$date' }, b: buyerKeyExpr }, n: { $sum: 1 } } },
     ]).option(aggOpts),
     ReleaseModel.aggregate<LabelRow>([
@@ -513,7 +515,7 @@ async function run(): Promise<void> {
       { $group: { _id: buyerKeyExpr, label: { $last: '$buyer.name' } } },
     ]).option(aggOpts),
     ReleaseModel.aggregate<CountRow>([
-      { $match: { 'amount.currencies': { $nin: CONVERTIBLE, $exists: true }, 'date': { $ne: null } } },
+      { $match: { ...WITHOUT_AMENDMENTS, 'amount.currencies': { $nin: CONVERTIBLE, $exists: true }, 'date': { $ne: null } } },
       { $group: { _id: { $year: '$date' }, n: { $sum: 1 } } },
     ]).option(aggOpts),
   ])
@@ -533,7 +535,7 @@ async function run(): Promise<void> {
   // poison both the category table and the price/quantity lens.
   console.log('[spending-trend] aggregating items…')
   const itemRows: ItemRow[] = await ReleaseModel.aggregate([
-    { $match: { 'amount.hasAmounts': true, 'date': { $ne: null }, '_id': { $nin: skipObjectIds } } },
+    { $match: { ...WITHOUT_AMENDMENTS, 'amount.hasAmounts': true, 'date': { $ne: null }, '_id': { $nin: skipObjectIds } } },
     { $project: { y: { $year: '$date' }, awards: '$awards' } },
     { $unwind: '$awards' },
     { $unwind: '$awards.items' },
@@ -571,7 +573,7 @@ async function run(): Promise<void> {
   console.log(`[spending-trend] ${itemRows.length} item rows`)
 
   const supplierRows: SupplierRow[] = await ReleaseModel.aggregate([
-    { $match: { 'amount.hasAmounts': true, 'date': { $ne: null } } },
+    { $match: { ...WITHOUT_AMENDMENTS, 'amount.hasAmounts': true, 'date': { $ne: null } } },
     { $project: { y: { $year: '$date' }, s: '$awards.suppliers.id' } },
     { $unwind: '$s' },
     { $unwind: '$s' },
@@ -674,6 +676,7 @@ async function run(): Promise<void> {
   for (const y of years) {
     const top = await ReleaseModel.find(
       {
+        ...WITHOUT_AMENDMENTS,
         sourceYear: y,
         'amount.primaryAmount': { $gt: 0 },
         '_id': { $nin: excludedObjectIds },

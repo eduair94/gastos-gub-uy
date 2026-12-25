@@ -52,6 +52,7 @@ import { PARTY_META, mandateForBuyer } from "../../shared/political-mandates";
 import type { PartyCode } from "../../shared/political-mandates";
 import { SPENDING_TOPICS, getTopic, matchTopic, topicRegex } from "../../shared/spending-topics";
 import type { SpendingTopic } from "../../shared/spending-topics";
+import { WITHOUT_AMENDMENTS } from "../../shared/utils/award-amounts";
 import { callSubject } from "../../shared/utils/call-subject";
 import { compraIdFromOcid } from "../../shared/utils/ocid";
 import { sourceClock } from "../../shared/utils/deadline";
@@ -350,6 +351,7 @@ async function buyerYearTotals(buyerIds: string[]): Promise<Map<string, Map<numb
   const pipeline: PipelineStage[] = [
     {
       $match: {
+        ...WITHOUT_AMENDMENTS,
         "buyer.id": { $in: buyerIds },
         "amount.primaryAmount": { $gt: 0, $lte: CORRUPT_CEIL },
         "sourceYear": { $gt: 0 },

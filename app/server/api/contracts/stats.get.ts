@@ -209,7 +209,7 @@ const broadStats = createSharedCache<ContractStats>({
 
 /** Un filtro que siempre tarda de más se vuelve a intentar cada 2 minutos: cada intento cuesta hasta 10 s de Mongo. */
 const filteredStats = createSharedCache<ContractStats>({
-  ...cacheOptions, prefix: 'contract-stats:v2', freshMs: 5 * 60 * 1000, keepMs: 24 * 60 * 60 * 1000, retryMs: 2 * 60 * 1000,
+  ...cacheOptions, prefix: 'contract-stats:v3', freshMs: 5 * 60 * 1000, keepMs: 24 * 60 * 60 * 1000, retryMs: 2 * 60 * 1000,
 })
 
 /**

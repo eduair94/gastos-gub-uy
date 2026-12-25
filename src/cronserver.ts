@@ -1360,11 +1360,13 @@ class CronServer {
     );
     this.logger.info(`Foreign-contacts cleanup scheduled with expression: ${foreignContactsExpression} (Uruguay timezone)`);
 
-    // Year-over-year spending decomposition, Sundays at 04:00 (~170s) — after the two
+    // Year-over-year spending decomposition, every day at 04:00 (~170s) — on Sundays after the two
     // rollups above so the three heavy full-collection scans never overlap. Rebuilds
-    // spending_trend, which /analytics/evolucion-gasto reads. `--ai` is deliberately NOT
+    // spending_trend, which /gastos and /analytics/evolucion-gasto read. Daily because the
+    // corrections run every night: on 25-12-2026 /gastos/2026 still led with a purchase of
+    // $ 12.270 M that its own page already showed at $ 32,9 M. `--ai` is deliberately NOT
     // passed here: the deterministic sentences are the safe default for an unattended run.
-    const spendingTrendExpression = "0 4 * * 0";
+    const spendingTrendExpression = "0 4 * * *";
     cron.schedule(
       spendingTrendExpression,
       async () => {

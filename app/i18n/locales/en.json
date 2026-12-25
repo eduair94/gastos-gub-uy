@@ -531,6 +531,7 @@
     "needFilter": "Add a filter (year, agency, supplier or amount) to see totals.",
     "tooManyToTotal": "There are too many purchases to add up in time. Add another filter, for example an agency or a minimum amount.",
     "everyWord": "Few or no purchases say “{search}” as a phrase. We show the ones that contain every word.",
+    "amendmentsNotAdded": "An amendment repeats a purchase already in its award. It is not added up.",
     "noAmountOnRecord": "These records carry no amount.",
     "noticesHaveNoAmount": "Tender notices carry no amount: the total is on the awards.",
     "itemFilter": "Filter items…",

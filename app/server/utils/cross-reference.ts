@@ -117,7 +117,7 @@ export function ledgerStages(limit: number): PipelineStage.FacetPipelineStage[] 
  * Si cambian las etapas o `SPENT_AMOUNT`, subí la versión del prefijo.
  */
 const cachedCross = createSharedCache<CrossReference>({
-  prefix: 'cross-reference:v4',
+  prefix: 'cross-reference:v5',
   freshMs: 60 * 60 * 1000,
   keepMs: 24 * 60 * 60 * 1000,
   store: () => useStorage('apiCache'),

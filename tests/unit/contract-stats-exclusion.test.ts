@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { IS_AMENDMENT } from "../../shared/utils/award-amounts";
 import { IS_IMPOSSIBLE, IS_INCOME, SPENT_AMOUNT } from "../../app/server/utils/spent-amount";
 
 const SERVER = join(__dirname, "..", "..", "app", "server");
@@ -23,7 +24,7 @@ ok("ninguna suma del resumen toma el monto crudo", !/\$(sum|avg): '\$amount\.pri
 ok("la respuesta informa lo que dejó afuera", /excluded: \{ count: .*, value: /.test(stats));
 
 // Una concesión de $ 956 M que Montevideo cobra bajaba su «gasto» de 2025.
-assert.deepEqual(SPENT_AMOUNT, { $cond: [{ $or: [IS_IMPOSSIBLE, IS_INCOME] }, null, "$amount.primaryAmount"] });
+assert.deepEqual(SPENT_AMOUNT, { $cond: [{ $or: [IS_IMPOSSIBLE, IS_INCOME, IS_AMENDMENT] }, null, "$amount.primaryAmount"] });
 ok("la respuesta informa lo que el organismo cobra", /income: \{ count: .*, value: Math\.abs/.test(stats));
 
 // El 24-12-2026 el histograma sumaba 2.240.299 compras al lado de «1.448.499 contratos».

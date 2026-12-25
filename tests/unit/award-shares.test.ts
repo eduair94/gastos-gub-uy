@@ -6,7 +6,7 @@
  * suman el total al centavo. Acá se vigila que nadie vuelva a sumar el total después de un `$unwind`.
  */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { supplierShares } from '../../shared/utils/award-amounts'
 import { matchedPriceJump, type PricePair } from '../../src/jobs/lib/daily-leads'
 import { PUBLISHED_NOTES, WITHDRAWN_NOTES, withdrawalReason, withoutWithdrawnNotes } from '../../shared/daily/withdrawn'
@@ -20,6 +20,18 @@ for (const file of [
     const stage = piece.slice(0, piece.indexOf('$sort:') + 1 || 1500)
     assert.doesNotMatch(stage, /\$(sum|addToSet|push): (SPENT_AMOUNT|"\$amount\.primaryAmount"|\{ o: )/, `${file}: suma la compra entera después de un $unwind`)
   }
+}
+
+// Un ajuste repite la compra que ya está en su adjudicación. Todo job que suma compras lo saltea, con la
+// regla compartida o pidiendo sólo adjudicaciones. /gastos/2026 publicaba $ 10.850 M de más por uno.
+const summers = [
+  ...readdirSync('src/jobs').filter(f => f.endsWith('.ts')).map(f => `src/jobs/${f}`),
+  ...readdirSync('src/jobs/lib').filter(f => f.endsWith('.ts')).map(f => `src/jobs/lib/${f}`),
+  'app/server/api/analytics/intendencias.get.ts',
+].filter(f => /\$sum: [^\n]*(amount\.primaryAmount|\$ta\.v)/.test(readFileSync(f, 'utf8')))
+assert.ok(summers.length >= 5, `sólo ${summers.length} archivos que suman`)
+for (const file of summers) {
+  assert.match(readFileSync(file, 'utf8'), /WITHOUT_AMENDMENTS|tag["']?: ["']award["']/, `${file}: suma los ajustes además de la adjudicación`)
 }
 
 // Una compra en dos monedas se reparte por valor y no por número: USD 100 pesan más que $ 100.
