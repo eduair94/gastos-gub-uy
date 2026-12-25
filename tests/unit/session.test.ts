@@ -1,13 +1,13 @@
 /**
  * El servidor lee la sesión en las páginas, no sólo en la API.
  *
- * Desde julio hasta el 25-12-2026 la leía sólo en `/api/*`: recargar una página o abrir la app instalada
+ * Desde julio hasta el 24-12-2026 la leía sólo en `/api/*`: recargar una página o abrir la app instalada
  * mandaba a `/login` a quien ya había iniciado sesión.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { usesSession } from '../../app/server/utils/session'
+import { sessionEnded, sessionUid, usesSession } from '../../app/server/utils/session'
 import { renderVerifyEmail } from '../../src/emails/templates'
 
 for (const url of ['/', '/app', '/app/alertas?x=1', '/en/app', '/login?redirect=/app', '/contracts/adjudicacion-123', '/api/auth/me']) {
@@ -22,7 +22,7 @@ const plugin = readFileSync(join(__dirname, '../../app/plugins/auth.server.ts'),
 assert.match(plugin, /context\?\.publicUser/)
 assert.doesNotMatch(plugin, /context\?\.user\b/)
 
-// La API responde a la cookie, y un pedido propio del servidor no la lleva: estas páginas piden desde el navegador.
+// Estas páginas piden sus datos desde el navegador: el HTML no lleva las alertas ni los avisos de nadie.
 for (const page of ['index', 'alertas', 'calendario', 'cuenta', 'notificaciones']) {
   const code = readFileSync(join(__dirname, `../../app/pages/app/${page}.vue`), 'utf8')
   const fetches = code.match(/await use(?:Fetch|AsyncData)[^\n]*/g) ?? []
@@ -35,5 +35,55 @@ assert.match(es.html, /href="https:\/\/x\.test\/auth\/verify\?token=a&amp;b=&quo
 assert.doesNotMatch(es.html, /undefined|unsubscribe/)
 assert.match(renderVerifyEmail({ verifyUrl: 'https://x.test', appBaseUrl: 'https://x.test', locale: 'en' }).subject, /Confirm your email/)
 
-console.log('session: ok')
-process.exit(0)
+type Answer = { uid: string } | { code: string } | 'nunca'
+/** Un Firebase falso: una respuesta para la confirmación por red y otra para la firma sola. */
+function firebase(online: Answer, signature: Answer = { uid: 'ana' }) {
+  const calls: boolean[] = []
+  const verifySessionCookie = (_cookie: string, checkRevoked = false) => {
+    calls.push(checkRevoked)
+    const answer = checkRevoked ? online : signature
+    if (answer === 'nunca') return new Promise<never>(() => {})
+    return 'code' in answer ? Promise.reject(Object.assign(new Error(answer.code), answer)) : Promise.resolve(answer)
+  }
+  return { calls, auth: { verifySessionCookie } as unknown as Parameters<typeof sessionUid>[2] }
+}
+
+async function main() {
+  // Una respuesta sirve para la página y todos sus subpedidos. Una escritura vuelve a preguntar.
+  const up = firebase({ uid: 'ana' })
+  for (let i = 0; i < 4; i++) assert.equal(await sessionUid('viva', 'read', up.auth), 'ana')
+  assert.deepEqual(up.calls, [true])
+  await sessionUid('viva', 'write', up.auth)
+  assert.deepEqual(up.calls, [true, true])
+
+  // Una sesión terminada no se rescata con la firma, que sigue siendo válida.
+  for (const code of ['auth/session-cookie-revoked', 'auth/session-cookie-expired', 'auth/user-disabled', 'auth/user-not-found']) {
+    const ended = firebase({ code })
+    await assert.rejects(sessionUid(`fin-${code}`, 'read', ended.auth), new RegExp(code))
+    assert.deepEqual(ended.calls, [true], `${code} no prueba la firma`)
+    assert.ok(sessionEnded({ code }))
+  }
+  // Una sesión revocada deja de escribir aunque una lectura la haya aceptado recién.
+  await assert.rejects(sessionUid('viva', 'write', firebase({ code: 'auth/session-cookie-revoked' }).auth))
+  await assert.rejects(sessionUid('viva', 'read', firebase({ code: 'auth/session-cookie-revoked' }).auth), 'la escritura rechazada borra lo recordado')
+
+  // Firebase caído o lento: la lectura sigue con la firma y no vuelve a esperar. La escritura no pasa.
+  for (const [name, online] of [['caido', { code: 'app/network-error' }], ['lento', 'nunca']] as const) {
+    const down = firebase(online)
+    const start = Date.now()
+    assert.equal(await sessionUid(name, 'read', down.auth), 'ana')
+    assert.equal(await sessionUid(name, 'read', down.auth), 'ana')
+    assert.deepEqual(down.calls, [true, false], `${name}: el segundo pedido usa la respuesta anterior`)
+    assert.ok(Date.now() - start < 3500, `${name}: tardó ${Date.now() - start} ms`)
+  }
+  assert.ok(!sessionEnded({ code: 'app/network-error' }) && !sessionEnded(new Error('x')) && !sessionEnded(null))
+  await assert.rejects(sessionUid('caido', 'write', firebase({ code: 'app/network-error' }).auth))
+  // Una firma falsa no entra, conteste Firebase o no.
+  await assert.rejects(sessionUid('falsa', 'read', firebase({ code: 'auth/argument-error' }, { code: 'auth/argument-error' }).auth))
+  // Las claves de Google tampoco llegan: se atiende como anónimo y no se queda esperando.
+  await assert.rejects(sessionUid('sin-red', 'read', firebase('nunca', 'nunca').auth), /no contesta/)
+
+  console.log('session: ok')
+  process.exit(0)
+}
+void main()

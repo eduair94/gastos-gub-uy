@@ -4,6 +4,7 @@ import { assertSameOrigin } from '../../../utils/auth'
 import { bodyText } from '../../../utils/body-text'
 import { connectToDatabase } from '../../../utils/database'
 import { adminAuth, isFirebaseAdminConfigured } from '../../../utils/firebase-admin'
+import { sessionEnded } from '../../../utils/session'
 
 /** Confirma el correo con el token del enlace. No pide sesión: el correo se abre en otro dispositivo. */
 export default defineEventHandler(async (event) => {
@@ -22,11 +23,20 @@ export default defineEventHandler(async (event) => {
   // El enlace confirma la dirección a la que se mandó. La cuenta puede tener otra desde entonces, y
   // Firebase la cambia sin que este sitio se entere.
   const sentTo = user.emailVerification?.email
-  const account = await adminAuth().getUser(user.uid)
-  if (user.email !== sentTo || account.email?.toLowerCase() !== sentTo) return { success: true, data: { verified: false } }
+  const auth = adminAuth()
+  const account = await auth.getUser(user.uid).catch((error: unknown) => {
+    if (sessionEnded(error)) return null
+    throw error
+  })
+  if (user.email !== sentTo || account?.email?.toLowerCase() !== sentTo) return { success: true, data: { verified: false } }
 
   // Firebase primero: cada inicio de sesión copia su dato, y sin esto lo volvería a «sin verificar».
-  await adminAuth().updateUser(user.uid, { emailVerified: true })
+  const marked = await auth.updateUser(user.uid, { emailVerified: true })
+  if (marked.email?.toLowerCase() !== sentTo) {
+    // La dirección cambió entre la lectura y la marca: la nueva no la confirmó nadie.
+    await auth.updateUser(user.uid, { emailVerified: false })
+    return { success: true, data: { verified: false } }
+  }
   await UserModel.updateOne({ uid: user.uid, email: sentTo }, { $set: { emailVerified: true }, $unset: { emailVerification: 1 } })
   return { success: true, data: { verified: true } }
 })

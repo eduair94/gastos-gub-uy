@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
   if (isPage) setResponseHeader(event, 'cache-control', 'private, no-cache')
 
   try {
-    const uid = await sessionUid(cookie, isPage ? 'page' : event.method === 'GET' || event.method === 'HEAD' ? 'read' : 'write')
+    const uid = await sessionUid(cookie, event.method === 'GET' || event.method === 'HEAD' ? 'read' : 'write')
     await connectToDatabase()
     const user = await UserModel.findOne({ uid }).lean() as unknown as SessionUser | null
     event.context.user = user && await withVerifiedEmail(user)

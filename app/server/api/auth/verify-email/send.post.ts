@@ -32,7 +32,9 @@ export default defineEventHandler(async (event) => {
     throw tooManyRequests(event, 60 * 60, 'Ya enviamos varios enlaces hoy. Probá mañana.')
   }
 
-  const token = randomUUID()
+  // Pedir el enlace otra vez no anula el que ya está en el buzón.
+  const reusable = previous?.email === user.email && previous.expiresAt > now
+  const token = reusable ? previous.token : randomUUID()
   // El filtro reserva el turno: de dos pedidos a la vez, sólo uno manda el correo.
   const claimed = await UserModel.updateOne(
     { uid, 'emailVerification.sentAt': { $not: { $gt: new Date(now.getTime() - RESEND_WAIT_MS) } } },
@@ -55,11 +57,8 @@ export default defineEventHandler(async (event) => {
   })
   const sent = await mailer.send({ to: user.email, ...message })
   if (!sent.ok) {
-    // Un envío que falló no hace esperar, y el enlace anterior sigue sirviendo.
-    await UserModel.updateOne(
-      { uid, 'emailVerification.token': token },
-      previous ? { $set: { emailVerification: previous } } : { $unset: { emailVerification: 1 } },
-    )
+    // Un envío que falló no hace esperar. El enlace queda: un tiempo agotado no prueba que no salió.
+    await UserModel.updateOne({ uid }, { $pull: { 'emailVerification.sentAt': now } })
     throw createError({ statusCode: 502, cause: new Error(sent.error), statusMessage: 'No pudimos enviar el correo.' })
   }
   return { success: true, data: { status: 'sent' as const } }

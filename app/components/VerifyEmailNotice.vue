@@ -1,20 +1,27 @@
 <script setup lang="ts">
 /** Avisa que sin confirmar el correo no llega ningún aviso, y manda el enlace otra vez. */
 const { t } = useI18n()
-const { user, refresh, sendVerification } = useAuth()
+const { user, refresh, sendVerification, verificationSent } = useAuth()
 
-const state = ref<'idle' | 'loading' | 'sent' | 'error'>('idle')
+const loading = ref(false)
+const failed = ref(false)
 async function send() {
-  state.value = 'loading'
+  loading.value = true
+  failed.value = false
   try {
     if (await sendVerification() === 'verified') await refresh()
-    state.value = 'sent'
   }
   catch {
-    state.value = 'error'
+    failed.value = true
+  }
+  finally {
+    loading.value = false
   }
 }
-const message = computed(() => t(`auth.verifyNotice.${state.value === 'loading' ? 'idle' : state.value}`, { email: user.value?.email ?? '' }))
+const message = computed(() => {
+  const state = verificationSent.value ? 'sent' : failed.value ? 'error' : 'idle'
+  return t(`auth.verifyNotice.${state}`, { email: user.value?.email ?? '' })
+})
 </script>
 
 <template>
@@ -35,10 +42,10 @@ const message = computed(() => t(`auth.verifyNotice.${state.value === 'loading' 
       {{ message }}
     </p>
     <v-btn
-      v-if="state !== 'sent'"
+      v-if="!verificationSent"
       size="small"
       variant="outlined"
-      :loading="state === 'loading'"
+      :loading="loading"
       @click="send"
     >
       {{ t('auth.verifyNotice.action') }}

@@ -45,6 +45,8 @@ let signingIn = false
 export function useAuth() {
   const user = useState<AuthUser | null>('auth:user', () => null)
   const isAuthed = computed(() => !!user.value)
+  /** El correo de confirmación salió en esta visita. El registro lo manda solo y el aviso lo dice. */
+  const verificationSent = useState('auth:verification-sent', () => false)
   // Success is tracked here rather than in the pages: every entry point converges on
   // exchange(), but the *method* only exists in the wrapper. Failures stay in the
   // pages, where the Firebase error is caught.
@@ -74,6 +76,7 @@ export function useAuth() {
       body: { idToken, locale: $i18n.locale.value, ...(newsletterOptIn ? { newsletterOptIn: true, newsletterSource } : {}) },
     })
     user.value = res.data
+    verificationSent.value = false
   }
 
   /** Firebase recuerda la cuenta más tiempo que la cookie: renueva la sesión sin pedir la contraseña. */
@@ -87,15 +90,24 @@ export function useAuth() {
     }
     catch (error) {
       // La cuenta cerró sesión en otro dispositivo o ya no existe: el navegador tiene que olvidarla.
-      if ((error as { statusCode?: number }).statusCode === 401) await signOut(instance)
-      else throw error
+      if (fetchErrorStatus(error) !== 401) throw error
+      if (!signingIn) await signOut(instance)
     }
   }
 
   /** Manda el enlace que confirma el correo. Responde `verified` si ya estaba confirmado. */
   async function sendVerification(): Promise<'sent' | 'verified'> {
-    const { data } = await $fetch<{ data: { status: 'sent' | 'verified' } }>('/api/auth/verify-email/send', { method: 'POST' })
-    return data.status
+    try {
+      const { data } = await $fetch<{ data: { status: 'sent' | 'verified' } }>('/api/auth/verify-email/send', { method: 'POST' })
+      verificationSent.value = data.status === 'sent'
+      return data.status
+    }
+    catch (error) {
+      // El tope de envíos quiere decir que el enlace ya está en el buzón.
+      if (fetchErrorStatus(error) !== 429) throw error
+      verificationSent.value = true
+      return 'sent'
+    }
   }
 
   async function loginEmail(email: string, password: string, newsletterOptIn = false): Promise<void> {
@@ -176,5 +188,6 @@ export function useAuth() {
     refresh,
     resume,
     sendVerification,
+    verificationSent,
   }
 }

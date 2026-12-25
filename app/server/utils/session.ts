@@ -1,3 +1,4 @@
+import type { Auth } from 'firebase-admin/auth'
 import { adminAuth } from './firebase-admin'
 import { UserModel } from '../../../shared/models/user'
 import type { SessionUser } from './auth'
@@ -5,7 +6,7 @@ import type { SessionUser } from './auth'
 /**
  * Los pedidos que leen la sesión: la API y las páginas. Un archivo no la necesita.
  *
- * Hasta el 25-12-2026 sólo la leía `/api/*`. El servidor armaba cada página como si nadie hubiera
+ * Hasta el 24-12-2026 sólo la leía `/api/*`. El servidor armaba cada página como si nadie hubiera
  * iniciado sesión: recargar, abrir la app instalada o entrar a `/app/alertas` desde un correo
  * terminaba en `/login`.
  */
@@ -34,26 +35,53 @@ async function within<T>(work: Promise<T>): Promise<T | typeof TOO_SLOW> {
   }
 }
 
+/** Los códigos con los que Firebase dice que la sesión terminó. Cualquier otro error es una falla de red o suya. */
+const ENDED = new Set([
+  'auth/session-cookie-expired', 'auth/session-cookie-revoked', 'auth/id-token-expired', 'auth/id-token-revoked',
+  'auth/user-disabled', 'auth/user-not-found',
+])
+
+export function sessionEnded(error: unknown): boolean {
+  return ENDED.has((error as { code?: string } | null)?.code ?? '')
+}
+
 const VERIFIED_MS = 60_000
+const UNCONFIRMED_MS = 10_000
 const MAX_VERIFIED = 500
 const verified = new Map<string, { uid: string, until: number }>()
+
+function remember(cookie: string, uid: string, life: number): string {
+  if (verified.size >= MAX_VERIFIED) verified.delete(verified.keys().next().value!)
+  verified.set(cookie, { uid, until: Date.now() + life })
+  return uid
+}
 
 /**
  * El dueño de una cookie de sesión válida. Firebase confirma por red que la sesión no fue revocada:
  * una página y sus subpedidos comparten esa respuesta durante un minuto.
+ *
+ * Una lectura no depende de que Firebase conteste. Si tarda o falla, alcanza con la firma de la
+ * cookie, y esa respuesta dura diez segundos. Una escritura siempre espera la confirmación.
  */
-export async function sessionUid(cookie: string, use: 'page' | 'read' | 'write'): Promise<string> {
+export async function sessionUid(
+  cookie: string, use: 'read' | 'write', auth: Pick<Auth, 'verifySessionCookie'> = adminAuth(),
+): Promise<string> {
   const known = verified.get(cookie)
-  if (use !== 'write' && known && known.until > Date.now()) return known.uid
+  if (use === 'read' && known && known.until > Date.now()) return known.uid
   verified.delete(cookie)
-  const checked = adminAuth().verifySessionCookie(cookie, true)
-  // Una página no espera a Google: pasado el tope, alcanza con la firma. La API sí confirma.
-  const answer = use === 'page' ? await within(checked) : await checked
-  if (answer === TOO_SLOW) return (await adminAuth().verifySessionCookie(cookie, false)).uid
-  const { uid } = answer
-  if (verified.size >= MAX_VERIFIED) verified.delete(verified.keys().next().value!)
-  verified.set(cookie, { uid, until: Date.now() + VERIFIED_MS })
-  return uid
+
+  if (use === 'write') return remember(cookie, (await auth.verifySessionCookie(cookie, true)).uid, VERIFIED_MS)
+
+  const confirmed = await within(auth.verifySessionCookie(cookie, true)).catch((error: unknown) => {
+    if (sessionEnded(error)) throw error
+    return TOO_SLOW as typeof TOO_SLOW
+  })
+  if (confirmed !== TOO_SLOW) return remember(cookie, confirmed.uid, VERIFIED_MS)
+
+  // La firma también puede necesitar la red: las claves públicas de Google vencen.
+  const signed = await within(auth.verifySessionCookie(cookie, false))
+  if (signed === TOO_SLOW) throw new Error('Firebase no contesta')
+  return remember(cookie, signed.uid, UNCONFIRMED_MS)
 }
 
 /**

@@ -60,7 +60,8 @@ This file covers `app/` **minus** `app/server/` (the Nitro API), which has its o
 | [plugins/analytics.client.ts](plugins/analytics.client.ts) | GA4: consent gate, manual `page_view`, delegated outbound/document-open listener, SHA-256'd user_id. |
 | [plugins/sentry.client.ts](plugins/sentry.client.ts) | Errores del navegador a Sentry (proyecto `gastos-gub`). El SDK se descarga con la primera falla. No envía con la medición rechazada, en localhost ni desde un robot. Las reglas de filtrado y limpieza están en [utils/error-reporting.ts](utils/error-reporting.ts), compartidas con Nitro. |
 | [plugins/firebase.client.ts](plugins/firebase.client.ts) | Provides `$firebaseAuth` as a LAZY getter (SDK imported on first sign-in call, not at boot). |
-| [plugins/auth.server.ts](plugins/auth.server.ts) | Seeds `useState('auth:user')` from `event.context.user`, so the first SSR render has correct chrome. |
+| [plugins/auth.server.ts](plugins/auth.server.ts) | Seeds `useState('auth:user')` from `event.context.publicUser`, so the first SSR render has correct chrome. |
+| [plugins/session.client.ts](plugins/session.client.ts) | Renueva la cookie vencida con la cuenta que Firebase recuerda. Si la sesión terminó con la página abierta, lleva a `/login`. |
 | [service-worker/sw.ts](service-worker/sw.ts) | `injectManifest` SW: precache hashed assets only (NO runtime caching), push + notificationclick handlers. |
 | [public/](public) | favicons, PWA icons, `og-default.png` (built by `npm run build:og-image`), `llms.txt`. |
 | [types/database.ts](types/database.ts) | Re-exports the shared DB types. |

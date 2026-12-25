@@ -4,6 +4,8 @@ import { connectToDatabase } from '../../utils/database'
 import { UserModel } from '../../../../shared/models/user'
 import { adminAuth, isFirebaseAdminConfigured, SESSION_COOKIE, SESSION_MAX_AGE_MS } from '../../utils/firebase-admin'
 import { assertSameOrigin, toPublicUser } from '../../utils/auth'
+import { bodyText } from '../../utils/body-text'
+import { sessionEnded } from '../../utils/session'
 
 // Exchanges a freshly-obtained Firebase ID token for an httpOnly SSR session
 // cookie, and upserts the Mongo user (the system of record). Called by the client
@@ -18,22 +20,23 @@ export default defineEventHandler(async (event) => {
   }
 
   const body = await readBody<{
-    idToken?: string
+    idToken?: unknown
     newsletterOptIn?: boolean
     /** El idioma de la página donde se creó la cuenta: en ese idioma salen sus avisos. */
     locale?: string
     newsletterSource?: 'registration' | 'login'
   }>(event)
-  const idToken = body?.idToken
+  const idToken = bodyText(body?.idToken)
   if (!idToken) {
     throw createError({ statusCode: 400, statusMessage: 'Falta idToken' })
   }
 
   const auth = adminAuth()
-  const decoded = await auth.verifyIdToken(idToken, true).catch(() => null)
-  if (!decoded) {
-    throw createError({ statusCode: 401, statusMessage: 'Token inválido' })
-  }
+  const decoded = await auth.verifyIdToken(idToken, true).catch((cause: unknown) => {
+    // Con un 401 el navegador olvida la cuenta. Una caída de Firebase no es motivo para eso.
+    if (sessionEnded(cause)) throw createError({ statusCode: 401, statusMessage: 'La sesión terminó' })
+    throw createError({ statusCode: 503, cause, statusMessage: 'No pudimos confirmar tu cuenta. Probá de nuevo en un minuto.' })
+  })
 
   const sessionCookie = await auth.createSessionCookie(idToken, { expiresIn: SESSION_MAX_AGE_MS })
 
