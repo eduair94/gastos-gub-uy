@@ -360,6 +360,11 @@ export default defineNuxtConfig({
   },
 
   experimental: {
+    // Con el mapa de importación, un script nombra la entrada como `#entry` y conserva su nombre
+    // cuando cambia la hoja de estilos. Adentro sigue escrito el nombre de esa hoja. Cloudflare sirve
+    // entonces el script viejo, que carga la hoja vieja encima de la nueva. Medido el 25-12-2026 en la
+    // ficha de proveedor. Además, Safari anterior a 16.4 no tiene mapas de importación.
+    entryImportMap: false,
     defaults: {
       nuxtLink: {
         // Prefetch route chunks on hover/focus, NOT when a link scrolls into

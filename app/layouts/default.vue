@@ -1872,6 +1872,11 @@ const exploreLinks = computed<NavLeaf[]>(() => {
      supported viewport. The link keeps its accessible name via aria-label. */
   .brand__text { display: none; }
 }
+
+/* Letra al doble en el navegador, o un teléfono de menos de 352 px (DESIGN.md, «Large text»). */
+@media (max-width: 22rem) {
+  .foot { overflow-wrap: anywhere; }
+}
 </style>
 
 <!-- Top-bar dropdowns (overflow "Más", account, language) teleport to the overlay

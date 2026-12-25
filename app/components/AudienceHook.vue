@@ -233,4 +233,9 @@ const ctas = computed<Cta[]>(() => {
   color: var(--cta-fg);
 }
 .hook__cta--primary:hover { filter: brightness(1.05); background: var(--cta-fill); }
+
+/* Letra al doble en el navegador, o un teléfono de menos de 352 px (DESIGN.md, «Large text»). */
+@media (max-width: 22rem) {
+  .hook__cta { height: auto; min-height: 38px; white-space: normal; }
+}
 </style>

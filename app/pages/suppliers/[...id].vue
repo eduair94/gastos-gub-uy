@@ -843,7 +843,7 @@ useSeo(() => ({
   border-bottom: 1px solid var(--rule);
 }
 
-.head__id { min-width: 0; }
+.head__id { min-width: 0; max-width: 100%; }
 .head__src { margin-top: 8px; }
 
 .head h1 { margin: var(--s-3) 0 0; }
@@ -1204,4 +1204,10 @@ a.rank__link:hover { background: var(--surface-sunken); }
 /* A fine is marked by the WORD plus weight — never by colour alone. */
 .udeco__tipo { color: var(--text-muted); }
 .udeco__tipo--multa { color: var(--alerta); font-weight: 600; }
+
+/* Letra al doble en el navegador, o un teléfono de menos de 352 px (DESIGN.md, «Large text»). */
+@media (max-width: 22rem) {
+  .block__head > h2 { min-width: 0; }
+  .block__all { white-space: normal; }
+}
 </style>

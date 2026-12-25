@@ -44,7 +44,7 @@ interface IndexSpec {
  * field last, which is what lets MongoDB satisfy the sort from the index
  * instead of doing an in-memory SORT stage.
  */
-const INDEX_SPECS: IndexSpec[] = [
+export const INDEX_SPECS: IndexSpec[] = [
   // CUIDADO: estos cuatro existían sólo en producción, creados a mano. En una base nueva
   // `/api/contracts` pasa `hint: { date: -1 }` y Mongo responde error si el índice falta.
   {
@@ -203,6 +203,14 @@ const INDEX_SPECS: IndexSpec[] = [
     name: 'awards.items.classification.id_1_amount.primaryAmount_-1',
     key: { 'awards.items.classification.id': 1, 'amount.primaryAmount': -1 },
     rationale: 'Catalogue-code filter + amount sort',
+  },
+  // El nombre del artículo, tal como lo filtra `category`: así enlaza la ficha de organismo a sus
+  // rubros. Sin este índice Mongo leía todas las compras del organismo. El 25-12-2026 fueron 1.022
+  // consultas lentas en 16 h (p90 4,2 s) y sin organismo la página tardaba 19 s y no daba cifras.
+  {
+    name: 'awards.items.classification.description_1_date_-1',
+    key: { 'awards.items.classification.description': 1, 'date': -1 },
+    rationale: 'Filtro por nombre de artículo + orden por fecha (`category` en /api/contracts y su resumen)',
   },
 ]
 
@@ -1043,4 +1051,4 @@ async function main(): Promise<void> {
   }
 }
 
-main()
+if (require.main === module) main()

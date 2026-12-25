@@ -207,25 +207,25 @@ export async function listAllCasoDefsByTheme(theme: string): Promise<CasoDef[]> 
   return (await loadDerived()).filter(c => c.theme === theme)
 }
 
+/**
+ * `null` es «esa ficha no existe». Si la base no contesta, lanza el error: quien llama no puede
+ * decir que falta una ficha que no pudo buscar.
+ */
 export async function getAnyCasoDef(slug: string): Promise<CasoDef | null> {
   const curated = getCasoDef(slug)
   if (curated) return curated
-  try {
-    const { DerivedCasoModel } = await import('../../../../shared/models/derived_caso')
-    const { connectToDatabase } = await import('../database')
-    await connectToDatabase()
-    const row = await DerivedCasoModel.findOne({ slug }, { def: 1 }).lean().maxTimeMS(8000)
-    return ((row as { def?: unknown } | null)?.def as CasoDef) ?? null
-  }
-  catch {
-    return null
-  }
+  const { DerivedCasoModel } = await import('../../../../shared/models/derived_caso')
+  const { connectToDatabase } = await import('../database')
+  await connectToDatabase()
+  const row = await DerivedCasoModel.findOne({ slug }, { def: 1 }).lean().maxTimeMS(8000)
+  return ((row as { def?: unknown } | null)?.def as CasoDef) ?? null
 }
 
-export async function casoThemeCountsAsync(): Promise<Record<string, number>> {
+/** Cuántas fichas de `defs` tiene cada tema. */
+export function casoThemeCountsOf(defs: CasoDef[]): Record<string, number> {
   const out: Record<string, number> = {}
   for (const t of CASO_THEMES) out[t.key] = 0
-  for (const c of await listAllCasoDefs()) {
+  for (const c of defs) {
     out[c.theme] = (out[c.theme] ?? 0) + 1
   }
   return out

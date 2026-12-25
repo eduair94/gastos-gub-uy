@@ -159,6 +159,7 @@ function submitSearch() {
 
 .err__input {
   flex: 1;
+  min-width: 0;
   padding: var(--s-3) var(--s-4);
   border: 1px solid var(--rule);
   border-radius: var(--r-md);
@@ -227,4 +228,10 @@ function submitSearch() {
 
 /* The hover fill flips light in the dark theme: the label flips with it. */
 .err__btn--solid:hover { background: var(--cta-fill); border-color: var(--cta-fill); color: var(--cta-fg); }
+
+/* Letra al doble en el navegador, o un teléfono de menos de 352 px (DESIGN.md, «Large text»). */
+@media (max-width: 22rem) {
+  .err__search { flex-wrap: wrap; }
+  .err__input { flex-basis: 100%; }
+}
 </style>

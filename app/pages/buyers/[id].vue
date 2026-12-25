@@ -739,7 +739,7 @@ useSeo(() => ({
   border-bottom: 1px solid var(--rule);
 }
 
-.head__id { min-width: 0; }
+.head__id { min-width: 0; max-width: 100%; }
 
 .head__name { margin: var(--s-2) 0 0; }
 
@@ -1092,5 +1092,10 @@ useSeo(() => ({
 
 @media (max-width: 380px) {
   .stats { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Letra al doble en el navegador, o un teléfono de menos de 352 px (DESIGN.md, «Large text»). */
+@media (max-width: 22rem) {
+  .block__head > h2 { min-width: 0; }
 }
 </style>

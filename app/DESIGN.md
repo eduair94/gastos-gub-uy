@@ -180,6 +180,13 @@ zero, flushing every card, heading and paragraph against the phone's edge. Write
 vertical rhythm as `padding-block`. `/analytics/genero` shipped edge-to-edge on
 mobile for exactly this reason.
 
+**Large text must not push the page sideways.** A reader can set the browser font
+to 32px. Test it with CDP `Page.setFontSizes` at 360px: `scrollWidth` stays at 360.
+Put the relief in `@media (max-width: 22rem)`. That query follows the reader's font
+size, so a 360px phone at the default size keeps its layout. Release `nowrap`, turn a
+fixed `height` into `min-height`, and let a row wrap. A money figure never breaks: it
+is capped at `8vw`, which fits a twelve-digit total.
+
 **A pager is prev / "page X of Y" / next.** Never `<v-pagination>`: it renders
 one 48px button per visible page, so a seven-page pager needs 432px and pushes
 the document sideways on any phone. Use `<DataPager>`, which also returns the

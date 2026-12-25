@@ -64,4 +64,7 @@ for (const name of used) assert.ok(name in old, `Vuetify usa ${name} y no hay re
 const plugin = readFileSync(join(app, 'plugins/array-polyfills.client.ts'), 'utf8')
 assert.match(plugin, /enforce: 'pre'/)
 
+// Un navegador sin mapas de importación no resuelve `#entry`, y la página no responde.
+assert.match(readFileSync(join(app, 'nuxt.config.ts'), 'utf8'), /^\s+entryImportMap: false,$/m)
+
 console.log(`✓ array-polyfills: ${cases.length} casos iguales al nativo; Vuetify usa ${[...used].sort().join(', ') || '(sin node_modules)'}`)

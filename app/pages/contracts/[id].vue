@@ -3926,4 +3926,9 @@ a.itable__code:hover { text-decoration: underline; }
   .grid { display: block; }
   .grid__side { margin-top: var(--s-5); }
 }
+
+/* Letra al doble en el navegador, o un teléfono de menos de 352 px (DESIGN.md, «Large text»). */
+@media (max-width: 22rem) {
+  .block__head > h2 { min-width: 0; }
+}
 </style>

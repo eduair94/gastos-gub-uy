@@ -296,4 +296,9 @@ useSeo(() => ({
 }
 .llamados__skel { min-height: 150px; opacity: 0.5; }
 .llamados__empty { padding: var(--s-6); text-align: center; color: var(--text-muted); }
+
+/* Letra al doble en el navegador, o un teléfono de menos de 352 px (DESIGN.md, «Large text»). */
+@media (max-width: 22rem) {
+  .llamados__cta { height: auto; min-height: 44px; white-space: normal; }
+}
 </style>

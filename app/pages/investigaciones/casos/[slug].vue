@@ -27,11 +27,12 @@ const { data: res, error } = await useFetch<any>(() => `/api/casos/${slug.value}
 
 const data = computed(() => res.value?.data ?? null)
 
-// The `noindex` further down was already right; the STATUS was not. A missing
-// dossier answered 200, so an invented slug was a real page to a crawler.
-// A 5xx is NOT a miss — a transient failure must not 404 a live dossier.
-const errStatus = computed<number>(() => fetchErrorStatus(error.value))
-if (import.meta.server && (errStatus.value === 404 || (!error.value && !res.value?.data))) {
+// A 5xx is NOT a miss: it ends here with its own status. Without this line a live
+// dossier answered 200 + noindex + "we could not find that file".
+throwIfTransientFetchError(error.value)
+
+// A missing dossier is a 404 for a crawler too, not a 200 with an apology.
+if (import.meta.server && !data.value) {
   setResponseStatus(useRequestEvent()!, 404)
 }
 const text = computed(() => (locale.value === 'en' ? data.value?.en : data.value?.es) ?? null)
@@ -100,8 +101,8 @@ const breadcrumbLd = text.value
   : null
 
 useSeo(() => ({
-  title: text.value ? text.value.title : t('seo.casos.title'),
-  description: text.value?.dek ?? t('seo.casos.description'),
+  title: text.value ? text.value.title : t('casos.notFound.title'),
+  description: text.value?.dek ?? t('casos.notFound.body'),
   path: `/investigaciones/casos/${slug.value}`,
   noindex: !data.value,
   // Only once the dossier resolved: a caso carries a free period label
