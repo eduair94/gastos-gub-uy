@@ -443,4 +443,13 @@ a.rank__link:hover { background: var(--surface-sunken); }
   .rank__link :deep(.money) { grid-column: 2; grid-row: 1; }
   .rank__meta { grid-column: 1; grid-row: 2; }
 }
+
+/* Letra al doble en el navegador, o un teléfono de menos de 352 px (DESIGN.md, «Large text»). */
+@media (max-width: 22rem) {
+  .block__head { flex-wrap: wrap; }
+  .block__head > * { min-width: 0; }
+  .rank__link { grid-template-columns: minmax(0, 1fr); }
+  .rank__link :deep(.money),
+  .rank__meta { grid-column: 1; grid-row: auto; }
+}
 </style>
