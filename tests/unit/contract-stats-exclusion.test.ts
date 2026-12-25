@@ -51,6 +51,9 @@ ok("la regla de qué es gasto vive sólo en spent-amount.ts", ownRule.length ===
 
 // «agua» desde 2024 no llegaba a sumarse, y la página pedía «Agregá un filtro (año…)» con el año puesto.
 const explorer = readFileSync(join(SERVER, "..", "pages", "contracts", "index.vue"), "utf8");
-ok("con un filtro puesto, el explorador no pide un filtro", /narrowed \? 'contracts\.tooManyToTotal' : 'contracts\.needFilter'/.test(explorer));
+ok("con un filtro puesto, el explorador no pide un filtro", /narrowed\.value \? 'contracts\.tooManyToTotal' : 'contracts\.needFilter'/.test(explorer));
+// Un total de 0 y un pedido que falló no son «demasiadas compras».
+ok("sin respuesta de la API, el explorador no explica nada", /total === undefined \|\| count\.value === 0\) return null/.test(explorer));
+ok("un total de 0 dice que falta el monto", /total === 0\) return [^\n]*contracts\.noAmountOnRecord/.test(explorer));
 
 if (failed) process.exit(1);

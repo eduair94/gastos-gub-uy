@@ -57,7 +57,7 @@ function submitSearch() {
       </p>
 
       <button
-        v-if="!is404"
+        v-if="!is404 && online"
         type="button"
         class="err__btn err__btn--solid err__retry"
         @click="reload"

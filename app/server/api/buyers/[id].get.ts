@@ -2,10 +2,34 @@ import { createError, defineEventHandler, getRouterParam } from 'h3'
 import type { IBuyerPattern } from '../../../../shared/types/database'
 import { connectToDatabase } from '../../utils/database'
 import { BuyerPatternModel, ReleaseModel } from '../../utils/models'
+import { isTimeLimitError } from '../../utils/search-contracts'
 
 /** El día en que se registró la compra, «2026-12-23», o null si no se conoce. */
 function isoDay(date?: Date | string | null): string | null {
   return date ? new Date(date).toISOString().slice(0, 10) : null
+}
+
+/**
+ * El día de la primera adjudicación con monto, la misma base que `years` y `lastAwardAt`.
+ *
+ * El piso deja que el índice buyer.id + date conteste sin recorrer los llamados anteriores. Es el año
+ * previo al primero porque `years` sale del año del archivo de origen, y la fecha puede ser anterior.
+ * Si la consulta no llega a tiempo la fecha queda en null: el resto de la ficha no depende de ella.
+ */
+async function firstAwardDay(buyerId: string, years: number[]): Promise<string | null> {
+  if (!years.length) return null
+  const since = new Date(Date.UTC(Math.min(...years) - 1, 0, 1))
+  try {
+    const first = await ReleaseModel.findOne(
+      { 'buyer.id': buyerId, 'tag': 'award', 'amount.primaryAmount': { $gt: 0 }, 'date': { $gte: since } },
+      { date: 1 },
+    ).sort({ date: 1 }).maxTimeMS(5000).lean()
+    return isoDay(first?.date)
+  }
+  catch (error) {
+    if (isTimeLimitError(error)) return null
+    throw error
+  }
 }
 
 export default defineEventHandler(async (event) => {
@@ -36,17 +60,6 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // La fecha de la primera compra sale del registro. Hasta el 25-12-2026 la respuesta la inventaba
-    // con el año («2012-01-01»), y la última quedaba en el futuro («2026-12-31»).
-    // El piso por año deja que el índice buyer.id + date conteste sin recorrer los llamados anteriores.
-    const firstYear = buyerPattern.years.length ? Math.min(...buyerPattern.years) : null
-    const first = firstYear === null
-      ? null
-      : await ReleaseModel.findOne(
-          { 'buyer.id': buyerPattern.buyerId, 'tag': 'award', 'date': { $gte: new Date(Date.UTC(firstYear, 0, 1)) } },
-          { date: 1 },
-        ).sort({ date: 1 }).maxTimeMS(5000).lean()
-
     return {
       buyerId: buyerPattern.buyerId,
       name: buyerPattern.name,
@@ -56,7 +69,7 @@ export default defineEventHandler(async (event) => {
       yearCount: buyerPattern.yearCount,
       years: buyerPattern.years,
       supplierCount: buyerPattern.supplierCount,
-      firstContractDate: isoDay(first?.date),
+      firstContractDate: await firstAwardDay(buyerPattern.buyerId, buyerPattern.years),
       lastContractDate: isoDay(buyerPattern.lastAwardAt),
       lastUpdated: buyerPattern.lastUpdated,
     }

@@ -216,6 +216,7 @@ function cellClass(c: InvLedgerColumn) {
   }
 
   .ilg tbody tr {
+    --mconv-reach: var(--s-1);
     display: block;
     padding: var(--s-4);
     background: var(--surface);

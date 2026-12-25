@@ -149,11 +149,12 @@ const conv = computed(() => {
    sits in. Measured tap target was 15px tall (well under the 44px
    baseline); this reaches close to it while staying inside the table
    cell's own vertical padding, so it can never overlap the row above
-   or below. */
+   or below. A mobile card packs its rows closer: the card sets
+   `--mconv-reach` to the padding of its own row. */
 .mconv::after {
   content: '';
   position: absolute;
-  inset: calc(var(--s-3) * -1) calc(var(--s-2) * -1);
+  inset: calc(var(--mconv-reach, var(--s-3)) * -1) calc(var(--s-2) * -1);
 }
 .mconv:hover,
 .mconv--open { border-bottom-color: var(--celeste-deep); }

@@ -390,6 +390,18 @@ const canTotal = computed(() =>
   typeof stats.value?.totalValue === 'number' && stats.value.totalValue > 0,
 )
 
+/**
+ * Por qué falta el total, o null si no hay nada cierto que decir.
+ * `totalValue: null` es «no se sumó». Un total de 0 es «se sumó y ningún registro informa monto».
+ */
+const noTotalReason = computed(() => {
+  const total = stats.value?.totalValue
+  if (statsPending.value || total === undefined || count.value === 0) return null
+  if (byTenderData.value) return t('contracts.noticesHaveNoAmount')
+  if (total === 0) return excluded.value || income.value ? null : t('contracts.noAmountOnRecord')
+  return t(narrowed.value ? 'contracts.tooManyToTotal' : 'contracts.needFilter')
+})
+
 /** Registros con monto imposible que el total no suma. La ficha de cada uno explica el error. */
 const excluded = computed(() => {
   const e = stats.value?.excluded
@@ -714,10 +726,10 @@ useSeo(() => ({
             </template>
 
             <p
-              v-else-if="!statsPending && !excluded && !income && count !== 0"
+              v-else-if="noTotalReason"
               class="strip__hint"
             >
-              {{ byTenderData ? t('contracts.noticesHaveNoAmount') : t(narrowed ? 'contracts.tooManyToTotal' : 'contracts.needFilter') }}
+              {{ noTotalReason }}
             </p>
           </div>
 
@@ -1006,11 +1018,13 @@ useSeo(() => ({
                       class="ctable__c-qty u-mono"
                       :data-label="t('contracts.table.qty')"
                     >
-                      {{ c.focusItem?.quantity != null ? formatNumber(c.focusItem.quantity) : '—' }}
-                      <span
-                        v-if="c.focusItem?.unitName"
-                        class="ctable__unit"
-                      >{{ c.focusItem.unitName }}</span>
+                      <span>
+                        {{ c.focusItem?.quantity != null ? formatNumber(c.focusItem.quantity) : '—' }}
+                        <span
+                          v-if="c.focusItem?.unitName"
+                          class="ctable__unit"
+                        >{{ c.focusItem.unitName }}</span>
+                      </span>
                     </td>
                     <td
                       class="ctable__c-uprice"

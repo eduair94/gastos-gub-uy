@@ -568,7 +568,6 @@ export const openApiDocument = {
         summary: 'Get a buyer profile',
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' }, example: '98-1' },
-          ...paginationParams,
         ],
         responses: {
           200: { description: 'Buyer profile: totals, years and first and last award dates.', content: { 'application/json': { schema: { $ref: '#/components/schemas/BuyerDetail' } } } },
@@ -1436,8 +1435,8 @@ export const openApiDocument = {
           totalSpending: { type: 'number' },
           avgContractValue: { type: 'number' },
           years: { type: 'array', items: { type: 'integer' } },
-          firstContractDate: { type: ['string', 'null'], format: 'date', description: 'Day of the first award on record.' },
-          lastContractDate: { type: ['string', 'null'], format: 'date', description: 'Day of the latest award on record.' },
+          firstContractDate: { type: ['string', 'null'], format: 'date', description: 'Day of the first award with an amount. Null when it is not known.' },
+          lastContractDate: { type: ['string', 'null'], format: 'date', description: 'Day of the latest award with an amount. Null when it is not known.' },
         },
       },
       Anomaly: {

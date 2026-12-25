@@ -531,6 +531,7 @@
     "needFilter": "Agregá un filtro (año, organismo, proveedor o monto) para ver totales.",
     "tooManyToTotal": "Son demasiadas compras para sumarlas a tiempo. Agregá otro filtro, por ejemplo un organismo o un monto mínimo.",
     "everyWord": "Ninguna o casi ninguna compra dice «{search}» de corrido. Mostramos las que tienen todas esas palabras.",
+    "noAmountOnRecord": "Estos registros no informan monto.",
     "noticesHaveNoAmount": "Los llamados no informan monto: el total está en las adjudicaciones.",
     "itemFilter": "Filtrar artículos…",
     "itemFilterNoMatch": "Ningún artículo coincide."

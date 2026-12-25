@@ -283,6 +283,7 @@ tbody .dt__row:hover .dt__td { background: var(--surface-sunken); }
   }
 
   .dt__row {
+    --mconv-reach: var(--s-1);
     display: block;
     padding: var(--s-4);
     background: var(--surface);

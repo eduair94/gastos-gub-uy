@@ -462,9 +462,8 @@ const leakFacts = computed(() => [
 }
 
 .sor-ratio__track {
-  flex: 1 1 auto;
+  flex: 0 1 72px;
   min-width: 32px;
-  max-width: 72px;
   height: 8px;
   background: var(--surface-sunken);
   border-radius: var(--r-sm);

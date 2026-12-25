@@ -661,6 +661,7 @@ button.chip:disabled { cursor: default; }
 
   // A real card: its own surface, border, radius and lift.
   .dtable tr {
+    --mconv-reach: var(--s-1); // MoneyConvert.vue
     padding: var(--s-4);
     background: var(--surface);
     border: 1px solid var(--rule);
@@ -685,7 +686,9 @@ button.chip:disabled { cursor: default; }
     flex-flow: row wrap;
     align-items: baseline;
     gap: 2px var(--s-3);
-    padding: var(--s-1) 0;
+    // The page's scoped `.ctable td` padding outranks this rule and indented
+    // every cell a second time inside the card.
+    padding: var(--s-1) 0 !important;
     border: 0 !important;
     max-width: none !important;
     width: 100% !important;
@@ -720,8 +723,7 @@ button.chip:disabled { cursor: default; }
   .dtable td[data-primary] {
     display: block;
     margin-bottom: var(--s-1);
-    padding-top: 0;
-    padding-bottom: var(--s-3);
+    padding: 0 0 var(--s-3) !important;
     border-bottom: 1px solid var(--rule) !important;
   }
 
