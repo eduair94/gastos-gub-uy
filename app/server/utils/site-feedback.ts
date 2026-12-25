@@ -183,7 +183,7 @@ export async function submitSiteFeedback(
  * (RESEND_API_KEY, ALERTS_FROM_EMAIL). No usa el SDK: el SDK trae `@react-email/render` y Prettier
  * al bundle de Nitro, y acá alcanza con un POST. Sin clave devuelve null y el buzón sólo guarda.
  */
-export function createFeedbackMailer(): Mailer | null {
+export function createSiteMailer(): Mailer | null {
   loadRepoEnvKeys(['RESEND_API_KEY', 'ALERTS_FROM_EMAIL', 'FEEDBACK_TO_EMAIL'])
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey) return null
@@ -216,7 +216,7 @@ export function createFeedbackMailer(): Mailer | null {
   }
 }
 
-/** Adónde van los avisos. Se lee después de createFeedbackMailer(), que carga el `.env` de la raíz. */
+/** Adónde van los avisos. Se lee después de createSiteMailer(), que carga el `.env` de la raíz. */
 export function feedbackDestination(): string {
   return process.env.FEEDBACK_TO_EMAIL || PUBLIC_CONTACT_EMAIL
 }

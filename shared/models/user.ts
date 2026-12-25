@@ -13,6 +13,19 @@ const UserSchema = new Schema<IUser>(
     uid: { type: String, required: true },
     email: { type: String, required: true, lowercase: true, trim: true },
     emailVerified: { type: Boolean, default: false },
+    // El enlace pendiente que confirma el correo. Se borra al confirmar.
+    emailVerification: {
+      type: new Schema(
+        {
+          token: { type: String, required: true },
+          email: { type: String, required: true },
+          sentAt: { type: Date, required: true },
+          expiresAt: { type: Date, required: true },
+        },
+        { _id: false },
+      ),
+      default: undefined,
+    },
     displayName: { type: String },
     photoURL: { type: String },
     // Firebase provider ids: 'password' | 'google.com' | 'emailLink'.

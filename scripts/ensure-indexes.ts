@@ -752,6 +752,7 @@ async function main(): Promise<void> {
       await users.createIndex({ email: 1 }, { unique: true, background: true })
       await users.createIndex({ unsubscribeToken: 1 }, { unique: true, background: true })
       await users.createIndex({ 'newsletter.subscribed': 1, status: 1 }, { background: true })
+      await users.createIndex({ 'emailVerification.token': 1 }, { sparse: true, background: true })
       console.log('✅ users indexes ensured (uid, email, unsubscribeToken unique; newsletter subscription)')
 
       const newsletterIssues = db.collection('newsletter_issues')

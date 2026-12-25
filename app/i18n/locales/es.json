@@ -3026,7 +3026,21 @@
       "network": "No hay conexión con el servicio de ingreso. Revisá tu internet e intentá de nuevo.",
       "popup": "El navegador bloqueó la ventana de Google. Permití las ventanas emergentes de este sitio o pedí un enlace por email."
     },
-    "verifyNotice": "Te enviamos un email para verificar tu cuenta. Verificala para activar las alertas.",
+    "magicConfirm": "Confirmá el email al que enviamos el enlace",
+    "verifyNotice": {
+      "idle": "Confirmá tu correo {email}. Hasta entonces no te llega ningún aviso.",
+      "sent": "Te enviamos el enlace a {email}. Si no lo ves en unos minutos, mirá en correo no deseado.",
+      "error": "No pudimos enviar el enlace. Esperá un minuto e intentá de nuevo.",
+      "action": "Enviarme el enlace"
+    },
+    "verify": {
+      "action": "Confirmar mi correo",
+      "confirm": { "title": "¿Este correo es tuyo?", "body": "Confirmalo y empiezan a llegarte los avisos que configures." },
+      "loading": { "title": "Confirmando…", "body": "Tarda unos segundos." },
+      "done": { "title": "Correo confirmado", "body": "Desde ahora los avisos te llegan a esta dirección." },
+      "invalid": { "title": "El enlace ya no sirve", "body": "Venció o ya se usó. Entrá a tu cuenta: si falta confirmar el correo, ahí podés pedir otro." },
+      "error": { "title": "No pudimos confirmar el correo", "body": "Intentá de nuevo en unos minutos." }
+    },
     "newsletterOptIn": "Quiero recibir el resumen semanal de gastos y anomalías",
     "newsletterLoginHint": "Marcar esta opción te suscribe; dejarla vacía no cambia una suscripción existente."
   },

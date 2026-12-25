@@ -3026,7 +3026,21 @@
       "network": "The sign-in service can't be reached. Check your connection and try again.",
       "popup": "The browser blocked the Google window. Allow pop-ups for this site or ask for a link by email."
     },
-    "verifyNotice": "We sent a verification email. Verify your account to activate alerts.",
+    "magicConfirm": "Confirm the email address we sent the link to",
+    "verifyNotice": {
+      "idle": "Confirm your email {email}. Until then no alert reaches you.",
+      "sent": "We sent the link to {email}. If it does not show up in a few minutes, check your spam folder.",
+      "error": "We could not send the link. Wait a minute and try again.",
+      "action": "Send me the link"
+    },
+    "verify": {
+      "action": "Confirm my email",
+      "confirm": { "title": "Is this email yours?", "body": "Confirm it and the alerts you set up will start arriving." },
+      "loading": { "title": "Confirming…", "body": "This takes a few seconds." },
+      "done": { "title": "Email confirmed", "body": "From now on your alerts arrive at this address." },
+      "invalid": { "title": "This link no longer works", "body": "It expired or was already used. Sign in: if your email still needs confirming, you can request another one there." },
+      "error": { "title": "We could not confirm your email", "body": "Try again in a few minutes." }
+    },
     "newsletterOptIn": "I want the weekly spending and anomalies briefing",
     "newsletterLoginHint": "Checking this box subscribes you; leaving it empty does not change an existing subscription."
   },

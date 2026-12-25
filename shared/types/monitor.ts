@@ -40,6 +40,7 @@ export interface IUser extends Document {
   uid: string
   email: string
   emailVerified: boolean
+  emailVerification?: { token: string; email: string; sentAt: Date; expiresAt: Date } | undefined
   displayName?: string | undefined
   photoURL?: string | undefined
   providers: string[]

@@ -4,7 +4,7 @@ definePageMeta({ middleware: 'guest' })
 const { t } = useI18n()
 const localePath = useLocalePath()
 const route = useRoute()
-const { loginEmail, loginGoogle, sendMagicLink } = useAuth()
+const { loginEmail, loginGoogle, sendMagicLink, isAuthed } = useAuth()
 const { track } = useAnalytics()
 
 useSeo({ title: t('auth.loginTitle'), description: t('auth.subtitle'), path: '/login', noindex: true })
@@ -22,6 +22,11 @@ const magicEmail = ref('')
 function redirectTarget(): string {
   return safeRedirect(route.query.redirect, localePath('/app'))
 }
+
+// La sesión se renovó sola (plugins/session.client.ts): no hay nada que escribir acá.
+watch(isAuthed, (authed) => {
+  if (authed && !loading.value) navigateTo(redirectTarget())
+})
 
 // Carry the return path over to the register page so switching auth mode never drops it.
 const registerTo = computed(() => ({

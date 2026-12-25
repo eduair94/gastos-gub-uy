@@ -3,7 +3,6 @@ import {
   createUserWithEmailAndPassword,
   getAdditionalUserInfo,
   isSignInWithEmailLink,
-  sendEmailVerification,
   sendPasswordResetEmail,
   sendSignInLinkToEmail,
   signInWithEmailAndPassword,
@@ -47,13 +46,15 @@ export function useAuth() {
   // exchange(), but the *method* only exists in the wrapper. Failures stay in the
   // pages, where the Firebase error is caught.
   const { track } = useAnalytics()
-  const { $i18n } = useNuxtApp()
+  const { $i18n, $firebaseAuth } = useNuxtApp()
 
   function auth(): Auth {
-    const instance = useNuxtApp().$firebaseAuth as Auth | null
+    const instance = $firebaseAuth as Auth | null
     if (!instance) {
       throw createError({ statusCode: 500, statusMessage: 'La autenticación no está configurada (falta la config de Firebase).' })
     }
+    // Los correos de Firebase (enlace de ingreso, contraseña nueva) salen en este idioma.
+    instance.languageCode = $i18n.locale.value
     return instance
   }
 
@@ -71,6 +72,20 @@ export function useAuth() {
     user.value = res.data
   }
 
+  /** Firebase recuerda la cuenta más tiempo que la cookie: renueva la sesión sin pedir la contraseña. */
+  async function resume(): Promise<void> {
+    const instance = $firebaseAuth as Auth | null
+    if (user.value || !instance) return
+    await instance.authStateReady()
+    if (instance.currentUser && !user.value) await exchange(instance.currentUser)
+  }
+
+  /** Manda el enlace que confirma el correo. Responde `verified` si ya estaba confirmado. */
+  async function sendVerification(): Promise<'sent' | 'verified'> {
+    const { data } = await $fetch<{ data: { status: 'sent' | 'verified' } }>('/api/auth/verify-email/send', { method: 'POST' })
+    return data.status
+  }
+
   async function loginEmail(email: string, password: string, newsletterOptIn = false): Promise<void> {
     const cred = await signInWithEmailAndPassword(auth(), email, password)
     await exchange(cred.user, newsletterOptIn, 'login')
@@ -79,13 +94,9 @@ export function useAuth() {
 
   async function registerEmail(email: string, password: string, newsletterOptIn = false): Promise<void> {
     const cred = await createUserWithEmailAndPassword(auth(), email, password)
-    try {
-      await sendEmailVerification(cred.user)
-    }
-    catch {
-      // Non-fatal — the user can request verification again later.
-    }
     await exchange(cred.user, newsletterOptIn, 'registration')
+    // Si falla, la cuenta queda creada y `VerifyEmailNotice` ofrece mandarlo de nuevo.
+    await sendVerification().catch(() => {})
     track('sign_up', { method: 'password' })
   }
 
@@ -108,7 +119,7 @@ export function useAuth() {
   async function completeMagicLink(): Promise<boolean> {
     if (!isSignInWithEmailLink(auth(), window.location.href)) return false
     let email = readStored(MAGIC_EMAIL_KEY)
-    if (!email) email = window.prompt('Confirmá el email al que enviamos el enlace') || ''
+    if (!email) email = window.prompt($i18n.t('auth.magicConfirm')) || ''
     if (!email) return false
     const cred = await signInWithEmailLink(auth(), email, window.location.href)
     const newsletterOptIn = readStored(MAGIC_NEWSLETTER_KEY) === '1'
@@ -151,5 +162,7 @@ export function useAuth() {
     sendReset,
     logout,
     refresh,
+    resume,
+    sendVerification,
   }
 }

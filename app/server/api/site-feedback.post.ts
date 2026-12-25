@@ -5,7 +5,7 @@ import { getClientId } from '../middleware/rateLimit'
 import { tooManyRequests } from '../utils/too-many-requests'
 import {
   createFeedbackLimits,
-  createFeedbackMailer,
+  createSiteMailer,
   feedbackDestination,
   submitSiteFeedback,
 } from '../utils/site-feedback'
@@ -17,7 +17,7 @@ import type { FeedbackInput } from '../../../shared/feedback/site-feedback'
 // El orden y los topes están en server/utils/site-feedback.ts.
 
 const limits = createFeedbackLimits()
-const mailer = createFeedbackMailer()
+const mailer = createSiteMailer()
 const to = feedbackDestination()
 if (!mailer) console.warn('[site-feedback] RESEND_API_KEY not set: messages are stored, not emailed')
 

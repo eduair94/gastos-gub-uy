@@ -96,6 +96,8 @@ async function remove(w: Watch) {
       </v-btn>
     </header>
 
+    <VerifyEmailNotice />
+
     <WatchForm
       v-if="showForm"
       :model-value="editing"

@@ -59,9 +59,12 @@ function fmtDate(d: Date | undefined, locale: Locale): string {
 }
 
 function layout(innerHtml: string, opts: { unsubscribeUrl: string; appBaseUrl: string; locale: Locale }): string {
-  const foot = opts.locale === "en"
+  return page(innerHtml, opts.appBaseUrl, opts.locale === "en"
     ? `You receive this because you have active alerts. <a href="${esc(opts.unsubscribeUrl)}" style="color:${MUTED}">Unsubscribe</a>.`
-    : `Recibís esto porque tenés alertas activas. <a href="${esc(opts.unsubscribeUrl)}" style="color:${MUTED}">Darte de baja</a>.`;
+    : `Recibís esto porque tenés alertas activas. <a href="${esc(opts.unsubscribeUrl)}" style="color:${MUTED}">Darte de baja</a>.`);
+}
+
+function page(innerHtml: string, appBaseUrl: string, foot: string): string {
   return `<!doctype html><html><body style="margin:0;background:${PAPER};padding:24px 0;font-family:'Public Sans',Arial,sans-serif;color:${INK}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border:1px solid ${RULE};border-radius:12px;overflow:hidden">
@@ -70,7 +73,7 @@ function layout(innerHtml: string, opts: { unsubscribeUrl: string; appBaseUrl: s
 </td></tr>
 <tr><td style="padding:24px 28px">${innerHtml}</td></tr>
 <tr><td style="padding:18px 28px;border-top:1px solid ${RULE};font-size:12px;color:${MUTED};line-height:1.5">
-<a href="${esc(opts.appBaseUrl)}" style="color:${CELESTE};text-decoration:none">${esc(opts.appBaseUrl.replace(/^https?:\/\//, ""))}</a><br>${foot}
+<a href="${esc(appBaseUrl)}" style="color:${CELESTE};text-decoration:none">${esc(appBaseUrl.replace(/^https?:\/\//, ""))}</a><br>${foot}
 </td></tr>
 </table></td></tr></table></body></html>`;
 }
@@ -178,4 +181,26 @@ export function renderAwardEmail(params: AwardParams): RenderedEmail {
   const html = layout(inner, { unsubscribeUrl: params.unsubscribeUrl, appBaseUrl: params.appBaseUrl, locale });
   const text = `${intro}\n\n${callText(params.call, locale)}\n\n${params.unsubscribeUrl}`;
   return { subject, html, text };
+}
+
+export interface VerifyEmailParams {
+  verifyUrl: string;
+  appBaseUrl: string;
+  locale?: Locale;
+}
+
+/** El enlace que confirma el correo de una cuenta nueva. */
+export function renderVerifyEmail(params: VerifyEmailParams): RenderedEmail {
+  const en = params.locale === "en";
+  const subject = en ? "Confirm your email to receive your alerts" : "Confirmá tu correo para recibir tus avisos";
+  const intro = en
+    ? "You created an account. Confirm this address and the alerts you set up will start arriving."
+    : "Creaste una cuenta. Confirmá esta dirección y empiezan a llegar los avisos que configures.";
+  const action = en ? "Confirm my email" : "Confirmar mi correo";
+  const foot = en
+    ? "The link works for 3 days. If you did not create an account, ignore this message."
+    : "El enlace sirve por 3 días. Si no creaste una cuenta, ignorá este mensaje.";
+  const inner = `<p style="margin:0 0 18px;font-size:14px;line-height:1.5">${intro}</p>
+<p style="margin:0"><a href="${esc(params.verifyUrl)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:${CELESTE};color:#fff;font-weight:700;font-size:15px;text-decoration:none">${action}</a></p>`;
+  return { subject, html: page(inner, params.appBaseUrl, foot), text: `${intro}\n\n${params.verifyUrl}\n\n${foot}` };
 }

@@ -24,12 +24,7 @@ const upcoming = computed(() => (calData.value?.data?.items ?? []).slice(0, 6))
       <h1 class="u-hero">
         {{ t('dashboard.welcome') }}{{ user?.displayName ? `, ${user.displayName}` : '' }}
       </h1>
-      <p
-        v-if="user && !user.emailVerified"
-        class="dash__verify"
-      >
-        {{ t('auth.verifyNotice') }}
-      </p>
+      <VerifyEmailNotice />
     </header>
 
     <div class="dash__cols">
@@ -139,13 +134,6 @@ const upcoming = computed(() => (calData.value?.data?.items ?? []).slice(0, 6))
 <style scoped>
 .dash { padding-block: var(--s-6) var(--s-8); }
 .dash__head { margin-bottom: var(--s-5); }
-.dash__verify {
-  margin-top: var(--s-2);
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--sol) 12%, transparent);
-  font-size: var(--t-sm);
-}
 .dash__cols { display: grid; grid-template-columns: 1fr; gap: var(--s-4); }
 @media (min-width: 800px) { .dash__cols { grid-template-columns: 1fr 1fr; } }
 .dash__panel { padding: var(--s-5); }

@@ -144,6 +144,7 @@ async function onLogout() {
           {{ user?.emailVerified ? t('accountPage.verified') : t('accountPage.notVerified') }}
         </span>
       </div>
+      <VerifyEmailNotice />
     </section>
 
     <section class="panel cuenta__section">

@@ -42,7 +42,8 @@ export default defineEventHandler(async (event) => {
   const provider = decoded.firebase?.sign_in_provider
   const set: Record<string, unknown> = {
     email: (decoded.email || '').toLowerCase(),
-    emailVerified: Boolean(decoded.email_verified),
+    // El token del navegador puede ser anterior a la confirmación: nunca la deshace.
+    ...(decoded.email_verified ? { emailVerified: true } : {}),
     lastLoginAt: new Date(),
   }
   if (decoded.name) set.displayName = decoded.name
