@@ -2370,7 +2370,7 @@ useSeo(() => ({
                     </dd>
                   </div>
                   <div
-                    v-if="typeof amt?.originalUYUAmount === 'number'"
+                    v-if="amt?.originalUYUAmount"
                     class="facts__row"
                   >
                     <dt>{{ t('contract.fields.originalUYU') }}</dt>

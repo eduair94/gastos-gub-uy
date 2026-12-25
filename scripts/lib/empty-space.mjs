@@ -57,7 +57,9 @@ export function measureEmptySpace(limits) {
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (node.nodeType === Node.TEXT_NODE) {
       if (!node.data.trim()) continue
-      const el = node.parentElement
+      // `display: contents` no tiene caja y `checkVisibility` lo da por invisible. Su texto sí se ve.
+      let el = node.parentElement
+      while (style(el).display === 'contents') el = el.parentElement
       if (!el.checkVisibility({ visibilityProperty: true })) continue
       range.selectNodeContents(node)
       add(el, range.getBoundingClientRect(), clipOf(el))

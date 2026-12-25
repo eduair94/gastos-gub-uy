@@ -35,6 +35,10 @@ assert.deepEqual(Object.keys(EXAMPLES).filter(e => !routes.some(r => r.route ===
 assert.ok(LIMITS.band <= 160 && LIMITS.column <= 320 && LIMITS.map <= 0.75, JSON.stringify(LIMITS));
 assert.ok(SCREENS.some(s => s.width >= 1400) && SCREENS.some(s => s.width <= 400));
 
+// Un envoltorio `display: contents` no tiene caja: su texto cuenta por el primer ancestro que la tiene.
+// Sin esto, las tablas de /investigaciones/suicidios se medían como un hueco de 336px.
+assert.match(readFileSync("scripts/lib/empty-space.mjs", "utf8"), /while \(style\(el\)\.display === 'contents'\) el = el\.parentElement/);
+
 // La escala de espacios termina en 4rem.
 const tokens = readFileSync("app/assets/scss/_tokens.scss", "utf8");
 const scale = [...tokens.matchAll(/--s-\d+: ([\d.]+)rem/g)].map(m => Number(m[1]));

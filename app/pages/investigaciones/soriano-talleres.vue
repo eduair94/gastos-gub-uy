@@ -462,7 +462,10 @@ const leakFacts = computed(() => [
 }
 
 .sor-ratio__track {
-  flex: 0 1 72px;
+  /* `width` y no `flex-basis`: en la tarjeta del teléfono el ancho sale del contenido, y ahí la base
+     no cuenta. La barra quedaba en 32px. */
+  flex: 0 1 auto;
+  width: 72px;
   min-width: 32px;
   height: 8px;
   background: var(--surface-sunken);
