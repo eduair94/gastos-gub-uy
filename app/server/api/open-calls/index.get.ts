@@ -4,7 +4,7 @@ import { OpenCallModel } from '../../../../shared/models/open_call'
 import { callSubject } from '../../../../shared/utils/call-subject'
 import { sourceClock } from '../../../../shared/utils/deadline'
 import { significantWords } from '../../../../shared/utils/text'
-import { escapeRegex, sanitizeSearch, toArray, toInt } from '../../utils/query'
+import { escapeRegex, sanitizeSearch, sourceUrl, toArray, toInt } from '../../utils/query'
 
 // Public browser of open tender calls. Filters: category (classification id),
 // keyword (q), buyer (id), status, closes-before. Sorted by soonest deadline.
@@ -83,7 +83,7 @@ export default defineEventHandler(async (event) => {
     success: true,
     data: {
       // `subject` es lo que se compra: `title` trae sólo el número de expediente.
-      calls: calls.map(({ description, ...call }) => ({ ...call, subject: callSubject({ title: call.title, description }) })),
+      calls: calls.map(({ description, ...call }) => ({ ...call, subject: callSubject({ title: call.title, description }), sourceUrl: sourceUrl(call.ocid) })),
       pagination: {
         page,
         limit,
