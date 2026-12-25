@@ -103,6 +103,8 @@ El dueño recibe un correo con el texto, el organismo, el canal y la hora de sal
 
 Sin cancelación, el pedido sale en la primera corrida horaria posterior a las 24 horas. El aviso dice esa hora. Si el correo de aviso falla, el pedido no sale. Antes de enviar, el job aplica otra vez todo el filtro de selección. El detector borra las anomalías que ya no se reproducen. Una compra que no pasa sale del pedido. Un pedido sin compras se cancela.
 
+Si la dirección del organismo cambió después del aviso, el pedido recibe otro aviso y otras 24 horas. Si el organismo perdió su canal, el pedido se cancela. Un aviso que no llegó se repite en cada corrida.
+
 ### 4. Canales
 
 Un registro en `shared/` guarda por autoridad: canal, dirección, página oficial que la publica y fecha de verificación. Verificar es parte del trabajo: la etapa 1 verifica las autoridades de todos los casos que hoy pasan el filtro. Sin fila no hay envío. El orden de preferencia es:
@@ -156,6 +158,7 @@ El panel «Pedí los documentos de esta compra» muestra el pedido del sitio: fe
 
 - `INFO_REQUESTS_ENABLED`, apagado por defecto. Apagado, el job sólo escribe en el log qué enviaría.
 - Identidad, buzón del dueño, secreto de los enlaces y token de la API: en el `.env` del servidor. El dueño carga su identidad. Si falta un dato, no sale nada.
+- El secreto de los enlaces va también en `app/.env`, con el mismo valor: el job firma y el servidor web comprueba. El job prueba un enlace contra el sitio antes de avisar y antes de enviar. Si no anda, no sale nada.
 
 ## Etapas
 

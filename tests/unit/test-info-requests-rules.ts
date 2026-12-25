@@ -64,6 +64,10 @@ check("cinco compras por pedido, las de mayor exceso", plan(six)[0]?.purchases.m
 check("un pedido por autoridad cada 30 días", plan(six, [prior("66", "answered", 29)]).length === 0 && plan(six, [prior("66", "answered", 31)]).length === 1);
 const four = ["66", "12", "3", "27"].map((k, i) => candidate(k, String(i), 30_000 + i));
 check("tres pedidos por semana, primero el mayor exceso", plan(four).map(r => r.authorityKey).join() === "27,3,12", plan(four));
+check("un pedido abierto frena a su autoridad, tenga la edad que tenga", (["scheduled", "sending", "uncertain", "needs_owner"] as const).every(s => plan(six, [prior("66", s, 90)]).length === 0));
+check("los 30 días cuentan desde el último envío, no desde la creación", plan(six, [{ ...prior("66", "sent", 90), sentAt: daysAgo(5) }]).length === 0);
+check("un pedido liberado gasta el tope de la semana", plan([four[0]!], ["12", "3", "27"].map(k => prior(k, "scheduled", 60))).length === 0
+  && plan([four[0]!], ["12", "3", "27"].map(k => ({ ...prior(k, "sent", 60), sentAt: daysAgo(2) }))).length === 0);
 check("los pedidos de la semana ya gastaron el tope", plan([four[0]!], ["12", "3", "27"].map(k => prior(k, "sent", 2))).length === 0);
 check("un cancelado no gasta el tope", plan([four[0]!], ["66", "12", "3"].map(k => prior(k, "cancelled", 2))).length === 1);
 check("un rebotado no gasta el tope de los demás", plan([four[0]!], ["12", "3", "27"].map(k => prior(k, "failed", 2))).length === 1);

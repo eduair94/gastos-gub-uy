@@ -24,7 +24,7 @@ import { createOwnerMailer, ownerIdentityFromEnv, signLetter } from "../services
 import { appBaseUrl } from "./alerts/dispatch";
 import { collectCandidates } from "./info-requests/collect";
 import { renderNotice } from "./info-requests/notices";
-import { closeStale, type Deps, notifyPending, planToday, remindOverdue, selectRequests, sendDue } from "./info-requests/run";
+import { closeStale, type Deps, notifyPending, planToday, releasePatch, remindOverdue, retryNotices, selectRequests, sendDue } from "./info-requests/run";
 import { infoRequestStore } from "./info-requests/store";
 
 /** Más que el plazo con su prórroga: el enlace del aviso sirve hasta el final. */
@@ -32,7 +32,7 @@ const LINK_TTL_SEC = 180 * 86_400;
 const REQUIRED = [
   "INFO_REQUESTS_OWNER_NAME", "INFO_REQUESTS_OWNER_ID", "INFO_REQUESTS_OWNER_ADDRESS", "INFO_REQUESTS_OWNER_CONTACT",
   "INFO_REQUESTS_SMTP_HOST", "INFO_REQUESTS_SMTP_USER", "INFO_REQUESTS_SMTP_PASS",
-  "INFO_REQUESTS_NOTICE_EMAIL", "INFO_REQUESTS_LINK_SECRET",
+  "INFO_REQUESTS_NOTICE_EMAIL", "INFO_REQUESTS_LINK_SECRET", "APP_BASE_URL",
 ] as const;
 
 const log = (message: string) => console.log(`[info-requests] ${message}`);
@@ -45,6 +45,18 @@ function owner() {
   return { identity, letters, email: process.env.INFO_REQUESTS_NOTICE_EMAIL!, secret: process.env.INFO_REQUESTS_LINK_SECRET! };
 }
 
+/** Pregunta al sitio real si acepta un enlace firmado acá. El pedido no existe: sólo prueba la firma. */
+async function linksWork(secret: string): Promise<boolean> {
+  const probe = encodeURIComponent(createLinkToken("000000000000000000000000:cancel", secret, 300));
+  try {
+    const res = await fetch(`${appBaseUrl()}/api/info-requests/action?token=${probe}`, { signal: AbortSignal.timeout(15_000) });
+    return res.ok && ((await res.json()) as { signed?: boolean }).signed === true;
+  }
+  catch {
+    return false;
+  }
+}
+
 function realDeps(): Deps {
   const { identity, letters, email, secret } = owner();
   const mailer = createMailer();
@@ -55,6 +67,7 @@ function realDeps(): Deps {
     letters,
     store: infoRequestStore,
     collect: () => collectCandidates(new Date()),
+    linksWork: () => linksWork(secret),
     async notify(kind, r) {
       const notice = renderNotice(kind, r, action =>
         `${appBaseUrl()}/pedidos/accion?token=${encodeURIComponent(createLinkToken(`${r.id}:${action}`, secret, LINK_TTL_SEC))}`);
@@ -78,7 +91,7 @@ async function dryRun(): Promise<void> {
 }
 
 async function testToOwner(): Promise<void> {
-  const { identity, letters, email } = owner();
+  const { identity, letters, email, secret } = owner();
   const letter = buildAnomalyRequest("Organismo de prueba", [{
     compraId: "0000000", releaseId: "prueba", organism: "Unidad de prueba", suppliers: ["PROVEEDOR DE PRUEBA"],
     officialUrl: "https://www.comprasestatales.gub.uy/", excessUyu: 0,
@@ -89,16 +102,16 @@ async function testToOwner(): Promise<void> {
     messageId: `<prueba-${Date.now()}@conlatuya.checkleaked.cc>`,
   });
   log(`prueba al dueño: ${result.outcome}${"code" in result ? ` (${result.code})` : ""}`);
-  if (result.outcome !== "sent") process.exitCode = 1;
+  const links = await linksWork(secret);
+  log(`enlaces de cancelar y responder: ${links ? "andan" : "NO andan; poné el mismo INFO_REQUESTS_LINK_SECRET en .env y app/.env, y revisá APP_BASE_URL"}`);
+  if (result.outcome !== "sent" || !links) process.exitCode = 1;
 }
 
 async function release(id: string): Promise<void> {
   const request = await InfoRequestModel.findOne({ _id: id, status: "failed" }).lean();
   const address = request && REQUEST_AUTHORITIES[request.authorityKey]?.address;
   if (!address) throw new Error("no hay un pedido rebotado con ese id, o el organismo no tiene dirección");
-  await infoRequestStore.update(id, "failed", {
-    status: "scheduled", address, notifiedAt: undefined, sendAfter: undefined, sentAt: undefined, dueAt: undefined, overdueNoticeAt: undefined, lastError: undefined,
-  });
+  await infoRequestStore.update(id, "failed", releasePatch(address));
   log(`pedido ${id} liberado: se avisa otra vez en la próxima corrida`);
 }
 
@@ -134,6 +147,7 @@ async function main(): Promise<void> {
   if (!enabled || has("--dry-run")) return await dryRun();
   await runSteps([
     closeStale,
+    ...(has("--send") ? [retryNotices] : []),
     ...(has("--select") ? [selectRequests] : []),
     ...(has("--send") ? [notifyPending, sendDue, remindOverdue] : []),
   ]);

@@ -190,6 +190,6 @@ export function remindOverdue(d: Deps): Promise<number>;
 
 ### Encendido (acción del dueño)
 
-1. El dueño carga la identidad, la contraseña de aplicación y el buzón en el `.env` de producción.
-2. Primer envío real: `npm run info-requests -- --test-to-owner`. Manda una carta de ejemplo al buzón de avisos, sin tocar la base. Se construye en la tarea 4.
+1. El dueño carga la identidad, la contraseña de aplicación, el buzón y el secreto de los enlaces en el `.env` de producción. El secreto va también en `app/.env`, con el mismo valor. El servidor web lo lee al reiniciar, con el próximo deploy.
+2. Primer envío real: `npm run info-requests -- --test-to-owner`. Manda una carta de ejemplo al buzón de avisos, sin tocar la base. Dice si los enlaces andan. Se construye en la tarea 4.
 3. `INFO_REQUESTS_ENABLED=true`. El primer pedido a un organismo sigue el aviso de 24 h.

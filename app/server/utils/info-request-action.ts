@@ -38,6 +38,11 @@ function readToken(token: string, secret: string, now: Date): { id: string, acti
   return id && known ? { id, action: known } : null
 }
 
+/** La firma sirve, exista o no el pedido. El job lo consulta antes de avisar y de enviar. */
+export function isSignedLink(token: string, secret: string, now: Date = new Date()): boolean {
+  return readToken(token, secret, now) !== null
+}
+
 function isDone(r: IInfoRequest, action: OwnerAction): boolean {
   return action === 'extended' ? !!r.extendedAt : r.status === RESULT[action]
 }
@@ -67,7 +72,7 @@ export async function applyOwnerAction(store: ActionStore, token: string, secret
 
   const status = target(request, link.action, now)
   if (!status) return { ok: false, status: request.status }
-  if (await store.update(link.id, request.status, { ...changes(request, link.action, now), status })) return { ok: true, status }
+  if (await store.update(link.id, request.status, { ...changes(request, link.action, now), noticeDue: undefined, status })) return { ok: true, status }
 
   // Otro escribió en el medio: el job tomó el pedido, o el dueño hizo clic dos veces.
   const current = await store.find(link.id)

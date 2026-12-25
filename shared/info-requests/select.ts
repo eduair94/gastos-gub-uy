@@ -30,6 +30,8 @@ export interface PriorRequest {
   authorityKey: string;
   status: RequestStatus;
   createdAt: Date;
+  notifiedAt?: Date | undefined;
+  sentAt?: Date | undefined;
 }
 
 export interface PlannedRequest {
@@ -92,13 +94,22 @@ export function mergePurchases(list: Candidate[]): Candidate[] {
   return [...byCompra.values()];
 }
 
+/** Sin resolver. No se sabe si el organismo tiene el pedido, o va a tenerlo. */
+const OPEN: readonly RequestStatus[] = ["scheduled", "sending", "uncertain", "needs_owner"];
+
+/** Días desde el último movimiento. Un pedido liberado conserva su `createdAt` y sale mucho después. */
+function daysSince(p: PriorRequest, now: Date): number {
+  const last = Math.max(...[p.createdAt, p.notifiedAt, p.sentAt].map(at => at?.getTime() ?? 0));
+  return (now.getTime() - last) / DAY_MS;
+}
+
 /** Cuántas compras admite hoy un pedido a esta autoridad. Cero si tiene que esperar. */
 function roomFor(authority: RequestAuthority | undefined, prior: PriorRequest[], now: Date): number {
   if (authority?.channel !== "email" || !authority.address) return 0;
   const alive = prior.filter(p => p.status !== "cancelled");
   // Un rebote dice que la dirección está mal. Otro pedido a la misma dirección rebota igual.
   if (alive.some(p => p.status === "failed")) return 0;
-  if (alive.some(p => now.getTime() - p.createdAt.getTime() < LIMITS.authorityDays * DAY_MS)) return 0;
+  if (alive.some(p => OPEN.includes(p.status) || daysSince(p, now) < LIMITS.authorityDays)) return 0;
   if (!authority.trial || alive.some(p => REPLIED_STATUSES.includes(p.status))) return LIMITS.purchases;
   return alive.length ? 0 : 1;
 }
@@ -110,7 +121,7 @@ export function planRequests(
   now: Date,
 ): PlannedRequest[] {
   const thisWeek = prior.filter(p =>
-    p.status !== "cancelled" && p.status !== "failed" && now.getTime() - p.createdAt.getTime() < 7 * DAY_MS).length;
+    p.status === "scheduled" || (p.status !== "cancelled" && p.status !== "failed" && daysSince(p, now) < 7)).length;
 
   const byAuthority = new Map<string, RequestPurchase[]>();
   for (const { authorityKey, purchase } of mergePurchases(candidates)) {

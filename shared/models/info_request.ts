@@ -29,6 +29,8 @@ export interface IInfoRequest {
   dueAt?: string | undefined;
   extendedAt?: Date | undefined;
   overdueNoticeAt?: Date | undefined;
+  /** Aviso al dueño sin entregar. El job lo repite hasta que llega. */
+  noticeDue?: "sent" | "problem" | undefined;
   /** Dónde se ve el pedido, si el canal lo publica. */
   externalUrl?: string | undefined;
   lastError?: string | undefined;
@@ -71,6 +73,7 @@ const InfoRequestSchema = new Schema<IInfoRequest>(
     dueAt: { type: String },
     extendedAt: { type: Date },
     overdueNoticeAt: { type: Date },
+    noticeDue: { type: String, enum: ["sent", "problem"] },
     externalUrl: { type: String },
     lastError: { type: String },
   },

@@ -3,7 +3,7 @@
  *
  *   npx tsx tests/unit/test-info-request-action.ts
  */
-import { type ActionStore, applyOwnerAction, describeOwnerAction } from "../../app/server/utils/info-request-action";
+import { type ActionStore, applyOwnerAction, describeOwnerAction, isSignedLink } from "../../app/server/utils/info-request-action";
 import { createLinkToken } from "../../shared/alerts/link-token";
 import type { OwnerAction, RequestStatus } from "../../shared/info-requests/state";
 import type { IInfoRequest } from "../../shared/models/info_request";
@@ -76,6 +76,11 @@ async function main() {
   const doubt = world("uncertain", { sendingAt: new Date("2027-01-13T13:00:00Z"), lastError: "x" });
   await doubt.act("delivered");
   check("un dudoso que salió cuenta desde el envío", doubt.w.row.status === "sent" && doubt.w.row.dueAt === "2027-02-12" && doubt.w.row.lastError === undefined, doubt.w.row);
+  const pending = world("uncertain", { noticeDue: "problem" });
+  await pending.act("answered");
+  check("lo que marca el dueño cierra el aviso pendiente", pending.w.row.noticeDue === undefined, pending.w.row);
+  const good = await describeOwnerAction(open.store, token("cancel"), SECRET, now);
+  check("el control de enlaces distingue la firma del pedido", good !== null && isSignedLink(createLinkToken("000000000000000000000000:cancel", SECRET, 60, now), SECRET, now) && !isSignedLink(token("cancel", "otra"), SECRET, now));
   check("un rebote queda para corregir", (await world("sent", { dueAt: "2027-02-12" }).act("bounced")).status === "failed");
 
   const view = await describeOwnerAction(world("sent", { dueAt: "2027-02-12" }).store, token("cancel"), SECRET, now);

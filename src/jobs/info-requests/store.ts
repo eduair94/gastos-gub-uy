@@ -13,7 +13,7 @@ async function list(filter: Record<string, unknown>): Promise<StoredRequest[]> {
 
 export const infoRequestStore: RequestStore = {
   async prior() {
-    return await InfoRequestModel.find({}, { _id: 0, authorityKey: 1, status: 1, createdAt: 1 }).lean();
+    return await InfoRequestModel.find({}, { _id: 0, authorityKey: 1, status: 1, createdAt: 1, notifiedAt: 1, sentAt: 1 }).lean();
   },
   async asked(compraIds) {
     const taken: string[] = await InfoRequestModel.distinct("purchases.compraId", { "purchases.compraId": { $in: compraIds } });
@@ -30,6 +30,7 @@ export const infoRequestStore: RequestStore = {
     }
   },
   unnotified: () => list({ status: "scheduled", notifiedAt: null }),
+  noticesDue: () => list({ noticeDue: { $ne: null } }),
   due: now => list({ status: "scheduled", sendAfter: { $lte: now } }),
   stale: before => list({ status: "sending", sendingAt: { $lt: before } }),
   pastDue: today => list({ status: "sent", dueAt: { $lt: today }, overdueNoticeAt: null }),

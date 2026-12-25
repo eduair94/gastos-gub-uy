@@ -26,6 +26,8 @@ export interface RequestStore {
   /** `false` si otra corrida ya pidió una de esas compras. */
   insert(request: IInfoRequest): Promise<boolean>;
   unnotified(): Promise<StoredRequest[]>;
+  /** Con un aviso al dueño sin entregar. */
+  noticesDue(): Promise<StoredRequest[]>;
   due(now: Date): Promise<StoredRequest[]>;
   stale(before: Date): Promise<StoredRequest[]>;
   pastDue(today: string): Promise<StoredRequest[]>;
@@ -41,6 +43,8 @@ export interface Deps {
   store: RequestStore;
   /** Los casos que HOY pasan el filtro. */
   collect(): Promise<Candidate[]>;
+  /** El sitio acepta los enlaces firmados. Sin esto, el dueño no puede cancelar. */
+  linksWork(): Promise<boolean>;
   notify(kind: NoticeKind, request: StoredRequest): Promise<boolean>;
   log(message: string): void;
 }
@@ -56,6 +60,31 @@ async function mustNotify(d: Deps, kind: NoticeKind, r: StoredRequest, lost: str
 }
 function failIfLost(lost: string[]): void {
   if (lost.length) throw new Error(`avisos sin entregar al dueño: ${lost.join(", ")}`);
+}
+
+/** Entrega el aviso anotado en `noticeDue` y borra la marca. Si falla, `retryNotices` lo repite. */
+async function deliverNotice(d: Deps, r: StoredRequest, lost: string[]): Promise<void> {
+  if (await mustNotify(d, r.noticeDue!, r, lost)) await d.store.update(r.id, r.status, { noticeDue: undefined });
+}
+
+export async function retryNotices(d: Deps): Promise<number> {
+  const lost: string[] = [];
+  const pending = await d.store.noticesDue();
+  for (const r of pending) await deliverNotice(d, r, lost);
+  failIfLost(lost);
+  return pending.length;
+}
+
+async function requireLinks(d: Deps): Promise<void> {
+  if (!await d.linksWork()) throw new Error("el sitio no acepta los enlaces del dueño (INFO_REQUESTS_LINK_SECRET, APP_BASE_URL): no se avisa ni se envía");
+}
+
+/** Lo que deja un pedido rebotado como recién creado. El aviso y las 24 horas empiezan de nuevo. */
+export function releasePatch(address: string): RequestPatch {
+  return {
+    status: "scheduled", address, notifiedAt: undefined, sendAfter: undefined, sendingAt: undefined, sentAt: undefined,
+    dueAt: undefined, extendedAt: undefined, overdueNoticeAt: undefined, noticeDue: undefined, lastError: undefined,
+  };
 }
 
 /** Los pedidos que corresponde hacer hoy. No escribe. */
@@ -90,9 +119,12 @@ export async function selectRequests(d: Deps): Promise<number> {
 
 /** Avisa al dueño. Las 24 horas corren desde el aviso que sí llegó. */
 export async function notifyPending(d: Deps): Promise<number> {
+  const pending = await d.store.unnotified();
+  if (!pending.length) return 0;
+  await requireLinks(d);
   const lost: string[] = [];
   let notified = 0;
-  for (const r of await d.store.unnotified()) {
+  for (const r of pending) {
     const notifiedAt = d.now();
     const patch = { notifiedAt, sendAfter: nextSendSlot(notifiedAt) };
     if (await mustNotify(d, "scheduled", { ...r, ...patch }, lost)) {
@@ -109,8 +141,8 @@ export async function closeStale(d: Deps): Promise<number> {
   const lost: string[] = [];
   const stale = await d.store.stale(new Date(d.now().getTime() - STALE_MS));
   for (const r of stale) {
-    const patch: RequestPatch = { status: "uncertain", lastError: "el proceso se cortó durante el envío" };
-    if (await d.store.update(r.id, "sending", patch)) await mustNotify(d, "problem", { ...r, ...patch }, lost);
+    const patch: RequestPatch = { status: "uncertain", lastError: "el proceso se cortó durante el envío", noticeDue: "problem" };
+    if (await d.store.update(r.id, "sending", patch)) await deliverNotice(d, { ...r, ...patch }, lost);
   }
   failIfLost(lost);
   return stale.length;
@@ -123,10 +155,17 @@ function stillOpen(r: StoredRequest, open: ReadonlySet<string>): RequestPurchase
     .filter(p => p.items.length > 0);
 }
 
+async function cancel(d: Deps, r: StoredRequest, reason: string, lost: string[]): Promise<void> {
+  // Conserva las compras: el índice único no admite dos listas vacías.
+  const patch: RequestPatch = { status: "cancelled", lastError: reason, noticeDue: "problem" };
+  if (await d.store.update(r.id, "scheduled", patch)) await deliverNotice(d, { ...r, ...patch }, lost);
+}
+
 export async function sendDue(d: Deps): Promise<number> {
   if (!isSendingHour(d.now())) return 0;
   const due = await d.store.due(d.now());
   if (!due.length) return 0;
+  await requireLinks(d);
   // Se prueba antes de tomar un pedido: una caída del buzón no deja ninguno en duda.
   if (!await d.letters.ready()) throw new Error("el buzón del dueño no responde: ningún pedido tomado");
 
@@ -134,11 +173,19 @@ export async function sendDue(d: Deps): Promise<number> {
   const lost: string[] = [];
   let sent = 0;
   for (const r of due) {
+    const authority = d.authorities[r.authorityKey];
+    if (authority?.channel !== "email" || !authority.address) {
+      await cancel(d, r, "el organismo ya no tiene un correo verificado", lost);
+      continue;
+    }
+    if (authority.address !== r.address) {
+      // El dueño aprobó otra dirección: recibe otro aviso y otras 24 horas.
+      await d.store.update(r.id, "scheduled", releasePatch(authority.address));
+      continue;
+    }
     const purchases = stillOpen(r, open);
     if (!purchases.length) {
-      // Conserva las compras: el índice único no admite dos listas vacías.
-      const patch: RequestPatch = { status: "cancelled", lastError: "las compras ya no cumplen el filtro" };
-      if (await d.store.update(r.id, "scheduled", patch)) await mustNotify(d, "problem", { ...r, ...patch }, lost);
+      await cancel(d, r, "las compras ya no cumplen el filtro", lost);
       continue;
     }
 
@@ -147,17 +194,17 @@ export async function sendDue(d: Deps): Promise<number> {
     if (!await d.store.update(r.id, "scheduled", claim)) continue; // lo canceló el dueño o lo tomó otra corrida
 
     const result: OwnerSendResult = await d.letters
-      .send({ to: r.address!, subject: letter.title, text: signLetter(letter.body, d.identity), messageId: `<pedido-${r.id}@conlatuya.checkleaked.cc>` })
+      .send({ to: authority.address, subject: letter.title, text: signLetter(letter.body, d.identity), messageId: `<pedido-${r.id}@conlatuya.checkleaked.cc>` })
       .catch(() => ({ outcome: "unknown", code: "EXCEPTION" }) as const);
 
     const sentAt = d.now();
     const patch: RequestPatch = result.outcome === "sent"
-      ? { status: "sent", sentAt, dueAt: addBusinessDays(uruguayClock(sentAt).day, REQUEST_DAYS) }
-      : { status: result.outcome === "rejected" ? "failed" : "uncertain", lastError: result.code };
+      ? { status: "sent", sentAt, dueAt: addBusinessDays(uruguayClock(sentAt).day, REQUEST_DAYS), noticeDue: "sent" }
+      : { status: result.outcome === "rejected" ? "failed" : "uncertain", lastError: result.code, noticeDue: "problem" };
     await d.store.update(r.id, "sending", patch);
     d.log(`pedido ${r.id} a ${r.authorityName}: ${patch.status}`);
     if (patch.status === "sent") sent++;
-    await mustNotify(d, patch.status === "sent" ? "sent" : "problem", { ...r, ...claim, ...patch }, lost);
+    await deliverNotice(d, { ...r, ...claim, ...patch }, lost);
   }
   failIfLost(lost);
   return sent;

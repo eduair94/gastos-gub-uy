@@ -8,7 +8,7 @@ import type { Candidate, RequestPurchase } from "../../shared/info-requests/sele
 import type { RequestStatus } from "../../shared/info-requests/state";
 import { toCandidate } from "../../src/jobs/info-requests/candidate";
 import { renderNotice } from "../../src/jobs/info-requests/notices";
-import { closeStale, type Deps, type NoticeKind, notifyPending, remindOverdue, selectRequests, sendDue, type StoredRequest } from "../../src/jobs/info-requests/run";
+import { closeStale, type Deps, type NoticeKind, notifyPending, releasePatch, remindOverdue, retryNotices, selectRequests, sendDue, type StoredRequest } from "../../src/jobs/info-requests/run";
 import type { OwnerLetter, OwnerSendResult } from "../../src/services/owner-mailer";
 
 let failed = 0;
@@ -40,13 +40,16 @@ function world(purchases = [purchase("1", "a"), purchase("2", "b")]) {
     notices: [] as { kind: NoticeKind; status: RequestStatus; text: string }[],
     noticeWorks: true,
     ready: true,
+    linksWork: true,
+    authorities: structuredClone(AUTHORITIES),
     outcome: (): Promise<OwnerSendResult> => Promise.resolve({ outcome: "sent", messageId: "m" }),
     deps: null as unknown as Deps,
   };
   const pick = (f: (r: StoredRequest) => boolean) => Promise.resolve(w.rows.filter(f).map(r => structuredClone(r)));
   w.deps = {
     now: () => w.clock,
-    authorities: AUTHORITIES,
+    get authorities() { return w.authorities; },
+    linksWork: () => Promise.resolve(w.linksWork),
     identity: IDENTITY,
     log: () => {},
     collect: () => Promise.resolve(structuredClone(w.candidates)),
@@ -69,6 +72,7 @@ function world(purchases = [purchase("1", "a"), purchase("2", "b")]) {
         return Promise.resolve(true);
       },
       unnotified: () => pick(r => r.status === "scheduled" && !r.notifiedAt),
+      noticesDue: () => pick(r => !!r.noticeDue),
       due: now => pick(r => r.status === "scheduled" && !!r.sendAfter && r.sendAfter <= now),
       stale: before => pick(r => r.status === "sending" && !!r.sendingAt && r.sendingAt < before),
       pastDue: today => pick(r => r.status === "sent" && !!r.dueAt && r.dueAt < today && !r.overdueNoticeAt),
@@ -166,6 +170,53 @@ async function main() {
   await closeStale(w.deps);
   await sendDue(w.deps);
   check("un envío cortado queda dudoso y no se repite", w.rows[0]!.status === "uncertain" && w.letters.length === 0);
+
+  console.log("🧪 enlaces, dirección y avisos perdidos");
+  w = world();
+  w.linksWork = false;
+  await selectRequests(w.deps);
+  check("sin enlaces que anden no avisa", await notifyPending(w.deps).then(() => false, () => true) && w.notices.length === 0 && !w.rows[0]!.notifiedAt);
+  w = await scheduled();
+  w.linksWork = false;
+  w.clock = new Date(WEDNESDAY_10);
+  check("sin enlaces que anden no envía", await sendDue(w.deps).then(() => false, () => true) && w.letters.length === 0 && w.rows[0]!.status === "scheduled");
+
+  w = await scheduled();
+  w.authorities["66"]!.address = "nueva@ose.test";
+  w.clock = new Date(WEDNESDAY_10);
+  await sendDue(w.deps);
+  check("una dirección corregida no sale sin otro aviso", w.letters.length === 0 && w.rows[0]!.status === "scheduled" && !w.rows[0]!.notifiedAt && !w.rows[0]!.sendAfter, w.rows[0]);
+  await notifyPending(w.deps);
+  w.clock = new Date("2027-01-14T13:00:00Z");
+  await sendDue(w.deps);
+  check("y espera otras 24 horas", w.letters.length === 0);
+  w.clock = new Date("2027-01-14T14:00:05Z");
+  await sendDue(w.deps);
+  check("después va a la dirección nueva", w.letters.length === 1 && w.letters[0]!.to === "nueva@ose.test", w.letters);
+  w = await scheduled();
+  delete w.authorities["66"];
+  w.clock = new Date(WEDNESDAY_10);
+  await sendDue(w.deps);
+  check("sin canal verificado se cancela y avisa", w.letters.length === 0 && w.rows[0]!.status === "cancelled" && w.notices.at(-1)!.kind === "problem", w.rows[0]);
+
+  for (const [kind, outcome] of [["problem", { outcome: "unknown", code: "ETIMEDOUT" }], ["sent", { outcome: "sent", messageId: "m" }]] as [NoticeKind, OwnerSendResult][]) {
+    w = await scheduled();
+    w.outcome = () => Promise.resolve(outcome);
+    w.noticeWorks = false;
+    w.clock = new Date(WEDNESDAY_10);
+    await sendDue(w.deps).catch(() => {});
+    check(`${kind}: un aviso perdido queda anotado`, w.rows[0]!.noticeDue === kind, w.rows[0]);
+    w.noticeWorks = true;
+    await retryNotices(w.deps);
+    await retryNotices(w.deps);
+    check(`${kind}: sale en la próxima corrida, una vez`, w.notices.filter(n => n.kind === kind).length === 1 && !w.rows[0]!.noticeDue, w.notices.length);
+  }
+
+  w = await scheduled();
+  Object.assign(w.rows[0]!, { status: "failed", extendedAt: new Date(), sentAt: new Date(), dueAt: "2027-02-12", noticeDue: "problem", lastError: "x" });
+  Object.assign(w.rows[0]!, releasePatch("nueva@ose.test"));
+  const { status, address, extendedAt, sentAt, dueAt, noticeDue, lastError, notifiedAt } = w.rows[0]!;
+  check("liberar un rebotado lo deja como nuevo", status === "scheduled" && address === "nueva@ose.test" && [extendedAt, sentAt, dueAt, noticeDue, lastError, notifiedAt].every(v => v === undefined), w.rows[0]);
 
   console.log("🧪 horario y plazo");
   w = await scheduled();
