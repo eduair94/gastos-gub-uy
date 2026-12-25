@@ -18,7 +18,6 @@ export interface DepartmentPopulation {
 
 export const POPULATION_SOURCE = 'INE — Censo 2023'
 export const POPULATION_SOURCE_URL = 'https://www.gub.uy/instituto-nacional-estadistica/comunicacion/noticias/resultados-finales'
-export const POPULATION_CENSUS_YEAR = 2023
 
 export const DEPARTMENT_POPULATION: Record<string, DepartmentPopulation> = {
   '80-1': { department: 'Artigas', buyerId: '80-1', population: 77487 },

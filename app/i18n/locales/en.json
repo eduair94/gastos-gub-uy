@@ -2300,7 +2300,7 @@
     "method": {
       "title": "How to read this",
       "body": "Each indicator is shown two ways: the median of departments (every department counts once, size-neutral) and the size-weighted aggregate. Party is public electoral record — who governed that year — never an attribution of the spending.",
-      "percapita": "Population: {source} ({year}), for spend per resident."
+      "percapita": "Population: {source}, for spend per resident."
     },
     "mode": { "party": "Party", "metric": "Indicator" },
     "metricLabel": "Indicator",
@@ -2431,7 +2431,7 @@
       "title": "How it's calculated",
       "body": "We sum the purchases each Intendencia publishes on Compras Estatales (amount in pesos, normalised). Per-capita spend divides that total by the department's population.",
       "interannual": "The view opens on the latest full year and compares each department against the year before. The running year is still partial, so it's never the default; pick \"All-time\" for the cumulative total.",
-      "percapita": "Population: {source}, {year} Census.",
+      "percapita": "Population: {source}.",
       "cap": "{n} record with an impossible amount (a source quantity error) is excluded so it doesn't distort the sums; the rest is exactly as the State publishes it. | {n} records with impossible amounts (source quantity errors) are excluded so they don't distort the sums; the rest is exactly as the State publishes it.",
       "coverage": "Mind the coverage: some Intendencias publish little or nothing on Compras Estatales, so a low per-capita figure can mean under-reporting, not thrift.",
       "missing": "With no priced purchase: {list}.",

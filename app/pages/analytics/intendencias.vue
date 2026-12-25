@@ -17,7 +17,6 @@
  */
 import {
   DEPARTMENT_POPULATION,
-  POPULATION_CENSUS_YEAR,
   POPULATION_SOURCE,
 } from '~/utils/uruguay-departments'
 
@@ -333,7 +332,7 @@ useSeo(() => ({
           {{ t('intend.method.interannual') }}
         </p>
         <p class="method__n">
-          {{ t('intend.method.percapita', { source: POPULATION_SOURCE, year: POPULATION_CENSUS_YEAR }) }}
+          {{ t('intend.method.percapita', { source: POPULATION_SOURCE }) }}
         </p>
         <p
           v-if="national?.excludedRecords"

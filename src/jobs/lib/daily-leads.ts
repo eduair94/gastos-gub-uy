@@ -372,7 +372,8 @@ const MIN_TOP_SUPPLIER_UYU = 8_000_000;
 
 export async function leadsConcentracionRubro(now: Date): Promise<Lead[]> {
   const year = Number(new Intl.DateTimeFormat("en", { timeZone: "America/Montevideo", year: "numeric" }).format(now));
-  const from = new Date(Date.UTC(year, 0, 1) + 3 * 60 * 60 * 1000);
+  // `date` es la hora de Uruguay sin zona: el año empieza a las 00:00 de ese reloj.
+  const from = new Date(Date.UTC(year, 0, 1));
 
   const rows = await ReleaseModel.aggregate<{
     _id: { code: string; supplier: string };

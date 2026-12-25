@@ -2300,7 +2300,7 @@
     "method": {
       "title": "Cómo leer esto",
       "body": "Cada indicador se muestra en dos lentes: la mediana de los departamentos (cada departamento cuenta igual, neutral al tamaño) y el agregado ponderado por tamaño. El partido es registro público electoral —quién gobernaba ese año—, nunca una atribución del gasto.",
-      "percapita": "Población: {source} ({year}), para el gasto por habitante."
+      "percapita": "Población: {source}, para el gasto por habitante."
     },
     "mode": { "party": "Partido", "metric": "Indicador" },
     "metricLabel": "Indicador",
@@ -2431,7 +2431,7 @@
       "title": "Cómo se calcula",
       "body": "Sumamos las compras que cada Intendencia publica en Compras Estatales (importe en pesos, normalizado). El gasto por habitante divide ese total entre la población del departamento.",
       "interannual": "La vista abre en el último año completo y compara cada departamento contra el año anterior. El año en curso todavía es parcial, así que nunca es el predeterminado; con «Acumulado» ves el total histórico.",
-      "percapita": "Población: {source}, Censo {year}.",
+      "percapita": "Población: {source}.",
       "cap": "Se excluye {n} registro con un monto imposible (error de cantidad en la fuente) para que no distorsione las sumas; el resto queda tal cual lo publica el Estado. | Se excluyen {n} registros con montos imposibles (errores de cantidad en la fuente) para que no distorsionen las sumas; el resto queda tal cual lo publica el Estado.",
       "coverage": "Ojo con la cobertura: algunas Intendencias publican poco o nada en Compras Estatales, así que un gasto por habitante bajo puede significar subregistro, no austeridad.",
       "missing": "Sin ninguna compra con precio: {list}.",

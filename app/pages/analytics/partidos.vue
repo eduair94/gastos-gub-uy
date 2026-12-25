@@ -12,7 +12,7 @@
  * accusation surfaces — the anomaly-density metric is descriptive, heavily caveated.
  */
 import { DEPT_PATHS, GEO_VIEWBOX, GEO_SOURCE } from '~/assets/geo/uruguay-dept-paths'
-import { DEPARTMENT_POPULATION, POPULATION_SOURCE, POPULATION_CENSUS_YEAR } from '~/utils/uruguay-departments'
+import { DEPARTMENT_POPULATION, POPULATION_SOURCE } from '~/utils/uruguay-departments'
 import {
   aggregateByParty,
   metricValue,
@@ -260,7 +260,7 @@ useSeo(() => ({
           {{ t('partidos.method.body') }}
         </p>
         <p class="method__n">
-          {{ t('partidos.method.percapita', { source: POPULATION_SOURCE, year: POPULATION_CENSUS_YEAR }) }}
+          {{ t('partidos.method.percapita', { source: POPULATION_SOURCE }) }}
         </p>
       </v-card>
 

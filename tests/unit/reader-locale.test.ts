@@ -47,4 +47,9 @@ const byHand = ['pages', 'components', 'composables'].flatMap(dir =>
     .map(f => `${dir}/${f}`.replace(/\\/g, '/')))
 assert.deepEqual(byHand, ['pages/investigaciones/documento-fa.vue'], 'los números usan formatNumber, formatMoney o formatDecimal')
 
+// Vuetify trae sus propios textos. Sin idioma mostraba «Sort by» en las tablas del celular.
+const vuetify = readFileSync(join(APP, 'plugins/vuetify.ts'), 'utf8')
+assert.match(vuetify, /locale: \{ locale: 'es'/)
+assert.match(vuetify, /vuetify\.locale\.current\.value = code/, 'el idioma de Vuetify sigue al del sitio')
+
 console.log('reader-locale: OK')

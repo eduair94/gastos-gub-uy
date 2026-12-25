@@ -1,6 +1,7 @@
 import { createVuetify } from 'vuetify'
 import * as directives from 'vuetify/directives'
 import { aliases, mdi } from 'vuetify/iconsets/mdi'
+import { en, es } from 'vuetify/locale'
 import { darkPalette, lightPalette } from '~/utils/theme'
 import { containsWords } from '#shared/utils/text'
 
@@ -27,6 +28,8 @@ export default defineNuxtPlugin((nuxtApp) => {
       },
     },
     icons: { defaultSet: 'mdi', aliases, sets: { mdi } },
+    // Sin esto Vuetify habla inglés: «Sort by» en las tablas del celular, y «Open» o «Clear» en el lector de pantalla.
+    locale: { locale: 'es', fallback: 'en', messages: { es: { ...es, dataTable: { ...es.dataTable, sortBy: 'Ordenar por' } }, en } },
     // Vuetify 4 shrank the default breakpoint thresholds (md 960→840,
     // lg 1280→1145, xl 1920→1545). Restore the v3 values so the two
     // dialogs that use `cols/md/lg` and ContractRawDataDialog's
@@ -55,4 +58,12 @@ export default defineNuxtPlugin((nuxtApp) => {
   })
 
   nuxtApp.vueApp.use(vuetify)
+
+  // `app:created` corre después de todos los plugins y antes de pintar: el idioma ya está resuelto.
+  nuxtApp.hook('app:created', () => {
+    const { locale } = nuxtApp.$i18n as { locale: Ref<string> }
+    watch(locale, (code) => {
+      vuetify.locale.current.value = code
+    }, { immediate: true })
+  })
 })
