@@ -60,6 +60,8 @@ export interface BuildAlertCardOptions {
   appBaseUrl: string;
   matchedOn?: { categories?: string[] | undefined; keywords?: string[] | undefined } | undefined;
   now?: Date;
+  /** Idioma del lector: decide a qué versión del sitio llevan los enlaces. */
+  locale?: Locale | undefined;
   /** Cap on rubro labels shown. Default 4. */
   maxRubros?: number;
 }
@@ -111,7 +113,7 @@ function pliegoUrlFrom(call: CallInput): string | null {
 export function buildAlertCard(call: CallInput, opts: BuildAlertCardOptions): AlertCard {
   const now = opts.now ?? new Date();
   const base = opts.appBaseUrl.replace(/\/+$/, "");
-  const url = `${base}/llamados/${encodeURIComponent(call.compraId)}`;
+  const url = `${base}${opts.locale === "en" ? "/en" : ""}/llamados/${encodeURIComponent(call.compraId)}`;
   const endDate = call.tenderPeriod?.endDate ?? null;
 
   return {

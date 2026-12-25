@@ -98,7 +98,7 @@ npm run webhooks                 # repo root — src/jobs/webhooks/run.ts, produ
 - **Model imports drifted.** Older files use `../../utils/models`; newer ones deep-import `../../../../shared/models/<name>`, as `api/v1/*` and `middleware/apiAuth.ts:4-5` do. Prefer the deep import in new files.
 - **Adding a route to the public contract = editing [utils/openapi.ts](utils/openapi.ts) by hand.** `notifications`/`push`/`telegram`/`campaign`/`curros`/`recopilatorios`/`pauta`/`rates`/`auth`/`unsubscribe`/`contracts.item-features` are deliberately undocumented internal surface.
 - **Per-user caps are env-overridable consts and return 409, not 400**: `WATCH_CAP` ([utils/watch-input.ts](utils/watch-input.ts):5), `API_KEY_CAP` (`shared/models/api_key`), `WEBHOOK_SUBSCRIPTION_CAP` (`shared/models/webhook_subscription`).
-- **Keyword normalization parity** comes from `shared/utils/text.normalizeKeyword`, imported at [utils/watch-input.ts](utils/watch-input.ts):2 and used at :49. The matcher only works because both sides normalize identically.
+- **Keyword normalization parity** comes from `shared/utils/text.splitKeywords`, imported at [utils/watch-input.ts](utils/watch-input.ts):2 and used at :49. The matcher only works because both sides normalize identically.
 
 ## Gotchas
 

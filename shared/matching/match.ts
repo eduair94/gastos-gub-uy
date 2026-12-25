@@ -11,7 +11,7 @@
  */
 import type { IWebhookFilters } from "../types/monitor";
 import { supplierKey } from "../utils/supplier-id";
-import { phraseMatches } from "../utils/text";
+import { keywordMatcher, splitKeywords } from "../utils/text";
 
 export interface WatchInput {
   categories: string[];
@@ -37,6 +37,20 @@ export interface MatchReason {
   keywords: string[];
 }
 
+interface Keyword { text: string; matches: (searchText: string) => boolean }
+
+/** Una alerta se compara contra miles de llamados: sus palabras se preparan una sola vez. */
+const prepared = new WeakMap<string[], Keyword[]>();
+
+function prepareKeywords(keywords: string[]): Keyword[] {
+  let out = prepared.get(keywords);
+  if (!out) {
+    out = splitKeywords(keywords).map(text => ({ text, matches: keywordMatcher(text) }));
+    prepared.set(keywords, out);
+  }
+  return out;
+}
+
 export function watchMatchesCall(watch: WatchInput, call: OpenCallMatchView): MatchReason | null {
   // --- Refinements (cheap rejects) ---
   if (watch.buyers?.length) {
@@ -55,7 +69,7 @@ export function watchMatchesCall(watch: WatchInput, call: OpenCallMatchView): Ma
   }
 
   const categories = watch.categories ?? [];
-  const keywords = watch.keywords ?? [];
+  const keywords = prepareKeywords(watch.keywords ?? []);
   const hasTriggers = categories.length > 0 || keywords.length > 0;
 
   // --- No category/keyword triggers: buyer-/method-only watch ---
@@ -71,7 +85,7 @@ export function watchMatchesCall(watch: WatchInput, call: OpenCallMatchView): Ma
 
   let matchedKeywords: string[] = [];
   if (keywords.length) {
-    const hits = keywords.filter(k => phraseMatches(call.searchText, k));
+    const hits = keywords.filter(k => k.matches(call.searchText)).map(k => k.text);
     matchedKeywords = watch.keywordMode === "all"
       ? (hits.length === keywords.length ? hits : [])
       : hits;

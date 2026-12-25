@@ -79,7 +79,7 @@ export async function dispatchPush(options?: { log?: (m: string) => void }): Pro
         await NotificationModel.updateOne({ _id: n._id }, { $set: { status: "skipped", lastError: "call not found" } });
         continue;
       }
-      const card = buildAlertCard(call, { appBaseUrl: appBaseUrl(), matchedOn: n.matchedOn });
+      const card = buildAlertCard(call, { appBaseUrl: appBaseUrl(), matchedOn: n.matchedOn, locale });
       const payload = JSON.stringify(renderPushPayload(card, locale));
 
       let anyOk = false;

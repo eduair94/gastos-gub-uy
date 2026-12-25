@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { splitKeywords } from '#shared/utils/text'
+
 interface CatItem {
   token: string
   label: string
@@ -33,7 +35,7 @@ const editing = computed(() => Boolean(props.modelValue?._id))
 const form = reactive({
   name: props.modelValue?.name ?? '',
   categories: [...(props.modelValue?.categories ?? [])] as string[],
-  keywords: [...(props.modelValue?.keywords ?? [])] as string[],
+  keywords: splitKeywords(props.modelValue?.keywords ?? []),
   keywordMode: (props.modelValue?.keywordMode ?? 'any') as 'any' | 'all',
   minValue: props.modelValue?.minValue as number | null | undefined,
   maxValue: props.modelValue?.maxValue as number | null | undefined,
@@ -313,7 +315,7 @@ async function save() {
 
     <!-- Keywords -->
     <v-combobox
-      v-model="form.keywords"
+      :model-value="form.keywords"
       data-tour="alert-keywords"
       :label="t('alerts.keywords')"
       :hint="t('alerts.keywordsHint')"
@@ -321,6 +323,7 @@ async function save() {
       multiple
       chips
       closable-chips
+      @update:model-value="form.keywords = splitKeywords($event)"
     />
 
     <div class="wform__row">

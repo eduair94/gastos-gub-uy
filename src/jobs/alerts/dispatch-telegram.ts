@@ -78,7 +78,7 @@ export async function dispatchTelegram(options?: { log?: (m: string) => void }):
         await NotificationModel.updateOne({ _id: n._id }, { $set: { status: "skipped", lastError: "call not found" } });
         continue;
       }
-      const card = buildAlertCard(call, { appBaseUrl: appBaseUrl(), matchedOn: n.matchedOn });
+      const card = buildAlertCard(call, { appBaseUrl: appBaseUrl(), matchedOn: n.matchedOn, locale });
       const buttons: TelegramButton[] = [{ text: viewCall(locale), url: card.url }];
       if (card.pliegoUrl) buttons.push({ text: viewPliego(locale), url: card.pliegoUrl });
 

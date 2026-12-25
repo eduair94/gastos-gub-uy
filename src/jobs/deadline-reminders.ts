@@ -84,12 +84,13 @@ async function main(): Promise<void> {
       { upsert: true },
     );
 
+    const locale = (user.locale as Locale) ?? "es";
     const email = renderReminderEmail({
-      call: toEmailCall(e.call),
+      call: toEmailCall(e.call, locale),
       daysLeft: e.daysLeft,
       appBaseUrl: appBaseUrl(),
       unsubscribeUrl: unsubscribeUrl(user.unsubscribeToken),
-      locale: (user.locale as Locale) ?? "es",
+      locale,
     });
 
     const result = await mailer.send({

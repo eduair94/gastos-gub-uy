@@ -3,6 +3,7 @@
  *   npx tsx tests/unit/test-matcher.ts
  */
 import { awardMatchesFilters, watchMatchesCall } from "../../shared/matching/match";
+import { splitKeywords } from "../../shared/utils/text";
 import type { OpenCallMatchView, WatchInput } from "../../shared/matching/match";
 import { normalizeText } from "../../shared/utils/text";
 
@@ -71,6 +72,20 @@ ok("value range does NOT exclude call without a value", watchMatchesCall(
   watch({ categories: ["4472"], maxValue: 1000 }),
   call({ classificationSet: ["4472"] }),
 ) !== null);
+
+// --- Una lista pegada en un solo campo, y el plural ---
+// El 24-12-2026 dos alertas reales guardaban «aditivo, aditivos, combustible…» como una frase: cero avisos en tres meses.
+const pasted = watch({ keywords: ["aditivo, aditivos, combustible; gasoil"] });
+ok("pasted comma list matches any of its words", watchMatchesCall(pasted, call({ searchText: "compra de combustible para flota" }))?.keywords.join() === "combustible");
+ok("pasted list does not match an unrelated call", watchMatchesCall(pasted, call({ searchText: "compra de sillas" })) === null);
+const hit = (keyword: string, searchText: string) => watchMatchesCall(watch({ keywords: [keyword] }), call({ searchText })) !== null;
+ok("singular finds plural", hit("guante", "guantes de nitrilo") && hit("pintor", "servicio de pintores"));
+ok("plural finds singular", hit("camiones", "alquiler de camion") && hit("tanques", "tanque de agua"));
+ok("phrase words also vary in number", hit("bolsa de residuo", "bolsas de residuos"));
+ok("phrase still matches inside a longer word", hit("aire acondicionado", "aire acondicionados"));
+ok("short tokens stay exact", !hit("tv", "tvs") && !hit("gas", "gases"));
+ok("a word does not match inside another", !hit("obra", "sobrante") && !hit("piano", "pianola"));
+ok("decimal comma does not split", splitKeywords(["cable 2,5 mm, ficha"]).join("|") === "cable 2,5 mm|ficha");
 
 // Buyer-only watch triggers on the refinement
 ok("buyer-only watch matches any call from that buyer", watchMatchesCall(

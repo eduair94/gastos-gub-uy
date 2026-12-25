@@ -129,19 +129,22 @@ if (contractYear({ date: '2026-01-01T00:00:00.000Z' }) !== 2026) {
 checks += 1
 
 // -------------------------------------------------------------- rendimiento
-const N = 100_000
+// El defecto era construir el formateador en cada llamada. Contra eso se compara: `oldFormatDate`
+// también quedó memoizada, y medir una contra la otra daba el ruido de la máquina.
 const sample = '2026-07-01T00:00:00.000Z'
-let t = process.hrtime.bigint()
-for (let i = 0; i < N; i++) oldFormatDate(sample)
-const oldMs = Number(process.hrtime.bigint() - t) / 1e6
-t = process.hrtime.bigint()
-for (let i = 0; i < N; i++) formatDate(sample)
-const newMs = Number(process.hrtime.bigint() - t) / 1e6
+function microsecondsPerCall(calls: number, run: () => void): number {
+  const start = process.hrtime.bigint()
+  for (let i = 0; i < calls; i++) run()
+  return Number(process.hrtime.bigint() - start) / 1e3 / calls
+}
+const rebuilt = microsecondsPerCall(500, () => {
+  new Intl.DateTimeFormat('es-UY', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(sample))
+})
+const memoized = microsecondsPerCall(20_000, () => { formatDate(sample) })
 
-console.log(`\nrendimiento sobre ${N.toLocaleString('es-UY')} llamadas a formatDate:`)
-console.log(`  viejo: ${oldMs.toFixed(0)} ms`)
-console.log(`  nuevo: ${newMs.toFixed(0)} ms`)
-console.log(`  mejora: ${(oldMs / newMs).toFixed(1)}x`)
+console.log('\nmicrosegundos por llamada a formatDate:')
+console.log(`  construyendo el formateador: ${rebuilt.toFixed(1)}`)
+console.log(`  reutilizándolo: ${memoized.toFixed(1)} (${(rebuilt / memoized).toFixed(1)}x)`)
 
 if (failures > 0) {
   console.error(`\n${failures} de ${checks} comparaciones fallaron`)
@@ -149,7 +152,7 @@ if (failures > 0) {
 }
 console.log(`\ntodas las ${checks.toLocaleString('es-UY')} comparaciones dieron igual`)
 
-if (newMs > oldMs) {
-  console.error('\nla version memoizada NO es mas rapida; algo esta mal')
+if (memoized * 2 > rebuilt) {
+  console.error('\nformatDate tarda como si construyera el formateador en cada llamada')
   process.exit(1)
 }

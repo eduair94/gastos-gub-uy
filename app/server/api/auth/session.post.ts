@@ -20,6 +20,8 @@ export default defineEventHandler(async (event) => {
   const body = await readBody<{
     idToken?: string
     newsletterOptIn?: boolean
+    /** El idioma de la página donde se creó la cuenta: en ese idioma salen sus avisos. */
+    locale?: string
     newsletterSource?: 'registration' | 'login'
   }>(event)
   const idToken = body?.idToken
@@ -56,7 +58,7 @@ export default defineEventHandler(async (event) => {
     ...(provider ? { $addToSet: { providers: provider } } : {}),
     $setOnInsert: {
       role: 'user',
-      locale: 'es',
+      locale: body.locale === 'en' ? 'en' : 'es',
       status: 'active',
       notificationPrefs: { enabled: true, frequency: 'instant' },
       unsubscribeToken: randomUUID(),

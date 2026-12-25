@@ -3527,7 +3527,7 @@
     "method": "Procedimiento de compra",
     "valueHint": "El rango solo excluye llamados con un monto publicado fuera de él; los que no publican monto igual se muestran.",
     "keywords": "Palabras clave",
-    "keywordsHint": "Enter para agregar. Coincide sin distinguir mayúsculas ni acentos.",
+    "keywordsHint": "Separalas con coma o Enter. Mayúsculas, acentos y plurales no importan.",
     "keywordMode": "Coincidencia de palabras",
     "modeAny": "Cualquiera",
     "modeAll": "Todas",

@@ -3527,7 +3527,7 @@
     "method": "Procurement method",
     "valueHint": "The range only excludes calls whose published amount falls outside it; calls with no published amount still show.",
     "keywords": "Keywords",
-    "keywordsHint": "Press Enter to add. Matches ignore case and accents.",
+    "keywordsHint": "Separate them with a comma or Enter. Case, accents and plurals do not matter.",
     "keywordMode": "Keyword match",
     "modeAny": "Any",
     "modeAll": "All",

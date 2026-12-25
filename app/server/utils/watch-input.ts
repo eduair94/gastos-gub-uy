@@ -1,10 +1,10 @@
 import { createError } from 'h3'
-import { normalizeKeyword } from '../../../shared/utils/text'
+import { splitKeywords } from '../../../shared/utils/text'
 
 // Free-tier cap on watches per user — bounds the matcher's per-call work.
 export const WATCH_CAP = Number(process.env.WATCH_CAP_FREE ?? 10)
 
-const MAX_KEYWORDS = 25
+const MAX_KEYWORDS = 60
 // Categories are now SICE tokens (rubro nodes or article codes). One rubro node
 // stands in for many articles, but a supplier declaring a broad offer can still
 // pick many nodes, so the cap is generous. Adjustable without a redeploy.
@@ -46,7 +46,11 @@ export function parseWatchPayload(body: Record<string, unknown> | null): WatchPa
   const categories = Array.from(new Set(toStrArray(body?.categories))).slice(0, MAX_CATEGORIES)
   // Keywords are normalized on the way in so they compare identically to a call's
   // searchText (shared/utils/text) — the whole matcher depends on this parity.
-  const keywords = Array.from(new Set(toStrArray(body?.keywords).map(normalizeKeyword).filter(Boolean))).slice(0, MAX_KEYWORDS)
+  const keywords = splitKeywords(toStrArray(body?.keywords))
+  // Cortar la lista en silencio dejaba a la persona esperando avisos de palabras que no se guardaron.
+  if (keywords.length > MAX_KEYWORDS) {
+    throw createError({ statusCode: 400, statusMessage: `Una alerta admite hasta ${MAX_KEYWORDS} palabras clave y esta tiene ${keywords.length}. Dividila en dos.` })
+  }
   const buyers = Array.from(new Set(toStrArray(body?.buyers))).slice(0, MAX_BUYERS)
   const procurementMethods = Array.from(new Set(toStrArray(body?.procurementMethods))).slice(0, MAX_METHODS)
 

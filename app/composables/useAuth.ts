@@ -47,6 +47,7 @@ export function useAuth() {
   // exchange(), but the *method* only exists in the wrapper. Failures stay in the
   // pages, where the Firebase error is caught.
   const { track } = useAnalytics()
+  const { $i18n } = useNuxtApp()
 
   function auth(): Auth {
     const instance = useNuxtApp().$firebaseAuth as Auth | null
@@ -65,7 +66,7 @@ export function useAuth() {
     const idToken = await fbUser.getIdToken()
     const res = await $fetch<{ data: AuthUser }>('/api/auth/session', {
       method: 'POST',
-      body: { idToken, ...(newsletterOptIn ? { newsletterOptIn: true, newsletterSource } : {}) },
+      body: { idToken, locale: $i18n.locale.value, ...(newsletterOptIn ? { newsletterOptIn: true, newsletterSource } : {}) },
     })
     user.value = res.data
   }

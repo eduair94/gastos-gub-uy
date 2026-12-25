@@ -36,9 +36,10 @@ export const EMAIL_CALL_SELECT = "compraId title description buyer procurementMe
 
 export function toEmailCall(
   call: IOpenCall,
+  locale: Locale,
   matchedOn?: { categories?: string[] | undefined, keywords?: string[] | undefined } | undefined,
 ): EmailCall {
-  const card = buildAlertCard(call, { appBaseUrl: appBaseUrl(), matchedOn });
+  const card = buildAlertCard(call, { appBaseUrl: appBaseUrl(), matchedOn, locale });
   return {
     compraId: card.compraId,
     title: card.objeto,
@@ -114,12 +115,13 @@ export async function dispatchAlerts(options: DispatchOptions): Promise<Dispatch
 
     // Map compraId → why-it-matched so each call block can show its trigger.
     const matchedByCompra = new Map(notifs.map(n => [n.compraId, n.matchedOn]));
-    const emailCalls = calls.map(c => toEmailCall(c as unknown as IOpenCall, matchedByCompra.get(c.compraId)));
+    const locale = (user.locale as Locale) ?? "es";
+    const emailCalls = calls.map(c => toEmailCall(c as unknown as IOpenCall, locale, matchedByCompra.get(c.compraId)));
     const email = renderAlertEmail({
       calls: emailCalls,
       appBaseUrl: appBaseUrl(),
       unsubscribeUrl: unsubscribeUrl(user.unsubscribeToken),
-      locale: (user.locale as Locale) ?? "es",
+      locale,
       digest: options.frequency === "daily",
     });
 
