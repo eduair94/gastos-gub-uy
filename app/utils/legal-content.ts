@@ -34,7 +34,7 @@ export interface CookieRow {
   kind: 'necessary' | 'measure'
 }
 
-const UPDATED = { es: '24 de diciembre de 2026', en: 'December 24, 2026' }
+const UPDATED = { es: '25 de diciembre de 2026', en: 'December 25, 2026' }
 const CONTACT = 'shellixs750@gmail.com'
 
 // ── The real client-side storage inventory ─────────────────────────────────
@@ -130,7 +130,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
       {
         heading: 'Cuánto tiempo los conservamos',
         body: [
-          'Conservamos los datos de tu cuenta mientras la mantengas abierta. Si la borrás, eliminamos tus datos personales asociados; algunos registros técnicos pueden persistir el tiempo mínimo necesario. Los datos de Analytics se conservan según la configuración de retención de Google Analytics.',
+          'Conservamos los datos de tu cuenta mientras la mantengas abierta. La podés borrar desde «Mi cuenta»: eliminamos en el acto tus datos personales asociados. Los mensajes que nos mandaste por el buzón quedan sin tu nombre ni tu correo; la copia que recibió el equipo por correo no se borra sola. Si tu correo figura como contacto de un proveedor del Estado, lo guardamos en una lista de no contactar. Algunos registros técnicos pueden persistir el tiempo mínimo necesario. Los datos de Analytics se conservan según la configuración de retención de Google Analytics.',
         ],
       },
       {
@@ -206,7 +206,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
       {
         heading: 'How long we keep it',
         body: [
-          'We keep your account data while your account is open. If you delete it, we remove your associated personal data; some technical records may persist for the minimum time required. Analytics data is retained per Google Analytics’ retention settings.',
+          'We keep your account data while your account is open. You can delete it from “My account”: we remove your associated personal data at once. Messages you sent through the feedback box stay without your name or email; the copy the team received by email is not deleted automatically. If your email is listed as a contact of a State supplier, we keep it on a do-not-contact list. Some technical records may persist for the minimum time required. Analytics data is retained per Google Analytics’ retention settings.',
         ],
       },
       {
@@ -266,7 +266,7 @@ const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: 'Cuentas',
         body: [
-          'Sos responsable de la seguridad de tu contraseña y de la actividad de tu cuenta. Podemos suspender o cerrar cuentas ante abuso o incumplimiento de estos términos. Podés pedir el borrado de tu cuenta cuando quieras.',
+          'Sos responsable de la seguridad de tu contraseña y de la actividad de tu cuenta. Podemos suspender o cerrar cuentas ante abuso o incumplimiento de estos términos. Podés borrar tu cuenta desde «Mi cuenta» cuando quieras.',
         ],
       },
       {
@@ -321,7 +321,7 @@ const TERMS: Record<Locale, LegalDoc> = {
       {
         heading: 'Accounts',
         body: [
-          'You are responsible for the security of your password and for activity on your account. We may suspend or close accounts for abuse or breach of these terms. You may request deletion of your account at any time.',
+          'You are responsible for the security of your password and for activity on your account. We may suspend or close accounts for abuse or breach of these terms. You can delete your account from “My account” at any time.',
         ],
       },
       {

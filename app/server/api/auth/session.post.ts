@@ -4,6 +4,7 @@ import { connectToDatabase } from '../../utils/database'
 import { UserModel } from '../../../../shared/models/user'
 import { adminAuth, isFirebaseAdminConfigured, SESSION_COOKIE, SESSION_MAX_AGE_MS } from '../../utils/firebase-admin'
 import { assertSameOrigin, toPublicUser } from '../../utils/auth'
+import { releaseEmail } from '../../utils/delete-account'
 import { bodyText } from '../../utils/body-text'
 import { sessionEnded } from '../../utils/session'
 
@@ -45,6 +46,7 @@ export default defineEventHandler(async (event) => {
   const provider = decoded.firebase?.sign_in_provider
   const email = (decoded.email || '').toLowerCase()
   const known = await UserModel.findOne({ uid: decoded.uid }).select('email emailVerified').lean()
+  if (email && known?.email !== email) await releaseEmail(email, decoded.uid, auth)
   const set: Record<string, unknown> = {
     email,
     // El token del navegador puede ser anterior a la confirmación y no la deshace. Una dirección

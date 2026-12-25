@@ -39,6 +39,7 @@ export type AnalyticsEvent =
   | 'sign_up' //            { method }
   | 'sign_up_failed' //     { method, reason }
   | 'logout'
+  | 'account_delete'
   | 'password_reset_request'
   | 'magic_link_request'
 

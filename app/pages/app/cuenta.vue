@@ -479,6 +479,8 @@ async function onLogout() {
         {{ t('accountPage.logout') }}
       </v-btn>
     </section>
+
+    <DeleteAccount />
   </div>
 </template>
 

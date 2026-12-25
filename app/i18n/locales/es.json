@@ -3642,7 +3642,15 @@
     "unsaved": "Tenés cambios sin guardar.",
     "saveError": "No pudimos guardar los cambios. Probá de nuevo.",
     "pushError": "No pudimos cambiar las notificaciones de este dispositivo. Probá de nuevo.",
-    "telegramError": "No pudimos completar el cambio con Telegram. Probá de nuevo."
+    "telegramError": "No pudimos completar el cambio con Telegram. Probá de nuevo.",
+    "deleteTitle": "Borrar la cuenta",
+    "deleteWhat": "Se borran tus alertas, tus llamados guardados, tus avisos, tus claves de API, tus webhooks, tus opiniones sobre las anomalías y tu suscripción al boletín. No se puede deshacer.",
+    "deleteAction": "Borrar mi cuenta",
+    "deleteQuestion": "¿Borrar tu cuenta?",
+    "deleteType": "Escribí {email} para confirmar",
+    "deleteCancel": "Cancelar",
+    "deleteConfirm": "Borrar para siempre",
+    "deleteError": "No pudimos borrar la cuenta. Probá de nuevo."
   },
   "dailyNote": {
     "withdrawnTitle": "Nota retirada",

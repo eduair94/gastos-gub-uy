@@ -183,6 +183,15 @@ export function useAuth() {
     return true
   }
 
+  /** Borra la cuenta. El servidor compara el correo escrito con el de la sesión. */
+  async function deleteAccount(email: string): Promise<void> {
+    await $fetch('/api/account', { method: 'DELETE', body: { email } })
+    // Firebase recuerda la cuenta en este navegador, y ya no existe. Si falla, `resume` la cierra en la próxima carga.
+    await signOut(auth()).catch(() => {})
+    user.value = null
+    track('account_delete')
+  }
+
   async function refresh(): Promise<void> {
     const res = await $fetch<{ data: AuthUser | null }>('/api/auth/me')
     user.value = res.data
@@ -199,6 +208,7 @@ export function useAuth() {
     completeMagicLink,
     sendReset,
     logout,
+    deleteAccount,
     refresh,
     resume,
     sendVerification,

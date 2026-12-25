@@ -3642,7 +3642,15 @@
     "unsaved": "You have unsaved changes.",
     "saveError": "We could not save the changes. Try again.",
     "pushError": "We could not change the notifications on this device. Try again.",
-    "telegramError": "We could not complete the change with Telegram. Try again."
+    "telegramError": "We could not complete the change with Telegram. Try again.",
+    "deleteTitle": "Delete the account",
+    "deleteWhat": "This deletes your alerts, saved calls, notifications, API keys, webhooks, your opinions on anomalies and your newsletter subscription. It cannot be undone.",
+    "deleteAction": "Delete my account",
+    "deleteQuestion": "Delete your account?",
+    "deleteType": "Type {email} to confirm",
+    "deleteCancel": "Cancel",
+    "deleteConfirm": "Delete forever",
+    "deleteError": "We could not delete the account. Try again."
   },
   "dailyNote": {
     "withdrawnTitle": "Note withdrawn",
