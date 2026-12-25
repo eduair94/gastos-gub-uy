@@ -191,6 +191,8 @@ const SYSTEM = [
   "   Nunca «222.4» ni «185,316,878»: son la convención inglesa y en español cambian el valor.",
   "9. «N veces» y «N veces más» NO son lo mismo: «tres veces más» son cuatro. Si el hecho medido dice",
   "   que algo equivale a N veces otra cosa, escribí «N veces», nunca «N veces más».",
+  "10. Si hay `category`, el título nombra ese rubro con sus palabras. No lo resumas en uno más amplio:",
+  "    «administración de software» no es «software». Lo que va entre paréntesis se puede omitir.",
 ].join("\n");
 
 interface Written { es: IDailyText; en: IDailyText }
@@ -199,6 +201,7 @@ async function writeNote(rotator: ProviderRotator, lead: Lead, sources: IDailySo
   const facts = {
     lane: lead.lane,
     subject: lead.subjectLabel,
+    category: lead.category ?? null,
     window: { from: lead.periodFrom.toISOString().slice(0, 10), to: lead.periodTo.toISOString().slice(0, 10) },
     facts: lead.facts.map(f => ({ label: f.label, value: f.value, raw: f.raw ?? null, provenance: f.provenance })),
     norm: lead.norm,
@@ -326,6 +329,7 @@ async function main(): Promise<void> {
       facts: lead.facts,
       sources,
       reproduce: lead.reproduce,
+      category: lead.category,
       es: written.es,
       en: written.en,
     });

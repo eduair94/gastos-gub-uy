@@ -54,6 +54,8 @@ export interface Lead {
   /** Identifica al SUJETO. Es la clave de deduplicación. */
   subjectKey: string;
   subjectLabel: string;
+  /** El rubro del catálogo que se midió. El título tiene que nombrarlo. */
+  category?: string | undefined;
   /** Para ordenar candidatas. Mayor primero. */
   score: number;
   amountUyu: number;
@@ -447,6 +449,7 @@ export async function leadsConcentracionRubro(now: Date): Promise<Lead[]> {
       lane: "concentracion-rubro",
       subjectKey: slugSubject("rubro", row._id, claveProveedor(top.id, top.name)),
       subjectLabel: `${row.codeDesc ?? row._id} · ${top.name}`,
+      category: row.codeDesc,
       score: share * Math.log10(Math.max(row.codeTotal, 10)) * 14,
       amountUyu: top.total,
       contractCount: top.n,
@@ -694,6 +697,7 @@ export async function leadsSaltoPrecio(now: Date): Promise<Lead[]> {
       lane: "salto-precio",
       subjectKey: slugSubject("precio", row._id, String(year)),
       subjectLabel: row.desc ?? String(row._id),
+      category: row.desc,
       score: jump.ratio * Math.log10(jump.pairs) * 20,
       // El hecho es un cambio de precio. Un monto al lado se leería como su costo.
       amountUyu: 0,

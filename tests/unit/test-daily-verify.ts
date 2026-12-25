@@ -5,7 +5,7 @@
  *
  * No toca la base ni la red. Corre en `npm test`.
  */
-import { claimedNumbers, verifyDaily } from "../../shared/daily/verify";
+import { claimedNumbers, titleNamesCategory, verifyDaily } from "../../shared/daily/verify";
 import type { IDailyFact, IDailyText } from "../../shared/types/daily-investigation";
 
 let failures = 0;
@@ -59,6 +59,25 @@ console.log("\nverificador de la nota diaria\n");
 {
   const r = run(baseText());
   check("una nota bien formada pasa", r.ok, r.reasons.join(" | "));
+}
+
+// 1 bis. El título nombra el rubro medido. Los títulos los escribió el modelo.
+for (const [names, title, category] of [
+  [false, "ENDOVASCULAR MEDICAL SUPPLIERS S.A. concentró 99,6% del rubro de válvulas en 2026", "SISTEMA DE LIBERACION DE VALVULA TRANSCATETER"],
+  [false, "IZASA URUGUAY S A concentró el 99,3% de las compras de insumos para crisis en 2026", "INSUMOS PARA CRASIS BASICA Y ESPECIALIZADA CON EQUIPO AUTOMATIZADO"],
+  [false, "GXC S.A. concentra el 94,9% de las compras de software en 2026", "ADMINISTRACION DE SOFTWARE"],
+  [false, "Boehringer Ingelheim S.A. lidera el mercado de Pramiprexol con 98,7% de participación", "PRAMIPEXOL (COMPRIMIDOS)"],
+  [true, "Compañía Cibeles S.A. concentra 99,4% de las compras de suplementos nutricionales enterales específicos", "SUPLEMENTO NUTRICIONAL ENTERAL ESPECIFICO"],
+  [true, "Azúcar: el precio mediano subió 38,1 veces en un año", "AZUCAR (SOBRE)"],
+  [true, "Precio de cableado eléctrico subió 9,8 veces en un año", "CABLEADO DE INSTALACION ELECTRICA"],
+  [true, "Laboratorio Gador S.A. lidera el 98,1% del mercado de Vitamina K inyectable", "VITAMINA K (INYECTABLE)"],
+] as const) {
+  check(`${names ? "acepta" : "rechaza"} «${title.slice(0, 60)}…»`, titleNamesCategory(title, category) === names);
+}
+{
+  const input = { lane: "concentracion-rubro", laneNormCite: NORM_CITE, facts: FACTS, sources: [], reproduce: "x", es: baseText(), en: baseText() };
+  check("un título que no nombra el rubro no se publica", verifyDaily({ ...input, category: "FOSFOMICINA" }).reasons.some(r => r.includes("FOSFOMICINA")));
+  check("sin rubro, la regla no corre", verifyDaily(input).ok);
 }
 
 // 2. La regla que más importa: un número inventado no pasa.

@@ -48,6 +48,8 @@ export interface VerifyInput {
   facts: IDailyFact[];
   sources: IDailySource[];
   reproduce: string;
+  /** El rubro del catálogo del que habla la nota, si habla de uno. */
+  category?: string | undefined;
   es: IDailyText;
   en: IDailyText;
 }
@@ -261,6 +263,30 @@ function checkText(t: IDailyText, locale: string, facts: IDailyFact[], reasons: 
   }
 }
 
+const CONNECTORS = new Set(["para", "sobre", "desde", "hasta", "entre"]);
+
+/** Las palabras de un texto, sin tilde, sin género y sin número: «Válvulas» y «VALVULA» son la misma. */
+function wordStems(text: string): string[] {
+  return (text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z]{4,}/g) ?? [])
+    .filter(word => !CONNECTORS.has(word))
+    .map(word => word.replace(/(?:[aeo]s|[aeos])$/, ""));
+}
+
+/**
+ * ¿El título nombra el rubro que se midió?
+ *
+ * Los títulos lo ensanchaban o lo cambiaban. «Sistema de liberación de válvula transcatéter» salió como
+ * «el rubro de válvulas», «administración de software» como «software» y «crasis» como «crisis». La cifra
+ * es del rubro medido, así que en el título no vale. Tienen que estar dos palabras suyas, o la única.
+ * Lo que va entre paréntesis es la presentación y no cuenta.
+ */
+export function titleNamesCategory(title: string, category: string): boolean {
+  const wanted = new Set(wordStems(category.replace(/\([^)]*\)?/g, " ")));
+  const present = new Set(wordStems(title));
+  const hits = [...wanted].filter(word => present.has(word)).length;
+  return hits >= Math.min(2, wanted.size);
+}
+
 export function verifyDaily(input: VerifyInput): VerifyResult {
   const reasons: string[] = [];
 
@@ -281,6 +307,10 @@ export function verifyDaily(input: VerifyInput): VerifyResult {
       reasons.push(`la fuente «${s.url}» contestó ${s.httpStatus}`);
     }
     if (!s.outlet?.trim() || !s.title?.trim()) reasons.push(`la fuente «${s.url}» no trae medio o título`);
+  }
+
+  if (input.category && !titleNamesCategory(String(input.es.title ?? ""), input.category)) {
+    reasons.push(`el título no nombra el rubro medido, «${input.category}»`);
   }
 
   checkText(input.es, "es", input.facts, reasons);
