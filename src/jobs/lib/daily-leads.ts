@@ -733,7 +733,9 @@ export async function leadsReiteracionNueva(now: Date): Promise<Lead[]> {
     observed: true,
     fetchedAt: { $gte: since },
   }).toArray() as unknown as Array<Record<string, any> & { ocid: string; primaryAmount: number | null }>;
-  const current = (await withCurrentAmounts(rows)).filter((r) => Number(r.primaryAmount) > 2_000_000);
+  // `fetchedAt` dice cuándo se leyó el documento, y la cola puede traer compras de hace un año.
+  const current = (await withCurrentAmounts(rows))
+    .filter((r) => Number(r.primaryAmount) > 2_000_000 && r.awardedAt !== null && r.awardedAt >= since);
 
   return current.map((r): Lead => ({
     lane: "reiteracion-nueva",

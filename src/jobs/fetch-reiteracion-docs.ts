@@ -11,7 +11,11 @@
  * estatales, y otro proceso podía estar recorriéndolo al mismo tiempo. Antes de correrlo en
  * el servidor 167, fijate si hay un lazo andando.
  *
- * Es resumible: una compra ya bajada no se vuelve a pedir salvo con `--refetch`.
+ * Es resumible: una compra ya bajada no se vuelve a pedir salvo con `--refetch`. Un corte o un rechazo no
+ * cuenta como bajada, y diez rechazos seguidos terminan la corrida con error.
+ *
+ * Corre cada noche a las 04:20, antes del armador de fichas. Entre el 16-08 y el 25-12-2026 no corrió nunca:
+ * 932 compras de 2026 quedaron sin leer, y ni las fichas ni la nota diaria las veían.
  *
  * POR QUÉ GUARDA LO QUE FALLA. Dos de cada tres documentos son escaneos sin capa de texto.
  * Esa descarga igual se guarda, con `hasText:false`, porque si no la próxima corrida la
@@ -21,7 +25,7 @@ import { connectToDatabase, disconnectFromDatabase } from '../../shared/connecti
 import { ReiteracionDocModel } from '../../shared/models/reiteracion_doc'
 import { ReleaseModel } from '../../shared/models/release'
 import { parseReiteracion } from '../../shared/reiteracion'
-import { SITE_USER_AGENT } from './lib/comprasestatales-reader'
+import { createSiteReader } from './lib/comprasestatales-reader'
 import { looksLikeProse, officialDocumentText } from './lib/official-document'
 
 process.env.MONGO_SOCKET_TIMEOUT_MS = process.env.MONGO_SOCKET_TIMEOUT_MS ?? '600000'
@@ -56,6 +60,7 @@ async function collectTargets(): Promise<Target[]> {
       projection: {
         'ocid': 1,
         'sourceYear': 1,
+        'date': 1,
         'buyer.id': 1,
         'buyer.name': 1,
         'amount.primaryAmount': 1,
@@ -63,7 +68,7 @@ async function collectTargets(): Promise<Target[]> {
         'awards.suppliers': 1,
       },
     },
-  )
+  ).sort({ date: -1 }) // Con un tope por noche, primero lo reciente.
   const out: Target[] = []
   const seen = new Set<string>()
   for await (const r of cursor) {
@@ -110,23 +115,24 @@ async function main() {
   }
   if (limit > 0) targets = targets.slice(0, limit)
 
+  const read = createSiteReader({ timeoutMs: TIMEOUT_MS })
   let ok = 0
+  let unread = 0
   let withText = 0
   let observed = 0
   for (const [i, t] of targets.entries()) {
-    let httpStatus = 0
+    const { body, notFound } = await read(t.url)
+    if (!body && !notFound) {
+      unread++
+      await sleep(PACE_MS)
+      continue
+    }
     let text: string | null = null
     try {
-      const ctrl = new AbortController()
-      const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
-      const res = await fetch(t.url, { signal: ctrl.signal, headers: { 'user-agent': SITE_USER_AGENT } })
-      clearTimeout(timer)
-      httpStatus = res.status
-      if (res.ok) {
-        text = await officialDocumentText(Buffer.from(await res.arrayBuffer()))
-      }
+      if (body) text = await officialDocumentText(body)
     }
     catch (e) {
+      // El archivo llegó y no se puede leer: pedirlo de nuevo trae lo mismo.
       console.warn(`  ! ${t.ocid}: ${String((e as Error).message).slice(0, 80)}`)
     }
 
@@ -140,7 +146,7 @@ async function main() {
         $set: {
           ...t,
           fetchedAt: new Date(),
-          httpStatus,
+          httpStatus: notFound ? 404 : 200,
           hasText: readable,
           textChars: readable ? flat.length : 0,
           // El texto se guarda sólo cuando trae la cláusula. Un escaneo devuelve el sello
@@ -160,7 +166,7 @@ async function main() {
     await sleep(PACE_MS)
   }
 
-  console.log(`\n✓ ${ok} documentos procesados`)
+  console.log(`\n✓ ${ok} documentos procesados, ${unread} sin respuesta del sitio`)
   console.log(`  con capa de texto: ${withText}`)
   console.log(`  con cláusula de observación: ${observed}`)
   await disconnectFromDatabase()

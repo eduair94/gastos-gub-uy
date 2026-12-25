@@ -12,13 +12,13 @@ import { supplierShares } from '../../../shared/utils/award-amounts'
 interface ReiteratedRow { ocid: string, primaryAmount: number | null }
 
 /** Lo que ganó cada empresa, por el id del feed. */
-export type WithCurrentAmount<T> = T & { shares: Record<string, number> }
+export type WithCurrentAmount<T> = T & { shares: Record<string, number>, awardedAt: Date | null }
 
 export async function withCurrentAmounts<T extends ReiteratedRow>(rows: T[]): Promise<Array<WithCurrentAmount<T>>> {
-  const releases = await ReleaseModel.aggregate<{ _id: string, amount: number, shares: Array<{ id?: string, value: number }> }>([
+  const releases = await ReleaseModel.aggregate<{ _id: string, amount: number, date?: Date, shares: Array<{ id?: string, value: number }> }>([
     { $match: { ocid: { $in: rows.map(r => r.ocid) }, tag: 'award' } },
     { $sort: { date: -1, _id: -1 } },
-    { $group: { _id: '$ocid', amount: { $first: '$amount.primaryAmount' }, shares: { $first: supplierShares('$amount.primaryAmount') } } },
+    { $group: { _id: '$ocid', amount: { $first: '$amount.primaryAmount' }, date: { $first: '$date' }, shares: { $first: supplierShares('$amount.primaryAmount') } } },
   ]).allowDiskUse(true)
   const byOcid = new Map(releases.map(r => [r._id, r]))
   return rows.map((row) => {
@@ -27,6 +27,6 @@ export async function withCurrentAmounts<T extends ReiteratedRow>(rows: T[]): Pr
     const known = current && current.amount > 0 && current.amount <= MAX_PLAUSIBLE_RELEASE_UYU
     const shares: Record<string, number> = {}
     if (known) for (const s of current.shares) if (s.id) shares[s.id] = (shares[s.id] ?? 0) + s.value
-    return { ...row, primaryAmount: known ? current.amount : null, shares }
+    return { ...row, primaryAmount: known ? current.amount : null, shares, awardedAt: current?.date ?? null }
   })
 }

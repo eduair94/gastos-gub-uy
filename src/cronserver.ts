@@ -1245,6 +1245,12 @@ class CronServer {
         } catch (error) {
           this.logger.error("Court of Accounts resolution scrape failed:", error instanceof Error ? error : String(error));
         }
+        // Las resoluciones de reiteración nuevas, un pedido por segundo. Las leen el armador de las 05:10 y la nota diaria.
+        try {
+          await this.runJobProcess("jobs/fetch-reiteracion-docs", ["--limit=400"]);
+        } catch (error) {
+          this.logger.error("jobs/fetch-reiteracion-docs failed:", error instanceof Error ? error : String(error));
+        }
       },
       { timezone: "America/Montevideo" }
     );
