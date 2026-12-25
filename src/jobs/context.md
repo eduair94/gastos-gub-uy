@@ -242,7 +242,9 @@ Una sesión de seis horas son ~32.000 palabras, ~25 llamadas al modelo para el r
 para las votaciones y una por tema para las cifras. El cron corre con `--limit=3` a las
 06:40 y a las 18:40. `--enrich` recalcula votaciones y cifras de sesiones ya resumidas sin
 tocar la prosa. La cola
-es «lo que no tiene resumen, lo más nuevo primero».
+es «lo que no tiene resumen, lo menos intentado y lo más nuevo primero», y `shared/parlamento/queue.ts` dice a
+cuál le toca: doce intentos seguidos y después uno por semana. `--limit` cuenta resúmenes;
+un video que YouTube todavía no subtituló no gasta lugar.
 
 Las reglas de publicación viven en `shared/parlamento/summary.ts`, no acá: el minuto de
 cada tema lo calcula el código desde el bloque de transcripción (al modelo nunca se le

@@ -47,6 +47,7 @@ import { promisify } from "node:util";
 import { connectToDatabase, disconnectFromDatabase } from "../../../shared/connection/database";
 import { ParlSessionModel, ParlTranscriptModel, type ParlChamber } from "../../../shared/models";
 import { callStructured } from "../../../shared/ai/structured";
+import { MIN_WORDS, nextUp } from "../../../shared/parlamento/queue";
 import {
   chunkSegments,
   findOpinion,
@@ -88,22 +89,15 @@ const YTDLP = process.env.PARL_YTDLP || "yt-dlp";
 const MODEL = process.env.PARL_GEMINI_MODEL || "gemini-2.5-flash-lite";
 /** Una sesión de seis horas son ~24 bloques. Más que esto es un video que no es una sesión. */
 const MAX_BLOCKS = Number(process.env.PARL_MAX_BLOCKS || 40);
-/** Debajo de esto no hay sesión que resumir: es un saludo o un video institucional. */
-const MIN_WORDS = 2_000;
 const YTDLP_TIMEOUT_MS = 5 * 60 * 1000;
 /**
- * Intentos de bajar la transcripción antes de sacar el video de la cola.
+ * Subtítulos que se piden por corrida, como mucho.
  *
- * Un video sin pista de subtítulos se come un cupo de cada corrida y no avanza
- * nunca: medido el 19/08/2026, once sesiones sin resumir y las dos de arriba
- * irrecuperables desde julio.
- *
- * ATENCIÓN AL TECHO. Doce intentos son seis días a dos corridas por día. Tiene
- * que ser generoso porque YouTube tarda en subtitular: los dos videos de la
- * sesión del 19/08/2026 seguían sin pista al otro día. Un techo de tres perdía
- * para siempre una sesión que sólo tardaba en llegar.
+ * Preguntar por un video que todavía no los tiene cuesta dos segundos y no gasta un
+ * lugar de `--limit`, que cuida las llamadas al modelo. Cuando lo gastaba, tres
+ * videos sin subtítulos taparon seis días la sesión del 15/12/2026.
  */
-const MAX_TRANSCRIPT_ATTEMPTS = Number(process.env.PARL_MAX_ATTEMPTS || 12);
+const MAX_DOWNLOADS = 12;
 /**
  * Reintentos del feed Atom de YouTube.
  *
@@ -892,22 +886,21 @@ async function main() {
   }
 
   // 2 y 3. La cola: lo que no tiene resumen, lo más nuevo primero.
-  // ATENCIÓN: `$lt` no matchea el documento que no tiene el campo, y los que se
-  // crearon antes de esta guarda no lo tienen. Por eso el `$or` con `$exists`.
-  const withinAttempts = {
-    $or: [{ transcriptAttempts: { $lt: MAX_TRANSCRIPT_ATTEMPTS } }, { transcriptAttempts: { $exists: false } }],
-  };
+  // Cuál toca hoy lo decide `nextUp`: ni las cortas ni las que YouTube no subtituló
+  // le sacan el lugar a las demás.
+  const isQueue = !opts.video && !opts.votesOnly && !opts.force;
   const query = opts.video
     ? { videoId: opts.video }
     : opts.votesOnly
       ? { summarizedAt: { $ne: null } }
       : opts.force
         ? {}
-        : { $and: [{ $or: [{ summarizedAt: null }, { transcriptWords: 0 }] }, withinAttempts] };
+        : { $or: [{ summarizedAt: null }, { transcriptWords: 0 }] };
 
-  const pending = await ParlSessionModel.find(query)
+  const found = await ParlSessionModel.find(query)
     .sort(opts.votesOnly ? { sessionDate: -1 } : { publishedAt: -1 })
-    .limit(opts.limit);
+    .limit(isQueue ? 0 : opts.limit);
+  const pending = isQueue ? nextUp(found, new Date()) : found;
   console.log(`Por procesar: ${pending.length}`);
 
   // `--enrich` no toca el resumen: recalcula el recuento, lo vuelve a atar a su
@@ -941,7 +934,12 @@ async function main() {
     return;
   }
 
+  let summaries = 0;
+  let downloads = 0;
   for (const session of pending) {
+    if (isQueue && summaries >= opts.limit) break;
+    // Sin más descargas por hoy: siguen las que sólo esperan el resumen.
+    if (isQueue && downloads >= MAX_DOWNLOADS && !session.transcriptWords) continue;
     console.log(`\n▶ ${session.videoTitle} (${session.videoId})`);
     try {
       let segments: TranscriptSegment[] = [];
@@ -950,10 +948,12 @@ async function main() {
         segments = stored.segments as TranscriptSegment[];
         console.log(`  transcripción en base: ${stored.words} palabras`);
       } else {
+        downloads++;
         const fetched = await fetchTranscript(session.videoId).catch(async (error) => {
           // El intento se cuenta acá y no en el catch de abajo: sólo la bajada de
           // subtítulos es la que nunca se recupera.
           session.transcriptAttempts = (session.transcriptAttempts ?? 0) + 1;
+          session.transcriptTriedAt = new Date();
           session.transcriptError = String(error).slice(0, 200);
           await session.save();
           throw error;
@@ -982,6 +982,7 @@ async function main() {
         continue;
       }
 
+      summaries++;
       const result = await summarize(
         { videoId: session.videoId, videoTitle: session.videoTitle, chamber: session.chamber, durationSeconds: session.durationSeconds },
         segments,

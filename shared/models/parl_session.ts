@@ -120,12 +120,12 @@ export interface IParlSession {
   /**
    * Intentos fallidos de bajar la transcripción.
    *
-   * Un video sin pista de subtítulos se come un cupo de cada corrida y el atraso
-   * no baja nunca. A partir de `MAX_TRANSCRIPT_ATTEMPTS` el video sale de la
-   * cola. Ese techo es alto a propósito: YouTube tarda días en subtitular una
-   * sesión de seis horas, y un video que todavía no llegó no está perdido.
+   * Cuándo se vuelve a probar lo decide `shared/parlamento/queue.ts`: YouTube
+   * tarda días en subtitular, y un video que todavía no llegó no está perdido.
    */
   transcriptAttempts: number;
+  /** El último intento fallido. */
+  transcriptTriedAt: Date | null;
 
   // ─── Resumen ──────────────────────────────────────────────────────────────
   /** Una línea que dice qué pasó en la sesión. */
@@ -206,6 +206,7 @@ const ParlSessionSchema = new Schema<IParlSession>(
     transcribedAt: { type: Date, default: null },
     transcriptError: { type: String, default: null },
     transcriptAttempts: { type: Number, default: 0 },
+    transcriptTriedAt: { type: Date, default: null },
 
     headline: { type: String, default: null },
     summary: { type: String, default: null },
