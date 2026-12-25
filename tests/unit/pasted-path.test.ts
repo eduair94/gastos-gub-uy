@@ -14,7 +14,7 @@ for (const [from, to] of cases) {
   assert.equal(fix(from), to, from);
   assert.equal(fix(to), null, `la dirección corregida no vuelve a redirigir: ${to}`);
 }
-for (const same of ["/", "/contracts?search=a,", "/suppliers/X/ARGCUIT%2030-70859857-3.", "/suppliers/R/110436490017%20", "/api/contracts/x,", "/_nuxt/a.", "/rss/x,"]) {
+for (const same of ["/", "/contracts?search=a,", "/suppliers/X/ARGCUIT%2030-70859857-3.", "/suppliers/R/110436490017%20", "/suppliers/X/USA88-0189189%20(TIN)", "/suppliers/X/MEXITE-430714-KI0%20%28K-I-CERO%29", "/api/contracts/x,", "/_nuxt/a.", "/rss/x,"]) {
   assert.equal(fix(same), null, same);
 }
 // Nunca una dirección de otro dominio.
