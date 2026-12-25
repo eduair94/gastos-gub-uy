@@ -22,6 +22,7 @@ import { connectToDatabase, disconnectFromDatabase, mongoose } from "../../share
 import { verifyDaily } from "../../shared/daily/verify";
 import { DailyInvestigationModel } from "../../shared/models/daily_investigation";
 import { filterRelevant, newsRssUrl, organismAliases, parseNewsRss } from "../../shared/news-search";
+import { providerOf } from "../../shared/utils/newsletter-model";
 import type { DailyLane, IDailySource, IDailyText } from "../../shared/types/daily-investigation";
 import type { Lead } from "./lib/daily-leads";
 import { LANES } from "./lib/daily-leads";
@@ -350,7 +351,7 @@ async function main(): Promise<void> {
       measuredOn: dayKey,
       es: written.es,
       en: written.en,
-      ai: { provider: modelUsed.startsWith("groq:") ? "groq" : "gemini", model: modelUsed, generatedAt: new Date(), ...usage },
+      ai: { provider: providerOf(modelUsed), model: modelUsed, generatedAt: new Date(), ...usage },
     };
 
     if (args.dryRun) {

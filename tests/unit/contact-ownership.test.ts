@@ -1,6 +1,6 @@
 /** Corré con: npx tsx tests/unit/contact-ownership.test.ts */
 import assert from 'node:assert/strict'
-import { ContactSharing, nameMatchesSite, rejoin, siteOf, splitContact } from '../../src/jobs/enrich/ownership'
+import { ContactSharing, nameMatchesSite, resplitContact, siteOf, splitContact } from '../../src/jobs/enrich/ownership'
 import type { ContactFields } from '../../src/jobs/enrich/ownership'
 import { isJunkEmail } from '../../src/jobs/enrich/hygiene'
 
@@ -13,11 +13,12 @@ for (const e of ['correo@lapiara.com.uy', 'info@agesic.gub.uy', 'nombreapellido@
 
 for (const [name, host] of [['TRAFIGURA PTE LTD', 'trafigura.com'], ['D.M.O. SRL', 'clinicadmo.uy'], ['SGS ARGENTINA SA', 'sgs.com'],
   ['LABORATORIO TECNOLOGICO DEL URUGUAY', 'latu.org.uy'], ['INTENDENCIA DE MONTEVIDEO', 'montevideo.gub.uy'],
+  ['ADMINISTRACION NACIONAL DE CORREOS', 'correo.com.uy'], ['CERRO FORTIN SRL', 'cerrofortin.uy'],
   ['SECRETARIA NACIONAL DEL DEPORTE', 'gub.uy/secretaria-nacional-deporte'], ['ARNALDO C CASTRO S A', 'arnaldocastro.com.uy']] as const) {
   assert.ok(nameMatchesSite(name, host), `${name} es dueña de ${host}`)
 }
 for (const [name, host] of [['TARMA SOCIEDAD ANONIMA', 'pccompu.com.uy'], ['EMPRESA DE SERVICIOS SRL', 'servicios.com.uy'],
-  ['X', 'abc.uy'], ['', 'abc.uy'],
+  ['COOPERATIVA SOCIAL DE MALDONADO', 'cooperativas.com.uy'], ['X', 'abc.uy'], ['', 'abc.uy'],
   ['DIRECCION NACIONAL DE ORDENAMIENTO', 'gub.uy/direccion-nacional-aduanas'], ['LUNCHEON TICKETS S A', 'workspace.sinergia.uy']] as const) assert.ok(!nameMatchesSite(name, host), `${name} no es dueña de ${host}`)
 
 assert.equal(siteOf('https://www.gub.uy/secretaria-nacional-deporte/?x=1'), 'gub.uy/secretaria-nacional-deporte')
@@ -53,13 +54,64 @@ assert.equal(own.phoneSource, 'dei')
 assert.equal(foreign?.website, site.website)
 
 // Repetir la limpieza da lo mismo: lo apartado sigue contando para saber cuántas lo comparten.
-const cleaned = { ...tenant, ...own }
-const again = [owner, rejoin(cleaned, foreign)]
-assert.deepEqual(splitContact(again[1]!, new ContactSharing(again)), { own, foreign })
+const cleaned = { ...tenant, ...own, foreignContact: foreign }
+assert.deepEqual(resplitContact(cleaned, foreign, new ContactSharing([owner, cleaned])), { own, foreign })
+
+// La búsqueda encuentra después el sitio propio: lo del estudio sigue apartado y no se pierde.
+const found = { ...cleaned, website: 'https://elgood.com.uy', websiteSource: 'webSearch' as const, websitePhone: '2400 5000' }
+const second = resplitContact(found, foreign, new ContactSharing([owner, found]))
+assert.equal(second.own.website, 'https://elgood.com.uy')
+assert.equal(second.own.websitePhone, '2400 5000')
+for (const f of ['websiteAddress', 'mapsUrl', 'hours'] as const) assert.equal(second.own[f], null, f)
+assert.deepEqual(second.own.phones.map(p => p.phone), ['099 111 222'])
+assert.deepEqual(second.own.emails.map(e => e.email), ['elgood@adinet.com.uy'])
+assert.deepEqual(second.foreign, foreign)
+const third = { ...found, ...second.own, foreignContact: second.foreign }
+assert.deepEqual(resplitContact(third, second.foreign, new ContactSharing([owner, third])), second)
+
+// El segundo sitio también es ajeno: los datos del primero no vuelven con él.
+const other = doc('3', 'PCCOMPU SRL', { website: 'https://pccompu.com.uy', websiteSource: 'googleMaps' })
+const gmail = mail('recepcion.estudio@gmail.com', 'website', 'https://ferrere.com/es/contacto')
+const twiceWrong = { ...tenant, ...own, website: 'https://pccompu.com.uy', websiteSource: 'webSearch' as const, foreignContact: { ...foreign!, emails: [...foreign!.emails, gmail] } }
+let state = resplitContact(twiceWrong, twiceWrong.foreignContact, new ContactSharing([owner, other, twiceWrong]))
+for (let run = 0; run < 3; run++) {
+  assert.equal(state.own.website, null)
+  assert.deepEqual(state.own.emails.map(e => e.email), ['elgood@adinet.com.uy'], `corrida ${run}`)
+  assert.equal(state.foreign?.website, 'https://pccompu.com.uy')
+  const row = { ...twiceWrong, ...state.own, foreignContact: state.foreign }
+  const next = resplitContact(row, row.foreignContact, new ContactSharing([owner, other, row]))
+  if (run) assert.deepEqual(next, state)
+  state = next
+}
+
+// Google Maps vuelve a publicar el mismo sitio ajeno: se aparta otra vez.
+const relapse = { ...cleaned, ...site }
+assert.equal(resplitContact(relapse, foreign, new ContactSharing([owner, relapse])).own.website, null)
+
+// Si las otras dejan de mostrarlo, el dato vuelve a su ficha.
+const alone = resplitContact(cleaned, foreign, new ContactSharing([cleaned]))
+assert.equal(alone.own.website, site.website)
+assert.equal(alone.foreign, null)
+
+// Un teléfono de Google Maps ajeno arrastra al sitio de esa ficha, salvo que el sitio lleve el nombre.
+const desk = (rut: string, name: string, website: string) => doc(rut, name, { website, websiteSource: 'googleMaps', phones: [tel], mapsUrl: 'https://maps/y' })
+const coworkers = [desk('1', 'ALFA SA', 'cowork.uy'), desk('2', 'BETA SA', 'beta.com.uy'), desk('3', 'GAMMA SA', 'oficinas.uy')]
+assert.equal(splitContact(coworkers[0]!, new ContactSharing(coworkers)).own.website, null)
+assert.equal(splitContact(coworkers[1]!, new ContactSharing(coworkers)).foreign, null)
 
 // Empresas hermanas comparten sitio con otro nombre de marca: queda.
 const sisters = ['SAMILAR S A', 'SAMILAR SEGURIDAD LTDA', 'SAMILAR URUGUAY S.A.'].map((n, i) => doc(String(i), n, { website: 'serza.com.uy', websiteSource: 'googleMaps' }))
 for (const s of sisters) assert.equal(splitContact(s, new ContactSharing(sisters)).foreign, null)
+
+// Un apellido común no prueba de quién es el sitio. Dos juntos, sí. En el Estado el nombre común es parentesco.
+const crowd = Array.from({ length: 45 }, (_, i) => doc(`c${i}`, `CASTRO ARNALDO JEFATURA ${i}`))
+const at = (rut: string, name: string, website: string) => doc(rut, name, { website, websiteSource: 'googleMaps' })
+const surname = ['VEGA CASTRO PEDRO', 'CERAMICAS CASTRO S A', 'CASTRO FRANCO JESUS', 'CASTRO DIAZ ANA'].map((n, i) => at(`s${i}`, n, 'castro.com.uy'))
+const branches = ['ARNALDO C CASTRO S A', 'ARNALDO CASTRO CONSULTORES', 'ARNALDO CASTRO SRL', 'CASTRO ARNALDO SAS'].map((n, i) => at(`a${i}`, n, 'arnaldocastro.com.uy'))
+const police = ['SALTO', 'RIVERA', 'ROCHA', 'FLORES'].map((n, i) => at(`p${i}`, `JEFATURA ${n}`, 'minterior.gub.uy'))
+const town = new ContactSharing([...crowd, ...surname, ...branches, ...police])
+for (const d of surname) assert.equal(splitContact(d, town).own.website, null, d.name)
+for (const d of [...branches, ...police]) assert.equal(splitContact(d, town).foreign, null, d.name)
 
 // Un RUT con dos grafías es una sola empresa.
 const twice = [doc('213815180017', 'NOMBRE FANTASIA SA', { website: 'otramarca.uy', websiteSource: 'googleMaps' }), doc('213815180017', 'NOMBRE FANTASIA S.A.', { website: 'otramarca.uy', websiteSource: 'googleMaps' })]

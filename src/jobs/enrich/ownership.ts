@@ -2,8 +2,8 @@
  * ¿Este contacto es de esta empresa?
  *
  * Google Maps devuelve el negocio que está en la dirección registrada. Muchas empresas registran la
- * de su estudio contable, la de un cowork o la de una red de cobranza. Medido el 25-12-2026: 4.234 de
- * 18.757 sitios web y 9.172 de 29.113 correos eran de otra empresa. El sitio del estudio Ferrere
+ * de su estudio contable, la de un cowork o la de una red de cobranza. Medido el 25-12-2026: 4.387 de
+ * 18.757 sitios web y 9.879 de 29.113 correos eran de otra empresa. El sitio del estudio Ferrere
  * figuraba en 26 fichas ajenas.
  *
  * La prueba tiene dos partes. El valor lo comparten empresas sin parentesco de nombre. Y el dominio
@@ -23,6 +23,9 @@ const GENERIC = new Set((
   + "sistemas soluciones direccion nacional departamental"
 ).split(" "));
 
+/** Una palabra que está en tantas empresas es un apellido o un rubro: no dice cuál de ellas es. */
+const COMMON_WORD = 40;
+
 /** Palabras de cualquier oficina del Estado. */
 const OFFICE = new Set(["direccion", "general", "nacional", "departamental", "servicio", "servicios", "administracion", "uruguay"]);
 
@@ -40,15 +43,21 @@ export function siteOf(url: string | null | undefined): string | null {
 
 const ownTokens = (name: string): string[] => contentTokens(name).filter(t => !GENERIC.has(t));
 
-/** El sitio se parece al nombre: comparte una palabra propia, la sigla o el nombre corrido. */
-export function nameMatchesSite(name: string, site: string): boolean {
+/**
+ * El sitio se parece al nombre: comparte una palabra propia, la sigla o el nombre corrido.
+ * `identifies` descarta las palabras que llevan muchas empresas. Dos de ellas juntas sí identifican.
+ */
+export function nameMatchesSite(name: string, site: string, identifies: (word: string) => boolean = () => true): boolean {
   const label = site.replace(SUFFIX, "").replace(/[^a-z0-9]/g, "");
   // En el Estado el lugar sí identifica: «montevideo.gub.uy» es de la Intendencia de Montevideo.
   if (/(?:^|\.)gub\.uy(?:\/|$)/.test(site) && contentTokens(name).some(t => t.length >= 5 && !OFFICE.has(t) && label.includes(t))) return true;
   if (label.length < 3 || GENERIC.has(label)) return false;
-  if (ownTokens(name).some(t => t.length >= 4 ? label.includes(t) : label.startsWith(t) || label.endsWith(t))) return true;
+  const hits = new Set(ownTokens(name).filter(t => t.length >= 4 ? label.includes(t) : label.startsWith(t) || label.endsWith(t)));
+  if (hits.size >= 2 || [...hits].some(identifies)) return true;
   const words = normalizeCompanyName(name).split(" ").filter(Boolean);
-  if (label.length >= 4 && words.join("").includes(label)) return true;
+  // Palabras enteras: «cooperativas» no sale de «COOPERATIVA Social», y así figuraba en 26 cooperativas.
+  const spelled = (joined: string): boolean => joined === label || joined === `${label}s` || joined === `${label}es`;
+  if (label.length >= 4 && identifies(label) && words.some((_, i) => words.slice(i).some((__, n) => spelled(words.slice(i, i + n + 1).join(""))))) return true;
   return label.length <= 6 && isAcronym(label, words.filter(w => w.length > 1));
 }
 
@@ -85,39 +94,91 @@ export type ContactFields = Pick<ISupplierContact, keyof ForeignContact | "name"
 const phoneKey = (phone: string): string => phone.replace(/\D/g, "");
 const uniqueBy = <T>(rows: T[], key: (row: T) => string): T[] => [...new Map(rows.map(r => [key(r), r])).values()];
 
-/** Une lo publicado con lo apartado antes: cada corrida decide de nuevo sobre todo lo que se encontró. */
-export function rejoin<T extends ContactFields>(doc: T, foreign: ForeignContact | null | undefined): T {
-  if (!foreign) return doc;
+const emailKey = (e: IEmailEntry): string => e.email.toLowerCase();
+const phoneEntryKey = (p: IPhoneEntry): string => `${phoneKey(p.phone)}|${p.source}`;
+const linkKey = (l: ISocialLink): string => l.url;
+
+/** La búsqueda encontró otro sitio u otra ficha de Google Maps: lo apartado no describe a lo nuevo. */
+function isReplaced(doc: ContactFields, foreign: ForeignContact): boolean {
+  if (doc.website && foreign.website) return siteOf(doc.website) !== siteOf(foreign.website);
+  return !!doc.mapsUrl && !!foreign.mapsUrl && doc.mapsUrl !== foreign.mapsUrl;
+}
+
+/** Une lo publicado con lo apartado, para decidir de nuevo sobre todo lo que se encontró. */
+function rejoin(doc: ContactFields, foreign: ForeignContact): ContactFields {
+  const site = siteOf(foreign.website);
+  // Un dato leído en un sitio apartado antes que éste no se puede volver a juzgar: queda apartado.
+  const fits = (x: { source: string; sourceUrl?: string | null | undefined }): boolean =>
+    !site || !x.sourceUrl || !(x.source === "website" || x.source === "webSearch") || siteOf(x.sourceUrl) === site;
   return {
     ...doc,
     website: doc.website ?? foreign.website,
     websiteSource: doc.website ? doc.websiteSource : foreign.websiteSource,
-    emails: uniqueBy([...foreign.emails, ...(doc.emails ?? [])], e => e.email),
-    phones: uniqueBy([...foreign.phones, ...(doc.phones ?? [])], p => `${phoneKey(p.phone)}|${p.source}`),
+    emails: uniqueBy([...foreign.emails.filter(fits), ...(doc.emails ?? [])], emailKey),
+    phones: uniqueBy([...foreign.phones.filter(fits), ...(doc.phones ?? [])], phoneEntryKey),
     websitePhone: doc.websitePhone ?? foreign.websitePhone,
     websiteAddress: doc.websiteAddress ?? foreign.websiteAddress,
     contactFormUrl: doc.contactFormUrl ?? foreign.contactFormUrl,
-    socialLinks: uniqueBy([...foreign.socialLinks, ...(doc.socialLinks ?? [])], l => l.url),
+    socialLinks: uniqueBy([...foreign.socialLinks.filter(fits), ...(doc.socialLinks ?? [])], linkKey),
     mapsUrl: doc.mapsUrl ?? foreign.mapsUrl,
     hours: doc.hours ?? foreign.hours,
   };
 }
 
+/** Lo apartado en total: lo de antes que no volvió a la ficha, más lo de esta corrida. */
+function keepForeign(before: ForeignContact, now: ForeignContact | null, own: Pick<ContactFields, "emails" | "phones" | "socialLinks">, replaced: boolean): ForeignContact | null {
+  const rest = <T>(old: T[], found: T[], mine: T[], key: (row: T) => string): T[] => {
+    const published = new Set(mine.map(key));
+    return uniqueBy([...old, ...found], key).filter(row => !published.has(key(row)));
+  };
+  // Con otro sitio en la ficha, los campos sueltos de antes se conservan salvo que haya unos nuevos.
+  const base = now?.website || now?.mapsUrl || !replaced ? now : before;
+  return orNull({
+    website: base?.website ?? null,
+    websiteSource: base?.websiteSource ?? null,
+    emails: rest(before.emails, now?.emails ?? [], own.emails, emailKey),
+    phones: rest(before.phones, now?.phones ?? [], own.phones, phoneEntryKey),
+    websitePhone: base?.websitePhone ?? null,
+    websiteAddress: base?.websiteAddress ?? null,
+    contactFormUrl: base?.contactFormUrl ?? null,
+    socialLinks: rest(before.socialLinks, now?.socialLinks ?? [], own.socialLinks, linkKey),
+    mapsUrl: base?.mapsUrl ?? null,
+    hours: base?.hours ?? null,
+  });
+}
+
+const orNull = (foreign: ForeignContact): ForeignContact | null =>
+  Object.values(foreign).some(v => Array.isArray(v) ? v.length > 0 : v !== null && v !== undefined) ? foreign : null;
+
+/** Decide sobre una ficha que ya pasó por la limpieza. Repetirla sin datos nuevos no cambia nada. */
+export function resplitContact(doc: ContactFields, before: ForeignContact | null | undefined, sharing: ContactSharing): ReturnType<typeof splitContact> {
+  if (!before) return splitContact(doc, sharing);
+  const replaced = isReplaced(doc, before);
+  const { own, foreign } = splitContact(replaced ? doc : rejoin(doc, before), sharing);
+  return { own, foreign: keepForeign(before, foreign, own, replaced) };
+}
+
 /** Qué empresas distintas muestran cada sitio, correo y teléfono. Un RUT con dos grafías cuenta una vez. */
 export class ContactSharing {
   private readonly owners = new Map<string, Map<string, string>>();
+  /** En cuántas empresas aparece cada palabra. */
+  private readonly spread = new Map<string, number>();
 
-  constructor(docs: Iterable<ContactFields>) {
+  /** Lo apartado también cuenta: si no, al limpiar 25 fichas la número 26 parecería la dueña. */
+  constructor(docs: Iterable<ContactFields & { foreignContact?: ForeignContact | null }>) {
+    const seen = new Set<string>();
     for (const d of docs) {
       const company = phoneKey(d.rut ?? "") || d.name;
-      for (const key of this.keysOf(d)) {
+      if (!seen.has(company)) for (const t of new Set(ownTokens(d.name))) this.spread.set(t, (this.spread.get(t) ?? 0) + 1);
+      seen.add(company);
+      for (const key of [...this.keysOf(d), ...(d.foreignContact ? this.keysOf(d.foreignContact) : [])]) {
         const owners = this.owners.get(key) ?? new Map<string, string>();
         this.owners.set(key, owners.set(company, d.name));
       }
     }
   }
 
-  private keysOf(d: ContactFields): string[] {
+  private keysOf(d: Pick<ContactFields, "website" | "emails" | "phones" | "socialLinks">): string[] {
     const site = siteOf(d.website);
     return [
       ...(site ? [`web:${site}`] : []),
@@ -127,13 +188,19 @@ export class ContactSharing {
     ];
   }
 
+  private readonly identifies = (word: string): boolean => (this.spread.get(word) ?? 0) < COMMON_WORD;
+
   /** `site` es el sitio, el dominio del correo o la cuenta de la red. Un teléfono no tiene. */
   isForeign(doc: Pick<ContactFields, "name" | "rut">, key: string, site: string | null): boolean {
-    if (site && nameMatchesSite(doc.name, site)) return false;
+    if (site && nameMatchesSite(doc.name, site, this.identifies)) return false;
     const company = phoneKey(doc.rut ?? "") || doc.name;
     const others = [...(this.owners.get(key) ?? [])].filter(([c]) => c !== company).map(([, name]) => name);
     if (!others.length) return false;
-    const mine = new Set(ownTokens(doc.name).filter(t => t.length >= 4));
+    // «castro.com.uy» figuraba en 33 empresas que sólo tienen el apellido en común.
+    if (site && others.length < 3 && nameMatchesSite(doc.name, site)) return false;
+    // Entre oficinas del Estado el nombre común sí es parentesco: 22 jefaturas de policía usan el sitio del Ministerio.
+    const anyWord = !site || /(?:^|\.)gub\.uy(?:\/|$)/.test(site);
+    const mine = new Set(ownTokens(doc.name).filter(t => t.length >= 4 && (anyWord || this.identifies(t))));
     const kin = others.filter(name => ownTokens(name).some(t => mine.has(t))).length;
     if (kin * 2 >= others.length) return false;
     return others.length >= 2 || (!!site && others.some(name => nameMatchesSite(name, site)));
@@ -150,10 +217,14 @@ export function splitContact(doc: ContactFields, sharing: ContactSharing): {
   const links = doc.socialLinks ?? [];
   const site = siteOf(doc.website);
   // El registro industrial trae «null» y «no» como sitio web de 33 empresas: la ficha los enlazaba.
-  const badSite = !!site && !site.includes(".") || !!site && !OFFICIAL.has(doc.websiteSource ?? "") && sharing.isForeign(doc, `web:${site}`, site);
-  const badPhone = (p: IPhoneEntry): boolean => p.source === "googleMaps" && sharing.isForeign(doc, `tel:${phoneKey(p.phone)}`, null);
   // El sitio, el teléfono y el horario salen de la misma ficha de Google Maps: si uno es ajeno, los tres lo son.
-  const badListing = (badSite && doc.websiteSource === "googleMaps") || phones.some(badPhone);
+  // Un sitio que se parece al nombre es la excepción: prueba que la ficha es la correcta.
+  const mapsSite = !!site && doc.websiteSource === "googleMaps";
+  const badPhone = phones.some(p => p.source === "googleMaps" && sharing.isForeign(doc, `tel:${phoneKey(p.phone)}`, null))
+    && !(mapsSite && nameMatchesSite(doc.name, site));
+  const badSite = !!site && (!site.includes(".") || (mapsSite && badPhone)
+    || (!OFFICIAL.has(doc.websiteSource ?? "") && sharing.isForeign(doc, `web:${site}`, site)));
+  const badListing = (mapsSite && badSite) || badPhone;
   const fromBadSite = (source: string): boolean => badSite && (source === "website" || source === "webSearch");
 
   const dropPhone = (p: IPhoneEntry): boolean => (badListing && p.source === "googleMaps") || fromBadSite(p.source);
@@ -197,6 +268,5 @@ export function splitContact(doc: ContactFields, sharing: ContactSharing): {
     mapsUrl: badListing ? null : doc.mapsUrl,
     hours: badListing ? null : doc.hours,
   };
-  const found = Object.values(foreign).some(v => Array.isArray(v) ? v.length > 0 : v !== null);
-  return { own, foreign: found ? foreign : null };
+  return { own, foreign: orNull(foreign) };
 }

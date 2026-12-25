@@ -10,7 +10,7 @@
  */
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { SupplierContactModel } from "../../shared/models/supplier_contacts";
-import { ContactSharing, rejoin, splitContact } from "./enrich/ownership";
+import { ContactSharing, resplitContact } from "./enrich/ownership";
 import type { ContactFields, ForeignContact } from "./enrich/ownership";
 
 const FIELDS = [
@@ -32,18 +32,17 @@ export async function cleanForeignContacts(dryRun = false) {
     Object.fromEntries(["name", "rut", "status", "updatedAt", ...FIELDS].map(f => [f, 1])),
   ).lean<Row[]>();
 
-  const joined = rows.map(row => rejoin(row, row.foreignContact));
-  const sharing = new ContactSharing(joined);
-  const count = { fichas: rows.length, cambian: 0, sitios: 0, correos: 0, telefonos: 0, sinContacto: 0 };
+  const sharing = new ContactSharing(rows);
+  const count = { fichas: rows.length, cambian: 0, escritas: 0, sitios: 0, correos: 0, telefonos: 0, sinContacto: 0 };
   let batch: Parameters<typeof SupplierContactModel.bulkWrite>[0] = [];
   const flush = async (): Promise<void> => {
     // `timestamps: false`: la fecha de la ficha dice cuándo se buscó el dato, no cuándo se limpió.
-    if (batch.length && !dryRun) await SupplierContactModel.bulkWrite(batch, { ordered: false, timestamps: false });
+    if (batch.length && !dryRun) count.escritas += (await SupplierContactModel.bulkWrite(batch, { ordered: false, timestamps: false })).matchedCount;
     batch = [];
   };
 
-  for (const [i, row] of rows.entries()) {
-    const { own, foreign } = splitContact(joined[i]!, sharing);
+  for (const row of rows) {
+    const { own, foreign } = resplitContact(row, row.foreignContact, sharing);
     if (foreign?.website) count.sitios++;
     count.correos += foreign?.emails.length ?? 0;
     count.telefonos += foreign?.phones.length ?? 0;
