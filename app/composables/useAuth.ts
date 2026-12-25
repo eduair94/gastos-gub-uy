@@ -52,6 +52,7 @@ export function useAuth() {
   // pages, where the Firebase error is caught.
   const { track } = useAnalytics()
   const { $i18n, $firebaseAuth } = useNuxtApp()
+  const localePath = useLocalePath()
 
   function auth(): Auth {
     signingIn = true
@@ -133,8 +134,9 @@ export function useAuth() {
     track(isNew ? 'sign_up' : 'login', { method: 'google' })
   }
 
-  async function sendMagicLink(email: string, newsletterOptIn = false): Promise<void> {
-    const url = `${window.location.origin}/auth/callback`
+  /** El enlace vuelve al idioma del sitio y a `returnTo`, la página que pedía la cuenta. */
+  async function sendMagicLink(email: string, newsletterOptIn: boolean, returnTo: string): Promise<void> {
+    const url = `${window.location.origin}${localePath('/auth/callback')}?redirect=${encodeURIComponent(returnTo)}`
     await sendSignInLinkToEmail(auth(), email, { url, handleCodeInApp: true })
     writeStored(MAGIC_EMAIL_KEY, email)
     writeStored(MAGIC_NEWSLETTER_KEY, newsletterOptIn ? '1' : null)

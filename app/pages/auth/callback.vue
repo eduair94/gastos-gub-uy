@@ -6,6 +6,7 @@ definePageMeta({
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+const route = useRoute()
 const { completeMagicLink } = useAuth()
 
 useSeo({ title: t('auth.callbackChecking'), description: t('auth.callbackChecking'), path: '/auth/callback', noindex: true })
@@ -19,7 +20,7 @@ onMounted(async () => {
     // completeMagicLink() already tracks 'login' { method: 'magic_link' } on success.
     const ok = await completeMagicLink()
     if (ok) {
-      await navigateTo(localePath('/app'))
+      await navigateTo(safeRedirect(route.query.redirect, localePath('/app')))
       return
     }
     failed.value = true

@@ -74,7 +74,7 @@ async function doMagic() {
   }
   magicLoading.value = true
   try {
-    await sendMagicLink(email.value, newsletterOptIn.value)
+    await sendMagicLink(email.value, newsletterOptIn.value, redirectTarget())
     magicEmail.value = email.value
     magicSent.value = true
     track('magic_link_request')
