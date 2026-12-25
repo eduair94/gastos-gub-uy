@@ -42,10 +42,18 @@ Cada contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 - [Llamados abiertos](${site}/llamados): licitaciones con plazo de recepción vigente.
 - [Contactos de proveedores](${site}/proveedores/contactos) y [contactos de organismos](${site}/contactos).
 
+## Direcciones directas
+
+- Una compra, por el número que muestra Compras Estatales: ${site}/contracts/1210976
+- Una empresa, por su RUT: ${site}/suppliers/210778720012
+- El gasto de un año: ${site}/gastos/2025
+- Una búsqueda: ${site}/contracts?search=ambulancia
+
 ## Análisis
 
 - [Alertas y anomalías](${site}/analytics/anomalies): contratos que se apartan del patrón de precio, proveedor o frecuencia.
 - [Sobreprecios sin explicación](${site}/analytics/unexplained): compras muy por encima del precio habitual, revisadas con IA.
+- [El gasto de cada año](${site}/gastos): cuánto, quién compró, a quién y los contratos que más pesaron.
 - [El gasto por organismo](${site}/analytics/organismos), [por departamento](${site}/analytics/intendencias) y [por partido gobernante](${site}/analytics/partidos).
 - [Evolución del gasto](${site}/analytics/evolucion-gasto): por qué cambia el gasto entre años, separando inflación, cobertura y volumen real.
 - [Cuentas públicas](${site}/analytics/cuentas-publicas): ingresos y gasto total del Estado desde 1999 según el MEF, y qué parte de ese gasto muestra este sitio.
@@ -54,11 +62,16 @@ Cada contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 - [Sanciones UDECO](${site}/analytics/sanciones) y [Tribunal de Cuentas](${site}/analytics/tribunal-cuentas).
 - [Errores de carga](${site}/analytics/errores-carga): registros oficiales con datos imposibles, señalados en vez de ocultados.
 - [Valor del timbre profesional](${site}/timbre-profesional): cuánto vale cada timbre por acto, los valores del año que viene y la serie desde 2005.
+- [Sentencias judiciales](${site}/analytics/sentencias): lo que el Estado paga por perder juicios.
+- [Llamados que se vienen](${site}/analytics/anticipacion): compras previstas en los planes anuales de los organismos.
+- [Encuestas de opinión](${site}/analytics/encuestas): cada una con su ficha técnica, sin promediarlas.
+- [Qué se dijo en el Parlamento](${site}/parlamento): cada sesión resumida, con las votaciones y el video.
 - [Estadísticas generales](${site}/estadisticas) y [mapa del gasto](${site}/analytics/mapa).
 
 ## Investigaciones
 
 - [Índice de investigaciones](${site}/investigaciones): las piezas de long-form, con su método y sus límites.
+- [Hallazgos propios](${site}/investigaciones/hallazgos): cada uno con la medición, la norma y lo que falta responder.
 - [Fichas de caso](${site}/investigaciones/casos): más de mil fichas sobre inversión pública observada, agrupadas por tema.
 - [Curros en evidencia](${site}/curros): casos con proceso judicial o de prensa, cruzados con los datos oficiales.
 - [Recopilatorios](${site}/recopilatorios): el gasto agrupado por evento.
@@ -77,6 +90,8 @@ Cada contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 - Un contrato con una alerta no es necesariamente irregular. Es un contrato que se aparta del patrón y vale la pena mirar. No es una acusación.
 - Un puñado de registros oficiales trae cantidades corruptas por errores de carga en la fuente. El sitio los señala en vez de ocultarlos. Ver ${site}/about y ${site}/analytics/errores-carga.
 - Nunca cites un total histórico general: unos pocos registros con montos imposibles concentran una parte grande de la suma bruta (el 27,5% el 24-12-2026, antes de corregir dos de los cuatro). Usá la mediana o un corte por año.
+- El año de un gasto es el de su publicación. Entre 2015 y 2026, el 21 % del monto se adjudicó en un año anterior. La ficha de cada compra muestra las dos fechas.
+- Un ajuste de adjudicación repite la compra o corrige una línea. No lo sumes a la adjudicación.
 - Este no es un sitio oficial del Estado uruguayo.
 `
 
