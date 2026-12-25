@@ -28,6 +28,11 @@ function ok(cond: boolean, msg: string) {
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
+/** Espera una condición, con tope. Con la máquina cargada, un `sleep` fijo mide la carga y no el código. */
+async function hasta(cond: () => boolean, topeMs = 10_000) {
+  for (const fin = Date.now() + topeMs; !cond() && Date.now() < fin;) await sleep(5)
+}
+
 /**
  * Levanta un servidor con el mismo cableado que el middleware.
  *
@@ -63,38 +68,40 @@ function levantarServidor(maxInflight: number, maxQueue: number, queueTimeoutMs:
   }
 }
 
-/** Pide una página. `abortarMs` corta el pedido como lo corta un cliente que se cansa. */
-function pedir(port: number, path: string, abortarMs?: number): Promise<string> {
+/** Pide una página. `cortar` corta el pedido como lo corta un cliente que se cansa. */
+function pedir(port: number, path: string, cortar?: Promise<unknown>): Promise<string> {
   return new Promise((resolve) => {
     const r = http.get({ host: '127.0.0.1', port, path }, (res) => {
       res.resume()
       res.on('end', () => resolve(String(res.statusCode)))
     })
     r.on('error', () => resolve('ABORTADO'))
-    if (abortarMs !== undefined) setTimeout(() => r.destroy(), abortarMs)
+    void cortar?.then(() => r.destroy())
   })
 }
 
 async function main() {
   console.log('1. El pedido que se cansa en la cola devuelve su lugar')
   {
-    const s = levantarServidor(2, 10, 3000, 30000)
+    const s = levantarServidor(2, 10, 10_000, 30000)
     const port = await s.escuchar()
+    s.setRenderMs(1500)
 
     // Dos renders lentos ocupan los dos lugares.
     const a = pedir(port, '/p1')
     const b = pedir(port, '/p2')
-    await sleep(60)
+    await hasta(() => s.sem.stats().inflight === 2)
     ok(s.sem.stats().inflight === 2, 'los dos lugares están ocupados')
 
     // Dos pedidos esperan en la cola y el cliente los corta antes de que se libere un lugar.
-    const c = pedir(port, '/p3', 80)
-    const d = pedir(port, '/p4', 80)
-    await sleep(140)
+    const enCola = hasta(() => s.sem.stats().queued === 2)
+    const c = pedir(port, '/p3', enCola)
+    const d = pedir(port, '/p4', enCola)
+    await Promise.all([c, d])
     ok(s.sem.stats().queued === 2, 'los dos cortados esperan en la cola')
 
-    await Promise.all([a, b, c, d])
-    await sleep(200)
+    await Promise.all([a, b])
+    await hasta(() => s.sem.stats().inflight === 0 && s.sem.stats().queued === 0)
     ok(s.sem.stats().inflight === 0, 'no queda ningún lugar tomado')
     ok(s.sem.stats().queued === 0, 'no queda nadie en la cola')
 
@@ -111,7 +118,7 @@ async function main() {
     const port = await s.escuchar()
     s.setRenderMs(20)
     ok(await pedir(port, '/uno') === '200', 'contesta 200')
-    await sleep(60)
+    await hasta(() => s.sem.stats().inflight === 0)
     ok(s.sem.stats().inflight === 0, 'el lugar volvió')
     await s.cerrar()
   }
@@ -126,7 +133,7 @@ async function main() {
     const res = { destroyed: false, writableEnded: false, once: () => res } as any
     const req = { destroyed: false, once: () => req } as any
     releaseSlotWhenDone(req, res, () => sem.release(), 80)
-    await sleep(160)
+    await hasta(() => sem.stats().inflight === 0)
     ok(sem.stats().inflight === 0, 'el guardián devolvió el lugar del render trabado')
   }
 

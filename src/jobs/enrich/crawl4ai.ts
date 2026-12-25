@@ -90,10 +90,10 @@ export function createCrawl4aiTransport(opts: Crawl4aiOptions): Crawl4aiTranspor
     } else {
       active++;
     }
-    const now = Date.now();
-    const startAt = Math.max(now, nextStartAt);
-    nextStartAt = startAt + Math.max(0, minIntervalMs);
-    if (startAt > now) await sleep(startAt - now);
+    // Measure from the real start, not from a planned one: after a stall, two calls whose
+    // planned times had both passed used to leave together and hit the crawler's rate limit.
+    for (let wait = nextStartAt - Date.now(); wait > 0; wait = nextStartAt - Date.now()) await sleep(wait);
+    nextStartAt = Date.now() + Math.max(0, minIntervalMs);
   }
   function release(): void {
     const next = slotWaiters.shift();
