@@ -1688,7 +1688,7 @@
     "method": {
       "title": "Method",
       "year": "Year",
-      "yearBody": "The year of publication in Compras Estatales. Some purchases are published after the award: between 2015 and 2026 they are 3% of purchases and 21% of the amount. The page of each purchase shows both dates.",
+      "yearBody": "The year of publication in Compras Estatales. Some purchases are published after the award: between 2015 and 2026 they are 4.5% of purchases and 21% of the amount. The page of each purchase shows both dates.",
       "deflator": "Deflator",
       "deflatorBody": "BCU Unidad Indexada, monthly average. It is the unit the BCU itself adjusts with the CPI, so there is no base year to go stale.",
       "fx": "Exchange rate",

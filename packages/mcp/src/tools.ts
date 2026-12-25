@@ -22,7 +22,7 @@ export function missingArgument(tool: ToolDef, args: Record<string, unknown>): s
 }
 
 /** The source writes local time with a `Z` suffix. A model that trusts the `Z` announces the deadline 3 hours early. */
-const LOCAL_TIME = 'Times are Uruguay local time even though they end in Z: 10:00:00.000Z means 10:00 in Montevideo. Do not convert them.'
+const LOCAL_TIME = 'Dates of the source (date, publishDate, tenderPeriod) are Uruguay local time even though they end in Z: 10:00:00.000Z means 10:00 in Montevideo. Do not convert them.'
 
 // Read tools work with any key (or none); account tools need a write-scoped key.
 export const tools: ToolDef[] = [

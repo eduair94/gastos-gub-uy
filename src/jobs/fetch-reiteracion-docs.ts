@@ -12,7 +12,7 @@
  * el servidor 167, fijate si hay un lazo andando.
  *
  * Es resumible: una compra ya bajada no se vuelve a pedir salvo con `--refetch`. Un corte o un rechazo no
- * cuenta como bajada, y diez rechazos seguidos terminan la corrida con error.
+ * cuenta como bajada. Diez rechazos o cinco silencios seguidos terminan la corrida con error.
  *
  * Corre cada noche a las 04:20, antes del armador de fichas. Entre el 16-08 y el 25-12-2026 no corrió nunca:
  * 932 compras de 2026 quedaron sin leer, y ni las fichas ni la nota diaria las veían.
@@ -27,6 +27,7 @@ import { ReleaseModel } from '../../shared/models/release'
 import { parseReiteracion } from '../../shared/reiteracion'
 import { createSiteReader } from './lib/comprasestatales-reader'
 import { looksLikeProse, officialDocumentText } from './lib/official-document'
+import { PortalReader } from './portal/reader'
 
 process.env.MONGO_SOCKET_TIMEOUT_MS = process.env.MONGO_SOCKET_TIMEOUT_MS ?? '600000'
 
@@ -34,13 +35,9 @@ const args = process.argv.slice(2)
 const limit = Number(args.find(a => a.startsWith('--limit='))?.slice('--limit='.length) ?? 0)
 const refetch = args.includes('--refetch')
 
-/** Un pedido por segundo. Es el techo, no el objetivo. */
-const PACE_MS = 1000
 const TIMEOUT_MS = 30000
 /** Más allá de esto el texto no aporta y sí infla la colección. */
 const MAX_TEXT_CHARS = 20000
-
-const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 interface Target {
   ocid: string
@@ -115,16 +112,16 @@ async function main() {
   }
   if (limit > 0) targets = targets.slice(0, limit)
 
-  const read = createSiteReader({ timeoutMs: TIMEOUT_MS })
+  // Un pedido por segundo, y corta si el portal deja de contestar.
+  const portal = new PortalReader(createSiteReader({ timeoutMs: TIMEOUT_MS }))
   let ok = 0
   let unread = 0
   let withText = 0
   let observed = 0
   for (const [i, t] of targets.entries()) {
-    const { body, notFound } = await read(t.url)
+    const { body, notFound } = await portal.get(t.url)
     if (!body && !notFound) {
       unread++
-      await sleep(PACE_MS)
       continue
     }
     let text: string | null = null
@@ -163,7 +160,6 @@ async function main() {
     if ((i + 1) % 25 === 0) {
       console.log(`  ${i + 1}/${targets.length} — con texto ${withText}, con cláusula ${observed}`)
     }
-    await sleep(PACE_MS)
   }
 
   console.log(`\n✓ ${ok} documentos procesados, ${unread} sin respuesta del sitio`)

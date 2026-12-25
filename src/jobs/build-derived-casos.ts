@@ -371,7 +371,7 @@ function buildCompra(r: Row): CasoDef {
   const en: CasoText = {
     title: `${comprador}: ${moneyEn(monto)} authorised over an objection`,
     dek: `The Court of Auditors objected to this purchase for "${r.reason}". The body overrode the objection.`,
-    contexto: `Purchase ${cid} by ${comprador}${prov ? `, awarded to ${prov}` : ''}${r.sourceYear ? `, from ${r.sourceYear}` : ''}. The amount, normalised to Uruguayan pesos, is ${moneyEn(monto)}.`,
+    contexto: `Purchase ${cid} by ${comprador}${prov ? `, awarded to ${prov}` : ''}${r.sourceYear ? `, published in ${r.sourceYear}` : ''}. The amount, normalised to Uruguayan pesos, is ${moneyEn(monto)}.`,
     hallazgo: `The override resolution states the spending was objected to for "${r.reason}"${resolEn}${fecha}.${artsEn}`,
     statusNote: `The wording comes from the official document published on the state procurement portal.`,
     porQueImporta: `${moneyEn(monto)} is what the body chose to spend after the state's own auditor flagged a problem.`,

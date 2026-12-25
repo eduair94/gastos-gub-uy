@@ -61,6 +61,15 @@ if (import.meta.server && notFound.value) {
   setResponseStatus(useRequestEvent()!, 404)
 }
 
+// Una compra tiene UNA dirección. El número pelado, el `ocid` y un enlace con una coma pegada
+// llevan a ella, con lo que la ficha encuentra sus alertas y un buscador no ve dos copias.
+if (contract.value?.id && contract.value.id !== id.value) {
+  await navigateTo(
+    localePath({ path: `/contracts/${contract.value.id}`, query: route.query, hash: route.hash }),
+    { redirectCode: 301, replace: true },
+  )
+}
+
 // Names the page, and every related row below it: the explicit subject,
 // else the stage-named fallback.
 const contractName = useContractTitle()

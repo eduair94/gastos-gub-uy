@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { isValidObjectId } from 'mongoose'
 import type { IRelease } from '../../../../shared/types/database'
+import { contractIdCandidates } from '../../utils/contract-id'
 import { connectToDatabase } from '../../utils/database'
 import { ActaBiddersModel, CallBiddersModel, TcrResolutionModel, ContractItemFeaturesModel, ItemPriceBaselineModel, ReleaseModel } from '../../utils/models'
 import { awardUrl, compraIdFromOcid, ocdsJsonUrl, sourceUrl } from '../../utils/query'
@@ -144,21 +145,17 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // Build query conditions based on whether contractId is a valid ObjectId
-    const queryConditions: Array<Record<string, string>> = [
-      { id: contractId },
+    // Una consulta puntual por forma, en orden. La primera acierta casi siempre.
+    const lookups: Array<Record<string, string>> = [
+      ...contractIdCandidates(contractId).map(id => ({ id })),
       { ocid: contractId },
+      ...(isValidObjectId(contractId) ? [{ _id: contractId }] : []),
     ]
-
-    // Only add _id condition if contractId is a valid ObjectId
-    if (isValidObjectId(contractId)) {
-      queryConditions.push({ _id: contractId })
+    let contract: IRelease | null = null
+    for (const lookup of lookups) {
+      contract = await ReleaseModel.findOne(lookup).lean() as IRelease | null
+      if (contract) break
     }
-
-    // Find contract by ID or OCID
-    const contract = await ReleaseModel.findOne({
-      $or: queryConditions,
-    }).lean() as IRelease | null
 
     if (!contract) {
       throw createError({

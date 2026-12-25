@@ -187,7 +187,7 @@ function releaseTitle(doc: any): string {
  * El año en que se adjudicó una compra publicada en `year`, o `undefined` si es el mismo.
  *
  * `sourceYear` es el año de publicación. El contrato que más pesa en 2023, una carretera de $ 17.000 M, se
- * adjudicó en diciembre de 2021. Medido 2015-2026: el 3 % de las compras y el 21 % del monto.
+ * adjudicó en diciembre de 2021. Medido 2015-2026: el 4,5 % de las compras y el 21 % del monto.
  */
 export function awardedEarlier(doc: { awards?: Array<{ date?: Date | string }> }, year: number): number | undefined {
   const years = (doc.awards ?? []).flatMap(a => a.date ? [new Date(a.date).getUTCFullYear()] : []).filter(Number.isFinite)
