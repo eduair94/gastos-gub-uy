@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { knownModel } from '#shared/utils/newsletter-model'
+
 const { t, locale } = useI18n()
 const { counted } = useCounted()
 const localePath = useLocalePath()

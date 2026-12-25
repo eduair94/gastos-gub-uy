@@ -18,6 +18,8 @@
 //   node scripts/deploy-dashboard.mjs --dry-run  # build+verify+smoke only
 
 import { spawnSync, spawn } from 'node:child_process'
+import { brokenPages } from './lib/check-pages.mjs'
+import { listPageRoutes } from './lib/page-routes.mjs'
 import { isDeployBuildNode, supportsNuxt } from './node-support.mjs'
 import {
   existsSync, openSync, closeSync, writeSync, readFileSync,
@@ -464,7 +466,15 @@ async function smoke(dir) {
       if (child.exitCode !== null) return { ok: false, reason: `smoke server exited early (code ${child.exitCode})` }
       const smokeHealthPath = `${HEALTH_PATH}&__deploy_health=${encodeURIComponent(`${HEALTH_NONCE}-smoke`)}`
       const r = await probe(SMOKE_PORT, smokeHealthPath)
-      if (r.ok) return await checkSitemaps(SMOKE_PORT)
+      if (r.ok) {
+        const sitemaps = await checkSitemaps(SMOKE_PORT)
+        if (!sitemaps.ok) return sitemaps
+        const routes = listPageRoutes()
+        const broken = await brokenPages(`http://127.0.0.1:${SMOKE_PORT}`, routes)
+        if (broken.length) return { ok: false, reason: `pages answer HTTP 500: ${broken.join(', ')}` }
+        log(`${routes.filter(route => !route.session).length} pages open without HTTP 500`)
+        return { ok: true }
+      }
       last = r.reason
       await new Promise(res => setTimeout(res, 2000))
     }
