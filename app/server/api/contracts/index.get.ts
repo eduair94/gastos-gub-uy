@@ -2,6 +2,7 @@ import { createError, defineEventHandler, getQuery } from 'h3'
 import type { PipelineStage } from 'mongoose'
 import { ReleaseModel } from '../../../../shared/models/release'
 import { connectToDatabase, mongoose } from '../../utils/database'
+import { procedureTitles } from '../../utils/procedure-search'
 import { everyWordClause, identifierClause, phraseClause, planSearch, searchWords, wordClause, COMMON_WORD_LIMIT, type SearchPlan } from '../../utils/contract-search'
 import { isTimeLimitError } from '../../utils/search-contracts'
 import { createSharedCache } from '../../utils/shared-cache'
@@ -348,10 +349,27 @@ async function needsEveryWord(phrase: string, clause: Record<string, unknown>, p
 }
 
 /**
+ * Las compras que llevan ese número de procedimiento, con su adjudicación, o null si no hay ninguna.
+ * Un corte por tiempo también es null: el explorador sigue con la búsqueda por palabras.
+ */
+async function procedureClause(phrase: string): Promise<Record<string, unknown> | null> {
+  const titles = procedureTitles(phrase)
+  if (!titles) return null
+  try {
+    const ocids = await ReleaseModel.distinct('ocid', { 'tender.title': { $in: titles } }).maxTimeMS(1500)
+    return ocids.length ? { ocid: { $in: ocids } } : null
+  }
+  catch (error) {
+    if (isTimeLimitError(error)) return null
+    throw error
+  }
+}
+
+/**
  * Replaces the default text clause with the plan that fits THIS phrase.
  *
- * Returns the word to fall back to when the search walks the sort index (null when the text index
- * or the identifier leads), and whether the match now asks for every word instead of the phrase.
+ * Returns the word to fall back to when the search walks the sort index (null when the text index,
+ * the identifier or the procedure number leads), and whether the match now asks for every word instead of the phrase.
  */
 export async function applySearchPlan(filters: ContractFilters, sortField: string): Promise<{ walkWord: string | null, everyWord: boolean }> {
   const asIs = { walkWord: null, everyWord: false }
@@ -362,6 +380,13 @@ export async function applySearchPlan(filters: ContractFilters, sortField: strin
   if (identifier && await ReleaseModel.exists(identifier)) {
     filters.text = null
     filters.and.push(identifier)
+    return asIs
+  }
+
+  const procedure = await procedureClause(filters.searchPhrase)
+  if (procedure) {
+    filters.text = null
+    filters.and = filters.and.map(clause => clause === filters.searchClause ? procedure : clause)
     return asIs
   }
 

@@ -12,7 +12,8 @@
  * la frase no existe, y por eso tiene un tope corto. Hasta el 24-12-2026 iba primera: toda palabra
  * rara («pfizer») tardaba más de 5 s.
  */
-import { everyWordClause, searchWords, wordClause } from './contract-search'
+import { everyWordClause, identifierClause, searchWords, wordClause } from './contract-search'
+import { procedureTitles } from './procedure-search'
 import { safeRegex } from './query'
 
 /** Campos donde busca `/api/search`. La regex y el respaldo miran los mismos. */
@@ -66,6 +67,15 @@ export function ocidFilter(phrase: string): Record<string, unknown> | null {
   return /^ocds-[a-z0-9]+-\S+$/.test(ocid) ? { ocid } : null
 }
 
+/**
+ * Filtro de una frase que nombra la compra o al proveedor: ocid, número de compra, RUT o número de
+ * procedimiento. Todos tienen índice. Cualquier otra frase devuelve null.
+ */
+export function exactFilter(phrase: string): Record<string, unknown> | null {
+  const titles = procedureTitles(phrase)
+  return ocidFilter(phrase) ?? identifierClause(phrase) ?? (titles && { 'tender.title': { $in: titles } })
+}
+
 /** Corre una pasada. Devuelve `null` si Mongo la corta por tiempo. Cualquier otro error sube. */
 async function findWithinBudget<T>(
   find: FindContracts<T>,
@@ -89,7 +99,11 @@ export async function searchContracts<T>(
   phrase: string,
   find: FindContracts<T>,
 ): Promise<{ hits: T[], match: ContractMatch }> {
-  const byWord = await findWithinBudget(find, ocidFilter(phrase) ?? wordFilter(phrase), WORD_BUDGET_MS)
+  const exact = exactFilter(phrase)
+  const named = exact && await findWithinBudget(find, exact, WORD_BUDGET_MS)
+  if (named?.length) return { hits: named, match: 'word' }
+
+  const byWord = await findWithinBudget(find, wordFilter(phrase), WORD_BUDGET_MS)
   if (byWord?.length) return { hits: byWord, match: 'word' }
 
   const everyWord = everyWordClause(phrase)

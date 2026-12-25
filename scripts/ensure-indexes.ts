@@ -180,6 +180,14 @@ const INDEX_SPECS: IndexSpec[] = [
     rationale: 'Year + procedure-name combined filter',
   },
 
+  // «Licitación Pública 5/2021» es como el pliego, la prensa y el Tribunal de Cuentas nombran una
+  // compra. Sin índice, el título exacto recorre la colección: 4,3 s medidos el 25-12-2026.
+  {
+    name: 'tender.title_1',
+    key: { 'tender.title': 1 },
+    rationale: 'Búsqueda por número de procedimiento (app/server/utils/procedure-search.ts)',
+  },
+
   // Catalogue code (classification.id). Multikey over the awards.items array.
   // Backs the product pages and the price-reference "comparables" link, which
   // filter `awards.items.classification.id` exactly and sort by date/amount.
