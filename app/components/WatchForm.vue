@@ -45,7 +45,9 @@ const form = reactive({
 
 // --- Selected catalog nodes (resolved for display) ---
 const selected = ref<CatItem[]>([])
-function isSelected(token: string) { return form.categories.includes(token) }
+function isSelected(token: string) {
+  return form.categories.includes(token)
+}
 function addNode(item: CatItem) {
   if (isSelected(item.token)) return
   form.categories.push(item.token)
@@ -100,7 +102,10 @@ watch(searchQuery, (q) => {
   const thisSearch = ++lastSearch
   searchNotice.value = null
   searchLoading.value = false
-  if (!q || !q.trim()) { searchResults.value = []; return }
+  if (!q || !q.trim()) {
+    searchResults.value = []
+    return
+  }
   searchTimer = setTimeout(async () => {
     searchLoading.value = true
     try {
@@ -152,7 +157,9 @@ watch(() => [form.categories, form.keywords, form.keywordMode, form.minValue, fo
 onMounted(async () => {
   await loadRoot()
   if (form.categories.length) {
-    try { selected.value = (await api.categories.resolve(form.categories)).data }
+    try {
+      selected.value = (await api.categories.resolve(form.categories)).data
+    }
     catch { selected.value = form.categories.map(tk => ({ token: tk, label: tk, level: 'articulo' as const })) }
   }
   try {
@@ -182,9 +189,18 @@ const saving = ref(false)
 const error = ref('')
 async function save() {
   error.value = ''
-  if (!form.name.trim()) { error.value = t('alerts.name'); return }
-  if (!form.categories.length && !form.keywords.length) { error.value = t('alerts.needTrigger'); return }
-  if (isRangeInverted(form.minValue, form.maxValue)) { error.value = t('filters.amountInverted'); return }
+  if (!form.name.trim()) {
+    error.value = t('alerts.name')
+    return
+  }
+  if (!form.categories.length && !form.keywords.length) {
+    error.value = t('alerts.needTrigger')
+    return
+  }
+  if (isRangeInverted(form.minValue, form.maxValue)) {
+    error.value = t('filters.amountInverted')
+    return
+  }
   saving.value = true
   try {
     const payload = { ...buildPayload(), name: form.name.trim() }

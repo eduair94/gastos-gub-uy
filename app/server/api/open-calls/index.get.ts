@@ -70,7 +70,7 @@ export default defineEventHandler(async (event) => {
   // Decenas de llamados cierran a la misma hora. Sin el desempate, uno puede salir en dos páginas y otro en ninguna.
   const sort: Record<string, 1 | -1> = sortParam === 'newest'
     ? { firstSeenAt: -1, compraId: 1 }
-    : { 'tenderPeriod.endDate': 1, compraId: 1 }
+    : { 'tenderPeriod.endDate': 1, 'compraId': 1 }
 
   const match = and.length ? { $and: and } : {}
 

@@ -1133,7 +1133,6 @@ const exploreLinks = computed<NavLeaf[]>(() => {
 </template>
 
 <style scoped>
-
 /* ---- Top bar ---- */
 .topbar {
   position: sticky;

@@ -72,14 +72,18 @@ async function markAll() {
 }
 
 // Refresh when the menu opens, plus a light poll for the badge.
-watch(open, (v) => { if (v) load() })
+watch(open, (v) => {
+  if (v) load()
+})
 
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   load()
   timer = setInterval(load, 90_000)
 })
-onBeforeUnmount(() => { if (timer) clearInterval(timer) })
+onBeforeUnmount(() => {
+  if (timer) clearInterval(timer)
+})
 </script>
 
 <template>
