@@ -521,6 +521,7 @@
       "body": "Type what the state bought, or pick an agency in the filter panel."
     },
     "tooMany": "You can page through the first {shown}. Narrow the filters to reach the rest.",
+    "searchAndFilter": "Search and filter",
     "moreItems": "+{n} more item | +{n} more items",
     "histogramCount": "Contracts per year",
     "histogramValue": "Amount per year",

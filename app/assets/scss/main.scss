@@ -569,6 +569,11 @@ button.chip:disabled { cursor: default; }
   &:focus { top: var(--s-4); }
 }
 
+// Un botón de texto medía 17px de alto: con el dedo se erraba. 24px es el mínimo de WCAG 2.5.8.
+@media (pointer: coarse) {
+  :where(main) button { min-height: 24px; }
+}
+
 // `overflow` and `text-overflow` are ignored on inline boxes, so an
 // inline <a> or <span> with this class used to keep `white-space: nowrap`
 // and push the layout sideways instead of clipping. Forcing an

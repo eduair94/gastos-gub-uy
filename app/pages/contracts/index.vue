@@ -609,7 +609,7 @@ useSeo(() => ({
         <v-icon size="18">
           mdi-tune-variant
         </v-icon>
-        {{ t('common.filters') }}
+        {{ t('contracts.searchAndFilter') }}
         <span
           v-if="activeCount"
           class="railtoggle__n"
@@ -1465,6 +1465,8 @@ useSeo(() => ({
 @media (max-width: 560px) {
   .strip__figures { gap: var(--s-4); flex-wrap: wrap; }
   .strip__fig--avg { display: none; }
-  .page__head { align-items: center; }
+  /* La búsqueda vive en este panel. En un teléfono el botón va a todo el ancho y lo dice. */
+  .page__head { flex-direction: column; align-items: stretch; }
+  .railtoggle { justify-content: center; }
 }
 </style>

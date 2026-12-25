@@ -521,6 +521,7 @@
       "body": "Escribí qué compró el Estado, o elegí un organismo en el panel de filtros."
     },
     "tooMany": "Se pueden recorrer los primeros {shown}. Afiná los filtros para llegar al resto.",
+    "searchAndFilter": "Buscar y filtrar",
     "moreItems": "+{n} artículo más | +{n} artículos más",
     "histogramCount": "Contratos por año",
     "histogramValue": "Monto por año",

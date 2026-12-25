@@ -3138,6 +3138,8 @@ a.party__name:hover { text-decoration: underline; }
   justify-content: center;
   width: 13px;
   height: 13px;
+  /* The whole chip is the touch target, so the global 24px floor would only distort the circle. */
+  min-height: 0;
   padding: 0;
   /* Inherits the chip's own tone so it reads as part of the badge, not as a
      control bolted next to it. */
@@ -3149,12 +3151,8 @@ a.party__name:hover { text-decoration: underline; }
   font-weight: 700;
   line-height: 1;
   color: inherit;
-  opacity: 0.65;
   cursor: help;
 }
-
-.refcell__pos:hover .refhelp,
-.refhelp:focus-visible { opacity: 1; }
 
 .refhelp__bubble {
   position: absolute;
