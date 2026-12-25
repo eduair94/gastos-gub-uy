@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { clipSentence, contractSeoKind } from '../../app/utils/contract'
+import { clipSentence, contractIsIncome, contractSeoKind } from '../../app/utils/contract'
 import { DATASET_DESCRIPTION_MAX, DATASET_DESCRIPTION_MIN, datasetDescription, datasetLd } from '../../app/utils/dataset-ld'
 
 const APP = join(__dirname, '../../app')
@@ -25,6 +25,20 @@ for (const tag of ['tender', 'tenderUpdate', 'tenderAmendment', 'tenderCancellat
   assert.equal(contractSeoKind({ tag: [tag], awards, amount: { primaryAmount: 10 } }), 'stage', `${tag} no adjudica`)
 }
 assert.equal(contractSeoKind(null), 'stage')
+
+// Una concesión llega con el monto en negativo: la ficha publicaba «Adjudicado $ -26.399.504.206».
+assert.equal(contractIsIncome({ amount: { primaryAmount: -26_399_504_205.9 } }), true)
+assert.equal(contractIsIncome({ amount: { primaryAmount: 0 } }), false)
+assert.equal(contractIsIncome({ amount: { primaryAmount: 7715 } }), false)
+assert.equal(contractIsIncome({}), false)
+assert.equal(contractIsIncome(null), false)
+{
+  const src = readFileSync(join(APP, 'pages/contracts/[id].vue'), 'utf8')
+  assert.match(src, /isIncome \? t\('contract\.incomeAmount'\)/, 'la ficha nombra el ingreso')
+  assert.match(src, /!\(total\.amount > 0\)/, 'un total oficial de $ 0 no se publica al lado de «Sin monto»')
+  // 1.881 registros no traen organismo: el título quedaba «Objeto —  — Con la tuya».
+  assert.doesNotMatch(src, /buyer\?\.name \?\? ''/, 'ningún texto para buscadores deja el organismo vacío')
+}
 
 // El objeto cierra como frase.
 assert.equal(clipSentence('  Pintura   de aulas ', 90), 'Pintura de aulas.')

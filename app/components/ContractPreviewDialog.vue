@@ -284,6 +284,15 @@ function qtyLabel(it: { quantity?: number | null, unitName?: string }): string {
              the raw feed reported them, so this explains the gap instead
              of leaving it looking like a contradiction. -->
         <div
+          v-if="contractIsIncome(contract)"
+          class="idlg__verified"
+        >
+          <span class="tag tag--activo">{{ t('contract.incomeTotalBadge') }}</span>
+          <p class="idlg__verifiedhelp">
+            {{ t('contract.incomeTotalHelp') }}
+          </p>
+        </div>
+        <div
           v-if="verifiedOverride"
           class="idlg__verified"
         >

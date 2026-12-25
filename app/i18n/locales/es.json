@@ -623,6 +623,12 @@
     "implausibleTotalHelp": "Este monto es de 50.000 millones de pesos o más. Una compra común no llega a esa cifra: es casi seguro un error de carga en la fuente, por ejemplo un total escrito como precio unitario y multiplicado por la cantidad. La ficha oficial puede mostrar el mismo error. Los totales del sitio no suman este registro.",
     "longTermTotalBadge": "Total de 18 años",
     "longTermTotalHelp": "El registro suma 36 cuotas, que cubren los 18 años de un contrato de participación público-privada. No es gasto de un año: los totales del sitio no suman este registro.",
+    "incomeAmount": "Lo que cobra el organismo",
+    "incomeTotalBadge": "Ingreso del Estado",
+    "incomeTotalHelp": "El registro oficial trae este monto en negativo. En esta operación paga la empresa y cobra el organismo, como en una concesión, un alquiler o una venta de bienes en desuso. Los totales de gasto del sitio no lo suman.",
+    "unknownBuyer": "Un organismo sin identificar",
+    "unknownBuyerRole": "Comprador",
+    "unknownBuyerHelp": "Los datos abiertos no nombran al organismo en este registro. La ficha oficial de Compras Estatales sí puede nombrarlo.",
     "implausibleTotalLink": "Ver los registros excluidos",
     "ocid": "Identificador OCDS",
     "sections": {

@@ -100,10 +100,18 @@ const verifiedOverride = computed(() => contractVerifiedOverride(contract.value)
 // A header total no real purchase reaches (see MAX_PLAUSIBLE_RELEASE_UYU). The
 // site totals leave the release out; this flag says so on its own page.
 const implausibleAmount = computed(() => contractHasImplausibleAmount(contract.value))
-// El aviso de un total fuera de los totales: error de carga, o contrato real de muchos años.
-const excludedTotal = computed(() => isLongTermTotal(contract.value?.id)
-  ? { tone: 'tag--activo', icon: 'mdi-calendar-range', badge: 'contract.longTermTotalBadge', help: 'contract.longTermTotalHelp' }
-  : { tone: 'tag--alerta', icon: 'mdi-alert-outline', badge: 'contract.implausibleTotalBadge', help: 'contract.implausibleTotalHelp' })
+// Un monto negativo es plata que el organismo cobra. La ficha lo publica en positivo y lo dice.
+const isIncome = computed(() => contractIsIncome(contract.value))
+// El aviso de un total fuera de los totales: ingreso, contrato real de muchos años, o error de carga.
+const excludedTotal = computed(() => {
+  if (isIncome.value) {
+    return { tone: 'tag--activo', icon: 'mdi-bank-outline', badge: 'contract.incomeTotalBadge', help: 'contract.incomeTotalHelp', listed: false }
+  }
+  if (!implausibleAmount.value) return null
+  return isLongTermTotal(contract.value?.id)
+    ? { tone: 'tag--activo', icon: 'mdi-calendar-range', badge: 'contract.longTermTotalBadge', help: 'contract.longTermTotalHelp', listed: true }
+    : { tone: 'tag--alerta', icon: 'mdi-alert-outline', badge: 'contract.implausibleTotalBadge', help: 'contract.implausibleTotalHelp', listed: true }
+})
 
 // The amount restated in today's pesos — foreign converted at its own month's
 // BCU rate, then deflated to today via the Unidad Indexada (server computes it).
@@ -582,7 +590,8 @@ const taxRowsCoverAllLines = computed(() => {
 const taxBreakdown = computed<{ total: number, subtotalNet: number | null, impuestos: number | null, currency: string } | null>(() => {
   const total = compraTotal.value
   // Un monto corregido ya es el oficial. La ficha de esa compra puede repetir el error.
-  if (!total || verifiedOverride.value) return null
+  // Un total de $ 0 no informa nada, y el de un ingreso repite el signo del registro.
+  if (!total || !(total.amount > 0) || verifiedOverride.value) return null
   let subtotal = 0
   let sawAny = false
   let mixed = false
@@ -1191,7 +1200,7 @@ const SEO_SUBJECT_MAX = 90
 const seoDescription = computed(() => {
   const c = contract.value
   if (!c) return t('contract.notFound.body')
-  const buyer = c.buyer?.name ?? ''
+  const buyer = c.buyer?.name || t('contract.unknownBuyer')
   const day = formatDateLong(date.value)
   const supplier = suppliers.value[0]?.name ?? ''
   const kind = contractSeoKind(c)
@@ -1212,7 +1221,9 @@ const seoDescription = computed(() => {
 
 useSeo(() => ({
   title: contract.value
-    ? t('seo.contractDetail.title', { title: title.value, buyer: contract.value.buyer?.name ?? '' })
+    ? contract.value.buyer?.name
+      ? t('seo.contractDetail.title', { title: title.value, buyer: contract.value.buyer.name })
+      : title.value
     : t('contract.notFound.title'),
   description: seoDescription.value,
   path: `/contracts/${id.value}`,
@@ -1230,7 +1241,7 @@ useSeo(() => ({
           ...datasetLd({
             name: title.value,
             description: datasetDescription(contract.value.tender?.description, seoDescription.value),
-            creator: { '@type': 'Organization', 'name': contract.value.buyer?.name },
+            creator: { '@type': 'Organization', 'name': contract.value.buyer?.name || DATASET_SOURCE_NAME },
             identifier: contract.value.ocid,
             datePublished: date.value?.toISOString(),
             isBasedOn: officialUrl.value ?? undefined,
@@ -1306,13 +1317,13 @@ useSeo(() => ({
                      contrast against. A corrected amount is the official
                      total, taxes included. -->
                 <p class="head__moneyl">
-                  {{ taxBreakdown ? t('contract.awardedNet') : t('contract.awarded') }}
+                  {{ isIncome ? t('contract.incomeAmount') : taxBreakdown ? t('contract.awardedNet') : t('contract.awarded') }}
                 </p>
                 <!-- No decimals on the headline figures: at this size the
                      ",00" is noise on almost every contract, and the exact
                      cents remain in the per-line table below. -->
                 <MoneyAmount
-                  :amount="amount"
+                  :amount="isIncome ? Math.abs(amount!) : amount"
                   :currency="currency"
                   size="xl"
                   align="start"
@@ -1411,11 +1422,11 @@ useSeo(() => ({
               </p>
             </div>
 
-            <!-- A total no real purchase reaches. The site totals already leave
-                 it out (MAX_PLAUSIBLE_RELEASE_UYU); without this note the page
-                 presents a load error as a real figure. -->
+            <!-- A total the site totals leave out: income, a many-year contract
+                 or a figure no real purchase reaches (MAX_PLAUSIBLE_RELEASE_UYU).
+                 Without this note the page presents it as ordinary spending. -->
             <div
-              v-if="implausibleAmount"
+              v-if="excludedTotal"
               class="head__verified"
             >
               <span
@@ -1428,7 +1439,10 @@ useSeo(() => ({
               </span>
               <p class="head__verifiedhelp">
                 {{ t(excludedTotal.help) }}
-                <NuxtLink :to="localePath('/analytics/evolucion-gasto')">
+                <NuxtLink
+                  v-if="excludedTotal.listed"
+                  :to="localePath('/analytics/evolucion-gasto')"
+                >
                   {{ t('contract.implausibleTotalLink') }}
                 </NuxtLink>
               </p>
@@ -1672,6 +1686,18 @@ useSeo(() => ({
             </div>
             <div class="panel__body">
               <div class="parties">
+                <!-- 1.881 registros no nombran al organismo. La ficha oficial sí. -->
+                <div
+                  v-if="!contract.buyer?.name && !partyRoster.some(p => p.isBuyer)"
+                  class="party"
+                >
+                  <p class="party__role">
+                    {{ t('contract.unknownBuyerRole') }}
+                  </p>
+                  <p class="party__sub">
+                    {{ t('contract.unknownBuyerHelp') }}
+                  </p>
+                </div>
                 <!-- Driven by `parties[]`, the release's own roster: every
                    entry, named with the role it actually played. -->
                 <div

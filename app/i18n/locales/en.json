@@ -623,6 +623,12 @@
     "implausibleTotalHelp": "This amount is 50,000 million pesos or more. An ordinary purchase does not reach that figure: it is almost certainly a load error at the source, for example a total typed as the unit price and multiplied by the quantity. The official record can show the same error. The site totals do not add this record.",
     "longTermTotalBadge": "18-year total",
     "longTermTotalHelp": "The record adds up 36 instalments, which cover the 18 years of a public-private partnership contract. It is not one year of spending: the site totals do not include this record.",
+    "incomeAmount": "What the agency collects",
+    "incomeTotalBadge": "State income",
+    "incomeTotalHelp": "The official record carries this amount as a negative figure. Here the company pays and the agency collects, as in a concession, a lease or a sale of disused goods. The spending totals on this site do not include it.",
+    "unknownBuyer": "An unidentified agency",
+    "unknownBuyerRole": "Buyer",
+    "unknownBuyerHelp": "The open data does not name the agency on this record. The official Compras Estatales page may name it.",
     "implausibleTotalLink": "See the excluded records",
     "ocid": "OCDS identifier",
     "sections": {

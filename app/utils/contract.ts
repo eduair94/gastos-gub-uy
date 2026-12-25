@@ -188,6 +188,15 @@ export function contractHasImplausibleAmount(c?: ContractLike | null): boolean {
   return isImplausibleReleaseAmount(contractAmount(c)) && !contractVerifiedOverride(c)
 }
 
+/**
+ * El monto es plata que el organismo cobra: una concesión, un alquiler o la venta de chatarra.
+ * El 25-12-2026 hay 391 registros así, y ninguno mezcla renglones positivos y negativos.
+ * Los totales del sitio los dejan afuera (ver app/server/utils/spent-amount.ts).
+ */
+export function contractIsIncome(c?: ContractLike | null): boolean {
+  return (contractAmount(c) ?? 0) < 0
+}
+
 export function contractCurrency(c?: ContractLike | null): string {
   return c?.amount?.primaryCurrency || 'UYU'
 }

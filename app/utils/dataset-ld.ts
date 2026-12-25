@@ -10,6 +10,9 @@
 /** La licencia con la que ARCE publica los datos de compras. */
 export const OPEN_DATA_LICENSE_URL = 'https://www.gub.uy/agencia-reguladora-compras-estatales/datos-y-estadisticas/datos/licencia-datos-abiertos'
 
+/** Quién publica el registro. Firma el dataset cuando el registro no nombra al organismo. */
+export const DATASET_SOURCE_NAME = 'Agencia Reguladora de Compras Estatales (ARCE)'
+
 export const DATASET_DESCRIPTION_MIN = 50
 export const DATASET_DESCRIPTION_MAX = 5000
 
