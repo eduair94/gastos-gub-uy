@@ -156,4 +156,11 @@ watch(height, (value) => {
   .consent__actions { margin-left: 0; width: 100%; }
   .consent__btn { flex: 1; }
 }
+
+/* Letra al doble en el navegador, o un teléfono de menos de 352 px (DESIGN.md, «Large text»). */
+@media (max-width: 22rem) {
+  .consent__text { min-width: 0; }
+  .consent__link { white-space: normal; }
+  .consent__actions { flex-wrap: wrap; }
+}
 </style>

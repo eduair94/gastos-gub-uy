@@ -46,6 +46,8 @@ body {
   text-rendering: optimizeLegibility;
   // Mientras el aviso de cookies está abierto, el pie tiene que poder subir hasta verse.
   padding-bottom: var(--notice-h, 0px);
+  // Una palabra más ancha que su caja se corta. Sin esto empuja la página hacia el costado.
+  overflow-wrap: break-word;
 }
 
 // Vuetify paints its own surface colours; bind them to our tokens
@@ -259,6 +261,14 @@ h3 { font-size: var(--t-lg); letter-spacing: -0.01em; }
 .money--lg .money__rule,
 .money--xl .money__rule { height: 3px; }
 
+// Letra al doble en el navegador, o un teléfono de menos de 352 px. La cifra no se puede cortar:
+// con 8vw entra un total de doce dígitos ($ 451.175.705.547). Lo demás baja de renglón.
+@media (width <= 22rem) {
+  .money--lg .money__figure { font-size: min(var(--t-xl), 8vw); }
+  .money--xl .money__figure { font-size: min(var(--t-2xl), 8vw); }
+  .panel__head h2 { min-width: 0; }
+}
+
 // A missing amount is a fact about the data, not a blank.
 .money--none {
   color: var(--text-muted);
@@ -436,6 +446,10 @@ h3 { font-size: var(--t-lg); letter-spacing: -0.01em; }
   text-transform: uppercase;
   white-space: nowrap;
   border: 1px solid transparent;
+}
+
+@media (width <= 22rem) {
+  .tag { white-space: normal; }
 }
 
 .tag--activo  { background: color-mix(in srgb, var(--verde) 12%, transparent); color: var(--verde); border-color: color-mix(in srgb, var(--verde) 30%, transparent); }

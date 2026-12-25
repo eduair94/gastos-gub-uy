@@ -543,4 +543,9 @@ useSeo(() => ({
     text-align: left;
   }
 }
+
+/* Letra al doble en el navegador, o un teléfono de menos de 352 px (DESIGN.md, «Large text»). */
+@media (max-width: 22rem) {
+  .yearnav { flex-wrap: wrap; }
+}
 </style>

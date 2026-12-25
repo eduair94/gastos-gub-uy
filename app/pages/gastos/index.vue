@@ -867,4 +867,9 @@ useSeo(() => ({
   .rank__meta { grid-column: 1; grid-row: 2; }
   .rank__link :deep(.money) { grid-column: 2; grid-row: 1 / span 2; }
 }
+
+/* Letra al doble en el navegador, o un teléfono de menos de 352 px (DESIGN.md, «Large text»). */
+@media (max-width: 22rem) {
+  .btn { white-space: normal; }
+}
 </style>

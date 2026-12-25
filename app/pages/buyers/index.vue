@@ -433,4 +433,11 @@ useSeo(() => ({
   .toolbar__sort { margin-left: 0; }
   .toolbar__count { order: 3; }
 }
+
+/* Letra al doble en el navegador, o un teléfono de menos de 352 px (DESIGN.md, «Large text»). */
+@media (max-width: 22rem) {
+  .toolbar { flex-wrap: wrap; }
+  .toolbar__sort,
+  .toolbar__select { max-width: 100%; }
+}
 </style>

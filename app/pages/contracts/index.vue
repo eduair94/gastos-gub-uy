@@ -1503,4 +1503,11 @@ useSeo(() => ({
   .page__head { flex-direction: column; align-items: stretch; }
   .railtoggle { justify-content: center; }
 }
+
+/* Letra al doble en el navegador, o un teléfono de menos de 352 px (DESIGN.md, «Large text»). */
+@media (max-width: 22rem) {
+  .toolbar { flex-wrap: wrap; }
+  .toolbar__sort,
+  .toolbar__select { max-width: 100%; }
+}
 </style>
