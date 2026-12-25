@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDecimal } from '~/utils/money'
 /**
  * The decisive view: price flags no explanation covers.
  *
@@ -23,7 +24,7 @@ watch(page, () => {
 const { data: res, pending, error } = await useFetch<any>('/api/analytics/anomalies', {
   query: computed(() => ({
     ai: 'unexplained',
-    sortBy: 'divergence',
+    sortBy: 'severity',
     sortOrder: 'desc',
     page: page.value,
     limit: 20,
@@ -182,7 +183,12 @@ useSeo(() => ({
                   :class="a.severity === 'critical' ? 'tag--alerta' : 'tag--warn'"
                 >{{ t(`anomalies.severity.${a.severity}`) }}</span>
                 <span
-                  v-if="zScore(a)"
+                  v-if="overCeiling(a)"
+                  class="flag__z u-mono"
+                  :title="t('anomalies.zHelp')"
+                >{{ t('anomalies.ceilingBadge', { n: formatDecimal(overCeiling(a)!, overCeiling(a)! < 10 ? 1 : 0) }) }}</span>
+                <span
+                  v-else-if="zScore(a)"
                   class="flag__z u-mono"
                   :title="t('anomalies.zHelp')"
                 >{{ t('anomalies.zBadge', { z: zScore(a)!.toFixed(0) }) }}</span>

@@ -451,6 +451,29 @@ export function confidenceFromZ(absZ: number, n: number): number {
  * Returns null when the observation is not anomalous (or cannot be scored).
  */
 export function scoreUnitPrice(price: number, baseline: BaselineInput, context?: ScoringContext): ScoredFinding | null {
+  const scored = scoreByDispersion(price, baseline, context);
+  return scored && capByExcess(scored, price, baseline.p95);
+}
+
+/**
+ * Severidad máxima según cuántas veces supera el precio al techo habitual (p95).
+ *
+ * El z dice qué tan raro es un precio, no cuánto cuesta de más. En un artículo de precio muy
+ * parejo, pagar 12 % sobre el techo daba z = 89 y salía «Crítica» con el nombre de la empresa.
+ * Medido el 24-12-2026: 229 de 1.395 alertas críticas estaban a menos de 25 % del techo.
+ */
+const MAX_RANK_BY_EXCESS: ReadonlyArray<readonly [below: number, rank: number]> = [[1.25, 1], [1.5, 2], [2, 3]];
+
+function capByExcess(scored: ScoredFinding, price: number, p95: number | undefined): ScoredFinding {
+  if (!Number.isFinite(p95) || (p95 as number) <= 0) return scored;
+  const excess = price / (p95 as number);
+  const rank = MAX_RANK_BY_EXCESS.find(([below]) => excess < below)?.[1];
+  return rank !== undefined && rank < scored.severityRank
+    ? { ...scored, severity: SEVERITY_BY_RANK[rank]!, severityRank: rank }
+    : scored;
+}
+
+function scoreByDispersion(price: number, baseline: BaselineInput, context?: ScoringContext): ScoredFinding | null {
   if (!Number.isFinite(price) || price <= 0) {
     return null;
   }

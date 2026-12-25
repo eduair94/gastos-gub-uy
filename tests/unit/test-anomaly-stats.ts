@@ -494,6 +494,20 @@ console.log("\n📊 officialPrices gate (ScoringContext)");
   check("an in-range price stays unflagged with a menu present", scoreUnitPrice(150, b, { officialPrices: new Set([150]) }) === null);
 }
 
+console.log("\n📊 severity is capped by how far the price exceeds the ceiling");
+{
+  // Precio muy parejo: mediana 100, techo 110. El z es enorme con cualquier exceso.
+  const tight: BaselineInput = { n: 100, medianLn: Math.log(100), madLn: 0.002, p25: 99, p50: 100, p75: 101, p95: 110, min: 95, max: 112 };
+  const rank = (price: number) => scoreUnitPrice(price, tight)?.severityRank;
+  check("12% over the ceiling -> low, whatever its z", rank(130) === 1, `got ${rank(130)}`);
+  check("40% over -> medium", rank(154) === 2, `got ${rank(154)}`);
+  check("80% over -> high", rank(198) === 3, `got ${rank(198)}`);
+  check("double -> critical", rank(220) === 4, `got ${rank(220)}`);
+  check("the z itself is not touched", scoreUnitPrice(130, tight)!.zScore > 50);
+  const { p95: _p95, ...noCeiling } = tight;
+  check("without a known ceiling nothing is capped", scoreUnitPrice(154, noCeiling as BaselineInput)!.severityRank === 4);
+}
+
 console.log("\n=====================");
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

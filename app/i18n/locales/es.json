@@ -1229,6 +1229,7 @@
       "aboveMax": "Precio fijado por ley: supera al timbre más caro, que vale {max}."
     },
     "zBadge": "divergencia {z}",
+    "ceilingBadge": "{n} × el techo habitual",
     "zHelp": "Desvío robusto del precio unitario respecto de lo que se suele pagar por el mismo código de catálogo (comparado contra su propia referencia reciente, así que no lo afecta la inflación entre años).",
     "sort": {
       "label": "Ordenar por",
@@ -1394,7 +1395,7 @@
   "unexplained": {
     "eyebrow": "Sin explicación",
     "title": "compras que la IA no pudo explicar",
-    "lead": "Precios muy por encima de lo habitual para el mismo artículo, que ni siquiera tras la revisión con IA tienen una explicación legítima visible. Son la señal más fuerte para investigar. Ordenadas por peor divergencia de precio.",
+    "lead": "Precios por encima del techo habitual del mismo artículo, sin una explicación legítima visible tras la revisión con IA. El techo es el precio que no supera el 95 % de las compras comparables. Van primero las de mayor severidad.",
     "method": "Cada alerta la genera una detección estadística (un precio unitario que se aparta mucho del patrón de su código de catálogo) y luego una IA la revisa contra el objeto del contrato, la canasta y las características oficiales. Estas son las que quedaron sin explicación.",
     "allAlerts": "Ver todas las alertas",
     "pending": "{n} alerta todavía en revisión con IA — el número aún se está actualizando. | {n} alertas todavía en revisión con IA — el número aún se está actualizando.",
@@ -2740,7 +2741,7 @@
     },
     "unexplained": {
       "title": "Sobreprecios sin explicación — compras públicas del Uruguay",
-      "description": "Compras del Estado uruguayo pagadas muy por encima del precio habitual y que, tras una revisión con IA, no tienen explicación legítima visible."
+      "description": "Compras del Estado uruguayo pagadas por encima del techo habitual y que, tras una revisión con IA, no tienen explicación legítima visible."
     },
     "providerAnomalies": {
       "title": "Proveedores con sobreprecios sin explicación — Uruguay",

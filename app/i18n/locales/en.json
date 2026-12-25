@@ -1229,6 +1229,7 @@
       "aboveMax": "Price set by law: it exceeds the most expensive stamp, which costs {max}."
     },
     "zBadge": "divergence {z}",
+    "ceilingBadge": "{n} × the usual ceiling",
     "zHelp": "Robust deviation of the unit price from what the same catalogue code usually costs (measured against its own recent baseline, so it is not distorted by inflation between years).",
     "sort": {
       "label": "Sort by",
@@ -1394,7 +1395,7 @@
   "unexplained": {
     "eyebrow": "Unexplained",
     "title": "purchases the AI could not explain",
-    "lead": "Prices far above the norm for the same article that, even after AI review, have no visible legitimate explanation. These are the strongest lead to investigate. Ordered by worst price divergence.",
+    "lead": "Prices above the usual ceiling for the same article, with no visible legitimate explanation after AI review. The ceiling is the price that 95% of comparable purchases do not exceed. The most severe come first.",
     "method": "Each alert comes from a statistical detection (a unit price that departs sharply from its catalogue code's pattern) and is then reviewed by an AI against the contract's object, the basket and the official item characteristics. These are the ones left unexplained.",
     "allAlerts": "See all alerts",
     "pending": "{n} alert still in AI review — the number is still updating. | {n} alerts still in AI review — the number is still updating.",
@@ -2740,7 +2741,7 @@
     },
     "unexplained": {
       "title": "Unexplained overprices — Uruguay's public procurement",
-      "description": "Uruguayan state purchases paid far above the usual price that, after an AI review, have no visible legitimate explanation."
+      "description": "Uruguayan state purchases paid above the usual price ceiling that, after an AI review, have no visible legitimate explanation."
     },
     "providerAnomalies": {
       "title": "Providers with unexplained overprices — Uruguay",

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDecimal } from '~/utils/money'
 import { ANOMALY_DEFAULT_SORT, ANOMALY_RECENT_SORT_FIELD, formatAnomalySourceDate } from '~/utils/anomaly-list'
 
 const { t } = useI18n()
@@ -662,7 +663,12 @@ useSeo(() => ({
               <div class="flags__tags">
                 <span class="tag tag--alerta">{{ t(`anomalies.severity.${a.severity}`) }}</span>
                 <span
-                  v-if="zScore(a)"
+                  v-if="overCeiling(a)"
+                  class="flags__z u-mono"
+                  :title="t('anomalies.zHelp')"
+                >{{ t('anomalies.ceilingBadge', { n: formatDecimal(overCeiling(a)!, overCeiling(a)! < 10 ? 1 : 0) }) }}</span>
+                <span
+                  v-else-if="zScore(a)"
                   class="flags__z u-mono"
                   :title="t('anomalies.zHelp')"
                 >{{ t('anomalies.zBadge', { z: zScore(a)!.toFixed(0) }) }}</span>
