@@ -2871,7 +2871,51 @@
     "noteNoPage": "Este organismo no tiene página en quesabes.uy. Copiá el texto y presentalo por la vía oficial del organismo.",
     "noteIdentity": "La ley pide tu identificación, tu domicilio y una forma de contacto. Este sitio no los pide ni los guarda.",
     "noteDeadline": "El organismo tiene veinte días hábiles para contestar. Puede extender el plazo otros veinte, por escrito y con motivos.",
-    "official": "Otras vías para pedir información pública (UAIP)"
+    "official": "Otras vías para pedir información pública (UAIP)",
+    "site": {
+      "asked": "Este sitio pidió documentos de esta compra a {authority} el {date}.",
+      "sent": "El plazo para contestar vence el {date}.",
+      "answered": "El organismo contestó.",
+      "denied": "El organismo negó la información.",
+      "redirected": "El organismo derivó el pedido a otra vía.",
+      "overdue": "Venció el plazo sin respuesta.",
+      "link": "Ver el pedido"
+    }
+  },
+  "infoRequestAction": {
+    "title": "Pedido de información",
+    "loading": "Buscando el pedido…",
+    "purchase": "Compra {id}, {organism}",
+    "apply": "Confirmar",
+    "invalid": "El enlace no es válido o venció.",
+    "error": "No se pudo guardar. Probá otra vez.",
+    "already": "Esto ya estaba marcado.",
+    "notPossible": "No se puede hacer desde el estado actual.",
+    "now": "Estado: {status}.",
+    "backHome": "Volver al inicio",
+    "action": {
+      "cancel": "Vas a cancelar el pedido a {authority}. No sale.",
+      "answered": "Vas a marcar que {authority} contestó.",
+      "denied": "Vas a marcar que {authority} negó la información.",
+      "redirected": "Vas a marcar que {authority} derivó el pedido a otra vía.",
+      "extended": "Vas a marcar que {authority} pidió prórroga. Se suman veinte días hábiles.",
+      "bounced": "Vas a marcar que el correo a {authority} no llegó. Se frenan los pedidos a este organismo.",
+      "delivered": "Vas a marcar que el correo a {authority} sí salió. Empieza a correr el plazo.",
+      "overdue": "Vas a publicar que venció el plazo de {authority} sin respuesta."
+    },
+    "status": {
+      "scheduled": "programado",
+      "sending": "enviándose",
+      "sent": "enviado",
+      "needs_owner": "espera una acción tuya",
+      "answered": "contestado",
+      "denied": "negado",
+      "redirected": "derivado",
+      "overdue": "vencido sin respuesta",
+      "cancelled": "cancelado",
+      "failed": "no llegó",
+      "uncertain": "envío sin confirmar"
+    }
   },
   "leak": {
     "tag": "¿Sabés algo de esto?",

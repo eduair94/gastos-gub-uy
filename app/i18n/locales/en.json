@@ -2871,7 +2871,51 @@
     "noteNoPage": "This agency has no page on quesabes.uy. Copy the text and file it through the agency's official channel.",
     "noteIdentity": "The law asks for your identification, your address and a way to contact you. This site neither asks for them nor stores them.",
     "noteDeadline": "The agency has twenty working days to answer. It can extend the term by another twenty, in writing and with reasons.",
-    "official": "Other ways to request public information (UAIP)"
+    "official": "Other ways to request public information (UAIP)",
+    "site": {
+      "asked": "This site asked {authority} for documents of this purchase on {date}.",
+      "sent": "The term to answer ends on {date}.",
+      "answered": "The agency answered.",
+      "denied": "The agency refused the information.",
+      "redirected": "The agency sent the request to another channel.",
+      "overdue": "The term ended without an answer.",
+      "link": "See the request"
+    }
+  },
+  "infoRequestAction": {
+    "title": "Information request",
+    "loading": "Looking for the request…",
+    "purchase": "Purchase {id}, {organism}",
+    "apply": "Confirm",
+    "invalid": "The link is not valid or has expired.",
+    "error": "It could not be saved. Try again.",
+    "already": "This was already recorded.",
+    "notPossible": "This is not possible from the current status.",
+    "now": "Status: {status}.",
+    "backHome": "Back to the home page",
+    "action": {
+      "cancel": "You are about to cancel the request to {authority}. It will not be sent.",
+      "answered": "You are about to record that {authority} answered.",
+      "denied": "You are about to record that {authority} refused the information.",
+      "redirected": "You are about to record that {authority} sent the request to another channel.",
+      "extended": "You are about to record that {authority} asked for an extension. It adds twenty working days.",
+      "bounced": "You are about to record that the email to {authority} did not arrive. Requests to this agency stop.",
+      "delivered": "You are about to record that the email to {authority} was sent. The term starts to run.",
+      "overdue": "You are about to publish that the term of {authority} ended without an answer."
+    },
+    "status": {
+      "scheduled": "scheduled",
+      "sending": "being sent",
+      "sent": "sent",
+      "needs_owner": "waiting for you",
+      "answered": "answered",
+      "denied": "refused",
+      "redirected": "sent to another channel",
+      "overdue": "overdue",
+      "cancelled": "cancelled",
+      "failed": "not delivered",
+      "uncertain": "delivery not confirmed"
+    }
   },
   "leak": {
     "tag": "Do you know something about this?",

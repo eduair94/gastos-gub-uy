@@ -1,0 +1,91 @@
+/**
+ * Los enlaces firmados con los que el dueño cancela un pedido o marca la respuesta.
+ *
+ *   npx tsx tests/unit/test-info-request-action.ts
+ */
+import { type ActionStore, applyOwnerAction, describeOwnerAction } from "../../app/server/utils/info-request-action";
+import { createLinkToken } from "../../shared/alerts/link-token";
+import type { OwnerAction, RequestStatus } from "../../shared/info-requests/state";
+import type { IInfoRequest } from "../../shared/models/info_request";
+
+let failed = 0;
+function check(name: string, condition: boolean, detail: unknown = ""): void {
+  if (!condition) failed++;
+  (condition ? console.log : console.error)(`  ${condition ? "✓" : "✗"} ${name}${condition ? "" : ` -> ${JSON.stringify(detail)}`}`);
+}
+
+const SECRET = "secreto-de-prueba";
+const now = new Date("2027-02-15T15:00:00Z");
+const token = (action: string, secret = SECRET, issued = now) => createLinkToken(`id1:${action}`, secret, 3600, issued);
+
+function world(status: RequestStatus, extra: Partial<IInfoRequest> = {}) {
+  const row: IInfoRequest = {
+    authorityKey: "66", authorityName: "OSE", channel: "email", address: "a@b.test", title: "T", body: "CUERPO", status, createdAt: now,
+    purchases: [{ compraId: "7", releaseId: "adjudicacion-7", organism: "OSE", suppliers: [], officialUrl: "u", excessUyu: 1, items: [] }],
+    ...extra,
+  };
+  const w = { row, writes: 0, beforeWrite: () => {} };
+  const store: ActionStore = {
+    find: id => Promise.resolve(id === "id1" ? structuredClone(w.row) : null),
+    update: (_id, from, patch) => {
+      w.beforeWrite();
+      if (w.row.status !== from) return Promise.resolve(false);
+      Object.assign(w.row, patch);
+      w.writes++;
+      return Promise.resolve(true);
+    },
+  };
+  const act = (action: OwnerAction) => applyOwnerAction(store, token(action), SECRET, now);
+  return { w, store, act };
+}
+
+async function main() {
+  console.log("🧪 enlaces del dueño");
+  const open = world("scheduled");
+  for (const [name, t] of [["roto", "x"], ["de otra firma", token("cancel", "otra")], ["vencido", token("cancel", SECRET, new Date("2027-01-01T00:00:00Z"))], ["de una acción inventada", token("borrar")]] as const) {
+    const r = await applyOwnerAction(open.store, t, SECRET, now);
+    check(`un enlace ${name} no hace nada`, !r.ok && r.status === null && open.w.writes === 0, r);
+  }
+  check("sin secreto configurado no hay enlaces", !(await applyOwnerAction(open.store, token("cancel", ""), "", now)).ok);
+
+  const cancel = await open.act("cancel");
+  check("cancela antes de salir", cancel.ok && cancel.status === "cancelled");
+  const again = await open.act("cancel");
+  check("repetir la acción no es un error", again.ok && again.status === "cancelled" && open.w.writes === 1);
+  const late = await world("sent", { dueAt: "2027-02-12" }).act("cancel");
+  check("un pedido que ya salió no se cancela, y lo dice", !late.ok && late.status === "sent");
+
+  const race = world("scheduled");
+  race.w.beforeWrite = () => { race.w.row.status = "sending"; };
+  const lost = await race.act("cancel");
+  check("si salió en el mismo segundo, gana el envío y lo dice", !lost.ok && lost.status === "sending" && race.w.writes === 0, lost);
+
+  const reply = world("sent", { dueAt: "2027-02-12" });
+  check("marca la respuesta", (await reply.act("answered")).status === "answered");
+  check("corrige una respuesta mal marcada", (await reply.act("denied")).status === "denied");
+
+  const extension = world("sent", { dueAt: "2027-02-12", overdueNoticeAt: now });
+  await extension.act("extended");
+  const due = extension.w.row.dueAt;
+  await extension.act("extended");
+  check("la prórroga suma 20 días hábiles una vez y vuelve a avisar", due === "2027-03-12" && extension.w.row.dueAt === due && extension.w.row.overdueNoticeAt === undefined, extension.w.row);
+
+  check("no hay vencido antes de tiempo", !(await world("sent", { dueAt: "2027-02-15" }).act("overdue")).ok);
+  check("el vencido lo confirma el dueño", (await world("sent", { dueAt: "2027-02-12" }).act("overdue")).status === "overdue");
+
+  const doubt = world("uncertain", { sendingAt: new Date("2027-01-13T13:00:00Z"), lastError: "x" });
+  await doubt.act("delivered");
+  check("un dudoso que salió cuenta desde el envío", doubt.w.row.status === "sent" && doubt.w.row.dueAt === "2027-02-12" && doubt.w.row.lastError === undefined, doubt.w.row);
+  check("un rebote queda para corregir", (await world("sent", { dueAt: "2027-02-12" }).act("bounced")).status === "failed");
+
+  const view = await describeOwnerAction(world("sent", { dueAt: "2027-02-12" }).store, token("cancel"), SECRET, now);
+  check("la página sabe que ya no se puede", view?.allowed === false && view.status === "sent" && view.authorityName === "OSE", view);
+  check("la vista no muestra ni el texto ni la dirección", !/CUERPO|a@b/.test(JSON.stringify(view)));
+
+  if (failed) {
+    console.error(`\n❌ ${failed} fallas`);
+    process.exit(1);
+  }
+  console.log("\n✅ enlaces del dueño");
+}
+void main();

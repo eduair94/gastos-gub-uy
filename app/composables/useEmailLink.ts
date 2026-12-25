@@ -43,5 +43,5 @@ export function useEmailLink(send: (token: string) => Promise<boolean>) {
     }
   }
 
-  return { state, confirm }
+  return { state, confirm, token: readonly(token) }
 }
