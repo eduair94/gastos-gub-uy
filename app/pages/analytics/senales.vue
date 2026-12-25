@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { SIGNAL_FLOORS, type SignalKey } from '#shared/integrity-signals'
 import { organismLabel } from '#shared/organism-body'
+import { toQueryListParam } from '#shared/utils/query-list'
 /**
  * Señales de gestión — which organisms buy in ways worth a question.
  *

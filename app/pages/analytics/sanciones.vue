@@ -10,6 +10,7 @@
  * not be read as alleging that. What it shows is narrower and entirely factual — the State's own
  * consumer agency fined this firm, and the State keeps buying from it.
  */
+import { toQueryListParam } from '#shared/utils/query-list'
 import type { DataColumn } from '~/components/DataTable.vue'
 
 const { t } = useI18n()
