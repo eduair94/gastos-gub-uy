@@ -9,6 +9,7 @@ dotenv.config({ quiet: true });
 
 import { markFinished, markStarted, wasInterrupted } from "./jobs/lib/cron-run";
 import { DatabaseService } from "./services/database-service";
+import { alertJobFailure } from "./services/job-alert";
 import { Logger } from "./services/logger-service";
 import { ReleaseUploaderNew } from "./uploaders/release-uploader-new";
 
@@ -215,12 +216,21 @@ class CronServer {
         stdout += s;
         this.logger.info(`[${script}] ${s.trimEnd()}`);
       });
-      child.stderr?.on("data", (d) => this.logger.warn(`[${script}] ${String(d).trimEnd()}`));
+      let stderr = "";
+      child.stderr?.on("data", (d) => {
+        stderr = (stderr + String(d)).slice(-8000);
+        this.logger.warn(`[${script}] ${String(d).trimEnd()}`);
+      });
 
       child.on("error", reject);
       child.on("close", (code) => {
-        if (code === 0) resolve(stdout);
-        else reject(new Error(`${script} exited with code ${code}`));
+        if (code === 0) {
+          resolve(stdout);
+          return;
+        }
+        // Sin código, a la tarea la cortó una señal: es un deploy, no una falla.
+        if (code !== null && !isTs) void alertJobFailure(script, code, stderr);
+        reject(new Error(`${script} exited with code ${code}`));
       });
     });
   }

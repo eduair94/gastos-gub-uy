@@ -57,6 +57,7 @@ One long-running process ([cronserver.ts](cronserver.ts), pm2) schedules 19 cron
 | path | purpose |
 |---|---|
 | [services/database-service.ts](services/database-service.ts) | Thin mongoose connect/disconnect wrapper (injected into the uploaders/cronserver). Logs a redacted URI. |
+| [services/job-alert.ts](services/job-alert.ts) | Sends one Sentry event per failed cron job (non-zero exit, at most one every 12 hours per job). `runJobProcess` calls it. A job killed by a deploy sends nothing. |
 | [services/logger-service.ts](services/logger-service.ts) | `[INFO]/[WARN]/[ERROR]` console Logger used by cronserver, uploaders and several jobs. |
 | [services/mailer.ts](services/mailer.ts) | Resend behind a `Mailer` interface; `NoopMailer` when `RESEND_API_KEY` is absent. |
 | [services/cold-mailer.ts](services/cold-mailer.ts) | Separate nodemailer SMTP (`COLD_SMTP_*`) for the campaign — deliberately NOT Resend. |
