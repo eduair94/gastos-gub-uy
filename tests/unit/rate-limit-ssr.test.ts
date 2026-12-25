@@ -44,11 +44,20 @@ async function main(): Promise<void> {
 
   // 1. Subpedidos del render con la IP del visitante: pasan 300 por minuto, no 60.
   //    Con el código anterior el subpedido 61 ya daba 429.
+  const warnings: string[] = []
+  const warn = console.warn
+  console.warn = (line: string) => { warnings.push(line) }
   const internal: number[] = []
-  for (let i = 0; i < 301; i++) internal.push(await internalCall({ 'cf-connecting-ip': '203.0.113.7' }))
+  const crawler = { 'cf-connecting-ip': '203.0.113.7', 'user-agent': 'Googlebot/2.1' }
+  for (let i = 0; i < 303; i++) internal.push(await internalCall(crawler))
+  console.warn = warn
   const firstBlocked = internal.findIndex(s => s !== 200)
   assert.equal(firstBlocked, 300, `el primer subpedido limitado es el ${firstBlocked + 1}, no el 301`)
   assert.equal(internal[300], 429, 'el subpedido 301 da 429')
+
+  // Los tres rechazos dejan una sola línea, con el agente y sin la IP entera.
+  assert.equal(warnings.length, 1, 'un aviso por cliente y por minuto')
+  assert.match(warnings[0]!, /203\.0\.x\.x.*Googlebot/)
 
   // 1b. Un subpedido sin IP del visitante (un job del propio servidor) no tiene límite.
   for (let i = 0; i < 310; i++) assert.equal(await internalCall({}), 200, 'subpedido sin IP limitado')

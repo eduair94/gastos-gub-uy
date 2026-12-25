@@ -7,6 +7,8 @@ import { tooManyRequests } from '../utils/too-many-requests'
 interface ClientData {
   count: number
   resetTime: number
+  /** El primer rechazo de esta ventana ya se avisó. */
+  reported?: boolean
 }
 
 class RateLimiter {
@@ -37,6 +39,14 @@ class RateLimiter {
     }
 
     clientData.count++
+    return true
+  }
+
+  /** True una sola vez por ventana: sirve para registrar a quién se frena sin llenar el registro. */
+  firstRejection(clientId: string): boolean {
+    const clientData = this.requests.get(clientId)
+    if (!clientData || clientData.reported) return false
+    clientData.reported = true
     return true
   }
 
@@ -115,6 +125,11 @@ export function getClientId(event: any): string | null {
   return ip
 }
 
+/** Los dos primeros grupos de la IP: «66.249.x.x» o «2001:4860::». */
+function networkOf(ip: string): string {
+  return ip.includes(':') ? `${ip.split(':').slice(0, 2).join(':')}::` : `${ip.split('.').slice(0, 2).join('.')}.x.x`
+}
+
 function getRateLimiter(path: string): RateLimiter {
   // Match on the path only — a query string must not decide the limit,
   // and the route is `/api/search?q=…` with no trailing slash, so the
@@ -178,6 +193,11 @@ export default defineEventHandler(async (event) => {
   // páginas por minuto lo agotaba. El 18-12-2026 unas 8.600 páginas por día contestaron 429.
   if (isInProcessRequest(event.node.req)) {
     if (clientId !== null && !renderLimiter.isAllowed(clientId)) {
+      // Frenar a un buscador le cuesta páginas indexadas al sitio, y no hay registro de accesos que
+      // lo muestre. La IP va recortada: alcanza para reconocer la red de un rastreador.
+      if (renderLimiter.firstRejection(clientId)) {
+        console.warn(`[rate-limit] cupo de render agotado: red ${networkOf(clientId)}, agente ${(getHeader(event, 'user-agent') ?? 'sin agente').slice(0, 160)}`)
+      }
       throw tooManyRequests(event)
     }
     return
