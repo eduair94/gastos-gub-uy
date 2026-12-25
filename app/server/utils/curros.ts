@@ -108,7 +108,7 @@ export interface CurroDef {
  * ⚠️ On the money shown: the `query` isolates every contract the questioned
  * supplier billed the organism in the open data — NOT only the contracts a
  * source flagged. So the DB total is usually far larger than the reported
- * irregularity (e.g. Artigas: ~$119M billed vs ~US$3.8M questioned). Each
+ * irregularity (e.g. Artigas: ~$126M billed vs ~US$3.8M questioned). Each
  * `caveat` states this. The list deliberately excludes famous cases whose
  * contracts are outside the OCDS Compras Estatales feed (Cardama, Gas Sayago,
  * OSE Neptuno-Arazatí, the ANCAP/Sendic card + Trafigura 2010-13) — they cannot

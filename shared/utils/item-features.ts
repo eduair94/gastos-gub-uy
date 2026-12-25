@@ -118,6 +118,19 @@ export function hasStaleCurrency(
     .some(money => !!money?.currency && !releaseCurrencies.includes(money.currency))
 }
 
+/** La ficha sin los importes de otra moneda. Se muestra mientras el sitio oficial no deja releerla. */
+export function withoutForeignMoney<T extends { items?: ScrapedItem[] | undefined, total?: Money | null | undefined }>(
+  cached: T, releaseCurrencies: readonly string[],
+): T {
+  const keep = <M extends Money | null | undefined>(money: M) =>
+    money && !releaseCurrencies.includes(money.currency) ? undefined : money
+  return {
+    ...cached,
+    total: keep(cached.total) ?? null,
+    items: (cached.items ?? []).map(it => ({ ...it, netUnitPrice: keep(it.netUnitPrice), grossTotal: keep(it.grossTotal) })),
+  }
+}
+
 /** `"$ 324,80"` / `"U$S 4.201,00"` -> `{ amount, currency }`; null if unparseable. */
 function parseMoney(raw: string | null): Money | null {
   if (!raw) return null

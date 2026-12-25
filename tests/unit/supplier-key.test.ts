@@ -1,7 +1,7 @@
 /**
  * Una empresa es una sola, aunque el registro escriba su RUT de cuatro formas.
  *
- * El 24-12-2026 la serie de gasto contaba 12.138 proveedores en 2025. Eran 10.433: el feed cambió
+ * El 24-12-2026 la serie de gasto contaba 12.426 proveedores en 2025. Eran 10.581: el feed cambió
  * `R/…` por `R…` ese año. La nota diaria llamó «primera adjudicación» a una empresa con 69 registros.
  */
 import assert from 'node:assert/strict'
@@ -17,6 +17,7 @@ assert.equal(supplierKey('X/BRA83.472.803/0001-76'), supplierKey('XBRA83.472.803
 assert.notEqual(supplierKey('X/USA35-2602169'), supplierKey('X/USA35-2602160'))
 for (const id of supplierIdSpellings('X/USA35-2602169')) assert.equal(supplierKey(id), 'XUSA35-2602169')
 assert.deepEqual(supplierIdSpellings('sin forma de id'), ['sin forma de id'])
+assert.ok(supplierIdSpellings('C/25093646 ').includes('C/25093646 '), 'el espacio final del registro no se pierde')
 
 // Quien cuenta o agrupa empresas usa la clave. El `_id` crudo las parte en dos.
 const job = (file: string) => readFileSync(join(__dirname, '../../src/jobs', file), 'utf8')

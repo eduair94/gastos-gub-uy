@@ -32,9 +32,10 @@ export function supplierIdsForRut(rut: string): string[] {
  */
 export function supplierIdSpellings(id: string): string[] {
   const rut = rutFromSupplierId(id.trim())
-  if (rut) return supplierIdsForRut(rut)
   const foreign = /^([A-Z])\/?(.+)$/.exec(id.trim())
-  return foreign ? [`${foreign[1]}/${foreign[2]}`, `${foreign[1]}${foreign[2]}`] : [id]
+  const known = rut ? supplierIdsForRut(rut) : foreign ? [`${foreign[1]}/${foreign[2]}`, `${foreign[1]}${foreign[2]}`] : []
+  // El id tal como vino entra siempre: el corpus guarda algunos con un espacio al final.
+  return [...new Set([...known, id])]
 }
 
 /** Todas las grafías de una lista de `supplierId`, sin repetir. */

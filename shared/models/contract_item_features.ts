@@ -64,6 +64,8 @@ export interface IContractItemFeatures {
    */
   total?: IMoney | null;
   fetchedAt: Date;
+  /** La última vez que falló la relectura de una moneda mal leída. */
+  rereadFailedAt?: Date | undefined;
 }
 
 const MoneySchema = new Schema<IMoney>(
@@ -109,6 +111,7 @@ const ContractItemFeaturesSchema = new Schema<IContractItemFeatures>(
     source: { type: String, required: true, enum: ["adjudicacion", "llamado"] },
     total: { type: MoneySchema, default: undefined },
     fetchedAt: { type: Date, required: true, default: Date.now },
+    rereadFailedAt: { type: Date },
   },
   {
     timestamps: true,

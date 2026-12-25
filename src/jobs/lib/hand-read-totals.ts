@@ -49,10 +49,11 @@ export const HAND_READ_TOTALS: Record<string, HandReadTotal> = {
   "adjudicacion-1096752": { feedTotal: 4_590_000, total: 4_590, currency: "USD", document: "acta_1096752.PDF", basis: "cotización adjudicada" },
   "adjudicacion-1100652": { feedTotal: 5_000_596, total: 1_185.2, currency: "USD", document: "acta_1100652.pdf", basis: "dos adjudicaciones en el mismo archivo: U$S 734,20 y U$S 451" },
   "adjudicacion-1164695": { feedTotal: 183_800_139.41, total: 204_453, currency: "USD", document: "reiter_1164695.pdf", basis: "monto del procedimiento reiterado" },
-  // El feed trae el mismo precio global en pesos y en dólares, y multiplica los dos. Con dos monedas el
-  // corrector no compara solo: acá `feedTotal` es la parte en la moneda del total oficial.
+  // Las que siguen están bajo el piso de `candidateMatchStage`.
   "adjudicacion-1275699": { feedTotal: 80_880_000, total: 808_800, currency: "UYU", document: "acta_1275699.pdf", basis: "5.392 kg a $ 165 con IVA del 10 %, o sea $ 150 sin IVA" },
   "adjudicacion-1319692": { feedTotal: 48_269_377.0931, total: 383_505, currency: "UYU", document: "acta_1319692.pdf", basis: "suma de los seis montos adjudicados, con impuestos" },
+  // El feed trae el mismo precio global en pesos y en dólares, y multiplica los dos. Con dos monedas el
+  // corrector no compara solo: acá `feedTotal` es la parte en la moneda del total oficial.
   "adjudicacion-5484": { feedTotal: 53_159_750, total: 205_250, currency: "USD", basis: "total de la ficha; el feed lo multiplica por 259 validadores" },
   "adjudicacion-38858": { feedTotal: 157_500, total: 200_000, currency: "UYU", basis: "total de la ficha; el feed multiplica U$S 6.117 por 500 frascos" },
   "adjudicacion-63624": { feedTotal: 95_148_000, total: 1_585_800, currency: "UYU", basis: "total de la ficha; el feed lo multiplica por 60" },
@@ -78,6 +79,9 @@ export const RENEWALS = new Map<string, { feedTotal: number; total: number; curr
   renewals.map((id) => [`adjudicacion-${id}`, {
     feedTotal: monthly * months, total: monthly * 12, currency: "USD", original,
   }] as const)));
+
+/** Todas las compras con un total leído a mano. */
+export const HAND_READ_IDS = [...Object.keys(HAND_READ_TOTALS), ...RENEWALS.keys()];
 
 type Release = { id?: string; amount?: { totalAmounts?: unknown } };
 

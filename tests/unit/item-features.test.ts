@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { hasStaleCurrency, parseItemFeatures, parseBuyObject } from '../../shared/utils/item-features'
+import { hasStaleCurrency, parseItemFeatures, parseBuyObject, withoutForeignMoney } from '../../shared/utils/item-features'
 
 const html = `
 <p class="buy-object">Solución bicarbonatada molar</p>
@@ -33,5 +33,11 @@ assert.equal(hasStaleCurrency(old, ['UYU']), false, 'coincide con la compra')
 assert.equal(hasStaleCurrency(old, []), false, 'la compra no dice su moneda')
 assert.equal(hasStaleCurrency({ ...old, items: [], total: { amount: 1, currency: 'UYU' } }, ['USD']), true)
 assert.equal(hasStaleCurrency({ ...old, fetchedAt: '2027-01-02T00:00:00Z' }, ['PYG']), false, 'una ficha nueva no se relee en cada visita')
+
+// Mientras no se pueda releer, los guaraníes no se muestran como pesos.
+const clean = withoutForeignMoney({ total: { amount: 5, currency: 'UYU' }, items: [{ nro: 1, features: [], netUnitPrice: { amount: 1, currency: 'UYU' }, grossTotal: { amount: 2, currency: 'PYG' } }] }, ['PYG'])
+assert.equal(clean.total, null)
+assert.equal(clean.items![0]!.netUnitPrice, undefined)
+assert.deepEqual(clean.items![0]!.grossTotal, { amount: 2, currency: 'PYG' })
 
 console.log('item-features.test OK')

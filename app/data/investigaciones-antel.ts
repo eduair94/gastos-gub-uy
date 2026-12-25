@@ -68,8 +68,8 @@ export interface AntelLado {
   fuentes: AntelFuente[]
 }
 
-/** Medido el 2026-08-16 sobre los 7.582 registros de ANTEL en el corpus. */
-export const ANTEL_MEASURED_ON = '2026-08-16'
+/** Medido el 2026-12-24 sobre los 8.004 registros de ANTEL en el corpus. */
+export const ANTEL_MEASURED_ON = '2026-12-24'
 
 /** La licitación que sostiene la pieza. Todo dato de obra sale de acá. */
 export const ANTEL_FTTH = {

@@ -3,7 +3,7 @@ import { isValidObjectId } from 'mongoose'
 import { connectToDatabase } from '../../../utils/database'
 import { ContractItemFeaturesModel, ReleaseModel } from '../../../utils/models'
 import { awardUrl, compraIdFromOcid, sourceUrl } from '../../../utils/query'
-import { deduplicateItemFeatures, hasStaleCurrency, scrapeItemFeatures, type ScrapedItem } from '../../../../../shared/utils/item-features'
+import { deduplicateItemFeatures, hasStaleCurrency, scrapeItemFeatures, withoutForeignMoney, type ScrapedItem } from '../../../../../shared/utils/item-features'
 
 /**
  * Per-item "Características" scraped from the government's HTML pages.
@@ -21,6 +21,11 @@ import { deduplicateItemFeatures, hasStaleCurrency, scrapeItemFeatures, type Scr
  * `server/utils/item-features.ts`, shared with the batch endpoint and the
  * variants job.
  */
+
+/** Cuánto se espera para volver a pedir una ficha que el sitio oficial no entregó. */
+const REREAD_WAIT_MS = 24 * 3_600_000
+
+type Cached = { source: string, items: ScrapedItem[], object?: string, total?: { amount: number, currency: string } | null, fetchedAt?: Date, rereadFailedAt?: Date }
 
 export default defineEventHandler(async (event) => {
   try {
@@ -47,22 +52,26 @@ export default defineEventHandler(async (event) => {
     }
 
     const cachedOnly = getQuery(event).cached === '1'
-    const cached = await ContractItemFeaturesModel.findOne({ compraId }).lean()
+    const currencies = release.amount?.currencies ?? []
+    const stored = await ContractItemFeaturesModel.findOne({ compraId }).lean() as Cached | null
+    const stale = !!stored && hasStaleCurrency(stored, currencies)
+    // Un importe con la moneda mal leída no se muestra nunca: ni en el HTML ni si falla la relectura.
+    const cached = stored && stale ? withoutForeignMoney(stored, currencies) : stored
+    const waiting = !!stored?.rereadFailedAt && Date.now() - stored.rereadFailedAt.getTime() < REREAD_WAIT_MS
     // Serve the cache only once it has been scraped for the object AND the
     // tax-inclusive total too — both stored even as '' / null to record "we
     // looked and there was none". Entries cached before either field was
     // captured have it `undefined`; those fall through and re-scrape once to
     // backfill, then short-circuit forever after.
-    if (cached && cached.object !== undefined && cached.total !== undefined
-      && !hasStaleCurrency(cached as Parameters<typeof hasStaleCurrency>[0], release.amount?.currencies ?? [])) {
+    if (cached && stored?.object !== undefined && stored.total !== undefined && (!stale || cachedOnly || waiting)) {
       // The data is static once published; let clients and the CDN keep it.
-      setHeader(event, 'cache-control', 'public, max-age=86400')
+      setHeader(event, 'cache-control', stale ? 'no-store' : 'public, max-age=86400')
       return {
         success: true,
         data: {
           compraId,
           source: cached.source,
-          items: deduplicateItemFeatures((cached.items ?? []) as ScrapedItem[]),
+          items: deduplicateItemFeatures(cached.items ?? []),
           object: cached.object || null,
           total: cached.total ?? null,
         },
@@ -116,7 +125,10 @@ export default defineEventHandler(async (event) => {
     // reach. Report empty for this view but leave the cache unset so the next
     // view retries, instead of poisoning it with a false "no características".
     // The object is still returned when we have it — it is useful on its own.
-    if (items === null || (items.length === 0 && anyTransient)) {
+    // Con una ficha guardada, una lectura a medias tampoco sirve: el llamado no trae el total oficial y
+    // lo borraría para siempre.
+    if (items === null || (anyTransient && (items.length === 0 || cached))) {
+      if (stale) await ContractItemFeaturesModel.updateOne({ compraId }, { $set: { rereadFailedAt: new Date() } })
       // Un fallo del sitio oficial no puede quedar un día en la caché del navegador.
       setHeader(event, 'cache-control', 'no-store')
       // Re-scrape failed. If this was a backfill of an already-cached compra,
@@ -126,7 +138,7 @@ export default defineEventHandler(async (event) => {
         data: {
           compraId,
           source: cached?.source ?? source,
-          items: deduplicateItemFeatures((cached?.items ?? []) as ScrapedItem[]),
+          items: deduplicateItemFeatures(cached?.items ?? []),
           object: object ?? (cached?.object || null),
           total: total ?? (cached?.total ?? null),
           transient: true,

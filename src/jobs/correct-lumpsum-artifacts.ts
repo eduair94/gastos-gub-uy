@@ -73,7 +73,7 @@ import {
   type OfficialTotalCheck,
 } from "./lib/lumpsum-candidates";
 import { createSiteReader } from "./lib/comprasestatales-reader";
-import { handReadTotal } from "./lib/hand-read-totals";
+import { HAND_READ_IDS, handReadTotal } from "./lib/hand-read-totals";
 import { loadChecks, readStatedTotal } from "./lib/stated-resolution";
 import { STATED_RATIO_MIN } from "./lib/stated-total";
 
@@ -213,7 +213,10 @@ async function main(): Promise<void> {
   console.log(`🧾 Correcting lump-sum total artifacts${commit ? "" : "  (DRY RUN)"}`);
   await connectToDatabase();
 
-  const filter: Record<string, unknown> = only ? { id: only } : candidateMatchStage();
+  const filter: Record<string, unknown> = only ? { id: only } : {
+    // Un total leído a mano se aplica aunque la compra esté bajo el piso.
+    $or: [candidateMatchStage(), { id: { $in: HAND_READ_IDS }, "amount.verifiedOverride": { $exists: false } }],
+  };
   const pool = (await ReleaseModel
     .find(filter, { id: 1, ocid: 1, date: 1, tag: 1, amount: 1, "awards.documents": 1, "awards.suppliers.id": 1, "awards.items.unit.value.amount": 1, "awards.items.quantity": 1 })
     .sort({ "amount.primaryAmount": -1 })

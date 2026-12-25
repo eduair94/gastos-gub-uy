@@ -74,6 +74,14 @@ function check(label: string, got: number, want: number, tol = 1e-6): void {
   console.log(`${ok ? '  ok  ' : '  FAIL'} ${label.padEnd(52)} base=${g.toLocaleString('en-US')}  módulo=${want.toLocaleString('en-US')}`)
 }
 
+/** Un porcentaje se publica con uno o dos decimales: el valor medido tiene que redondear a ese. */
+function checkShare(label: string, got: number, want: number): void {
+  const decimals = String(want).split('.')[1]?.length ?? 0
+  const ok = Math.abs(got - want) <= 0.5 * 10 ** -Math.max(1, decimals) + 1e-9
+  if (!ok) failures++
+  console.log(`${ok ? '  ok  ' : '  FAIL'} ${label.padEnd(52)} base=${got.toFixed(3)}  módulo=${want}`)
+}
+
 /** Igualdad exacta para conteos: un contrato de más no es un redondeo. */
 function checkInt(label: string, got: number, want: number): void {
   const ok = got === want
@@ -170,8 +178,8 @@ async function main() {
     const y2025 = window(2025)
     check(`${b.key} · pauta ejercicio 2024`, y2024, p.pauta2024)
     check(`${b.key} · pauta ejercicio 2025`, y2025, p.pauta2025)
-    check(`${b.key} · % del ingreso 2024`, (y2024 / b.ingresos2024) * 100, p.share2024, 2e-3)
-    check(`${b.key} · % del ingreso 2025`, (y2025 / b.ingresos2025) * 100, p.share2025, 2e-3)
+    checkShare(`${b.key} · % del ingreso 2024`, (y2024 / b.ingresos2024) * 100, p.share2024)
+    checkShare(`${b.key} · % del ingreso 2025`, (y2025 / b.ingresos2025) * 100, p.share2025)
     check(`${b.key} · total nominal`, total, p.totalNominal)
     checkInt(`${b.key} · contratos`, ocids.size, p.contratos)
     checkInt(`${b.key} · compradores`, buyers.size, p.compradores)
@@ -230,7 +238,7 @@ async function main() {
     for (const row of TURISMO_REPARTO) {
       const got = here.find(r => sameSupplier(r._id.s, supplierOf[row.key]!))?.v ?? 0
       check(`${ocid} · ${row.key}`, got, row.value)
-      check(`${ocid} · ${row.key} · parte`, (got / total) * 100, row.share, 5e-3)
+      checkShare(`${ocid} · ${row.key} · parte`, (got / total) * 100, row.share)
     }
   }
 
@@ -313,7 +321,7 @@ async function main() {
     if (!acc) { failures++; console.log(`  FAIL serie de clase ${row.year} · sin datos en la base`); continue }
     check(`clase ${row.year} · toda la pauta`, acc.clase, row.clase, 1e-3)
     check(`clase ${row.year} · a los canales`, acc.canales, row.canales, 1e-3)
-    check(`clase ${row.year} · parte`, (acc.nomCanales / (acc.nomClase || 1)) * 100, row.share, 5e-2)
+    checkShare(`clase ${row.year} · parte`, (acc.nomCanales / (acc.nomClase || 1)) * 100, row.share)
     checkInt(`clase ${row.year} · adjudicaciones`, acc.oc.size, row.contratos)
   }
   const pico = perYear.get(CAIDA.anioPico)!
