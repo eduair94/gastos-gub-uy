@@ -3,7 +3,7 @@ import { isValidObjectId } from 'mongoose'
 import { connectToDatabase } from '../../../utils/database'
 import { ContractItemFeaturesModel, ReleaseModel } from '../../../utils/models'
 import { awardUrl, compraIdFromOcid, sourceUrl } from '../../../utils/query'
-import { deduplicateItemFeatures, scrapeItemFeatures, type ScrapedItem } from '../../../../../shared/utils/item-features'
+import { deduplicateItemFeatures, hasStaleCurrency, scrapeItemFeatures, type ScrapedItem } from '../../../../../shared/utils/item-features'
 
 /**
  * Per-item "Características" scraped from the government's HTML pages.
@@ -38,8 +38,8 @@ export default defineEventHandler(async (event) => {
     if (isValidObjectId(contractId)) queryConditions.push({ _id: contractId })
 
     const release = await ReleaseModel.findOne({ $or: queryConditions })
-      .select('ocid tag awards')
-      .lean() as { ocid?: string, tag?: string[], awards?: unknown[] } | null
+      .select('ocid tag awards amount.currencies')
+      .lean() as { ocid?: string, tag?: string[], awards?: unknown[], amount?: { currencies?: string[] } } | null
 
     const compraId = compraIdFromOcid(release?.ocid)
     if (!release || !compraId) {
@@ -53,7 +53,8 @@ export default defineEventHandler(async (event) => {
     // looked and there was none". Entries cached before either field was
     // captured have it `undefined`; those fall through and re-scrape once to
     // backfill, then short-circuit forever after.
-    if (cached && cached.object !== undefined && cached.total !== undefined) {
+    if (cached && cached.object !== undefined && cached.total !== undefined
+      && !hasStaleCurrency(cached as Parameters<typeof hasStaleCurrency>[0], release.amount?.currencies ?? [])) {
       // The data is static once published; let clients and the CDN keep it.
       setHeader(event, 'cache-control', 'public, max-age=86400')
       return {

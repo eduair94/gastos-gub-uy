@@ -102,6 +102,22 @@ function sliceStrong(slice: string, label: string): string | null {
   return m ? m[1]! : null
 }
 
+/** Hasta este día el lector tomaba por pesos una sigla que no conocía: guaraníes, dólar billete. */
+const CURRENCY_READER_FIXED_ON = new Date('2026-12-25T03:00:00Z')
+
+/**
+ * Si una ficha guardada tiene la moneda mal leída: es de antes del arreglo y su moneda no está entre las
+ * de la compra. Esa ficha se vuelve a leer. Una ficha nueva se usa siempre, aunque no coincida.
+ */
+export function hasStaleCurrency(
+  cached: { fetchedAt?: Date | string | undefined, items?: Array<{ netUnitPrice?: Money | undefined, grossTotal?: Money | undefined }> | undefined, total?: Money | null | undefined },
+  releaseCurrencies: readonly string[],
+): boolean {
+  if (!releaseCurrencies.length || !cached.fetchedAt || new Date(cached.fetchedAt) >= CURRENCY_READER_FIXED_ON) return false
+  return [cached.total, ...(cached.items ?? []).flatMap(it => [it.netUnitPrice, it.grossTotal])]
+    .some(money => !!money?.currency && !releaseCurrencies.includes(money.currency))
+}
+
 /** `"$ 324,80"` / `"U$S 4.201,00"` -> `{ amount, currency }`; null if unparseable. */
 function parseMoney(raw: string | null): Money | null {
   if (!raw) return null

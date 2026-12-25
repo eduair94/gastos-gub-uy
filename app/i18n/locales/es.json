@@ -263,7 +263,7 @@
     },
     "suppliers": {
       "title": "Quién recibe la plata",
-      "help": "Los proveedores que más cobraron del Estado. Importadores de combustible e imprentas encabezan la lista."
+      "help": "Los proveedores con más monto adjudicado en todo el registro. Un contrato de varios años suma entero."
     },
     "buyers": {
       "title": "Quién la gasta",

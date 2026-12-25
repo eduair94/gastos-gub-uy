@@ -263,7 +263,7 @@
     },
     "suppliers": {
       "title": "Who gets the money",
-      "help": "The suppliers that were paid the most by the state. Fuel importers and printers lead the list."
+      "help": "The suppliers with the highest awarded amount in the whole record. A multi-year contract counts in full."
     },
     "buyers": {
       "title": "Who spends it",

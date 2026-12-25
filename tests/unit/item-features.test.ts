@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { parseItemFeatures, parseBuyObject } from '../../shared/utils/item-features'
+import { hasStaleCurrency, parseItemFeatures, parseBuyObject } from '../../shared/utils/item-features'
 
 const html = `
 <p class="buy-object">Solución bicarbonatada molar</p>
@@ -26,4 +26,12 @@ assert.equal(f['Presentación'], 'CAJA', 'presentación decoded')
 assert.equal(items[0]!.features.length, 4, 'repeated award tables are deduplicated')
 assert.equal(items[0]!.variation, '72 ENVASES 100 ML', 'variación')
 assert.equal(parseBuyObject(html), 'Solución bicarbonatada molar', 'object')
+// Una ficha guardada antes del arreglo puede decir «$ 9.900.000» por una compra en guaraníes (432064).
+const old = { fetchedAt: '2026-08-07T18:31:19Z', items: [{ grossTotal: { amount: 9_900_000, currency: 'UYU' } }] }
+assert.equal(hasStaleCurrency(old, ['PYG']), true, 'se vuelve a leer')
+assert.equal(hasStaleCurrency(old, ['UYU']), false, 'coincide con la compra')
+assert.equal(hasStaleCurrency(old, []), false, 'la compra no dice su moneda')
+assert.equal(hasStaleCurrency({ ...old, items: [], total: { amount: 1, currency: 'UYU' } }, ['USD']), true)
+assert.equal(hasStaleCurrency({ ...old, fetchedAt: '2027-01-02T00:00:00Z' }, ['PYG']), false, 'una ficha nueva no se relee en cada visita')
+
 console.log('item-features.test OK')
