@@ -59,7 +59,7 @@ interface TrendYear {
   priceQuantity: null | { quantity: number, price: number, matchedDelta: number, matchedTotal: number, coverage: number, codes: number, droppedCodes: number }
   topBuyers: Array<{ key: string, label: string, delta: number, share: number, current: number, previous: number }>
   topCategories: Array<{ key: string, label: string, delta: number, share: number, current: number, previous: number }>
-  events: Array<{ releaseId: string, ocid: string, title: string, buyerName: string, supplierName: string, nominalUyu: number, share: number | null }>
+  events: Array<{ releaseId: string, ocid: string, title: string, buyerName: string, supplierName: string, nominalUyu: number, share: number | null, awardedYear?: number }>
   narrativeEs: string
   narrativeEn: string
 }
@@ -615,6 +615,8 @@ useSeo(() => ({
                 <p class="ev-event__meta">
                   {{ e.buyerName }}<template v-if="e.supplierName">
                     → {{ e.supplierName }}
+                  </template><template v-if="e.awardedYear">
+                    · {{ t('evolucion.events.awardedIn', { year: e.awardedYear }) }}
                   </template>
                 </p>
               </div>
@@ -742,6 +744,10 @@ useSeo(() => ({
             {{ t('evolucion.method.title') }}
           </h2>
           <dl class="ev-method__dl">
+            <div>
+              <dt>{{ t('evolucion.method.year') }}</dt>
+              <dd>{{ t('evolucion.method.yearBody') }}</dd>
+            </div>
             <div>
               <dt>{{ t('evolucion.method.deflator') }}</dt>
               <dd>{{ t('evolucion.method.deflatorBody') }}</dd>

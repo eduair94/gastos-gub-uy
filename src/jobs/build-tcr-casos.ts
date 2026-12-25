@@ -26,6 +26,7 @@ import { connectToDatabase, disconnectFromDatabase } from '../../shared/connecti
 import { DerivedCasoModel } from '../../shared/models/derived_caso'
 import { ReleaseModel } from '../../shared/models/release'
 import { TcrResolutionModel } from '../../shared/models/tcr_resolution'
+import { inYearsEn, inYearsEs } from './lib/period-text'
 
 process.env.MONGO_SOCKET_TIMEOUT_MS = process.env.MONGO_SOCKET_TIMEOUT_MS ?? '600000'
 
@@ -123,10 +124,10 @@ function buildCompra(ocid: string, rows: Res[]): CasoDef {
   const veces = rows.length
   // Que el Tribunal vuelva sobre la misma compra varias veces es, en sí, el dato.
   const repeticion = veces > 1
-    ? ` El Tribunal volvió sobre esta misma compra ${veces} veces, entre ${per}.`
+    ? ` El Tribunal volvió sobre esta misma compra ${veces} veces, ${inYearsEs(per)}.`
     : ''
   const repeticionEn = veces > 1
-    ? ` The Court returned to this same purchase ${veces} times, between ${per}.`
+    ? ` The Court returned to this same purchase ${veces} times, ${inYearsEn(per)}.`
     : ''
   const es: CasoText = {
     title: `${organism}: el Tribunal de Cuentas miró la ${titulo}`,
@@ -172,7 +173,7 @@ function buildOrganismo(organism: string, rows: Res[]): CasoDef {
   const es: CasoText = {
     title: `${organism}: ${compras} compras que pasaron por el Tribunal de Cuentas`,
     dek: `El auditor del propio Estado se pronunció sobre ${compras} compras de este organismo, en ${rows.length} resoluciones.`,
-    contexto: `El Tribunal de Cuentas interviene el gasto antes de que se pague, y publica una ficha por resolución. Atando el llamado que cada resolución nombra con el título que guarda el corpus de Compras Estatales, ${compras} compras de ${organism} quedaron identificadas, entre ${per}.`,
+    contexto: `El Tribunal de Cuentas interviene el gasto antes de que se pague, y publica una ficha por resolución. Atando el llamado que cada resolución nombra con el título que guarda el corpus de Compras Estatales, ${compras} compras de ${organism} quedaron identificadas, ${inYearsEs(per)}.`,
     hallazgo: `${rows.length} resoluciones sobre ${compras} compras. Las materias que más aparecen son: ${materias.slice(0, 3).join('; ') || 'no declaradas'}.`,
     statusNote: `El recorrido del archivo del Tribunal cubre hasta ahora los identificadores 36.251 a 44.205, así que este conteo es un piso y no el total histórico.`,
     porQueImporta: `Un organismo que aparece muchas veces en el archivo del Tribunal es un organismo cuyo gasto se frenó muchas veces para revisarlo.`,
@@ -181,7 +182,7 @@ function buildOrganismo(organism: string, rows: Res[]): CasoDef {
   const en: CasoText = {
     title: `${organism}: ${compras} purchases that went through the Court of Auditors`,
     dek: `The state's own auditor ruled on ${compras} of this body's purchases, across ${rows.length} resolutions.`,
-    contexto: `The Court of Auditors reviews spending before it is paid and publishes one record per resolution. By tying the tender each resolution names to the title stored in the state procurement corpus, ${compras} purchases by ${organism} were identified, between ${per}.`,
+    contexto: `The Court of Auditors reviews spending before it is paid and publishes one record per resolution. By tying the tender each resolution names to the title stored in the state procurement corpus, ${compras} purchases by ${organism} were identified, ${inYearsEn(per)}.`,
     hallazgo: `${rows.length} resolutions covering ${compras} purchases. The most frequent subjects are: ${materias.slice(0, 3).join('; ') || 'not stated'}.`,
     statusNote: `The archive walk currently covers identifiers 36,251 to 44,205, so this count is a floor, not the historical total.`,
     porQueImporta: `A body that appears often in the Court's archive is a body whose spending was halted for review often.`,

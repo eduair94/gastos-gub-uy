@@ -1476,7 +1476,7 @@
     "buyers": "Organismos",
     "suppliers": "Proveedores",
     "pctGdp": "Del PIB",
-    "basis": "Cada monto se convierte al tipo de cambio de su propio mes y se deflacta con la Unidad Indexada del BCU. La serie mide compras publicadas como datos abiertos, no el presupuesto nacional.",
+    "basis": "Cada monto se convierte al tipo de cambio de su propio mes y se deflacta con la Unidad Indexada del BCU. La serie mide compras publicadas como datos abiertos, no el presupuesto nacional. El año es el de publicación: entre 2015 y 2026, el 21 % del monto corresponde a compras adjudicadas en un año anterior.",
     "compareAll": "Comparar todos los años",
     "notFound": {
       "title": "No tenemos ese año",
@@ -1657,6 +1657,7 @@
       "title": "Los contratos más grandes de {year}",
       "help": "Cuando un solo contrato pesa una fracción grande del cambio del año, el año no subió: subió ese contrato.",
       "share": "{pct} del cambio real",
+      "awardedIn": "Adjudicado en {year}",
       "untitled": "Sin descripción en el registro"
     },
     "coverage": {
@@ -1686,6 +1687,8 @@
     },
     "method": {
       "title": "Método",
+      "year": "Año",
+      "yearBody": "El de publicación en Compras Estatales. Algunas compras se publican después de adjudicarse: entre 2015 y 2026 son el 3 % de las compras y el 21 % del monto. La ficha de cada compra muestra las dos fechas.",
       "deflator": "Deflactor",
       "deflatorBody": "Unidad Indexada del BCU, promedio mensual. Es la unidad que el propio BCU ajusta con el IPC, así que no hay año base que se desactualice.",
       "fx": "Tipo de cambio",

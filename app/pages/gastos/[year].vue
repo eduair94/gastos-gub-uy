@@ -274,7 +274,9 @@ useSeo(() => ({
               {{ e.title || t('evolucion.events.untitled') }}
             </NuxtLink>
             <span class="events__m">
-              {{ e.buyerName }} · {{ e.supplierName }}
+              {{ e.buyerName }} · {{ e.supplierName }}<template v-if="e.awardedYear">
+                · {{ t('evolucion.events.awardedIn', { year: e.awardedYear }) }}
+              </template>
             </span>
             <span class="events__v">
               <MoneyAmount

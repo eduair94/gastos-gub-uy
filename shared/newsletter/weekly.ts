@@ -120,7 +120,7 @@ export function renderNewsletterMail(
   const topicsHtml = (issue.topicHighlights ?? []).length
     ? `<h2 style="font-size:18px;margin:28px 0 10px">Temas de gasto</h2>`
       + (issue.topicHighlights ?? []).map(topic => `
-      <p style="line-height:1.6;margin:0 0 6px"><strong>${escapeHtml(topic.label)}</strong>: ${topic.newContracts} contrato(s) visibles por primera vez esta semana${topic.newTotalUyu > 0 ? `, ${escapeHtml(formatUyu(topic.newTotalUyu))} con monto cargado` : ""}.</p>
+      <p style="line-height:1.6;margin:0 0 6px"><strong>${escapeHtml(topic.label)}</strong>: ${topic.newContracts} ${topic.newContracts === 1 ? "contrato visible" : "contratos visibles"} por primera vez esta semana${topic.newTotalUyu > 0 ? `, ${escapeHtml(formatUyu(topic.newTotalUyu))} con monto cargado` : ""}.</p>
       <ul style="padding-left:22px;margin:0 0 16px">${topic.items.map(item => `
         <li style="margin:0 0 8px"><span style="color:#0f2233">${escapeHtml(item.title)}</span><br>
         <span style="color:#596b76">${escapeHtml(item.buyerName ?? "Organismo no informado")}${item.hasAmount ? ` · ${escapeHtml(formatUyu(item.amountUyu))}` : " · sin monto en el feed"}</span></li>`).join("")}</ul>
@@ -153,7 +153,7 @@ export function renderNewsletterMail(
     .map(e => `${e.rank}. ${e.title} — ${formatUyu(e.amountUyu)}`)
     .join("\n");
   const topicLines = (issue.topicHighlights ?? []).map(topic =>
-    `${topic.label}: ${topic.newContracts} contrato(s) visibles por primera vez esta semana`
+    `${topic.label}: ${topic.newContracts} ${topic.newContracts === 1 ? "contrato visible" : "contratos visibles"} por primera vez esta semana`
     + `${topic.newTotalUyu > 0 ? `, ${formatUyu(topic.newTotalUyu)} con monto` : ""}.`,
   );
   const topicsText = topicLines.length ? `\n\nTEMAS DE GASTO\n${topicLines.join("\n")}` : "";

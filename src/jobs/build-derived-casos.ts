@@ -31,6 +31,7 @@ import { connectToDatabase, disconnectFromDatabase } from '../../shared/connecti
 import { DerivedCasoModel } from '../../shared/models/derived_caso'
 import { ReiteracionDocModel } from '../../shared/models/reiteracion_doc'
 import { organismLabel } from '../../shared/organism-body'
+import { inYearsEn, inYearsEs } from './lib/period-text'
 import { withCurrentAmounts, type WithCurrentAmount } from './lib/reiterated-amounts'
 
 process.env.MONGO_SOCKET_TIMEOUT_MS = process.env.MONGO_SOCKET_TIMEOUT_MS ?? '600000'
@@ -107,6 +108,8 @@ function moneyEn(uyu: number): string {
   if (uyu >= 1e6) return `$${(uyu / 1e6).toFixed(1)} million`
   return `$${Math.round(uyu).toLocaleString('en-US')}`
 }
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 function period(years: (number | null)[]): string {
   const ys = years.filter((y): y is number => Boolean(y)).sort((a, b) => a - b)
@@ -204,7 +207,7 @@ function buildOrganismo(buyerId: string, buyerName: string, rows: Row[], nameIsS
   const es: CasoText = {
     title: `${organism}: ${rows.length} compras observadas y autorizadas igual`,
     dek: `El Tribunal de Cuentas observó ${rows.length} compras de este organismo. El organismo reiteró el gasto.`,
-    contexto: `Cuando el Tribunal de Cuentas observa un gasto, el organismo puede reiterarlo y ejecutarlo bajo su responsabilidad. Cada reiteración deja un documento en el portal de Compras Estatales. En este corpus, ${organism} tiene ${rows.length} compras con ese documento, entre ${per}.${desambigua}`,
+    contexto: `Cuando el Tribunal de Cuentas observa un gasto, el organismo puede reiterarlo y ejecutarlo bajo su responsabilidad. Cada reiteración deja un documento en el portal de Compras Estatales. En este corpus, ${organism} tiene ${rows.length} compras con ese documento, ${inYearsEs(per)}.${desambigua}`,
     hallazgo: `Las ${rows.length} compras suman ${money(total)} en valores normalizados a pesos uruguayos. ${reason.es}${arts.es}`,
     statusNote: `Cifra medida sobre el corpus el día que corrió el armador. El documento de cada compra se enlaza en las fuentes.`,
     porQueImporta: `Una observación del Tribunal de Cuentas es el aviso del auditor del propio Estado. Reiterar el gasto es la decisión de gastar igual. Con qué frecuencia un organismo toma esa decisión dice algo sobre cómo administra.`,
@@ -213,7 +216,7 @@ function buildOrganismo(buyerId: string, buyerName: string, rows: Row[], nameIsS
   const en: CasoText = {
     title: `${organism}: ${rows.length} purchases objected to and authorised anyway`,
     dek: `The Court of Auditors objected to ${rows.length} of this body's purchases. The body overrode the objection.`,
-    contexto: `When the Court of Auditors objects to a spending commitment, the body may reiterate it and execute it under its own responsibility. Each override leaves a document on the state procurement portal. In this corpus, ${organism} has ${rows.length} purchases carrying that document, between ${per}.${desambiguaEn}`,
+    contexto: `When the Court of Auditors objects to a spending commitment, the body may reiterate it and execute it under its own responsibility. Each override leaves a document on the state procurement portal. In this corpus, ${organism} has ${rows.length} purchases carrying that document, ${inYearsEn(per)}.${desambiguaEn}`,
     hallazgo: `The ${rows.length} purchases add up to ${moneyEn(total)} in Uruguayan pesos, normalised. ${reason.en}${arts.en}`,
     statusNote: `Figure measured against the corpus on the day the builder ran. Each purchase's document is linked in the sources.`,
     porQueImporta: `An objection from the Court of Auditors is a warning from the state's own auditor. Overriding it is a decision to spend regardless. How often a body takes that decision says something about how it is run.`,
@@ -266,7 +269,7 @@ function buildProveedor(supplierIds: string[], name: string, rows: Row[]): CasoD
   const es: CasoText = {
     title: `${name}: ${rows.length} compras autorizadas pese a una observación`,
     dek: `El Tribunal de Cuentas observó ${rows.length} compras a esta empresa. Los organismos reiteraron el gasto.${aclaracion}`,
-    contexto: `Esta ficha mira el mismo hecho desde el lado del proveedor. Agrupa por RUT y no por nombre, porque el corpus guarda la misma empresa con más de una grafía. Entre ${per}, ${organisms.length} organismo(s) reiteraron gastos observados en compras a ${name}.`,
+    contexto: `Esta ficha mira el mismo hecho desde el lado del proveedor. Agrupa por RUT y no por nombre, porque el corpus guarda la misma empresa con más de una grafía. ${capitalize(inYearsEs(per))}, ${organisms.length === 1 ? '1 organismo reiteró' : `${organisms.length} organismos reiteraron`} gastos observados en compras a ${name}.`,
     hallazgo: `${total ? `En las ${rows.length} compras, la empresa ganó ${money(total)} en pesos uruguayos normalizados.` : 'El registro no publica un monto utilizable para estas compras.'} ${reason.es}`,
     statusNote: `Cifra medida sobre el corpus el día que corrió el armador.`,
     porQueImporta: `La observación la recibe el organismo que compra, no la empresa que vende. Ver la lista por proveedor muestra en qué contrataciones se repite la decisión de gastar igual.`,
@@ -275,7 +278,7 @@ function buildProveedor(supplierIds: string[], name: string, rows: Row[]): CasoD
   const en: CasoText = {
     title: `${name}: ${rows.length} purchases authorised over an objection`,
     dek: `The Court of Auditors objected to ${rows.length} purchases from this company. The buying bodies overrode the objection.${aclaracionEn}`,
-    contexto: `This file looks at the same fact from the supplier's side. It groups by tax id, not by name, because the corpus stores the same company under more than one spelling. Between ${per}, ${organisms.length} body/bodies overrode objections on purchases from ${name}.`,
+    contexto: `This file looks at the same fact from the supplier's side. It groups by tax id, not by name, because the corpus stores the same company under more than one spelling. ${capitalize(inYearsEn(per))}, ${organisms.length === 1 ? '1 body' : `${organisms.length} bodies`} overrode objections on purchases from ${name}.`,
     hallazgo: `${total ? `Across the ${rows.length} purchases the company won ${moneyEn(total)} in normalised Uruguayan pesos.` : 'The record publishes no usable amount for these purchases.'} ${reason.en}`,
     statusNote: `Figure measured against the corpus on the day the builder ran.`,
     porQueImporta: `The objection lands on the buying body, not on the selling company. Listing by supplier shows which contracting relationships repeat the decision to spend regardless.`,
@@ -310,7 +313,7 @@ function buildCausal(causal: string, rows: Row[]): CasoDef {
     title: `«${causal}»: el motivo detrás de ${rows.length} gastos reiterados`,
     dek: `${rows.length} compras de ${organisms.length} organismos llevan la misma causal escrita en su resolución de reiteración.`,
     contexto: `Cada resolución de reiteración declara por qué el Tribunal de Cuentas observó el gasto. Agrupando por esa frase se ve qué falla se repite en todo el Estado, y no dentro de un organismo solo.`,
-    hallazgo: `${rows.length} compras, ${money(total)} en pesos normalizados, entre ${per}. Los organismos alcanzados son ${organisms.slice(0, 6).join('; ')}${organisms.length > 6 ? ' y otros' : ''}.${arts.es}`,
+    hallazgo: `${rows.length} compras, ${money(total)} en pesos normalizados, ${inYearsEs(per)}. Los organismos alcanzados son ${organisms.slice(0, 6).join('; ')}${organisms.length > 6 ? ' y otros' : ''}.${arts.es}`,
     statusNote: `La causal se lee textual del documento. Sólo entran las compras cuyo documento trae capa de texto.`,
     porQueImporta: `Una causal que se repite en decenas de compras y en varios organismos no es un descuido puntual. Es un patrón, y un patrón se puede corregir.`,
     caveat: `${TOCAF_ES} Las compras cuyo documento es un escaneo sin texto no entran en este conteo, así que el número es un piso y no un total.`,
@@ -319,7 +322,7 @@ function buildCausal(causal: string, rows: Row[]): CasoDef {
     title: `"${causal}": the reason behind ${rows.length} overridden spends`,
     dek: `${rows.length} purchases across ${organisms.length} bodies carry the same stated reason in their override resolution.`,
     contexto: `Every override resolution states why the Court of Auditors objected. Grouping by that phrase shows which failure repeats across the state rather than inside a single body.`,
-    hallazgo: `${rows.length} purchases, ${moneyEn(total)} in normalised pesos, between ${per}.${arts.en}`,
+    hallazgo: `${rows.length} purchases, ${moneyEn(total)} in normalised pesos, ${inYearsEn(per)}.${arts.en}`,
     statusNote: `The reason is quoted verbatim from the document. Only purchases whose document carries a text layer are counted.`,
     porQueImporta: `A reason that repeats across dozens of purchases and several bodies is not an isolated slip. It is a pattern, and a pattern can be fixed.`,
     caveat: `${TOCAF_EN} Purchases whose document is a scan with no text layer are excluded, so this number is a floor, not a total.`,
@@ -359,7 +362,7 @@ function buildCompra(r: Row): CasoDef {
   const es: CasoText = {
     title: `${comprador}: ${money(monto)} autorizados pese a una observación`,
     dek: `El Tribunal de Cuentas observó esta compra por «${r.reason}». El organismo reiteró el gasto.`,
-    contexto: `Compra ${cid} de ${comprador}${prov ? `, adjudicada a ${prov}` : ''}${r.sourceYear ? `, del año ${r.sourceYear}` : ''}. El monto normalizado a pesos uruguayos es ${money(monto)}.`,
+    contexto: `Compra ${cid} de ${comprador}${prov ? `, adjudicada a ${prov}` : ''}${r.sourceYear ? `, publicada en ${r.sourceYear}` : ''}. El monto normalizado a pesos uruguayos es ${money(monto)}.`,
     hallazgo: `La resolución de reiteración dice que el gasto fue observado por «${r.reason}»${resol}${fecha}.${arts} El documento está enlazado en las fuentes.`,
     statusNote: `El texto sale del documento oficial que publica el portal de Compras Estatales.`,
     porQueImporta: `${money(monto)} es lo que el organismo decidió gastar después de que el auditor del Estado le avisara que había un reparo.`,

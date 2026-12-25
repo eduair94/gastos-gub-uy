@@ -1476,7 +1476,7 @@
     "buyers": "Agencies",
     "suppliers": "Suppliers",
     "pctGdp": "Of GDP",
-    "basis": "Every amount is converted at its own month's exchange rate and deflated by the BCU Unidad Indexada. The series measures purchasing published as open data, not the national budget.",
+    "basis": "Every amount is converted at its own month's exchange rate and deflated by the BCU Unidad Indexada. The series measures purchasing published as open data, not the national budget. The year is the publication year: between 2015 and 2026, 21% of the amount belongs to purchases awarded in an earlier year.",
     "compareAll": "Compare every year",
     "notFound": {
       "title": "We do not have that year",
@@ -1657,6 +1657,7 @@
       "title": "The largest contracts of {year}",
       "help": "When a single contract is a large fraction of the year's change, the year did not rise — that contract did.",
       "share": "{pct} of the real change",
+      "awardedIn": "Awarded in {year}",
       "untitled": "No description in the record"
     },
     "coverage": {
@@ -1686,6 +1687,8 @@
     },
     "method": {
       "title": "Method",
+      "year": "Year",
+      "yearBody": "The year of publication in Compras Estatales. Some purchases are published after the award: between 2015 and 2026 they are 3% of purchases and 21% of the amount. The page of each purchase shows both dates.",
       "deflator": "Deflator",
       "deflatorBody": "BCU Unidad Indexada, monthly average. It is the unit the BCU itself adjusts with the CPI, so there is no base year to go stale.",
       "fx": "Exchange rate",

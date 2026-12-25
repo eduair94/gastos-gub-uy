@@ -92,6 +92,8 @@ export interface ISpendingEvent {
   nominalUyu: number;
   /** nominalUyu / |realDelta| of the year. */
   share: number;
+  /** El año de la adjudicación, sólo cuando se publicó en otro año. */
+  awardedYear?: number | undefined;
 }
 
 export interface ISpendingTrendYear {
@@ -217,6 +219,7 @@ const EventSchema = new Schema<ISpendingEvent>(
     supplierName: { type: String, default: "" },
     nominalUyu: { type: Number, required: true },
     share: { type: Number, required: true },
+    awardedYear: { type: Number },
   },
   { _id: false }
 );

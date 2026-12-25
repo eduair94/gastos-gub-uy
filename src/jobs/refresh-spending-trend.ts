@@ -183,6 +183,18 @@ function releaseTitle(doc: any): string {
   return ''
 }
 
+/**
+ * El año en que se adjudicó una compra publicada en `year`, o `undefined` si es el mismo.
+ *
+ * `sourceYear` es el año de publicación. El contrato que más pesa en 2023, una carretera de $ 17.000 M, se
+ * adjudicó en diciembre de 2021. Medido 2015-2026: el 3 % de las compras y el 21 % del monto.
+ */
+export function awardedEarlier(doc: { awards?: Array<{ date?: Date | string }> }, year: number): number | undefined {
+  const years = (doc.awards ?? []).flatMap(a => a.date ? [new Date(a.date).getUTCFullYear()] : []).filter(Number.isFinite)
+  const last = Math.max(...years)
+  return years.length && last >= 2002 && last < year ? last : undefined
+}
+
 // ---------------------------------------------------------------------------
 // Narrative
 // ---------------------------------------------------------------------------
@@ -247,7 +259,8 @@ function buildNarrative(
         : `pesa ${pct(event.share, 'es')} de la variación real`
       parts.push(
         `Un solo contrato ${weight}: ${event.title || 'sin título'} `
-        + `(${event.buyerName}${event.supplierName ? ` → ${event.supplierName}` : ''}, ${money(event.nominalUyu, 'es')}).`,
+        + `(${event.buyerName}${event.supplierName ? ` → ${event.supplierName}` : ''}, ${money(event.nominalUyu, 'es')})`
+        + `${event.awardedYear ? `, adjudicado en ${event.awardedYear} y publicado en ${doc.year}` : ''}.`,
       )
     }
     else if (topBuyer && Math.abs(topBuyer.share) > 0.1) {
@@ -285,7 +298,8 @@ function buildNarrative(
       : `is ${pct(event.share, 'en')} of the real change`
     parts.push(
       `A single contract ${weight}: ${event.title || 'untitled'} `
-      + `(${event.buyerName}${event.supplierName ? ` → ${event.supplierName}` : ''}, ${money(event.nominalUyu, 'en')}).`,
+      + `(${event.buyerName}${event.supplierName ? ` → ${event.supplierName}` : ''}, ${money(event.nominalUyu, 'en')})`
+      + `${event.awardedYear ? `, awarded in ${event.awardedYear} and published in ${doc.year}` : ''}.`,
     )
   }
   else if (topBuyer && Math.abs(topBuyer.share) > 0.1) {
@@ -688,6 +702,7 @@ async function run(): Promise<void> {
         'tender.title': 1,
         'tender.description': 1,
         'awards.title': 1,
+        'awards.date': 1,
         'awards.items.description': 1,
         'awards.items.classification.description': 1,
         'buyer.name': 1,
@@ -814,6 +829,7 @@ async function run(): Promise<void> {
           supplierName: doc.awards?.[0]?.suppliers?.[0]?.name ?? '',
           nominalUyu: nominal,
           share,
+          awardedYear: awardedEarlier(doc, year),
         })
       }
     }
