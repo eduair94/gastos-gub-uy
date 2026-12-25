@@ -82,11 +82,10 @@ function anyOf(clauses: Record<string, unknown>[]): Record<string, unknown> | nu
 export function chosenSuppliers(query: Record<string, unknown>): { ids: string[], names: string[] } {
   const raw = toNameCandidates(query.suppliers)
   // `suppliers` también acepta ids: así enlazan la ficha del proveedor y el filtro del explorador.
-  // Un RUT sin prefijo busca todas sus grafías. Un id completo busca sólo ese registro.
-  const idsInSuppliers = raw.filter(isSupplierId)
-    .flatMap(id => /^\d{12}$/.test(id) ? supplierIdsForRut(id) : [id])
+  const ids = [...toArray(query.supplierIds), ...raw.filter(isSupplierId)]
   return {
-    ids: [...toArray(query.supplierIds), ...idsInSuppliers],
+    // Un RUT sin prefijo busca todas sus grafías. Un id completo busca sólo ese registro.
+    ids: ids.flatMap(id => /^\d{12}$/.test(id) ? supplierIdsForRut(id) : [id]),
     names: raw.filter(s => !isSupplierId(s)),
   }
 }

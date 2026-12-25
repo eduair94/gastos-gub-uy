@@ -2,7 +2,7 @@
  * Unit tests for the pure watch↔call matcher (shared/matching/match). No DB. Run:
  *   npx tsx tests/unit/test-matcher.ts
  */
-import { watchMatchesCall } from "../../shared/matching/match";
+import { awardMatchesFilters, watchMatchesCall } from "../../shared/matching/match";
 import type { OpenCallMatchView, WatchInput } from "../../shared/matching/match";
 import { normalizeText } from "../../shared/utils/text";
 
@@ -114,6 +114,18 @@ ok("leaf article code still matches after enrichment (regression)", watchMatches
 ok("mixed leaf+rubro watch matches on the rubro", watchMatchesCall(
   watch({ categories: ["9999", "SF2.6"] }), enrichedCall,
 ) !== null);
+
+// --- award.created: el RUT coincide en cualquier grafía ---
+// El 24-12-2026 un aviso con `R/210002980010` ignoraba las compras de 2026, que llegan como `R210002980010`.
+const award = { supplierIds: ["R210002980010"], buyerId: "3-33", amount: 1000 };
+for (const supplierId of ["R/210002980010", "R210002980010", "210002980010"]) {
+  ok(`award matches supplier written ${supplierId}`, awardMatchesFilters({ supplierId }, award));
+}
+ok("award of another supplier does not match", !awardMatchesFilters({ supplierId: "210002980011" }, award));
+ok("award of another buyer does not match", !awardMatchesFilters({ buyers: ["3-34"] }, award));
+ok("award under the minimum does not match", !awardMatchesFilters({ minAmount: 1001 }, award));
+ok("award without amount does not pass a minimum", !awardMatchesFilters({ minAmount: 1 }, { supplierIds: [] }));
+ok("award with no filters matches", awardMatchesFilters({}, award));
 
 console.log(`\n${failed === 0 ? "✅" : "❌"} ${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

@@ -2,7 +2,7 @@ import { defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
 import { ReleaseModel } from '../../../../../shared/models/release'
 import { readChanges } from '../../../utils/changes-feed'
-import { awardUrl, toNumberOrNull } from '../../../utils/query'
+import { awardUrl, supplierIdSpellings, toNumberOrNull } from '../../../utils/query'
 
 /**
  * Las adjudicaciones que el sitio registró después de `since`. Ver utils/changes-feed.ts.
@@ -16,7 +16,10 @@ export default defineEventHandler(async (event) => {
   const q = getQuery(event)
 
   const filter: Record<string, unknown> = { tag: 'award' }
-  if (typeof q.supplierId === 'string' && q.supplierId) filter['awards.suppliers.id'] = q.supplierId
+  // Todas las grafías del RUT: el feed cambió `R/…` por `R…` en 2025 y las compras nuevas usan la segunda.
+  if (typeof q.supplierId === 'string' && q.supplierId) {
+    filter['awards.suppliers.id'] = { $in: supplierIdSpellings(q.supplierId) }
+  }
   if (typeof q.buyerId === 'string' && q.buyerId) filter['buyer.id'] = q.buyerId
   const minAmount = toNumberOrNull(q.minAmount)
   if (minAmount !== null) filter['amount.primaryAmount'] = { $gte: minAmount }

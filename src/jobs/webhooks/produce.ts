@@ -1,9 +1,10 @@
+import { Types } from "mongoose";
 import { WebhookSubscriptionModel } from "../../../shared/models/webhook_subscription";
 import { WebhookDeliveryModel } from "../../../shared/models/webhook_delivery";
 import { OpenCallModel } from "../../../shared/models/open_call";
 import { AnomalyModel } from "../../../shared/models/anomaly";
 import { ReleaseModel } from "../../../shared/models/release";
-import { watchMatchesCall } from "../../../shared/matching/match";
+import { awardMatchesFilters, watchMatchesCall } from "../../../shared/matching/match";
 import { isIntegratedBacklog } from "../open-calls/sync";
 import type { WatchInput } from "../../../shared/matching/match";
 import type { IWebhookSubscription, OpenCallStatus, WebhookEvent } from "../../../shared/types/monitor";
@@ -17,6 +18,8 @@ import type { IWebhookSubscription, OpenCallStatus, WebhookEvent } from "../../.
 // Window is wider than the cron interval so nothing slips between runs; dedupeKey
 // absorbs the overlap.
 const WINDOW_MS = Number(process.env.WEBHOOK_PRODUCE_WINDOW_MS || 2 * 60 * 60 * 1000);
+// El registro publica una adjudicación días después de su fecha. Una más vieja es carga histórica.
+const AWARD_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const LIVE_STATUSES: OpenCallStatus[] = ["open", "clarification", "amended"];
 
 async function enqueue(subId: string, event: WebhookEvent, resourceId: string, payload: Record<string, unknown>): Promise<boolean> {
@@ -117,22 +120,24 @@ export async function produceWebhookDeliveries(now: Date = new Date()): Promise<
     }
   }
 
-  // ---- award.created ---- (recently-ingested award releases, keyed on _id time)
+  // ---- award.created ----
+  // El reloj es `_id`, como en /api/v1/awards/changes: `date` es anterior a la llegada de la compra.
   const awardSubs = subsFor(subs, "award.created");
   if (awardSubs.length) {
-    const releases = await ReleaseModel.find({ tag: "award", date: { $gte: since } })
+    const releases = await ReleaseModel.find({
+      _id: { $gte: Types.ObjectId.createFromTime(Math.floor(since.getTime() / 1000)) },
+      tag: "award",
+      date: { $gte: new Date(now.getTime() - AWARD_MAX_AGE_MS) },
+    })
       .select("id ocid date buyer awards.suppliers amount.primaryAmount amount.primaryCurrency tender.title")
-      .sort({ date: -1 })
+      .sort({ _id: -1 })
       .limit(3000)
       .lean();
     for (const r of releases as any[]) {
       const supplierIds: string[] = (r.awards || []).flatMap((aw: any) => (aw.suppliers || []).map((sp: any) => sp.id).filter(Boolean));
       const amount = r.amount?.primaryAmount;
       for (const s of awardSubs) {
-        const f = s.filters || {};
-        if (f.supplierId && !supplierIds.includes(f.supplierId)) continue;
-        if (f.buyers && f.buyers.length && !(r.buyer?.id && f.buyers.includes(r.buyer.id))) continue;
-        if (f.minAmount != null && !(typeof amount === "number" && amount >= f.minAmount)) continue;
+        if (!awardMatchesFilters(s.filters || {}, { supplierIds, buyerId: r.buyer?.id, amount })) continue;
         const ok = await enqueue(String(s._id), "award.created", r.id, {
           event: "award.created",
           releaseId: r.id,

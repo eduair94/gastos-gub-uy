@@ -9,6 +9,8 @@
  * A watch with no category/keyword triggers but a buyer/method filter is treated
  * as buyer-/method-triggered (matches every call satisfying that refinement).
  */
+import type { IWebhookFilters } from "../types/monitor";
+import { supplierKey } from "../utils/supplier-id";
 import { phraseMatches } from "../utils/text";
 
 export interface WatchInput {
@@ -77,4 +79,20 @@ export function watchMatchesCall(watch: WatchInput, call: OpenCallMatchView): Ma
 
   if (matchedCategories.length === 0 && matchedKeywords.length === 0) return null;
   return { categories: matchedCategories, keywords: matchedKeywords };
+}
+
+export interface AwardMatchView {
+  supplierIds: string[];
+  buyerId?: string | undefined;
+  amount?: number | undefined;
+}
+
+/** Si una adjudicación cumple los filtros de un webhook. El proveedor coincide en cualquier grafía de su RUT. */
+export function awardMatchesFilters(filters: IWebhookFilters, award: AwardMatchView): boolean {
+  if (filters.supplierId) {
+    const wanted = supplierKey(filters.supplierId);
+    if (!award.supplierIds.some(id => supplierKey(id) === wanted)) return false;
+  }
+  if (filters.buyers?.length && !(award.buyerId && filters.buyers.includes(award.buyerId))) return false;
+  return filters.minAmount == null || (typeof award.amount === "number" && award.amount >= filters.minAmount);
 }

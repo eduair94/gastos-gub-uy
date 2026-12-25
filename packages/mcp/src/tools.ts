@@ -67,7 +67,7 @@ export const tools: ToolDef[] = [
         year: int,
         buyerIds: { ...strArr, description: 'Buyer ids, e.g. 3-33.' },
         buyers: { ...strArr, description: 'Buyer names, exactly as published. Use buyerIds when you have the id.' },
-        supplierIds: { ...strArr, description: 'Supplier ids, e.g. R/210002980010.' },
+        supplierIds: { ...strArr, description: 'Suppliers by 12-digit RUT, e.g. 210002980010. The RUT covers every spelling of the id; a full id such as R/210002980010 returns only the records with that spelling.' },
         procurementMethodDetails: { ...strArr, description: 'Procedure name, exact: Compra Directa, Compra por Excepción, Licitación Abreviada, Licitación Pública, Concurso de Precios.' },
         currency: strArr,
         amountFrom: num,

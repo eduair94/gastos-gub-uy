@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isSupplierId, rutFromSupplierId, supplierFilterValue } from '../../shared/utils/supplier-id'
+import { chosenSuppliers } from '../../app/server/api/contracts/index.get'
 import { supplierOptions } from '../../app/utils/supplier-options'
 
 // Las formas de id que hay en el registro.
@@ -27,6 +28,14 @@ assert.equal(rutFromSupplierId('X/CHECHE-116.346.864'), null)
 
 // Un proveedor sin id legible filtra por nombre: con el id la API devolvería 0.
 assert.equal(supplierFilterValue('R/ICONO PRINT', 'ICONO PRINT'), 'ICONO PRINT')
+
+// La API: el RUT solo trae todas las grafías, en `suppliers` y en `supplierIds`. `supplierIds` daba 0.
+for (const param of ['suppliers', 'supplierIds']) {
+  assert.deepEqual(chosenSuppliers({ [param]: '210002980010' }).ids,
+    ['R/210002980010', 'R/210002980010 ', 'R210002980010', '210002980010'], param)
+  // La ficha de un registro cuenta sólo sus compras.
+  assert.deepEqual(chosenSuppliers({ [param]: 'R/210002980010' }).ids, ['R/210002980010'], param)
+}
 
 // Las dos grafías son una sola opción y sus compras se suman.
 assert.deepEqual(supplierOptions([
