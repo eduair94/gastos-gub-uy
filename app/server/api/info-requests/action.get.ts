@@ -8,6 +8,7 @@ export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
   await connectToDatabase()
   return {
+    success: true,
     data: await describeOwnerAction(infoRequestActionStore, bodyText(getQuery(event).token), process.env.INFO_REQUESTS_LINK_SECRET ?? ''),
   }
 })

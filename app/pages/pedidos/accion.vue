@@ -16,8 +16,9 @@ const readFailed = ref(false)
 const result = ref<OwnerActionResult | null>(null)
 
 const { state, confirm, token } = useEmailLink(async (value) => {
-  result.value = await $fetch<OwnerActionResult>('/api/info-requests/action', { method: 'POST', body: { token: value } })
-  return result.value.ok
+  const { data } = await $fetch<{ data: OwnerActionResult }>('/api/info-requests/action', { method: 'POST', body: { token: value } })
+  result.value = data
+  return data.ok
 })
 
 async function read() {

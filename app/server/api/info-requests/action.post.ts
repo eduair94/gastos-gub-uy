@@ -7,5 +7,8 @@ import { applyOwnerAction, infoRequestActionStore } from '../../utils/info-reque
 export default defineEventHandler(async (event) => {
   const body = await readBody<{ token?: unknown } | null>(event)
   await connectToDatabase()
-  return await applyOwnerAction(infoRequestActionStore, bodyText(body?.token), process.env.INFO_REQUESTS_LINK_SECRET ?? '')
+  return {
+    success: true,
+    data: await applyOwnerAction(infoRequestActionStore, bodyText(body?.token), process.env.INFO_REQUESTS_LINK_SECRET ?? ''),
+  }
 })

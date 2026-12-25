@@ -1,8 +1,11 @@
 /**
  * A public-information request (Ley 18.381) about one purchase, ready to send — issue #30.
  *
- * The site writes the request and the person sends it. Article 13 asks for the identity, address and
- * contact of the requester, so the site cannot send it in anybody's name.
+ * A reader's request: the site writes it and the person sends it. Article 13 asks for the identity,
+ * address and contact of the requester, so the site cannot send it in a reader's name.
+ *
+ * The site's own request (`buildAnomalyRequest`): the owner signs it and
+ * src/jobs/info-requests.ts sends it. The identity never enters this file.
  *
  * quesabes.uy (DATA Uruguay) does the delivery: it mails the request to the body and publishes the
  * request and the answer. It runs Alaveteli, whose form accepts `title` and `body` in the
