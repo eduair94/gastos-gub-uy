@@ -6,7 +6,7 @@ import { brokenPages } from '../../scripts/lib/check-pages.mjs'
 
 async function main(): Promise<void> {
   const calls: Record<string, number> = {}
-  const answers: Record<string, number[]> = { '/ok': [200], '/rota': [500, 500], '/una-vez': [500, 200], '/ocupada': [503, 503], '/app': [500, 500], '/lenta': [] }
+  const answers: Record<string, number[]> = { '/ok': [200], '/rota': [500, 500], '/una-vez': [500, 200], '/ocupada': [503, 503], '/app': [500, 500], '/lenta': [], '/tumba': [500] }
   const request = async (url: string): Promise<Response> => {
     const path = url.replace('http://x', '')
     const n = calls[path] = (calls[path] ?? 0) + 1
@@ -15,7 +15,7 @@ async function main(): Promise<void> {
     return new Response('', { status })
   }
   const routes = Object.keys(answers).map(path => ({ path, session: path === '/app' }))
-  assert.deepEqual(await brokenPages('http://x', routes, request as typeof fetch), ['/rota'])
+  assert.deepEqual(await brokenPages('http://x', routes, request as typeof fetch), { broken: ['/rota', '/tumba'], silent: ['/lenta'] })
   assert.equal(calls['/app'], undefined, 'las páginas con sesión no se piden')
   assert.equal(calls['/ok'], 1)
 

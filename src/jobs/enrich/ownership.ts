@@ -10,7 +10,7 @@
  * no se parece al nombre de la empresa. Un dato de un registro oficial no pasa por esta prueba.
  */
 import type { IEmailEntry, IPhoneEntry, ISocialLink, ISupplierContact } from "../../../shared/models/supplier_contacts";
-import { isJunkEmail, pickPrimary } from "./hygiene";
+import { domainOf, isJunkEmail, pickPrimary } from "./hygiene";
 import { contentTokens, normalizeCompanyName } from "./match-score";
 
 const OFFICIAL = new Set<string>(["dei", "rupe", "impo", "manual"]);
@@ -116,17 +116,22 @@ function union<T extends ForeignContact>(before: ForeignContact, now: T): T {
   };
 }
 
+type Source = Pick<ForeignContact, "website" | "mapsUrl">;
+const sourcePairs = (a: Source, b: Source) => [[siteOf(a.website), siteOf(b.website)], [a.mapsUrl, b.mapsUrl]] as const;
+
+/** Los dos tienen sitio, o los dos tienen ficha de Google Maps, y no es la misma. */
+const contradicts = (a: Source, b: Source): boolean => sourcePairs(a, b).some(([x, y]) => !!x && !!y && x !== y);
+
 /** Dos bloques son la misma fuente si comparten el sitio o la ficha de Google Maps y no se contradicen en el otro. */
-function sameSource(a: ForeignContact, b: ForeignContact): boolean {
-  const pairs = [[siteOf(a.website), siteOf(b.website)], [a.mapsUrl, b.mapsUrl]] as const;
-  return pairs.every(([x, y]) => !x || !y || x === y) && (pairs.some(([x, y]) => !!x && x === y) || pairs.every(([x, y]) => !x && !y));
-}
+const sameSource = (a: Source, b: Source): boolean =>
+  !contradicts(a, b) && (sourcePairs(a, b).some(([x, y]) => !!x && x === y) || sourcePairs(a, b).every(([x, y]) => !x && !y));
 
 /**
  * Decide de nuevo sobre una ficha que ya pasó por la limpieza.
  *
- * Cada bloque se juzga solo y vuelve entero o no vuelve. Lo que un bloque sigue reteniendo no se
- * publica aunque los buscadores lo traigan otra vez. Repetirla sin datos nuevos no cambia nada.
+ * Cada bloque se juzga solo y vuelve entero o no vuelve. Si la ficha ya muestra otro sitio, el bloque
+ * es de otra empresa aunque nadie más lo muestre. Lo que un bloque sigue reteniendo no se publica
+ * aunque los buscadores lo traigan otra vez. Repetirla sin datos nuevos no cambia nada.
  */
 export function resplitContact(doc: ContactFields, before: ForeignContact[], sharing: ContactSharing): {
   own: OwnContact;
@@ -134,23 +139,27 @@ export function resplitContact(doc: ContactFields, before: ForeignContact[], sha
 } {
   const { name, rut } = doc;
   // Un correo de plantilla no retiene al resto del bloque: al volver a la ficha se aparta solo.
-  const isHeld = (b: ForeignContact): boolean =>
-    !!splitContact({ ...b, emails: b.emails.filter(e => !isJunkEmail(e.email)), name, rut, phone: null, phoneSource: null }, sharing).foreign;
+  const isHeld = (b: ForeignContact): boolean => contradicts(b, doc)
+    || !!splitContact({ ...b, emails: b.emails.filter(e => !isJunkEmail(e.email)), name, rut, phone: null, phoneSource: null }, sharing).foreign;
   const held = before.filter(isHeld);
-  const joined = before.filter(b => !held.includes(b)).reduce<ContactFields>((d, b) => {
-    // La ficha ya tiene otro sitio: del bloque liberado sólo vuelven los correos, los teléfonos y las redes.
-    const other = (!!d.website && siteOf(d.website) !== siteOf(b.website)) || (!!d.mapsUrl && d.mapsUrl !== b.mapsUrl);
-    const loose = { website: null, websiteSource: null, websitePhone: null, websiteAddress: null, contactFormUrl: null, mapsUrl: null, hours: null };
-    return union(other ? { ...b, ...loose } : b, d);
-  }, doc);
+  const joined = before.filter(b => !held.includes(b)).reduce<ContactFields>((d, b) => union(b, d), doc);
 
   const { own, foreign } = splitContact(joined, sharing, held);
   if (!foreign) return { own, foreign: held };
   const at = held.findIndex(b => sameSource(b, foreign));
   // Lo que un bloque ya retiene no se repite en otro.
   const others = held.filter((_, i) => i !== at);
+  const once = <K extends "website" | "websitePhone" | "websiteAddress" | "contactFormUrl" | "mapsUrl">(key: K) =>
+    others.some(b => b[key] === foreign[key]) ? null : foreign[key];
   const fresh = orNull({
     ...foreign,
+    website: once("website"),
+    websiteSource: once("website") ? foreign.websiteSource : null,
+    websitePhone: once("websitePhone"),
+    websiteAddress: once("websiteAddress"),
+    contactFormUrl: once("contactFormUrl"),
+    mapsUrl: once("mapsUrl"),
+    hours: foreign.mapsUrl && !once("mapsUrl") ? null : foreign.hours,
     emails: foreign.emails.filter(e => !others.some(b => b.emails.some(x => emailKey(x) === emailKey(e)))),
     phones: foreign.phones.filter(p => !others.some(b => b.phones.some(x => phoneEntryKey(x) === phoneEntryKey(p)))),
     socialLinks: foreign.socialLinks.filter(l => !others.some(b => b.socialLinks.some(x => linkKey(x) === linkKey(l)))),
@@ -226,25 +235,36 @@ export function splitContact(doc: ContactFields, sharing: ContactSharing, held: 
   const phones = doc.phones ?? [];
   const links = doc.socialLinks ?? [];
   const site = siteOf(doc.website);
-  // El registro industrial trae «null» y «no» como sitio web de 33 empresas: la ficha los enlazaba.
   // El sitio, el teléfono y el horario salen de la misma ficha de Google Maps: si uno es ajeno, los tres lo son.
   // Un sitio que se parece al nombre es la excepción: prueba que la ficha es la correcta.
   const mapsSite = !!site && doc.websiteSource === "googleMaps";
   const badPhone = heldMaps.has(doc.mapsUrl) || (phones.some(p => p.source === "googleMaps" && sharing.isForeign(doc, `tel:${phoneKey(p.phone)}`, null))
     && !(mapsSite && nameMatchesSite(doc.name, site)));
+  // El registro industrial trae «null» y «no» como sitio web de 33 empresas: la ficha los enlazaba.
   const badSite = !!site && (!site.includes(".") || (mapsSite && badPhone)
     || (!OFFICIAL.has(doc.websiteSource ?? "") && (heldSites.has(site) || sharing.isForeign(doc, `web:${site}`, site))));
   const badListing = (mapsSite && badSite) || badPhone;
   const fromBadSite = (source: string): boolean => badSite && (source === "website" || source === "webSearch");
 
+  /** Lo que se leyó en el sitio aceptado es de la empresa, aunque antes se haya visto en uno ajeno. */
+  const ownSite = badSite ? null : site;
+  const onOwnSite = (url: string | null | undefined): boolean => !!ownSite && siteOf(url) === ownSite;
+  // Un buscador que leyó la ficha antes de la limpieza vuelve a escribir los campos sueltos de la otra empresa.
+  const dropField = (key: "websitePhone" | "websiteAddress" | "contactFormUrl"): boolean => badSite || (!!doc[key] && held.some(b => b[key] === doc[key]));
+  const badWebPhone = dropField("websitePhone") && !phones.some(p => onOwnSite(p.sourceUrl) && phoneKey(p.phone) === phoneKey(doc.websitePhone!));
+  const badAddress = dropField("websiteAddress");
+  const badForm = !onOwnSite(doc.contactFormUrl) && (dropField("contactFormUrl") || fromHeldSite(doc.contactFormUrl));
+
   const dropPhone = (p: IPhoneEntry): boolean => !OFFICIAL.has(p.source)
-    && ((badListing && p.source === "googleMaps") || fromBadSite(p.source) || heldValues.has(phoneEntryKey(p)));
+    && ((badListing && p.source === "googleMaps") || fromBadSite(p.source) || (heldValues.has(phoneEntryKey(p)) && !onOwnSite(p.sourceUrl)));
   const dropEmail = (e: IEmailEntry): boolean => isJunkEmail(e.email) || (!OFFICIAL.has(e.source) && (
-    (badSite && siteOf(e.sourceUrl) === site) || fromHeldSite(e.sourceUrl) || heldValues.has(emailKey(e))
-    || sharing.isForeign(doc, `mail:${e.email.toLowerCase()}`, e.email.slice(e.email.lastIndexOf("@") + 1))
+    (badSite && siteOf(e.sourceUrl) === site) || fromHeldSite(e.sourceUrl)
+    || (heldValues.has(emailKey(e)) && !onOwnSite(e.sourceUrl) && !onOwnSite(domainOf(e.email)))
+    || sharing.isForeign(doc, `mail:${emailKey(e)}`, domainOf(e.email))
   ));
   // La plantilla de un sitio trae las redes de quien la vende: «instagram.com/wixstudio».
-  const dropLink = (l: ISocialLink): boolean => (badSite && (!l.sourceUrl || siteOf(l.sourceUrl) === site)) || fromHeldSite(l.sourceUrl) || heldValues.has(linkKey(l))
+  const dropLink = (l: ISocialLink): boolean => (badSite && (!l.sourceUrl || siteOf(l.sourceUrl) === site)) || fromHeldSite(l.sourceUrl)
+    || (heldValues.has(linkKey(l)) && !onOwnSite(l.sourceUrl))
     || sharing.isForeign(doc, `red:${l.url.toLowerCase()}`, l.url.toLowerCase().replace(/^https?:\/\/[^/]+\/?/, ""));
 
   const foreign: ForeignContact = {
@@ -252,9 +272,9 @@ export function splitContact(doc: ContactFields, sharing: ContactSharing, held: 
     websiteSource: badSite ? doc.websiteSource : null,
     emails: emails.filter(dropEmail),
     phones: phones.filter(dropPhone),
-    websitePhone: badSite ? doc.websitePhone : null,
-    websiteAddress: badSite ? doc.websiteAddress : null,
-    contactFormUrl: badSite ? doc.contactFormUrl : null,
+    websitePhone: badWebPhone ? doc.websitePhone : null,
+    websiteAddress: badAddress ? doc.websiteAddress : null,
+    contactFormUrl: badForm ? doc.contactFormUrl : null,
     socialLinks: links.filter(dropLink),
     mapsUrl: badListing ? doc.mapsUrl : null,
     hours: badListing ? doc.hours : null,
@@ -272,9 +292,9 @@ export function splitContact(doc: ContactFields, sharing: ContactSharing, held: 
     phones: ownPhones,
     phone: phoneDropped ? ownPhones[0]?.phone ?? null : doc.phone,
     phoneSource: phoneDropped ? ownPhones[0]?.source ?? null : doc.phoneSource,
-    websitePhone: badSite ? null : doc.websitePhone,
-    websiteAddress: badSite ? null : doc.websiteAddress,
-    contactFormUrl: badSite ? null : doc.contactFormUrl,
+    websitePhone: badWebPhone ? null : doc.websitePhone,
+    websiteAddress: badAddress ? null : doc.websiteAddress,
+    contactFormUrl: badForm ? null : doc.contactFormUrl,
     socialLinks: links.filter(l => !dropLink(l)),
     mapsUrl: badListing ? null : doc.mapsUrl,
     hours: badListing ? null : doc.hours,

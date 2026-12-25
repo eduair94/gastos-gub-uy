@@ -470,9 +470,17 @@ async function smoke(dir) {
         const sitemaps = await checkSitemaps(SMOKE_PORT)
         if (!sitemaps.ok) return sitemaps
         const routes = listPageRoutes()
-        const broken = await brokenPages(`http://127.0.0.1:${SMOKE_PORT}`, routes)
-        if (broken.length) return { ok: false, reason: `pages answer HTTP 500: ${broken.join(', ')}` }
-        log(`${routes.filter(route => !route.session).length} pages open without HTTP 500`)
+        const { broken, silent } = await brokenPages(`http://127.0.0.1:${SMOKE_PORT}`, routes)
+        // Una página puede tumbar el proceso: después de eso nadie contesta y ninguna da 500.
+        const after = await probe(SMOKE_PORT, smokeHealthPath)
+        if (!after.ok) return { ok: false, reason: `smoke server stopped answering while opening pages (${after.reason})` }
+        if (silent.length) warn(`pages not verified, no answer: ${silent.join(', ')}`)
+        // Si el sitio en vivo da el mismo 500, la causa es un dato, no este build: frenarlo impediría el arreglo.
+        const live = broken.length ? await brokenPages(`http://127.0.0.1:${PORT}`, broken.map(path => ({ path, session: false }))) : { broken: [] }
+        if (live.broken.length) warn(`pages already broken on the live site: ${live.broken.join(', ')}`)
+        const fresh = broken.filter(path => !live.broken.includes(path))
+        if (fresh.length) return { ok: false, reason: `pages answer HTTP 500: ${fresh.join(', ')}` }
+        log(`${routes.filter(route => !route.session).length} pages opened, none broken by this build`)
         return { ok: true }
       }
       last = r.reason

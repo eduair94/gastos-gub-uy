@@ -130,6 +130,36 @@ assert.equal(alone.website, site.website)
 assert.equal(alone.websiteAddress, 'Zabala 1504')
 assert.deepEqual(alone.foreignContact.map(b => b.emails.map(e => e.email)), [['ejemplo@misitio.com']], 'el correo de plantilla no vuelve')
 
+// Con el sitio propio publicado, el bloque del estudio no vuelve aunque nadie más lo muestre.
+const settled = clean({ ...start, ...mine }, [owner], 'sitio propio')
+assert.deepEqual(publishes(clean(settled, [], 'el estudio cambió de sitio')), publishes(settled))
+
+// Un bloque sin sitio que se libera devuelve su ficha de Google Maps y su horario.
+const official = clean({ ...doc('6', 'ALFA SA', { website: 'https://alfa.com.uy', websiteSource: 'dei', phones: [tel], mapsUrl: 'https://maps/7', hours: 'L a S' }), foreignContact: [] }, cowork, 'ficha ajena')
+assert.deepEqual([official.website, official.mapsUrl, official.hours], ['https://alfa.com.uy', null, null])
+const back = clean(official, [], 'ficha liberada')
+assert.deepEqual([back.mapsUrl, back.hours, back.phones.length, back.foreignContact.length], ['https://maps/7', 'L a S', 1, 0])
+
+// Una ficha con horario y sin dirección de Google Maps también lo guarda.
+const noUrl = clean({ ...doc('6', 'ALFA SA', { phones: [tel], hours: 'L a S' }), foreignContact: [{ ...foreign!, website: null, websiteSource: null, mapsUrl: null, hours: null, emails: [], phones: [], websitePhone: null, socialLinks: [net('https://instagram.com/wixstudio')] }] },
+  [...cowork, ...['X1 SA', 'X2 SA'].map((n, i) => doc(`x${i}`, n, { socialLinks: [net('https://instagram.com/wixstudio')] }))], 'sin dirección')
+assert.equal(noUrl.hours, null)
+assert.ok(noUrl.foreignContact.some(b => b.hours === 'L a S'))
+
+// El correo propio se leyó primero en un sitio ajeno. Al leerlo en el propio, se publica.
+const hosted = clean({
+  ...doc('7', 'ALFA SA', { website: 'https://ferrere.com', websiteSource: 'googleMaps', emails: [mail('info@alfa.com.uy', 'website', contacto)] }), foreignContact: [],
+}, [owner], 'correo en sitio ajeno')
+assert.deepEqual(hosted.emails, [])
+const home = clean({ ...hosted, website: 'https://alfa.com.uy', websiteSource: 'webSearch', emails: [mail('info@alfa.com.uy', 'website', 'https://alfa.com.uy/contacto')] }, [owner], 'correo en sitio propio')
+assert.deepEqual(home.emails.map(e => e.email), ['info@alfa.com.uy'])
+
+// Un buscador leyó la ficha antes de la limpieza y escribe después: trae los campos sueltos del estudio.
+const race = { ...start, ...mine, websitePhone: dirty.websitePhone, websiteAddress: dirty.websiteAddress, contactFormUrl: contacto }
+assert.deepEqual(publishes(clean(race, [owner], 'escritura cruzada')), { ...nothing, website: mine.website })
+const samePhone = { ...race, phones: [...start.phones, { phone: dirty.websitePhone!, source: 'website' as const, sourceUrl: 'https://elgood.com.uy/contacto', confidence: 0.5 }] }
+assert.equal(clean(samePhone, [owner], 'mismo teléfono en el sitio propio').websitePhone, dirty.websitePhone)
+
 // Un segundo sitio ajeno no baja la cuenta del primero.
 const three: Row[] = ['ALFA SA', 'BETA SA', 'OMEGA SA'].map((n, i) => ({ ...doc(`t${i}`, n, { website: 'cowork.uy', websiteSource: 'googleMaps' }), foreignContact: [] }))
 const all = (rows: Row[]): Row[] => rows.map((r) => {
