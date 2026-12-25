@@ -7,6 +7,7 @@ import { promisify } from "util";
 import dotenv from "dotenv";
 dotenv.config({ quiet: true });
 
+import { disableCoreDumps } from "../shared/utils/core-dumps";
 import { markFinished, markStarted, wasInterrupted } from "./jobs/lib/cron-run";
 import { DatabaseService } from "./services/database-service";
 import { alertJobFailure } from "./services/job-alert";
@@ -2261,6 +2262,9 @@ class CronServer {
     });
   }
 }
+
+// Antes de lanzar tareas: cada una hereda el límite.
+disableCoreDumps();
 
 // Create and start the server
 const cronServer = new CronServer();

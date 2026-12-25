@@ -3,6 +3,7 @@
 import { promises as dns } from "node:dns";
 import { connectToDatabase, disconnectFromDatabase, mongoose } from "../../shared/connection/database";
 import { SupplierContactModel } from "../../shared/models/supplier_contacts";
+import { disableCoreDumps } from "../../shared/utils/core-dumps";
 import { geoPoint } from "../../shared/utils/geo-point";
 import type { ContactResolver, ContactCandidate, ResolverResult } from "./enrich/types";
 import { existingEmailCandidates, mergeCandidates, pickPrimary, CONNECTIVITY_DNS_ERROR_CODES } from "./enrich/hygiene";
@@ -420,4 +421,5 @@ async function main() {
   await disconnectFromDatabase();
 }
 
+disableCoreDumps();
 main().catch(e => { console.error("❌ enrich-supplier-contacts failed:", e); process.exit(1); });

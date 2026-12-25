@@ -15,6 +15,7 @@ webhook HMAC+SSRF, alert-card renderer), and three curated static tables that ar
 ### Connection & config
 | Path | Purpose |
 |---|---|
+| [utils/core-dumps.ts](utils/core-dumps.ts) | `disableCoreDumps()`: evita que una caída por falta de memoria escriba un archivo `core` de varios GB. Todo proceso nuevo de PM2 la llama al arrancar. |
 | [utils/repo-env.ts](utils/repo-env.ts) | `loadRepoEnvKeys(keys)`: copia claves sueltas del `.env` de la raíz cuando pm2 corre el dashboard desde `app/` (la IA del pliego, Resend del buzón). Una variable del proceso gana. |
 | [config.ts](config.ts) | 9 lines. Runs `dotenv config({ override: true })`, then exports `mongoUri` / `mongoDatabase`. See [Gotchas](#gotchas) for the override trap. |
 | [connection/database.ts](connection/database.ts) | THE connection. `connectToDatabase()` / `ensureConnection()` / `disconnectFromDatabase()` / `maskMongoUri()`. Re-exports the `mongoose` singleton (:218). Sets pool opts, `autoIndex:false` (:103), `bufferCommands:false` (:93). No boot-time nitro plugin — see [Gotchas](#gotchas). |

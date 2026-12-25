@@ -1,5 +1,6 @@
 import { ReleaseModel } from "../../shared/models";
 import { IRelease } from "../../shared/types";
+import { disableCoreDumps } from "../../shared/utils/core-dumps";
 import { fillMissingCurrency } from "../../shared/utils/feed-currency";
 import { hasVerifiedOverride } from "../../shared/utils/verified-override";
 import { IDatabaseService } from "../services/database-service";
@@ -858,6 +859,7 @@ export class ReleaseUploaderNew implements IReleaseUploaderNew {
 
 // Execute if this module is run directly
 if (require.main === module) {
+  disableCoreDumps();
   // Import required dependencies for direct execution
   const { DatabaseService } = require("../services/database-service");
   const { Logger } = require("../services/logger-service");
