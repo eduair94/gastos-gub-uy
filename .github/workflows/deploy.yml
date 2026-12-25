@@ -48,6 +48,9 @@ jobs:
           pm2 startOrRestart ecosystem.config.js --only gastos-gub-contact-enrichment --env production
           pm2 startOrRestart ecosystem.config.js --only gastos-gub-google-maps-enrichment --env production
           pm2 delete gastos-gub-contact-enrichment-rupe || true
+          # Corría desde /root/gastos-crawl4ai, un clon de julio que este deploy no actualiza.
+          # Reescribía cada día las fichas de los proveedores más grandes y les vaciaba Google Maps.
+          pm2 delete gastos-enrich-crawl4ai || true
           pm2 save
           sleep 20
           node - <<'NODE'
