@@ -11,8 +11,11 @@
  *
  * Cada cifra de pauta la reproduce scripts/verify/verify-canales-tv.ts contra Mongo.
  *
- * TRES TRAMPAS QUE YA COSTARON UNA VUELTA.
+ * CUATRO TRAMPAS QUE YA COSTARON UNA VUELTA.
  *
+ *   - El RUT tiene dos grafías en el feed: `R/210134210018` hasta 2025 y `R210134210018` desde
+ *     entonces. Con una sola, la compra de Turismo de noviembre de 2026 no aparecía y la pieza
+ *     decía que los canales no cobraron nada ese año.
  *   - Monte Carlo S.A. (21-015368-0016) NO es Canal 4. Es otro RUT del mismo grupo, con
  *     montos diez veces menores, y aparece en las listas de radio. Canal 4 es Monte Carlo
  *     TV S.A. (21-093640-0013). Sumar los dos mezcla dos empresas.
@@ -79,14 +82,14 @@ export const CANAL_BALANCES: CanalBalance[] = [
  * compara pesos del mismo año y no necesita deflactar.
  */
 export const CANAL_PAUTA: CanalPauta[] = [
-  { key: 'c10', pauta2024: 4885264.75, pauta2025: 2670764.75, share2024: 0.472, share2025: 0.272, totalNominal: 151482873.5, contratos: 182, compradores: 25, primerAnio: 2004, ultimoAnio: 2025 },
-  { key: 'c12', pauta2024: 4646213.11, pauta2025: 2592213.11, share2024: 0.434, share2025: 0.266, totalNominal: 151210887.68, contratos: 165, compradores: 24, primerAnio: 2003, ultimoAnio: 2025 },
-  { key: 'c4', pauta2024: 5327000, pauta2025: 3619213.11, share2024: 0.628, share2025: 0.404, totalNominal: 136777121.87, contratos: 166, compradores: 23, primerAnio: 2004, ultimoAnio: 2025 },
+  { key: 'c10', pauta2024: 4885264.75, pauta2025: 2670764.75, share2024: 0.472, share2025: 0.272, totalNominal: 158566894.1, contratos: 183, compradores: 25, primerAnio: 2004, ultimoAnio: 2026 },
+  { key: 'c12', pauta2024: 4646213.11, pauta2025: 2592213.11, share2024: 0.434, share2025: 0.266, totalNominal: 152747287.67, contratos: 166, compradores: 24, primerAnio: 2003, ultimoAnio: 2026 },
+  { key: 'c4', pauta2024: 5327000, pauta2025: 3619213.11, share2024: 0.628, share2025: 0.404, totalNominal: 137282453.23, contratos: 167, compradores: 23, primerAnio: 2004, ultimoAnio: 2026 },
 ]
 
 /**
  * Pauta a los tres canales sumada, por año, deflactada por Unidad Indexada del BCU a
- * pesos de agosto de 2026. Los pesos corrientes de años distintos no se comparan; ésta
+ * pesos de diciembre de 2026. Los pesos corrientes de años distintos no se comparan; ésta
  * es la serie que sí se compara.
  *
  * OJO CON 2015. La tabla `exchange_rates` no tiene Unidad Indexada para mayo, junio ni
@@ -95,25 +98,25 @@ export const CANAL_PAUTA: CanalPauta[] = [
  * tabla, no un movimiento del gasto.
  */
 export const CANAL_PAUTA_REAL: CanalYear[] = [
-  { year: 2012, value: 79029682 },
-  { year: 2013, value: 78337112 },
-  { year: 2014, value: 118263463 },
-  { year: 2015, value: 58782279 },
-  { year: 2016, value: 48715383 },
-  { year: 2017, value: 11464312 },
-  { year: 2018, value: 40720144 },
-  { year: 2019, value: 39831316 },
-  { year: 2020, value: 30870543 },
-  { year: 2021, value: 25810638 },
-  { year: 2022, value: 41326734 },
-  { year: 2023, value: 34733249 },
-  { year: 2024, value: 15433999 },
-  { year: 2025, value: 8175996 },
+  { year: 2012, value: 83822983 },
+  { year: 2013, value: 79521699 },
+  { year: 2014, value: 117383999 },
+  { year: 2015, value: 59671164 },
+  { year: 2016, value: 49452041 },
+  { year: 2017, value: 11637672 },
+  { year: 2018, value: 41335900 },
+  { year: 2019, value: 40433632 },
+  { year: 2020, value: 31337356 },
+  { year: 2021, value: 26200937 },
+  { year: 2022, value: 41951663 },
+  { year: 2023, value: 35258474 },
+  { year: 2024, value: 15667386 },
+  { year: 2025, value: 8299630 },
 ]
 
 export interface ClaseYear {
   year: number
-  /** Toda la clase «Publicidad y propaganda», en pesos de agosto de 2026. */
+  /** Toda la clase «Publicidad y propaganda», en pesos de diciembre de 2026. */
   clase: number
   /** La parte de esa clase que cobran los canales 4, 10 y 12, en los mismos pesos. */
   canales: number
@@ -136,19 +139,19 @@ export interface ClaseYear {
  * 2026 va incompleto: el año sigue corriendo.
  */
 export const PAUTA_CLASE_SERIE: ClaseYear[] = [
-  { year: 2014, clase: 1506308170, canales: 118263462, share: 7.8, contratos: 776 },
-  { year: 2015, clase: 562046521, canales: 58782279, share: 10.6, contratos: 818 },
-  { year: 2016, clase: 772558931, canales: 41395857, share: 5.6, contratos: 830 },
-  { year: 2017, clase: 407070824, canales: 11464313, share: 2.9, contratos: 807 },
-  { year: 2018, clase: 506235120, canales: 40720144, share: 8.1, contratos: 868 },
-  { year: 2019, clase: 578946205, canales: 39114340, share: 6.8, contratos: 853 },
-  { year: 2020, clase: 489595257, canales: 30870542, share: 6.3, contratos: 519 },
-  { year: 2021, clase: 358873259, canales: 25810637, share: 7, contratos: 500 },
-  { year: 2022, clase: 643422580, canales: 41326734, share: 6.3, contratos: 577 },
-  { year: 2023, clase: 193319891, canales: 34733249, share: 18.1, contratos: 494 },
-  { year: 2024, clase: 233644464, canales: 15433998, share: 6.6, contratos: 532 },
-  { year: 2025, clase: 298045919, canales: 8175995, share: 2.7, contratos: 437 },
-  { year: 2026, clase: 87646467, canales: 0, share: 0, contratos: 225 },
+  { year: 2014, clase: 1529086046, canales: 117383999, share: 7.8, contratos: 776 },
+  { year: 2015, clase: 570545596, canales: 59671164, share: 10.6, contratos: 818 },
+  { year: 2016, clase: 784195172, canales: 42021831, share: 5.6, contratos: 830 },
+  { year: 2017, clase: 413226409, canales: 11637672, share: 2.9, contratos: 807 },
+  { year: 2018, clase: 514195450, canales: 41335900, share: 8.1, contratos: 868 },
+  { year: 2019, clase: 591346520, canales: 39705814, share: 6.8, contratos: 853 },
+  { year: 2020, clase: 496998749, canales: 31337356, share: 6.3, contratos: 519 },
+  { year: 2021, clase: 364300017, canales: 26200937, share: 7, contratos: 500 },
+  { year: 2022, clase: 653746745, canales: 41951663, share: 6.3, contratos: 577 },
+  { year: 2023, clase: 199641372, canales: 35258474, share: 18.1, contratos: 494 },
+  { year: 2024, clase: 240438396, canales: 15667386, share: 6.6, contratos: 532 },
+  { year: 2025, clase: 303187386, canales: 8299630, share: 2.7, contratos: 437 },
+  { year: 2026, clase: 171711766, canales: 5077632, share: 3, contratos: 412 },
 ]
 
 /** Las dos caídas, medidas entre el pico de 2014 y 2025, en pesos de hoy. */
@@ -161,8 +164,8 @@ export const CAIDA = {
   contratosUltimo: 437,
   anioPico: 2014,
   anioUltimo: 2025,
-  /** En lo que va de 2026 los tres canales no registran ninguna adjudicación. */
-  canales2026: 0,
+  /** Una sola compra en 2026, la de Turismo de noviembre, en pesos de diciembre de 2026. */
+  canales2026: 5077632,
 }
 
 /**
@@ -223,21 +226,21 @@ export const CAMPANA_2023 = {
  * «Publicidad y propaganda». `claseTotal` es esa clase entera, todos los receptores.
  */
 export const HUECO = {
-  antelAdjudicaciones: 262,
-  antelLineasPublicidad: 5,
-  antelPublicidadUYU: 1537979,
+  antelAdjudicaciones: 422,
+  antelLineasPublicidad: 6,
+  antelPublicidadUYU: 1789261,
   antelPrimerAnio: 2025,
   antelUltimoAnio: 2026,
   antelTV: 0,
-  claseTotalUYU: 5993843545,
+  claseTotalUYU: 6085675151,
   claseCodigos: 33,
   claseDesde: 2004,
   claseHasta: 2026,
   /** Puesto de cada canal en el ranking de receptores que publica /pauta. */
-  rankingC10: 7,
+  rankingC10: 6,
   rankingC12: 8,
-  rankingC4: 10,
-  rankingPrimerCanalPrivado: 7,
+  rankingC4: 9,
+  rankingPrimerCanalPrivado: 6,
 }
 
 /** Cifras que encabezan la pieza. */
@@ -246,14 +249,14 @@ export const CANAL_STATS = {
   /** La pérdida de 2025 de Canal 12 sobre la pauta que cobró ese año. */
   perdidaVecesPauta: 58,
   /** La misma pérdida sobre todo lo que el Estado le pagó desde 2003. */
-  perdidaSobreTotalPct: 99,
+  perdidaSobreTotalPct: 98,
   /** Pauta 2025 a los tres canales, convertida al dólar promedio del año (41,087). */
   pauta2025USD: 191182,
   picoRealAnio: 2014,
-  picoRealUYU: 118263463,
-  ultimoRealUYU: 8175996,
+  picoRealUYU: 117383999,
+  ultimoRealUYU: 8299630,
   caidaRealVeces: 14,
-  deflactor: 'Unidad Indexada · pesos de agosto de 2026',
+  deflactor: 'Unidad Indexada · pesos de diciembre de 2026',
 }
 
 export interface CanalNews { key: string, amountText: string, source: string, url: string, date: string }
@@ -294,11 +297,11 @@ const CANALES_CONTENT = {
       verified: 'Fuentes verificadas',
     },
     canal: { c4: 'Canal 4 · Monte Carlo', c10: 'Canal 10 · SAETA', c12: 'Canal 12 · Teledoce', c5: 'Canal 5 · estatal' },
-    file: { org: 'Canales 4, 10 y 12 de Montevideo', inciso: 'Balances 2024–2025 · pauta oficial 2003–2025', period: '2003–2025' },
+    file: { org: 'Canales 4, 10 y 12 de Montevideo', inciso: 'Balances 2024–2025 · pauta oficial 2003–2026', period: '2003–2026' },
     kicker: 'Investigación · Medios y pauta oficial',
     title: 'Canales 4, 10 y 12: la pauta oficial que deja rastro explica el 0,3% de su ingreso',
     dek: 'Los balances de los tres canales privados de Montevideo ya son públicos. Canal 12 perdió 150 millones de pesos en 2025. Los tres facturan cifras parecidas, entre 900 y 1.000 millones de pesos cada uno. Cruzamos ese ingreso contra lo que el Estado les paga en el portal de compras. La pauta que deja rastro no llega al 0,5% en ningún caso. El resto no se puede seguir, y acá está por qué.',
-    chips: ['0,27% del ingreso · canales 10 y 12', 'La pérdida de Canal 12 = 58 veces su pauta', 'ANTEL: 5 líneas de publicidad en 22 años'],
+    chips: ['0,27% del ingreso · canales 10 y 12', 'La pérdida de Canal 12 = 58 veces su pauta', 'ANTEL: 6 líneas de publicidad en 22 años'],
     tiles: {
       c10: 'Pauta a Canal 10 · 2025', c10Sub: '0,27% de su ingreso ($981,7 M)',
       c12: 'Pauta a Canal 12 · 2025', c12Sub: '0,27% de su ingreso ($974,6 M)',
@@ -324,22 +327,22 @@ const CANALES_CONTENT = {
       colCanal: 'Canal', colRut: 'RUT', colPauta: 'Pauta del ejercicio 2025', colShare: '% del ingreso', colTotal: 'Total desde 2003', colContratos: 'Contratos',
       ventanaJunio: 'ejercicio julio–junio',
       finding: 'Ninguno pasa del 0,5%. En 2025 Canal 10 cobró 2.670.765 pesos del Estado: el 0,27% de su ingreso. Canal 12 cobró 2.592.213: el 0,27%. Canal 4 cobró 3.619.213 en su ejercicio a junio: el 0,40%. Entre los tres suman unos 190 mil dólares.',
-      finding2: 'La pérdida de Canal 12 en 2025 equivale a 58 veces la pauta que cobró ese año. También equivale al 99% de todo lo que el Estado le pagó en 23 años: 150.267.565 contra 151.210.888 pesos. Ese resultado no lo explica la pauta oficial.',
+      finding2: 'La pérdida de Canal 12 en 2025 equivale a 58 veces la pauta que cobró ese año. También equivale al 98% de todo lo que el Estado le adjudicó desde 2003: 150.267.565 contra 152.747.288 pesos. Ese resultado no lo explica la pauta oficial.',
     },
     serie: {
       tag: 'La serie',
       title: 'La pauta a los tres canales, en pesos de hoy',
-      intro: 'Los montos de años distintos no se comparan en pesos corrientes. Esta serie va deflactada por la Unidad Indexada del BCU, en pesos de agosto de 2026. Suma a los tres canales.',
-      chart: 'Pauta oficial a los canales 4, 10 y 12, en pesos de agosto de 2026',
-      finding: 'El pico está en 2014: 118 millones de pesos de hoy entre los tres. En 2025 fueron 8,2 millones. La pauta oficial visible a los canales cayó a la catorceava parte en once años.',
+      intro: 'Los montos de años distintos no se comparan en pesos corrientes. Esta serie va deflactada por la Unidad Indexada del BCU, en pesos de diciembre de 2026. Suma a los tres canales.',
+      chart: 'Pauta oficial a los canales 4, 10 y 12, en pesos de diciembre de 2026',
+      finding: 'El pico está en 2014: 117 millones de pesos de hoy entre los tres. En 2025 fueron 8,3 millones. La pauta oficial visible a los canales cayó a la catorceava parte en once años.',
     },
     reparto: {
       tag: 'Cómo se reparte',
       title: 'El Estado divide la pauta de televisión en partes casi iguales',
-      intro: 'La compra de televisión más grande de los últimos años la hace el Ministerio de Turismo. En las dos últimas contrataciones el precio unitario por canal se repite al centavo.',
+      intro: 'La compra de televisión más grande de los últimos años la hace el Ministerio de Turismo. En las contrataciones de 2024 y 2025 el precio unitario por canal se repite al centavo.',
       chart: 'Reparto de la compra de televisión de Turismo (2024 y 2025)',
       colCanal: 'Canal', colMonto: 'Monto', colShare: 'Parte',
-      finding: 'Turismo pagó 9.771.857 pesos en cada contratación. Canal 10 se llevó el 27,3%. Canal 12 y Canal 4 se llevaron el 26,5% cada uno. Canal 5, el estatal, se llevó el 19,6%. Las dos adjudicaciones repiten el mismo precio unitario, una en agosto de 2024 y otra en mayo de 2025: en pesos corrientes el Estado pagó lo mismo, en pesos de hoy pagó menos.',
+      finding: 'Turismo pagó 9.771.857 pesos en cada contratación. Canal 10 se llevó el 27,3%. Canal 12 y Canal 4 se llevaron el 26,5% cada uno. Canal 5, el estatal, se llevó el 19,6%. Las dos adjudicaciones repiten el mismo precio unitario, una en agosto de 2024 y otra en mayo de 2025: en pesos corrientes el Estado pagó lo mismo, en pesos de hoy pagó menos. La de noviembre de 2026 es más chica: 6.288.191 pesos, con 1.684.939 para cada canal privado.',
       fichaLabel: 'Ver la adjudicación',
     },
     campana: {
@@ -354,9 +357,9 @@ const CANALES_CONTENT = {
     caida: {
       tag: 'Por qué cayó',
       title: 'Cae toda la pauta, y dentro de ella los canales caen más',
-      intro: 'La misma serie, pero mirando la clase entera. La primera columna es toda la publicidad oficial registrada; la segunda, la parte que cobran los canales 4, 10 y 12. Las dos van en pesos de agosto de 2026.',
+      intro: 'La misma serie, pero mirando la clase entera. La primera columna es toda la publicidad oficial registrada; la segunda, la parte que cobran los canales 4, 10 y 12. Las dos van en pesos de diciembre de 2026.',
       colYear: 'Año', colClase: 'Toda la pauta', colCanales: 'A los tres canales', colShare: 'Parte de los canales', colContratos: 'Adjudicaciones',
-      finding: 'Son dos caídas superpuestas. La pauta registrada entera cae cinco veces entre 2014 y 2025. Los canales caen catorce. Y su parte dentro de la pauta pasa del 7,8% al 2,7%. También caen las operaciones: de 776 adjudicaciones en 2014 a 437 en 2025. En lo que va de 2026 los tres canales no registran ninguna.',
+      finding: 'Son dos caídas superpuestas. La pauta registrada entera cae cinco veces entre 2014 y 2025. Los canales caen catorce. Y su parte dentro de la pauta pasa del 7,8% al 2,7%. También caen las operaciones: de 776 adjudicaciones en 2014 a 437 en 2025. En 2026 los tres canales registran una sola: la compra de Turismo de noviembre.',
       note: 'En esta tabla los montos de los canales están limitados a la clase «Publicidad y propaganda». Los totales por canal del resto de la pieza suman además unos pocos códigos de fuera de la clase, así que son algo mayores. 2026 va incompleto.',
       whyTitle: 'Qué explica la caída, y qué no',
       why1: 'Ninguna fuente publicada explica la caída del registro. Lo que sí está documentado es el contexto: la inversión publicitaria migró a las plataformas, con la publicidad online pasando de 12 a 48 millones de dólares mientras caía la de los medios clásicos. La televisión para abonados perdió más del 45% de sus abonados entre 2019 y 2025.',
@@ -387,13 +390,13 @@ const CANALES_CONTENT = {
       p1: 'Los balances publican el ingreso total. No publican su composición. Con la cifra publicada no se separa la publicidad privada de los derechos de transmisión ni de la venta de programas.',
       p2: 'El portal de compras tampoco cierra el hueco. Hay tres razones, y las tres se miden.',
       r1t: 'Las empresas públicas casi no registran publicidad',
-      r1: 'ANTEL aparece en el portal como comprador, pero casi no compra publicidad ahí. En los 33 códigos de la clase «Publicidad y propaganda» registra cinco líneas, entre 2025 y 2026: tres publicaciones oficiales, una esponsorización y una ornamentación de stand. Ninguna es televisión.',
+      r1: 'ANTEL aparece en el portal como comprador, pero casi no compra publicidad ahí. En los 33 códigos de la clase «Publicidad y propaganda» registra seis líneas, entre 2025 y 2026: cuatro publicaciones oficiales, una esponsorización y una ornamentación de stand. Ninguna es televisión.',
       antelAdj: 'adjudicaciones de ANTEL en la base',
       antelLineas: 'líneas de publicidad, en total',
-      antelMonto: 'lo que suman esas cinco líneas',
+      antelMonto: 'lo que suman esas seis líneas',
       antelTv: 'adjudicaciones de ANTEL a un canal',
       r2t: 'La pauta pasa por intermediarios',
-      r2: 'En el ranking de receptores que publica /pauta, ninguno de los seis primeros es un canal privado; el primero es el propio Ministerio de Turismo. Cuando el Estado le paga a una agencia, el registro nombra a la agencia, no al medio que emitió el aviso.',
+      r2: 'En el ranking de receptores que publica /pauta, ninguno de los cinco primeros es un canal privado; el primero es el propio Ministerio de Turismo. Cuando el Estado le paga a una agencia, el registro nombra a la agencia, no al medio que emitió el aviso.',
       r3t: 'El registro es de adjudicación, no de facturación',
       r3: 'El monto es lo adjudicado y la fecha es la del registro oficial, no el mes en que salió el aviso. Una adjudicación puede ejecutarse en cuotas, en otro año, o no ejecutarse.',
       p3: 'Por eso la cifra es un piso, no un total. Los 2.592.213 pesos de Canal 12 en 2025 son lo que se prueba con una ficha oficial. El techo no se conoce, y nadie lo publica.',
@@ -430,11 +433,11 @@ const CANALES_CONTENT = {
       verified: 'Verified sources',
     },
     canal: { c4: 'Canal 4 · Monte Carlo', c10: 'Canal 10 · SAETA', c12: 'Canal 12 · Teledoce', c5: 'Canal 5 · state-owned' },
-    file: { org: 'Montevideo channels 4, 10 and 12', inciso: '2024–2025 accounts · official advertising 2003–2025', period: '2003–2025' },
+    file: { org: 'Montevideo channels 4, 10 and 12', inciso: '2024–2025 accounts · official advertising 2003–2026', period: '2003–2026' },
     kicker: 'Investigation · Media and official advertising',
     title: 'Channels 4, 10 and 12: the official advertising that leaves a trace is 0.3% of their income',
     dek: 'The financial statements of Montevideo’s three private channels are public. Channel 12 lost 150 million pesos in 2025. All three bill similar figures, between 900 million and 1 billion pesos each. We cross that income against what the State pays them in the procurement portal. The advertising that leaves a trace never reaches 0.5%. The rest cannot be traced, and here is why.',
-    chips: ['0.27% of income · channels 10 and 12', 'Channel 12’s loss = 58× its advertising', 'ANTEL: 5 advertising lines in 22 years'],
+    chips: ['0.27% of income · channels 10 and 12', 'Channel 12’s loss = 58× its advertising', 'ANTEL: 6 advertising lines in 22 years'],
     tiles: {
       c10: 'State advertising to Channel 10 · 2025', c10Sub: '0.27% of its income ($981.7 M)',
       c12: 'State advertising to Channel 12 · 2025', c12Sub: '0.27% of its income ($974.6 M)',
@@ -460,22 +463,22 @@ const CANALES_CONTENT = {
       colCanal: 'Channel', colRut: 'Tax ID', colPauta: 'Advertising, 2025 year', colShare: '% of income', colTotal: 'Total since 2003', colContratos: 'Contracts',
       ventanaJunio: 'July–June financial year',
       finding: 'None passes 0.5%. In 2025 Channel 10 billed the State 2,670,765 pesos: 0.27% of its income. Channel 12 billed 2,592,213: 0.27%. Channel 4 billed 3,619,213 in its year to June: 0.40%. Together they add up to some 190 thousand dollars.',
-      finding2: 'Channel 12’s 2025 loss equals 58 times the advertising it billed that year. It also equals 99% of everything the State paid it in 23 years: 150,267,565 against 151,210,888 pesos. Official advertising does not explain that result.',
+      finding2: 'Channel 12’s 2025 loss equals 58 times the advertising it billed that year. It also equals 98% of everything the State awarded it since 2003: 150,267,565 against 152,747,288 pesos. Official advertising does not explain that result.',
     },
     serie: {
       tag: 'The series',
       title: 'State advertising to the three channels, in today’s pesos',
-      intro: 'Amounts from different years do not compare in current pesos. This series is deflated by the BCU’s Unidad Indexada, in pesos of August 2026. It adds the three channels together.',
-      chart: 'Official advertising to channels 4, 10 and 12, in pesos of August 2026',
-      finding: 'The peak is 2014: 118 million of today’s pesos across the three. In 2025 it was 8.2 million. Visible official advertising to the channels fell to a fourteenth in eleven years.',
+      intro: 'Amounts from different years do not compare in current pesos. This series is deflated by the BCU’s Unidad Indexada, in pesos of December 2026. It adds the three channels together.',
+      chart: 'Official advertising to channels 4, 10 and 12, in pesos of December 2026',
+      finding: 'The peak is 2014: 117 million of today’s pesos across the three. In 2025 it was 8.3 million. Visible official advertising to the channels fell to a fourteenth in eleven years.',
     },
     reparto: {
       tag: 'How it is split',
       title: 'The State splits television advertising into near-equal shares',
-      intro: 'The largest television buy of recent years is made by the Ministry of Tourism. In the last two contracts the unit price per channel repeats to the cent.',
+      intro: 'The largest television buy of recent years is made by the Ministry of Tourism. In the 2024 and 2025 contracts the unit price per channel repeats to the cent.',
       chart: 'Split of the Tourism television buy (2024 and 2025)',
       colCanal: 'Channel', colMonto: 'Amount', colShare: 'Share',
-      finding: 'Tourism paid 9,771,857 pesos in each contract. Channel 10 took 27.3%. Channel 12 and Channel 4 took 26.5% each. Channel 5, the state channel, took 19.6%. Both awards repeat the same unit price, one in August 2024 and one in May 2025: in current pesos the State paid the same, in today’s pesos it paid less.',
+      finding: 'Tourism paid 9,771,857 pesos in each contract. Channel 10 took 27.3%. Channel 12 and Channel 4 took 26.5% each. Channel 5, the state channel, took 19.6%. Both awards repeat the same unit price, one in August 2024 and one in May 2025: in current pesos the State paid the same, in today’s pesos it paid less. The November 2026 one is smaller: 6,288,191 pesos, with 1,684,939 for each private channel.',
       fichaLabel: 'View the award',
     },
     campana: {
@@ -490,9 +493,9 @@ const CANALES_CONTENT = {
     caida: {
       tag: 'Why it fell',
       title: 'All advertising falls, and the channels fall harder',
-      intro: 'The same series, looking at the whole class. The first column is all registered official advertising; the second, the share billed by channels 4, 10 and 12. Both in pesos of August 2026.',
+      intro: 'The same series, looking at the whole class. The first column is all registered official advertising; the second, the share billed by channels 4, 10 and 12. Both in pesos of December 2026.',
       colYear: 'Year', colClase: 'All advertising', colCanales: 'To the three channels', colShare: 'Channels share', colContratos: 'Awards',
-      finding: 'Two falls overlap. All registered advertising falls fivefold between 2014 and 2025. The channels fall fourteenfold. And their share of it goes from 7.8% to 2.7%. Operations fall too: from 776 awards in 2014 to 437 in 2025. So far in 2026 the three channels record none.',
+      finding: 'Two falls overlap. All registered advertising falls fivefold between 2014 and 2025. The channels fall fourteenfold. And their share of it goes from 7.8% to 2.7%. Operations fall too: from 776 awards in 2014 to 437 in 2025. In 2026 the three channels record a single one: the November purchase by the Ministry of Tourism.',
       note: 'In this table the channel amounts are limited to the "Advertising and propaganda" class. The per-channel totals elsewhere in this piece also add a few codes outside the class, so they run slightly higher. 2026 is incomplete.',
       whyTitle: 'What explains the fall, and what does not',
       why1: 'No published source explains the fall in the record itself. What is documented is the context: advertising money moved to the platforms, with online advertising going from 12 to 48 million dollars while classic media lost ground. Pay TV lost more than 45% of its subscribers between 2019 and 2025.',
@@ -523,13 +526,13 @@ const CANALES_CONTENT = {
       p1: 'The accounts publish total income. They do not publish its composition. From the published figure you cannot separate private advertising from broadcasting rights or programme sales.',
       p2: 'The procurement portal does not close the gap either. There are three reasons, and all three are measured.',
       r1t: 'State-owned companies barely record advertising',
-      r1: 'ANTEL shows up in the portal as a buyer, yet it barely buys advertising there. Across the 33 codes of the “Advertising and propaganda” class it records five lines, between 2025 and 2026: three official notices, one sponsorship and one advertising stand. None is television.',
+      r1: 'ANTEL shows up in the portal as a buyer, yet it barely buys advertising there. Across the 33 codes of the “Advertising and propaganda” class it records six lines, between 2025 and 2026: four official notices, one sponsorship and one advertising stand. None is television.',
       antelAdj: 'ANTEL awards in the data',
       antelLineas: 'advertising lines in total',
-      antelMonto: 'what those five lines add up to',
+      antelMonto: 'what those six lines add up to',
       antelTv: 'ANTEL awards to any channel',
       r2t: 'Advertising flows through intermediaries',
-      r2: 'In the recipient ranking published on /pauta, none of the top six is a private channel; the first is the Ministry of Tourism itself. When the State pays an agency, the record names the agency, not the outlet that aired the ad.',
+      r2: 'In the recipient ranking published on /pauta, none of the top five is a private channel; the first is the Ministry of Tourism itself. When the State pays an agency, the record names the agency, not the outlet that aired the ad.',
       r3t: 'The record is of awards, not invoices',
       r3: 'The amount is what was awarded and the date is the official record’s, not the month the ad aired. An award may run in instalments, in another year, or not run at all.',
       p3: 'So the figure is a floor, not a total. Channel 12’s 2,592,213 pesos in 2025 are what an official file proves. The ceiling is unknown, and nobody publishes it.',

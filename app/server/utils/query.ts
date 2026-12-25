@@ -94,6 +94,22 @@ export function supplierIdsForRut(rut: string): string[] {
   return [`R/${rut}`, `R/${rut} `, `R${rut}`, rut]
 }
 
+/**
+ * Las grafías de un `supplierId` ya escrito. El feed cambió `R/…` por `R…` y `X/…` por `X…` en 2025.
+ * Una lista curada con una sola grafía deja afuera las adjudicaciones del otro período.
+ */
+export function supplierIdSpellings(id: string): string[] {
+  const rut = rutFromSearch(id)
+  if (rut) return supplierIdsForRut(rut)
+  const foreign = /^([A-Z])\/?(.+)$/.exec(id.trim())
+  return foreign ? [`${foreign[1]}/${foreign[2]}`, `${foreign[1]}${foreign[2]}`] : [id]
+}
+
+/** Todas las grafías de una lista de `supplierId`, sin repetir. */
+export function allSupplierSpellings(ids: readonly string[]): string[] {
+  return [...new Set(ids.flatMap(supplierIdSpellings))]
+}
+
 /** Busca las palabras de un texto dentro del nombre. Sin escapar, `(` o `a[` daban 500. */
 export function nameSearchFilter(search: unknown): { name: { $regex: string, $options: 'i' } } | null {
   const text = sanitizeSearch(search)

@@ -29,6 +29,8 @@
  *    state spent with the entities named in the case. Say so (see `caveat`).
  */
 
+import { allSupplierSpellings } from './query'
+
 /** Where a case stands. Rendered via i18n (`curros.status.<value>`). */
 export type CurroStatus
   = | 'denuncia' // a complaint has been filed / press revelation
@@ -218,14 +220,14 @@ export const CURROS: CurroDef[] = [
       dek: 'La JUTEP halló que la Intendencia de Artigas fraccionó obras en licitaciones abreviadas y las adjudicó a empresas vinculadas a funcionarios (Pedrera del Norte y Prenorte).',
       hallazgo: 'Según la JUTEP (resolución del 24/1/2020), la Intendencia de Artigas fraccionó obras para mantenerlas en el rango de la licitación abreviada y las adjudicó a tres empresas vinculadas a funcionarios municipales, violando los principios de probidad, legalidad y transparencia. La causa penal por el tramo de obras (~US$3,8 M) seguía abierta.',
       statusNote: 'La resolución de la JUTEP (2020) es administrativa/ética, no penal. El caso penal por licitaciones/obras seguía abierto en mayo de 2024, con Pablo Caram y el exsecretario Rodolfo Caram indagados. La condena de julio de 2024 (proceso abreviado, 14 meses con libertad a prueba) fue por «omisión de denunciar delitos como funcionario público» en la causa de horas extras, NO por las adjudicaciones de obras. A julio de 2026 no consta condena penal específica por el fraccionamiento.',
-      caveat: 'El monto es el total que Pedrera del Norte y Prenorte facturaron a la Intendencia de Artigas en los datos abiertos (~$119 M, 2014–2024), mucho mayor que el tramo cuestionado (~US$3,8 M). El cruce no prueba que cada contrato sea irregular.',
+      caveat: 'El monto es el total que Pedrera del Norte y Prenorte facturaron a la Intendencia de Artigas en los datos abiertos (~$126 M, 2014–2026), mucho mayor que el tramo cuestionado (~US$3,8 M). El cruce no prueba que cada contrato sea irregular.',
     },
     en: {
       title: 'Artigas department: works split up and awarded to insider-linked firms',
       dek: 'The anti-corruption board (JUTEP) found Artigas split works into abbreviated tenders and awarded them to firms tied to officials (Pedrera del Norte and Prenorte).',
       hallazgo: 'Per JUTEP’s ruling (24 Jan 2020), Artigas split works to keep them within the abbreviated-tender threshold and awarded them to three firms linked to municipal officials, breaching the principles of probity, legality and transparency. The criminal case over the works line (~US$3.8M) remained open.',
       statusNote: 'JUTEP’s 2020 ruling is administrative/ethical, not criminal. The criminal case over the bids/works was still open as of May 2024, with Pablo Caram and former secretary Rodolfo Caram under investigation. The July 2024 conviction (abbreviated process, 14 months’ probation) was for "failure to report crimes as a public official" in the overtime case — NOT the works awards. As of July 2026 there is no criminal conviction specifically for the fractioning.',
-      caveat: 'The amount is everything Pedrera del Norte and Prenorte billed Artigas in the open data (~$119M, 2014–2024), far larger than the questioned line (~US$3.8M). The cross-reference is not proof that each contract is irregular.',
+      caveat: 'The amount is everything Pedrera del Norte and Prenorte billed Artigas in the open data (~$126M, 2014–2026), far larger than the questioned line (~US$3.8M). The cross-reference is not proof that each contract is irregular.',
     },
   },
   {
@@ -246,14 +248,14 @@ export const CURROS: CurroDef[] = [
       dek: 'La licitación del sistema de control migratorio del Ministerio del Interior acumuló denuncias de irregularidades, una adjudicación anulada y una posterior a Veridos que hoy litiga en el TCA.',
       hallazgo: 'La renovación del sistema de gestión migratoria del Ministerio del Interior generó denuncias de irregularidades: una primera adjudicación fue dejada sin efecto en 2020 y un nuevo proceso, adjudicado a la mexicana Veridos, fue observado por el Tribunal de Cuentas (garantía depositada fuera de plazo) e impugnado con acciones de nulidad ante el TCA. La tasa de US$2,10 por pasajero para financiarlo también fue recurrida.',
       statusNote: 'A julio de 2026 el caso es administrativo, no penal. El Tribunal de Cuentas observó la adjudicación a Veridos y el Ministerio del Interior reiteró el gasto bajo su responsabilidad. Hay acciones de nulidad ante el TCA (una «en análisis» en octubre de 2025) y un recurso contra el decreto de la tasa. No consta resolución definitiva, condena ni denuncia penal.',
-      caveat: 'El monto es el total que IAFIS Uruguay (proveedor histórico del sistema), Veridos y Dafiway facturaron a la Secretaría del Ministerio del Interior en los datos abiertos (~US$ 7 M, 2016–2025); la oferta cuestionada de Veridos (~US$50 M) es un proceso licitatorio en disputa, aún no ejecutado en su totalidad.',
+      caveat: 'El monto es el total que IAFIS Uruguay (proveedor histórico del sistema), Veridos y Dafiway facturaron a la Secretaría del Ministerio del Interior en los datos abiertos (~US$ 7 M, 2016–2026); la oferta cuestionada de Veridos (~US$50 M) es un proceso licitatorio en disputa, aún no ejecutado en su totalidad.',
     },
     en: {
       title: 'The border-control system (SIGMU): the disputed tender',
       dek: 'The Interior Ministry’s migration-control tender drew irregularity complaints, an annulled award, and a later award to Veridos now being litigated at the administrative court.',
       hallazgo: 'The renewal of the Interior Ministry’s migration-management system drew irregularity complaints: a first award was scrapped in 2020, and a new process — awarded to Mexico’s Veridos — was flagged by the audit court (bond posted late) and challenged with nullity actions at the administrative court (TCA). The US$2.10-per-passenger fee to fund it was also appealed.',
       statusNote: 'As of July 2026 the case is administrative, not criminal. The audit court flagged the Veridos award and the Interior Ministry reaffirmed the spending on its own responsibility. There are nullity actions at the TCA (one "under analysis" in October 2025) and an appeal against the fee decree. There is no final ruling, conviction or criminal complaint on record.',
-      caveat: 'The amount is everything IAFIS Uruguay (the system’s incumbent supplier), Veridos and Dafiway billed the Interior Ministry secretariat in the open data (~US$7M, 2016–2025); Veridos’ questioned bid (~US$50M) is a disputed tender not yet fully executed.',
+      caveat: 'The amount is everything IAFIS Uruguay (the system’s incumbent supplier), Veridos and Dafiway billed the Interior Ministry secretariat in the open data (~US$7M, 2016–2026); Veridos’ questioned bid (~US$50M) is a disputed tender not yet fully executed.',
     },
   },
   {
@@ -336,7 +338,7 @@ export function curroToQueryParams(q: CurroQuery): Record<string, unknown> {
   const params: Record<string, unknown> = { tag: 'award' }
   if (q.buyerIds?.length) params.buyerIds = q.buyerIds
   if (q.suppliers?.length) params.suppliers = q.suppliers
-  if (q.supplierIds?.length) params.supplierIds = q.supplierIds
+  if (q.supplierIds?.length) params.supplierIds = allSupplierSpellings(q.supplierIds)
   if (q.search) params.search = q.search
   if (q.categoryId?.length) params.categoryId = q.categoryId
   if (q.procurementMethodDetails?.length) params.procurementMethodDetails = q.procurementMethodDetails

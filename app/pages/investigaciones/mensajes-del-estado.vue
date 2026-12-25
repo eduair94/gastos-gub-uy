@@ -7,7 +7,7 @@ import { supplierPath } from '#shared/utils/supplier-path'
  * intention, and procurement data records purchases, not intentions. So the piece
  * answers the part that IS decidable, and says plainly which part is not:
  *
- *   1. The article catalogue (84.011 live codes) has NO code for a curriculum, a
+ *   1. The article catalogue (more than 83.000 live codes) has NO code for a curriculum, a
  *      school textbook, a teacher's guide, an educational programme or sex
  *      education. The purchasing system has no way to buy an idea.
  *   2. What it does buy, at ~11.000 million UYU, is the VEHICLE: advertising,
@@ -75,14 +75,14 @@ function fmtDate(value?: string | null): string {
 // ---- copy ------------------------------------------------------------------
 const ES = {
   title: 'Qué compra el Estado cuando compra palabras',
-  dek: 'La pregunta circula seguido: ¿el Estado gasta en adoctrinar? Las compras públicas no registran intenciones, registran compras — así que fuimos al catálogo. En sus 84.011 artículos vigentes no existe un código para un currículo, un texto escolar, una guía docente ni un programa educativo. El Estado no tiene forma de comprar una idea. Lo que sí compra, por 11.000 millones de pesos, es el vehículo que la transporta.',
+  dek: 'La pregunta circula seguido: ¿el Estado gasta en adoctrinar? Las compras públicas no registran intenciones, registran compras — así que fuimos al catálogo. En sus más de 83.000 artículos vigentes no existe un código para un currículo, un texto escolar, una guía docente ni un programa educativo. El Estado no tiene forma de comprar una idea. Lo que sí compra, por más de 11.000 millones de pesos, es el vehículo que la transporta.',
   fileOrg: 'Todo el Estado · catálogo SICE + datos abiertos OCDS',
   fileSubject: 'Mensajes del Estado',
   kicker: 'Investigación · Series',
   chips: ['Montos prorrateados por línea', '4 capas · 221 códigos', 'Sin búsqueda por palabras'],
 
   tTotal: 'en vehículos para un mensaje', tTotalSub: 'impresión, publicidad, cursos y publicaciones',
-  tCodes: 'códigos de contenido curricular', tCodesSub: 'en un catálogo de 84.011 artículos vigentes',
+  tCodes: 'códigos de contenido curricular', tCodesSub: 'en un catálogo de más de 83.000 artículos vigentes',
   tContracts: 'contratos', tContractsSub: 'detrás de esas cuatro capas',
   tAds: 'es publicidad', tAdsSub: 'la capa más grande: comprar que te escuchen',
 
@@ -107,14 +107,15 @@ const ES = {
 
   whoTag: 'Hallazgo 3', whoTitle: 'Quién cobra por las palabras del Estado',
   who1: 'Los montos están prorrateados por línea y por proveedor, así que estas son cifras de cobro, no totales de contrato. Dos cosas saltan al mirarlas.',
-  who2: 'La primera: en varias capas el mayor receptor es el propio Estado. En libros y publicaciones encabeza la Dirección Nacional de Impresiones y Publicaciones Oficiales; en cursos aparecen direcciones nacionales cobrándole a otros organismos. Es dinero público que cambia de bolsillo dentro del Estado, no una fuga.',
+  who2: 'La primera: en dos capas el mayor receptor es el propio Estado. En publicidad encabeza el Ministerio de Turismo. En libros y publicaciones encabeza la Dirección Nacional de Impresiones y Publicaciones Oficiales; en cursos aparecen direcciones nacionales cobrándole a otros organismos. Es dinero público que cambia de bolsillo dentro del Estado, no una fuga.',
   who3: 'La segunda: en cursos, el negocio de enseñarle al Estado está repartido entre fundaciones universitarias, institutos de idiomas, un sindicato y el instituto de normas técnicas. No hay un proveedor dominante.',
   colSupplier: 'Proveedor', colAmount: 'Cobrado',
 
   artTag: 'La advertencia', artTitle: 'Un contrato de afiches que valía 3.300 veces menos',
-  art1: 'Al armar esta nota apareció un número imposible: la imprenta parecía la capa más cara del Estado, con 8.400 millones. Más de la mitad venía de un solo contrato de 2019 del CODICEN: 9.600 afiches de Zonalectura a 478.080 pesos cada uno. A ese precio, un afiche costaría más que un auto.',
-  art2: 'Es el artefacto de monto que este sitio ya documenta: quien cargó la compra puso en «precio unitario» el precio de todo el lote, y el cálculo lo multiplicó por la cantidad. La ficha oficial publica el total correcto de algunos casos de esta capa, y ésos ya están corregidos. En los de acá abajo la ficha repite el error. Están excluidos de todas las cifras de esta página.',
+  art1: 'Al armar esta nota apareció un número imposible: la imprenta parecía la capa más cara del Estado, con más de 8.000 millones. Más de la mitad venía de un solo contrato de 2019 del CODICEN: 9.600 afiches de Zonalectura a 478.080 pesos cada uno. A ese precio, un afiche costaría más que un auto.',
+  art2: 'Es el artefacto de monto que este sitio ya documenta: quien cargó la compra puso en «precio unitario» el precio de todo el lote, y el cálculo lo multiplicó por la cantidad. La ficha oficial repite el error. La resolución firmada por el CODICEN lo resuelve: adjudicó diseño, afiches y cuadernillo por 1.385.080 pesos más impuestos. El registro sumaba 4.617 millones.',
   art3: 'Sin esa corrección, el titular de esta nota habría sido falso por un factor de más de tres mil.',
+  artPending: 'Estas compras todavía suman el monto inflado en el registro. Esta página las excluye de todas sus cifras.',
   artLine: 'cargado como', artEach: 'c/u', artExcluded: 'Excluido',
   artSee: 'Ver el contrato',
 
@@ -140,14 +141,14 @@ const ES = {
 
 const EN: typeof ES = {
   title: 'What the State buys when it buys words',
-  dek: 'The question comes up often: does the State spend on indoctrination? Procurement records do not hold intentions, they hold purchases — so we went to the catalogue. Across its 84,011 live articles there is no code for a curriculum, a school textbook, a teacher\'s guide or an educational programme. The State has no way to buy an idea. What it does buy, for 11,000 million pesos, is the vehicle that carries one.',
+  dek: 'The question comes up often: does the State spend on indoctrination? Procurement records do not hold intentions, they hold purchases — so we went to the catalogue. Across its more than 83,000 live articles there is no code for a curriculum, a school textbook, a teacher\'s guide or an educational programme. The State has no way to buy an idea. What it does buy, for more than 11,000 million pesos, is the vehicle that carries one.',
   fileOrg: 'Whole state · SICE catalogue + OCDS open data',
   fileSubject: 'The State\'s messages',
   kicker: 'Investigation · Series',
   chips: ['Amounts apportioned per line', '4 layers · 221 codes', 'No keyword search'],
 
   tTotal: 'on vehicles for a message', tTotalSub: 'printing, advertising, courses and publications',
-  tCodes: 'codes for curricular content', tCodesSub: 'in a catalogue of 84,011 live articles',
+  tCodes: 'codes for curricular content', tCodesSub: 'in a catalogue of more than 83,000 live articles',
   tContracts: 'contracts', tContractsSub: 'behind those four layers',
   tAds: 'is advertising', tAdsSub: 'the largest layer: buying an audience',
 
@@ -172,14 +173,15 @@ const EN: typeof ES = {
 
   whoTag: 'Finding 3', whoTitle: 'Who gets paid for the State\'s words',
   who1: 'Amounts are apportioned per line and per supplier, so these are receipts, not contract totals. Two things stand out.',
-  who2: 'First: in several layers the largest recipient is the State itself. Books and publications are led by the National Directorate of Official Printing and Publications; courses show national directorates charging other bodies. That is public money changing pockets inside the State, not a leak.',
+  who2: 'First: in two layers the largest recipient is the State itself. Advertising is led by the Ministry of Tourism. Books and publications are led by the National Directorate of Official Printing and Publications; courses show national directorates charging other bodies. That is public money changing pockets inside the State, not a leak.',
   who3: 'Second: in courses, the business of teaching the State is split between university foundations, language institutes, a trade union and the technical standards institute. There is no dominant supplier.',
   colSupplier: 'Supplier', colAmount: 'Received',
 
   artTag: 'The warning', artTitle: 'A poster contract worth 3,300 times less',
-  art1: 'Building this piece turned up an impossible number: printing looked like the State costliest layer, at 8,400 million. More than half came from a single 2019 CODICEN contract: 9,600 Zonalectura posters at 478,080 pesos each. At that price a poster would cost more than a car.',
-  art2: 'It is the lump-sum artifact this site already documents: whoever loaded the purchase put the price of the whole lot into the unit-price field, and the calculation multiplied it by the quantity. The official page publishes the right total for some of the cases in this layer, and those are already corrected. For the ones below the official page repeats the error. They are excluded from every figure on this page.',
+  art1: 'Building this piece turned up an impossible number: printing looked like the State costliest layer, at more than 8,000 million. More than half came from a single 2019 CODICEN contract: 9,600 Zonalectura posters at 478,080 pesos each. At that price a poster would cost more than a car.',
+  art2: 'It is the lump-sum artifact this site already documents: whoever loaded the purchase put the price of the whole lot into the unit-price field, and the calculation multiplied it by the quantity. The official page repeats the error. The resolution signed by CODICEN settles it: it awarded design, posters and a booklet for 1,385,080 pesos plus taxes. The record added up to 4,617 million.',
   art3: 'Without that correction, this piece headline would have been wrong by a factor of more than three thousand.',
+  artPending: 'These purchases still carry the inflated amount in the record. This page excludes them from every figure.',
   artLine: 'loaded as', artEach: 'each', artExcluded: 'Excluded',
   artSee: 'See the contract',
 
@@ -452,16 +454,22 @@ useSeo(() => ({
 
     <!-- The warning: the artifacts that would have made the headline false -->
     <InvSection
-      v-if="artifacts.length"
+      v-if="d"
       :eyebrow="c.artTag"
       :title="c.artTitle"
     >
       <div class="inv-prose">
         <p>{{ c.art1 }}</p>
         <p>{{ c.art2 }}</p>
+        <p v-if="artifacts.length">
+          {{ c.artPending }}
+        </p>
       </div>
 
-      <ul class="msg-art">
+      <ul
+        v-if="artifacts.length"
+        class="msg-art"
+      >
         <li
           v-for="a in artifacts"
           :key="a.ocid"

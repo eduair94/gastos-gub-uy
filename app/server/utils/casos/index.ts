@@ -15,6 +15,7 @@
  * See ./types.ts for the editorial contract.
  */
 import { encodeQueryList } from '../../../../shared/utils/query-list'
+import { allSupplierSpellings } from '../query'
 import type { CasoDef, CasoQuery, CasoText, CasoThemeKey } from './types'
 import { CASO_THEMES } from './types'
 
@@ -98,7 +99,7 @@ export function casoToQueryParams(q: CasoQuery): Record<string, unknown> {
   if (q.buyerIds?.length) params.buyerIds = q.buyerIds
   if (q.buyers?.length) params.buyers = q.buyers
   if (q.suppliers?.length) params.suppliers = q.suppliers
-  if (q.supplierIds?.length) params.supplierIds = q.supplierIds
+  if (q.supplierIds?.length) params.supplierIds = allSupplierSpellings(q.supplierIds)
   if (q.search) params.search = q.search
   if (q.categoryId?.length) params.categoryId = q.categoryId
   if (q.procurementMethodDetails?.length) params.procurementMethodDetails = q.procurementMethodDetails

@@ -86,7 +86,7 @@ export const EMP_CASES: EmpCase[] = [
   {
     key: 'solidar', company: 'Solidar (JD&A SAS)', sector: 'salud', flag: 'observacion',
     deepDive: 'asse-ambulancias',
-    db: { inData: true, supplierId: 'R/218890500016', contracts: 49, years: '2023–2026',
+    db: { inData: true, supplierId: 'R/218890500016', contracts: 64, years: '2023–2026',
       note: { es: 'Figura en la base como JD&A S.A.S., proveedora de ambulancias de ASSE, con el mismo domicilio que ITHG.', en: 'Appears in the data as JD&A S.A.S., an ASSE ambulance supplier sharing ITHG\'s address.' } },
     allegation: { es: 'SAS de traslados creada en 2020 que comparte domicilio, equipos y contratos con ITHG y se presentó como competidora «independiente» en el convenio marco de ambulancias de ASSE.', en: 'A 2020 ambulance SAS that shares address, equipment and contracts with ITHG and bid as an "independent" competitor in ASSE\'s ambulance framework agreement.' },
     status: { es: 'El Tribunal de Cuentas observó el convenio marco (6 a 1, oct. 2024) por «indicios de prácticas prohibidas» contra la libre competencia y lo remitió a Defensa de la Competencia (MEF).', en: 'The Tribunal de Cuentas observed the framework (6-to-1, Oct 2024) citing "signs of prohibited practices" against competition and referred it to the antitrust body (MEF).' },
@@ -125,8 +125,8 @@ export const EMP_CASES: EmpCase[] = [
   },
   {
     key: 'covid-tapabocas', company: 'Sakira · Macromar (tapabocas COVID)', sector: 'salud', flag: 'periodistica',
-    db: { inData: true, supplierId: 'R/214058390017', contracts: 3119, years: '2020–2026',
-      note: { es: 'Ambas figuran como proveedoras de EPP del Estado: Sakira (3.119 contratos, insumos médicos) y Macromar (2.027). Sí vendieron tapabocas al Estado durante la emergencia.', en: 'Both appear as State PPE suppliers: Sakira (3,119 contracts, medical supplies) and Macromar (2,027). They did sell face masks to the State during the emergency.' } },
+    db: { inData: true, supplierId: 'R/214058390017', contracts: 5536, years: '2002–2026',
+      note: { es: 'Ambas figuran como proveedoras de EPP del Estado: Sakira (3.653 contratos, insumos médicos) y Macromar (2.200). Sí vendieron tapabocas al Estado durante la emergencia.', en: 'Both appear as State PPE suppliers: Sakira (3,653 contracts, medical supplies) and Macromar (2,200). They did sell face masks to the State during the emergency.' } },
     amount: { es: 'Tapabocas pagados hasta 3–4× su costo de importación (compra de emergencia, sin control de margen)', en: 'Face masks paid up to 3–4× their import cost (emergency purchase, no margin control)' },
     allegation: { es: 'Durante la emergencia COVID-19 el Estado compró tapabocas por compra directa a precios muy por encima del costo de importación. La investigación de la diaria (red PALTA) documentó el sobreprecio; Sakira y Macromar están entre las proveedoras.', en: 'During the COVID-19 emergency the State bought face masks by direct purchase at prices far above import cost. la diaria\'s investigation (PALTA network) documented the markup; Sakira and Macromar are among the suppliers.' },
     status: { es: 'Señalamiento periodístico; sin proceso judicial contra las empresas.', en: 'Press flag; no judicial process against the firms.' },
@@ -198,7 +198,7 @@ export const EMP_CASES: EmpCase[] = [
   /* ---------------- SEGURIDAD / VIGILANCIA ---------------- */
   {
     key: 'digitro', company: 'Dígitro Tecnologia («El Guardián»)', sector: 'seguridad', flag: 'observacion',
-    db: { inData: true, supplierId: 'X/BRA83.472.803/0001-76', contracts: 12, years: '2017–2024',
+    db: { inData: true, supplierId: 'X/BRA83.472.803/0001-76', contracts: 13, years: '2017–2026',
       note: { es: 'La proveedora brasileña figura en la base (~$115 M) pese a que las compras del sistema de espionaje se hicieron en modalidad secreta.', en: 'The Brazilian supplier appears in the data (~$115 M) even though the spyware purchases were made under a secrecy regime.' } },
     amount: { es: 'Compra original ~US$ 2 M (2013) + ~US$ 200 mil/año; ampliación «Guardián Online» US$ 1.098.060 (2022)', en: 'Original purchase ~US$2 M (2013) + ~US$200k/yr; "Guardián Online" upgrade US$1,098,060 (2022)' },
     allegation: { es: 'Proveedora del sistema de interceptación legal de comunicaciones «El Guardián» del Ministerio del Interior. La compra original y la ampliación se hicieron por compra directa por excepción en modalidad secreta, sin licitación y ocultas del registro, lo que impidió el control público.', en: 'Supplier of the Interior Ministry\'s "El Guardián" lawful-interception system. The original purchase and the upgrade were done by exception direct-purchase under a secrecy regime, without tender and hidden from the record, blocking public oversight.' },
@@ -225,7 +225,7 @@ export const EMP_CASES: EmpCase[] = [
   {
     key: 'ddba', company: 'DDBA (reconocimiento facial)', sector: 'seguridad', flag: 'investigacion',
     db: { inData: true, supplierId: 'X/USA35-2602169', contracts: 1, years: '2020',
-      note: { es: 'Su vehículo CDT Latam figura en la base por el software forense de reconocimiento facial comprado por la Policía (2020, ~US$ 16,7 M en pesos).', en: 'Its vehicle CDT Latam appears in the data for the police forensic facial-recognition software (2020, ~US$16.7 M in pesos).' } },
+      note: { es: 'Su vehículo CDT Latam figura en la base por el software forense de reconocimiento facial comprado por la Policía (2020). La compra es de US$ 834.141 y la comparten tres empresas: la parte de CDT Latam es de $ 16,7 M de pesos.', en: 'Its vehicle CDT Latam appears in the data for the police forensic facial-recognition software (2020). The purchase is worth US$834,141 and three firms share it: CDT Latam\'s part is 16.7 M pesos.' } },
     amount: { es: 'Cámaras del Centenario ~US$ 1.254.000 (vs US$ 1.081.000 de Servinfo, 16% más barata); software policial ~US$ 639.000', en: 'Centenario cameras ~US$1,254,000 (vs Servinfo\'s US$1,081,000, 16% cheaper); police software ~US$639,000' },
     allegation: { es: 'Integradora del software español Herta Security. Según documentos y grabaciones, el Ministerio del Interior fue «determinante» para que la AUF adjudicara a DDBA las cámaras de reconocimiento facial del Estadio Centenario (2016) pese a una oferta rival técnicamente mejor y ~16% más barata.', en: 'Integrator of Spain\'s Herta Security software. Per documents and recordings, the Interior Ministry was "decisive" in the AUF awarding DDBA the Estadio Centenario facial-recognition cameras (2016) despite a rival bid rated better and ~16% cheaper.' },
     status: { es: 'Investigación fiscal (fiscal Silvia Pérez) y de la Comisión de Ética de la FIFA a dirigentes de la AUF; denuncias de clubes.', en: 'Prosecutorial investigation (Silvia Pérez) and a FIFA Ethics Committee probe of AUF officials; complaints by clubs.' },
@@ -277,8 +277,8 @@ export const EMP_CASES: EmpCase[] = [
   },
   {
     key: 'teyma', company: 'Teyma / Abengoa (bioetanol de ALUR)', sector: 'energia', flag: 'procesamiento',
-    db: { inData: true, supplierId: 'R/211096770013', contracts: 151, years: '2003–2026',
-      note: { es: 'Gran contratista del Estado en la base (151 contratos). La filial de la española Abengoa construyó obras para ALUR, UTE y otros organismos.', en: 'A major State contractor in the data (151 contracts). The Spanish Abengoa\'s subsidiary built works for ALUR, UTE and others.' } },
+    db: { inData: true, supplierId: 'R/211096770013', contracts: 157, years: '2003–2026',
+      note: { es: 'Gran contratista del Estado en la base (157 contratos). La filial de la española Abengoa construyó obras para ALUR, UTE y otros organismos.', en: 'A major State contractor in the data (157 contracts). The Spanish Abengoa\'s subsidiary built works for ALUR, UTE and others.' } },
     amount: { es: 'Contrato EPC ~US$ 120 M; seis adendas fuera del contrato original + bonificación de US$ 1 M', en: 'EPC contract ~US$120 M; six add-ons outside the original contract + a US$1 M bonus' },
     allegation: { es: 'En la planta de bioetanol de ALUR en Paysandú, el contratista (Abengoa/Teyma) recibió seis pagos adicionales por fuera del contrato y una bonificación de US$ 1 M por recepción provisoria pese a que la planta arrancó sin cumplir las condiciones. El fiscal lo calificó de «compensación inadmisible».', en: 'At ALUR\'s Paysandú bioethanol plant, the contractor (Abengoa/Teyma) received six add-on payments outside the contract and a US$1 M bonus for provisional acceptance even though the plant started without meeting the terms. The prosecutor called it an "inadmissible compensation".' },
     status: { es: 'La Fiscalía pidió el procesamiento del ex gerente de ALUR Manuel González por estafa (causa Ancap, 2018).', en: 'Prosecutors sought the prosecution of former ALUR manager Manuel González for fraud (Ancap case, 2018).' },
@@ -292,8 +292,8 @@ export const EMP_CASES: EmpCase[] = [
   /* ---------------- OBRA / INFRAESTRUCTURA ---------------- */
   {
     key: 'antel-fibra', company: 'Saceem · Stiler · Montelecnor (fibra de Antel)', sector: 'obra', flag: 'observacion',
-    db: { inData: true, supplierId: 'R/210002980010', contracts: 388, years: '2002–2026',
-      note: { es: 'Los tres son grandes contratistas del Estado: Saceem (121 contratos), Stiler (120) y Montelecnor (147). Se presentaron en las mismas licitaciones de Antel.', en: 'All three are major State contractors: Saceem (121 contracts), Stiler (120) and Montelecnor (147). They bid in the same Antel tenders.' } },
+    db: { inData: true, supplierId: 'R/210002980010', contracts: 419, years: '2002–2026',
+      note: { es: 'Los tres son grandes contratistas del Estado: Saceem (139 contratos), Stiler (124) y Montelecnor (160). Se presentaron en las mismas licitaciones de Antel.', en: 'All three are major State contractors: Saceem (139 contracts), Stiler (124) and Montelecnor (160). They bid in the same Antel tenders.' } },
     amount: { es: 'Presupuesto estimado $1.368 M vs pagos por $1.797 M — sobrecosto de 31,4% (~US$ 12 M sobre la subasta inversa)', en: 'Estimated budget $1,368 M vs payments of $1,797 M — 31.4% overcost (~US$12 M over the reverse-auction method)' },
     allegation: { es: 'El Tribunal de Cuentas alertó riesgo de colusión / acuerdo de precios en siete licitaciones de Antel (2021) para el tendido de fibra al hogar: adjudicaciones a distintos proveedores sin que ninguno objetara, y empresas que se presentaban con intención de formar consorcios con sus competidores.', en: 'The Tribunal de Cuentas flagged a risk of collusion / price-fixing in seven 2021 Antel fiber-to-the-home tenders: awards to different suppliers with none objecting, and firms bidding while intending to form consortia with rivals.' },
     status: { es: 'Alerta del Tribunal de Cuentas y una investigación de oficio de la Comisión de Promoción y Defensa de la Competencia (MEF), concluida en dic. 2024.', en: 'A Tribunal de Cuentas alert and an ex-officio investigation by the antitrust body (MEF), concluded in Dec 2024.' },
@@ -304,8 +304,8 @@ export const EMP_CASES: EmpCase[] = [
   },
   {
     key: 'csi', company: 'CSI Ingenieros (sobrefacturación en UTE)', sector: 'obra', flag: 'denuncia',
-    db: { inData: true, supplierId: 'R/211264140018', contracts: 137, years: '2002–2026',
-      note: { es: 'Ingeniería de larga relación con el Estado (137 contratos desde 2002).', en: 'An engineering firm with a long State relationship (137 contracts since 2002).' } },
+    db: { inData: true, supplierId: 'R/211264140018', contracts: 145, years: '2002–2026',
+      note: { es: 'Ingeniería de larga relación con el Estado (145 contratos desde 2002).', en: 'An engineering firm with a long State relationship (145 contracts since 2002).' } },
     amount: { es: 'US$ 2.800.000 vía ampliaciones de contrato: +130% sobre lo original (el TOCAF prohíbe superar el 100%)', en: 'US$2,800,000 via contract add-ons: +130% over the original (the TOCAF bans exceeding 100%)' },
     allegation: { es: 'En una licitación de UTE de 2006 (vida útil de la Central Batlle), CSI Ingenieros —en consorcio con Soluziona— cobró US$ 2,8 M mediante ampliaciones que superaron el 130% del contrato original. Fue una de al menos seis licitaciones de UTE (2006-2011) investigadas por contratos «digitados» y sobrefacturación.', en: 'In a 2006 UTE tender (Batlle plant lifespan), CSI Ingenieros —with Soluziona— billed US$2.8 M via add-ons exceeding 130% of the original contract. It was one of at least six UTE tenders (2006-2011) investigated for "rigged" contracts and over-billing.' },
     status: { es: 'Denuncia penal del presidente de UTE ante el juzgado de Crimen Organizado (2012); investigación de al menos seis licitaciones; suspensión de contratos.', en: 'Criminal complaint by UTE\'s president before the Organized Crime court (2012); investigation of at least six tenders; contract suspensions.' },
@@ -330,7 +330,7 @@ export const EMP_CASES: EmpCase[] = [
   },
   {
     key: 'neptuno', company: 'Consorcio Aguas de Montevideo (Proyecto Neptuno)', sector: 'obra', flag: 'observacion',
-    db: { inData: true, supplierId: 'R/210002980010', contracts: 121, years: '2003–2026',
+    db: { inData: true, supplierId: 'R/210002980010', contracts: 139, years: '2003–2026',
       note: { es: 'Integrado por Saceem, Berkes, Ciemsa y Fast — todos grandes contratistas presentes en la base por separado.', en: 'Made up of Saceem, Berkes, Ciemsa and Fast — all major contractors present in the data individually.' } },
     allegation: { es: 'El consorcio fue adjudicatario del Proyecto Neptuno de OSE (potabilizadora en Arazatí, que toma agua del Río de la Plata) bajo participación privada a 20 años. El Tribunal de Cuentas observó el contrato y su renegociación por modificar «sustancialmente el objeto del contrato», vulnerando la igualdad y la concurrencia.', en: 'The consortium won OSE\'s Neptuno Project (a water plant in Arazatí drawing from the Río de la Plata) under a 20-year private-participation scheme. The Tribunal de Cuentas observed both the contract and its renegotiation for "substantially changing the object of the contract", breaching equality and competition.' },
     status: { es: 'Observación del Tribunal de Cuentas (4 a 3, 2026); OSE resolvió reiterar el gasto y seguir adelante pese a la observación.', en: 'Tribunal de Cuentas observation (4-to-3, 2026); OSE resolved to override and proceed despite it.' },
@@ -368,8 +368,8 @@ export const EMP_CASES: EmpCase[] = [
   /* ---------------- INTENDENCIAS ---------------- */
   {
     key: 'prodie-luminarias', company: 'Prodie · Habilis (luminarias LED de Montevideo)', sector: 'intendencias', flag: 'denuncia',
-    db: { inData: true, supplierId: 'R/212263900017', contracts: 313, years: '2004–2026',
-      note: { es: 'Ambas son proveedoras habituales del Estado: Prodie (165 contratos) y Habilis (148).', en: 'Both are regular State suppliers: Prodie (165 contracts) and Habilis (148).' } },
+    db: { inData: true, supplierId: 'R/212263900017', contracts: 346, years: '2004–2026',
+      note: { es: 'Ambas son proveedoras habituales del Estado: Prodie (180 contratos) y Habilis (166).', en: 'Both are regular State suppliers: Prodie (180 contracts) and Habilis (166).' } },
     amount: { es: 'Licitación de ~US$ 25 M por ~70.000 luminarias; oferta de Prodie US$ 19 M', en: '~US$25 M tender for ~70,000 luminaires; Prodie\'s bid US$19 M' },
     allegation: { es: 'En la megalicitación de la Intendencia de Montevideo para renovar ~70.000 luminarias LED, la IM denunció penalmente a Prodie (acusada de falsificar certificaciones de laboratorio y alterar ensayos para cumplir los requisitos) y a Habilis (adulterar parámetros y luego descalificada).', en: 'In Montevideo\'s mega-tender to renew ~70,000 LED luminaires, the city filed criminal complaints against Prodie (accused of faking lab certifications and altering tests to meet requirements) and Habilis (altering parameters, then disqualified).' },
     status: { es: 'Denuncia penal de la Intendencia ante Fiscalía (2019); proceso de compra suspendido; observaciones del Tribunal de Cuentas por trato desigual.', en: 'City criminal complaint (2019); procurement suspended; Tribunal de Cuentas observations over unequal treatment.' },
@@ -381,8 +381,8 @@ export const EMP_CASES: EmpCase[] = [
   },
   {
     key: 'artigas', company: 'Grupo de Artigas (Jiménez Felice · Pedrera del Norte)', sector: 'intendencias', flag: 'observacion',
-    db: { inData: true, supplierId: 'R/010175850019', contracts: 67, years: '2014–2024',
-      note: { es: 'Pedrera del Norte (32 contratos) y su vinculada Prenorte (35) figuran en la base como proveedoras de obra de la zona.', en: 'Pedrera del Norte (32 contracts) and its linked Prenorte (35) appear as regional works suppliers.' } },
+    db: { inData: true, supplierId: 'R/010175850019', contracts: 90, years: '2014–2026',
+      note: { es: 'Pedrera del Norte (34 contratos) y su vinculada Prenorte (56) figuran en la base como proveedoras de obra de la zona.', en: 'Pedrera del Norte (34 contracts) and its linked Prenorte (56) appear as regional works suppliers.' } },
     amount: { es: 'Más de $146 M adjudicados al grupo en cuatro años y medio (~US$ 3,8 M)', en: 'Over $146 M awarded to the group in four and a half years (~US$3.8 M)' },
     allegation: { es: 'Empresas vinculadas a funcionarios de la Intendencia de Artigas: a Rodrigo Jiménez Felice se le adjudicaron obras por $120 M mientras el asesor del intendente figuraba como representante de la firma; Pedrera del Norte tiene entre sus socios al hermano de un contador de la comuna. JUTEP halló fraccionamiento del gasto y ampliaciones irregulares.', en: 'Firms tied to Artigas city officials: Rodrigo Jiménez Felice was awarded $120 M in works while the mayor\'s adviser was listed as the firm\'s representative; Pedrera del Norte counts among its partners the brother of a city accountant. JUTEP found spending split up and irregular tender extensions.' },
     status: { es: 'Resolución de JUTEP (2020) por violación de probidad, legalidad y transparencia; el intendente Pablo Caram fue condenado en causa conexa e inhabilitado.', en: 'JUTEP ruling (2020) for breach of probity, legality and transparency; mayor Pablo Caram was convicted in a related case and disqualified.' },
@@ -394,8 +394,8 @@ export const EMP_CASES: EmpCase[] = [
   },
   {
     key: 'florida-castellini', company: 'Rodríguez Castellini y Coito (Intendencia de Florida)', sector: 'intendencias', flag: 'denuncia',
-    db: { inData: true, supplierId: 'R/070252600011', contracts: 39, years: '2021–2025',
-      note: { es: 'Figura en la base con 39 contratos de la comuna de Florida (~$7,4 M), en su mayoría compras directas.', en: 'Appears with 39 Florida city contracts (~$7.4 M), mostly direct purchases.' } },
+    db: { inData: true, supplierId: 'R/070252600011', contracts: 40, years: '2021–2026',
+      note: { es: 'Figura en la base con 40 contratos de la comuna de Florida (~$7,8 M), en su mayoría compras directas.', en: 'Appears with 40 Florida city contracts (~$7.8 M), mostly direct purchases.' } },
     amount: { es: '~US$ 70.000 en 37 compras directas (2020-2023)', en: '~US$70,000 across 37 direct purchases (2020-2023)' },
     allegation: { es: 'Empresa del hijo y del ex esposo de la secretaria personal del intendente de Florida, contratada de forma directa 37 veces eludiendo la licitación exigida al superarse los topes de la compra directa.', en: 'A firm owned by the son and ex-husband of the Florida mayor\'s personal secretary, directly contracted 37 times, dodging the tendering required once direct-purchase caps were exceeded.' },
     status: { es: 'JUTEP recomendó y elevó el caso a la Justicia Penal (2024); observado por el Tribunal de Cuentas por violar los límites de la compra directa.', en: 'JUTEP recommended and elevated the case to criminal justice (2024); observed by the Tribunal de Cuentas for breaching direct-purchase limits.' },
@@ -420,8 +420,8 @@ export const EMP_CASES: EmpCase[] = [
   },
   {
     key: 'valorarte', company: 'Valorarte (contratos artísticos de la IM)', sector: 'intendencias', flag: 'periodistica',
-    db: { inData: true, supplierId: 'R/216594640015', contracts: 1631, years: '2014–2026',
-      note: { es: 'Figura en la base con 1.631 contratos (~$326 M): una cooperativa usada como vehículo de pago por la Intendencia de Montevideo.', en: 'Appears with 1,631 contracts (~$326 M): a cooperative used as a payment vehicle by the Montevideo city government.' } },
+    db: { inData: true, supplierId: 'R/216594640015', contracts: 1695, years: '2014–2026',
+      note: { es: 'Figura en la base con 1.695 contratos (~$339 M): una cooperativa usada como vehículo de pago por la Intendencia de Montevideo.', en: 'Appears with 1,695 contracts (~$339 M): a cooperative used as a payment vehicle by the Montevideo city government.' } },
     amount: { es: '~$848.000 anuales por persona (2022-2025) en contratos «artísticos»', en: '~$848,000 a year per person (2022-2025) in "artistic" contracts' },
     allegation: { es: 'Cooperativa usada por la Intendencia de Montevideo para pagar como «artistas» —vía órdenes de compra— a personas sin obra artística documentada, incluida una gestora cultural administrativa. Según la investigación, funcionó como «fachada de pagos irregulares» que se sumaban a otros salarios.', en: 'A cooperative used by the Montevideo city government to pay as "artists" —via purchase orders— people with no documented artistic work, including an administrative cultural coordinator. Per the investigation, it worked as a "front for irregular payments" added to other salaries.' },
     status: { es: 'Investigación periodística (Contraviento, Búsqueda); denuncias ante JUTEP contra la Intendencia por estas contrataciones.', en: 'Press investigation (Contraviento, Búsqueda); JUTEP complaints against the city over these contracts.' },
@@ -563,7 +563,7 @@ export const EMP_CONTENT = {
     method: {
       tag: 'Cómo se hizo', title: 'Dos pasos: primero el señalamiento, después la base',
       p1: 'Primero se listaron empresas señaladas públicamente por corrupción o irregularidades con organismos del Estado. Cada caso se verificó de forma adversarial contra al menos dos fuentes independientes —Fiscalía, Poder Judicial, Tribunal de Cuentas, JUTEP o prensa seria— y se corrigieron cifras y estados legales. Se guardó siempre el descargo y la precisión.',
-      p2: 'Recién entonces se buscó cada empresa en la base del sitio (Compras Estatales / OCDS): si figura como proveedora, con cuántos contratos y con qué organismos. Los números de la columna «base» salen de esa consulta, hecha en julio de 2026. La ficha de cada proveedor tiene el número al día. Donde el señalamiento no deja rastro —compra militar, concesiones, PPP o estafas privadas— se dice explícitamente.',
+      p2: 'Recién entonces se buscó cada empresa en la base del sitio (Compras Estatales / OCDS): si figura como proveedora, con cuántos contratos y con qué organismos. Los números de la columna «base» salen de esa consulta, hecha en diciembre de 2026. La ficha de cada proveedor tiene el número al día. Donde el señalamiento no deja rastro —compra militar, concesiones, PPP o estafas privadas— se dice explícitamente.',
     },
     gap: {
       tag: 'El punto ciego', title: 'Lo más grande casi no se ve',
@@ -613,7 +613,7 @@ export const EMP_CONTENT = {
     method: {
       tag: 'How it was done', title: 'Two steps: the flag first, then the data',
       p1: 'First we listed companies publicly flagged for corruption or irregularities with State bodies. Each case was adversarially verified against at least two independent sources —prosecutors, the judiciary, the Tribunal de Cuentas, JUTEP or serious press— and figures and legal statuses were corrected. The rebuttal and the caveat were always kept.',
-      p2: 'Only then did we look each company up in the site\'s data (State procurement / OCDS): whether it appears as a supplier, with how many contracts and with which bodies. The numbers in the "data" column come from that query, run in July 2026. Each supplier page has the current number. Where the flag leaves no trace —military procurement, concessions, PPPs or private frauds— we say so explicitly.',
+      p2: 'Only then did we look each company up in the site\'s data (State procurement / OCDS): whether it appears as a supplier, with how many contracts and with which bodies. The numbers in the "data" column come from that query, run in December 2026. Each supplier page has the current number. Where the flag leaves no trace —military procurement, concessions, PPPs or private frauds— we say so explicitly.',
     },
     gap: {
       tag: 'The blind spot', title: 'The biggest cases are the hardest to see',

@@ -100,9 +100,9 @@ const heroTiles = computed(() =>
 )
 
 const leakFacts = computed(() => [
-  'De los 164 llamados de obra de red que Antel publicó desde 2008, seis tienen adjudicatario publicado y uno solo es la obra de red en sí.',
-  'Antel publica el nombre de la empresa adjudicataria en el 3,3% de sus registros (250 de 7.582). OSE publica el 82,7%; ANCAP, el 72,0%.',
-  'Antel tiene 538 registros que publican un monto sin decir a quién se le adjudicó: 11.641 millones de pesos, casi cinco veces los 2.426 millones que sí llevan nombre.',
+  'De los 172 llamados de obra de red que Antel publicó desde 2008, once tienen adjudicatario publicado y dos son la obra de red en sí.',
+  'Antel publica el nombre de la empresa adjudicataria en el 4,8% de sus registros (381 de 8.004). OSE publica el 82,5%; ANCAP, el 71,8%. En 2026 lo hace en 338 de 358 adjudicaciones.',
+  'Antel tiene 538 registros de 2025 que publican un monto sin decir a quién se le adjudicó: 11.641 millones de pesos, más del doble de los 5.032 millones que sí llevan nombre.',
   'La obra de fibra al hogar de todo el país se adjudicó en marzo de 2026 al consorcio ORITECNO + CIETEL por 95.508.755 pesos sin impuestos, sobre ocho ofertas.',
 ])
 </script>

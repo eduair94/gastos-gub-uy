@@ -42,6 +42,13 @@ import {
 } from '../../src/jobs/analytics-pipeline'
 import { toTodayUyu, type RateTable } from '../../shared/utils/real-value'
 
+/**
+ * El feed escribe el RUT de dos formas: `R/210134210018` hasta 2025 y `R210134210018` desde
+ * entonces. Buscar una sola pierde las adjudicaciones del otro período.
+ */
+const spellings = (id: string): string[] => [id, id.replace('/', '')]
+const sameSupplier = (a: string, b: string): boolean => a.replace('/', '') === b.replace('/', '')
+
 const AGG = { allowDiskUse: true, maxTimeMS: 15 * 60 * 1000 } as const
 
 /** Gasto por ítem, cero si el contrato no trae un total creíble. */
@@ -95,7 +102,7 @@ async function loadRates(): Promise<RateTable> {
 async function main() {
   await connectToDatabase()
   const rel = mongoose.connection.db!.collection('releases')
-  const ids = CANAL_BALANCES.map(b => b.supplierId)
+  const ids = CANAL_BALANCES.flatMap(b => spellings(b.supplierId))
 
   // Una sola pasada: pauta por canal y por mes. De ahí salen el año calendario, el
   // ejercicio julio-junio de Canal 4, los totales y la serie deflactada.
@@ -129,7 +136,7 @@ async function main() {
   for (const b of CANAL_BALANCES) {
     const p = CANAL_PAUTA.find(x => x.key === b.key)!
     const mine = (rows as Array<{ _id: { s: string, ym: string }, v: number, ocids: string[], buyers: string[] }>)
-      .filter(r => r._id.s === b.supplierId)
+      .filter(r => sameSupplier(r._id.s, b.supplierId))
 
     const byMonth = new Map<string, number>()
     const ocids = new Set<string>()
@@ -221,7 +228,7 @@ async function main() {
     const total = here.reduce((s, r) => s + r.v, 0)
     check(`${ocid} · total`, total, TURISMO_TOTAL)
     for (const row of TURISMO_REPARTO) {
-      const got = here.find(r => r._id.s === supplierOf[row.key])?.v ?? 0
+      const got = here.find(r => sameSupplier(r._id.s, supplierOf[row.key]!))?.v ?? 0
       check(`${ocid} · ${row.key}`, got, row.value)
       check(`${ocid} · ${row.key} · parte`, (got / total) * 100, row.share, 5e-3)
     }
@@ -317,9 +324,9 @@ async function main() {
   checkInt('adjudicaciones en el último año', ultimo.oc.size, CAIDA.contratosUltimo)
   checkInt('canales en 2026', Math.round(perYear.get(2026)?.canales ?? -1), CAIDA.canales2026)
 
-  // El puesto de cada canal en el ranking de /pauta. La pieza afirma que entre los seis
+  // El puesto de cada canal en el ranking de /pauta. La pieza afirma que entre los cinco
   // primeros no hay ningún canal privado, y ese ranking se recalcula solo: si un canal
-  // sube al top 6, la frase deja de ser cierta y esto lo avisa.
+  // sube al top 5, la frase deja de ser cierta y esto lo avisa.
   const ranking = await pa.aggregate([
     { $match: { clasName: 'PUBLICIDAD Y PROPAGANDA' } },
     { $unwind: '$topSuppliers' },
@@ -358,7 +365,7 @@ async function main() {
   const antelTv = await rel.countDocuments({
     tag: 'award',
     'buyer.id': '65-1',
-    'awards.suppliers.id': { $in: [...ids, 'R/210153680016', 'T/11024'] },
+    'awards.suppliers.id': { $in: [...ids, 'R/210153680016', 'R210153680016', 'T/11024', 'T11024'] },
   }, { maxTimeMS: 10 * 60 * 1000 })
   checkInt('ANTEL · adjudicaciones a canales de TV', antelTv, HUECO.antelTV)
 

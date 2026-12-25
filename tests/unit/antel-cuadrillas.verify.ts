@@ -8,7 +8,7 @@
  * `tender.title` — el título es el procedimiento pelado. Un conteo por título da cero.
  *
  * SEGUNDA TRAMPA. La cobertura se cuenta con `awards.suppliers.0` y `$exists`. Contar
- * `$size: '$awards'` da 3.698 en vez de 250, porque ANTEL publica el llamado con sus ítems dentro de
+ * `$size: '$awards'` da 3.698 en vez de 381, porque ANTEL publica el llamado con sus ítems dentro de
  * `awards` pero sin proveedor.
  */
 import { connectToDatabase, disconnectFromDatabase } from '../../shared/connection/database'
@@ -18,6 +18,8 @@ import { ANTEL_FTTH, antelContent } from '../../app/data/investigaciones-antel'
 const ANTEL = '65-1'
 /** Los llamados de obra de red: fibra, planta externa, red de acceso, canalizaciones. */
 const RE_OBRA = /fibra [oó]ptica|FTTH|fiber to the home|planta externa|red de acceso|tendido|canalizaci|empalme/i
+/** El feed escribe `T/999999` sin nombre: un proveedor en blanco no es un adjudicatario publicado. */
+const CON_NOMBRE = { $type: 'string', $ne: '' }
 
 let failures = 0
 
@@ -45,7 +47,7 @@ async function main() {
     const fila = es.cobertura.filas.find(f => f.ente === nombre)
     if (!fila) { console.log(`FAIL fila ausente para ${nombre}`); failures++; continue }
     const releases = await ReleaseModel.countDocuments({ 'buyer.id': buyerId })
-    const conAdj = await ReleaseModel.countDocuments({ 'buyer.id': buyerId, 'awards.suppliers.0': { $exists: true } })
+    const conAdj = await ReleaseModel.countDocuments({ 'buyer.id': buyerId, 'awards.suppliers.name': CON_NOMBRE })
     check(`${nombre} · registros`, releases, num(fila.releases.replace(/\./g, '')))
     check(`${nombre} · con adjudicatario`, conAdj, num(fila.conAdj.replace(/\./g, '')))
     const pct = Number((conAdj / releases * 100).toFixed(1))
@@ -58,22 +60,22 @@ async function main() {
     { $group: { _id: '$ocid' } },
   ]).allowDiskUse(true)
   const ocids = obra.map(o => o._id as string)
-  check('llamados de obra de red (ocid únicos)', ocids.length, 164)
+  check('llamados de obra de red (ocid únicos)', ocids.length, 172)
 
-  const conAdjObra = await ReleaseModel.countDocuments({ ocid: { $in: ocids }, 'awards.suppliers.0': { $exists: true } })
-  check('de esos, con adjudicatario publicado', conAdjObra, 6)
+  const conAdjObra = await ReleaseModel.countDocuments({ ocid: { $in: ocids }, 'awards.suppliers.name': CON_NOMBRE })
+  check('de esos, con adjudicatario publicado', conAdjObra, 11)
 
   // 3. La plata: con nombre contra sin nombre.
   const [conNombre] = await ReleaseModel.aggregate([
-    { $match: { 'buyer.id': ANTEL, 'awards.suppliers.0': { $exists: true } } },
+    { $match: { 'buyer.id': ANTEL, 'awards.suppliers.name': CON_NOMBRE } },
     { $group: { _id: null, n: { $sum: 1 }, s: { $sum: '$amount.primaryAmount' } } },
   ])
   const [sinNombre] = await ReleaseModel.aggregate([
     { $match: { 'buyer.id': ANTEL, 'amount.primaryAmount': { $gt: 0 }, 'awards.suppliers.0': { $exists: false } } },
     { $group: { _id: null, n: { $sum: 1 }, s: { $sum: '$amount.primaryAmount' } } },
   ])
-  check('registros con nombre de empresa', conNombre?.n ?? 0, 250)
-  check('millones con nombre', Math.round((conNombre?.s ?? 0) / 1e6), 2426, 5)
+  check('registros con nombre de empresa', conNombre?.n ?? 0, 381)
+  check('millones con nombre', Math.round((conNombre?.s ?? 0) / 1e6), 5032, 5)
   check('registros con monto y sin nombre', sinNombre?.n ?? 0, 538)
   check('millones sin nombre', Math.round((sinNombre?.s ?? 0) / 1e6), 11641, 20)
 

@@ -17,9 +17,13 @@
  * 90.000 metros de cable aéreo, 33.000 de zanja y 119 rubros más. El límite superior absoluto queda
  * por debajo de los 7 millones. No hay que estimar un reparto de precios para cerrarlo.
  *
- * EL HALLAZGO PROPIO, que es lo que no se sabía. De 164 llamados de obra de red que ANTEL publicó
- * desde 2008, 6 tienen adjudicatario publicado, y uno solo es la obra de red en sí. ANTEL publica el
- * 3,3% de sus registros con nombre de empresa; OSE publica el 82,7%, ANCAP el 72,0%.
+ * EL HALLAZGO PROPIO, que es lo que no se sabía. De 172 llamados de obra de red que ANTEL publicó
+ * desde 2008, 11 tienen adjudicatario publicado, y dos son la obra de red en sí. ANTEL publica el
+ * 4,8% de sus registros con nombre de empresa; OSE publica el 82,5%, ANCAP el 71,8%. Desde noviembre
+ * de 2025 ANTEL nombra a casi todos: 338 de sus 358 adjudicaciones de 2026.
+ *
+ * UN PROVEEDOR EN BLANCO NO ES UN NOMBRE. El feed escribe `T/999999` sin nombre en 21 registros de
+ * ANTEL. `suppliers.0` existe en ellos: el criterio es que el nombre no esté vacío.
  *
  * TRAMPA QUE CASI ENTRA COMO HALLAZGO FALSO. Las dos empresas figuran con el MISMO monto al centavo
  * ($ 47.754.377,50 cada una). No es un empate sospechoso: el acta 368/26 dice que ORITECNO y CIETEL
@@ -28,7 +32,7 @@
  * SEGUNDA TRAMPA. Los títulos de ANTEL son el procedimiento pelado («Licitación Abreviada K104237/
  * 2023»): el objeto vive en `tender.description`, no en `tender.title`. Buscar por título da cero.
  *
- * Medido el 2026-08-16 contra el corpus en vivo. Ver tests/unit/antel-cuadrillas.verify.ts.
+ * Medido el 2026-12-24 contra el corpus en vivo. Ver tests/unit/antel-cuadrillas.verify.ts.
  */
 
 export type Locale = 'es' | 'en'
@@ -99,19 +103,19 @@ const CONTENT: Record<Locale, AntelLado> = {
     titulo: '«La cuadrilla de Antel»: quién instala la fibra, y qué se puede saber de lo que cobra',
     bajada: 'La cuadrilla que instala la fibra trabaja para una empresa contratista: está escrito en el pliego. El precio del dicho no cierra. La «tapa soldada» es un rubro real, el 210.80.50. Entra veinte veces en la planilla con la que Antel adjudicó la obra de todo el país por 95,5 millones de pesos. Aunque el contrato entero no comprara otra cosa, cada soldadura daría 4,8 millones.',
     kicker: 'Tercerización · ANTEL',
-    alcance: '7.582 registros de ANTEL, 2008-2026',
+    alcance: '8.004 registros de ANTEL, 2008-2026',
     origen: 'Registro de compras públicas (OCDS), el pliego y el acta de adjudicación',
     portada: {
       cifras: [
-        { valor: '6 de 164', etiqueta: 'llamados de obra de red de Antel que publican su adjudicatario', sub: 'Uno solo de esos seis es la obra de red en sí. Los otros cinco son parkas, calzado de trabajo, un depósito en Rivera y una digitalización de planos.' },
-        { valor: '3,3%', etiqueta: 'de los registros de Antel llevan el nombre de la empresa adjudicataria', sub: '250 de 7.582. OSE publica el 82,7% de los suyos, ANCAP el 72,0%. No es el formato del dato: es qué se publica.' },
+        { valor: '11 de 172', etiqueta: 'llamados de obra de red de Antel que publican su adjudicatario', sub: 'Dos de esos once son la obra de red en sí. Los otros nueve son ropa y calzado de trabajo, instrumentos de medición, repuestos, un depósito en Rivera, una digitalización de planos y la gestión de residuos.' },
+        { valor: '4,8%', etiqueta: 'de los registros de Antel llevan el nombre de la empresa adjudicataria', sub: '381 de 8.004. OSE publica el 82,5% de los suyos, ANCAP el 71,8%. En 2026 Antel cambió: nombra a la empresa en 338 de sus 358 adjudicaciones.' },
         { valor: '95.508.755', etiqueta: 'de pesos sin impuestos: la obra de fibra al hogar de todo el país, adjudicada en marzo de 2026', sub: 'Ocho empresas ofertaron. Ganó el consorcio ORITECNO + CIETEL. Con impuestos, 116.520.681 pesos.' },
         { valor: '4.775.438', etiqueta: 'de pesos daría cada «tapa soldada» si el contrato entero no comprara otra cosa', sub: 'Es el techo aritmético, no un precio. El contrato también compra 90.000 metros de cable aéreo, 33.000 de zanja y 119 rubros más.' },
       ],
       parrafos: [
         'Esta pieza nace de la pregunta de un lector. La respuesta se parte en dos, porque las dos mitades no corren la misma suerte. La primera mitad es verdadera: la cuadrilla que instala la fibra trabaja para una empresa contratista. No hace falta creerle a nadie. Está en el pliego de condiciones que Antel publica.',
         'La segunda mitad no cierra. El rubro existe y tiene código. Entra veinte veces en la planilla de cotización con la que Antel adjudicó la obra. Con el total adjudicado y esa cantidad alcanza para descartar el precio. No hace falta suponer nada sobre el reparto de precios.',
-        'En el camino apareció un dato que no estaba en la pregunta. Antel publicó 164 llamados de obra de red desde 2008. Uno solo dice quién construye la red.',
+        'En el camino apareció un dato que no estaba en la pregunta. Antel publicó 172 llamados de obra de red desde 2008. Dos dicen quién trabaja en la red, y los dos son de 2026.',
       ],
     },
     afirmacion: {
@@ -161,21 +165,22 @@ const CONTENT: Record<Locale, AntelLado> = {
     cobertura: {
       titulo: 'El hallazgo que no estaba en la pregunta',
       parrafos: [
-        'Fuimos a buscar cuánto le paga Antel a sus contratistas. Casi nunca se puede saber. Antel publica sus llamados. Rara vez publica quién es el adjudicatario.',
-        'Antel tiene 7.582 registros en el corpus. 250 llevan el nombre de una empresa adjudicataria, el 3,3%. En OSE esa proporción es el 82,7%. En ANCAP es el 72,0%. No es una diferencia de formato ni un problema de nuestra ingesta: son los mismos archivos abiertos, el mismo portal y el mismo período.',
-        'Acotado a la obra de red, el contraste es más marcado. Antel publicó 164 llamados de obra de red desde 2008: fibra óptica, planta externa, red de acceso y canalizaciones. Seis tienen adjudicatario publicado. De esos seis, uno solo es la obra de red: la licitación de fibra al hogar de 2025. Los otros cinco son ropa de trabajo, calzado, un depósito y una digitalización de planos.',
-        'La plata está a la vista, sin nombre. Antel tiene 538 registros que publican un monto sin decir a quién se le adjudicó. Suman 11.641 millones de pesos, casi cinco veces los 2.426 millones que sí llevan nombre. Entre ellos hay una compra por excepción de 781 millones por «servicios de operación y mantenimiento, reparación». Hay también una licitación pública de 244 millones por «perfil técnico de planta externa», es decir, cuadrillas.',
+        'Fuimos a buscar cuánto le paga Antel a sus contratistas. Hasta noviembre de 2025 casi nunca se puede saber. Antel publicaba sus llamados. Rara vez publicaba quién era el adjudicatario.',
+        'Antel tiene 8.004 registros en el corpus. 381 llevan el nombre de una empresa adjudicataria, el 4,8%. En OSE esa proporción es el 82,5%. En ANCAP es el 71,8%. No es una diferencia de formato ni un problema de nuestra ingesta: son los mismos archivos abiertos, el mismo portal y el mismo período.',
+        'La práctica cambió a fines de 2025. De los 381 registros con nombre, 364 son posteriores al 1 de noviembre de ese año. En 2026 Antel publicó 358 adjudicaciones, y 338 dicen qué empresa ganó. Lo anterior no se completó hacia atrás.',
+        'Acotado a la obra de red, el contraste es más marcado. Antel publicó 172 llamados de obra de red desde 2008: fibra óptica, planta externa, red de acceso y canalizaciones. Once tienen adjudicatario publicado. De esos once, dos son la obra de red: la fibra al hogar de todo el país y el mantenimiento de las redes de acceso de la zona centro, que CIETEL ganó en 2026 por 15.993.085 pesos sin impuestos. Los otros nueve son ropa, calzado, instrumentos, repuestos, un depósito, una digitalización de planos y la gestión de residuos.',
+        'La plata de 2025 está a la vista, sin nombre. Antel tiene 538 registros de ese año que publican un monto sin decir a quién se le adjudicó. Suman 11.641 millones de pesos, más del doble de los 5.032 millones que sí llevan nombre en toda la serie. Entre ellos hay una compra por excepción de 781 millones por «servicios de operación y mantenimiento, reparación». Hay también una licitación pública de 244 millones por «perfil técnico de planta externa», es decir, cuadrillas.',
       ],
       filas: [
-        { ente: 'ANTEL', releases: '7.582', conAdj: '250', pct: '3,3%', destacar: true },
-        { ente: 'OSE', releases: '9.072', conAdj: '7.500', pct: '82,7%' },
-        { ente: 'AFE', releases: '5.666', conAdj: '4.126', pct: '72,8%' },
-        { ente: 'UTE', releases: '6.955', conAdj: '5.030', pct: '72,3%' },
-        { ente: 'ANCAP', releases: '25.234', conAdj: '18.169', pct: '72,0%' },
-        { ente: 'ANP', releases: '10.722', conAdj: '7.119', pct: '66,4%' },
-        { ente: 'Banco de Seguros', releases: '776', conAdj: '382', pct: '49,2%' },
+        { ente: 'ANTEL', releases: '8.004', conAdj: '381', pct: '4,8%', destacar: true },
+        { ente: 'OSE', releases: '9.228', conAdj: '7.609', pct: '82,5%' },
+        { ente: 'AFE', releases: '5.720', conAdj: '4.164', pct: '72,8%' },
+        { ente: 'UTE', releases: '6.955', conAdj: '5.029', pct: '72,3%' },
+        { ente: 'ANCAP', releases: '25.861', conAdj: '18.570', pct: '71,8%' },
+        { ente: 'ANP', releases: '11.331', conAdj: '7.684', pct: '67,8%' },
+        { ente: 'Banco de Seguros', releases: '839', conAdj: '400', pct: '47,7%' },
       ],
-      nota: 'Son siete empresas públicas medidas con el mismo criterio, y Antel no está última por poco: la penúltima es el Banco de Seguros, con 49,2%. UTE es un caso aparte y conviene decirlo: publica el 72,3%, pero sus adjudicaciones en el corpus se cortan en 2016. Las de ANCAP y OSE llegan hasta hoy. Las de Antel existen casi sólo desde 2025: entre 2011 y 2020 no hay ninguna.',
+      nota: 'Son siete empresas públicas medidas con el mismo criterio, y Antel no está última por poco: la penúltima es el Banco de Seguros, con 47,7%. UTE es un caso aparte y conviene decirlo: publica el 72,3%, pero sus adjudicaciones en el corpus se cortan en 2016. Las de ANCAP y OSE llegan hasta hoy. Las de Antel existen casi sólo desde 2025: entre 2011 y 2020 no hay ninguna.',
     },
     antecedente: {
       titulo: 'El antecedente que conviene tener a mano',
@@ -204,26 +209,26 @@ const CONTENT: Record<Locale, AntelLado> = {
       { label: 'Brecha — «El Tribunal de Cuentas alerta presunta colusión en licitaciones de ANTEL» (20/05/2022)', url: 'https://brecha.com.uy/acuerdo-de-precios-el-tribunal-de-cuentas-alerta-presunta-colusion-en-licitaciones-de-antel/' },
       { label: 'la diaria — «Autoridades de Antel analizarán presuntos sobrecostos en licitaciones para la instalación de fibra óptica» (19/11/2021)', url: 'https://ladiaria.com.uy/politica/articulo/2021/11/autoridades-de-antel-analizaran-presuntos-sobrecostos-en-licitaciones-para-la-instalacion-de-fibra-optica/' },
       { label: 'MEF, Comisión de Promoción y Defensa de la Competencia — Resolución 215/024, cierre de la investigación de oficio sobre ANTEL', url: 'https://www.gub.uy/ministerio-economia-finanzas/institucional/normativa/resolucion-n-215024-asunto-n-2022-05-150-7-tribunal-cuentas-antel' },
-      { label: 'Nuestro corpus: registros OCDS de Compras Estatales, medidos el 16 de agosto de 2026', url: 'https://www.comprasestatales.gub.uy/' },
+      { label: 'Nuestro corpus: registros OCDS de Compras Estatales, medidos el 24 de diciembre de 2026', url: 'https://www.comprasestatales.gub.uy/' },
     ],
   },
   en: {
     titulo: '"The Antel crew": who installs the fibre, and what can be known about what they charge',
     bajada: 'The crew that installs the fibre works for a contractor: it is written into the tender documents. The price in the saying does not add up. The "welded lid" is a real line item, code 210.80.50. It appears twenty times in the price schedule Antel used to award the nationwide works for 95.5 million pesos. Even if the whole contract bought nothing else, each weld would come to 4.8 million.',
     kicker: 'Outsourcing · ANTEL',
-    alcance: '7,582 ANTEL records, 2008-2026',
+    alcance: '8,004 ANTEL records, 2008-2026',
     origen: 'Public procurement record (OCDS), the tender documents and the award resolution',
     portada: {
       cifras: [
-        { valor: '6 of 164', etiqueta: 'Antel network-works tenders that publish who won them', sub: 'And only one of those six is the network works itself. The other five are parkas, work boots, a depot in Rivera and a drawings-digitisation job.' },
-        { valor: '3.3%', etiqueta: 'of Antel records carry the name of the winning company', sub: '250 out of 7,582. OSE publishes 82.7% of its own, ANCAP 72.0%. This is not a data-format problem: it is what gets published.' },
+        { valor: '11 of 172', etiqueta: 'Antel network-works tenders that publish who won them', sub: 'Two of those eleven are the network works itself. The other nine are workwear, boots, measuring instruments, spare parts, a depot in Rivera, a drawings-digitisation job and waste handling.' },
+        { valor: '4.8%', etiqueta: 'of Antel records carry the name of the winning company', sub: '381 out of 8,004. OSE publishes 82.5% of its own, ANCAP 71.8%. In 2026 Antel changed: it names the company in 338 of its 358 awards.' },
         { valor: '95,508,755', etiqueta: 'pesos before tax: the nationwide fibre-to-the-home works, awarded in March 2026', sub: 'Eight companies bid. The ORITECNO + CIETEL consortium won. With tax, 116,520,681 pesos.' },
         { valor: '4,775,438', etiqueta: 'pesos is what each "welded lid" would come to if the whole contract bought nothing else', sub: 'That is an arithmetic ceiling, not a price. The contract also buys 90,000 metres of aerial cable, 33,000 of trench and 119 other line items.' },
       ],
       parrafos: [
         'This piece comes from a reader\'s question. The answer splits in two, because the two halves do not fare the same. The first half is true: the crew that installs the fibre works for a contractor. You need not take anyone\'s word for it. It is in the tender conditions Antel publishes.',
         'The second half does not add up. The line item exists and it has a code. It appears twenty times in the price schedule Antel awarded the works on. The awarded total and that quantity are enough to rule the price out. Nothing has to be assumed about how prices are split.',
-        'Along the way a fact turned up that was not in the question. Antel has published 164 network-works tenders since 2008. Exactly one says who builds the network.',
+        'Along the way a fact turned up that was not in the question. Antel has published 172 network-works tenders since 2008. Two say who works on the network, and both were awarded in 2026.',
       ],
     },
     afirmacion: {
@@ -273,21 +278,22 @@ const CONTENT: Record<Locale, AntelLado> = {
     cobertura: {
       titulo: 'The finding that was not in the question',
       parrafos: [
-        'We went to look for how much Antel pays its contractors. You almost never can. Antel publishes its tenders. It rarely publishes who the winner is.',
-        'Antel has 7,582 records in the corpus. 250 carry a winning company\'s name, 3.3%. At OSE that share is 82.7%. At ANCAP it is 72.0%. This is not a formatting difference or a gap in our ingestion: same open files, same portal, same period.',
-        'Narrowed to network works, the contrast is starker. Antel has published 164 network-works tenders since 2008: fibre optics, outside plant, access network and ducting. Six have a published winner. Of those six, exactly one is the network works itself: the 2025 fibre-to-the-home tender. The other five are workwear, boots, a depot and a drawings digitisation.',
-        'The money is in plain sight, without a name. Antel has 538 records that publish an amount without saying who was awarded it. They add up to 11,641 million pesos, almost five times the 2,426 million that do carry a name. Among them is an exception purchase of 781 million for "operation and maintenance, repair services". There is also a public tender of 244 million for an "outside plant technical profile", that is, crews.',
+        'We went to look for how much Antel pays its contractors. Up to November 2025 you almost never can. Antel published its tenders. It rarely published who the winner was.',
+        'Antel has 8,004 records in the corpus. 381 carry a winning company\'s name, 4.8%. At OSE that share is 82.5%. At ANCAP it is 71.8%. This is not a formatting difference or a gap in our ingestion: same open files, same portal, same period.',
+        'The practice changed at the end of 2025. Of the 381 records with a name, 364 date from 1 November of that year or later. In 2026 Antel published 358 awards, and 338 say which company won. The earlier ones were not filled in.',
+        'Narrowed to network works, the contrast is starker. Antel has published 172 network-works tenders since 2008: fibre optics, outside plant, access network and ducting. Eleven have a published winner. Of those eleven, two are the network works itself: nationwide fibre to the home, and the upkeep of the access networks in the central zone, which CIETEL won in 2026 for 15,993,085 pesos before tax. The other nine are workwear, boots, instruments, spare parts, a depot, a drawings digitisation and waste handling.',
+        'The 2025 money is in plain sight, without a name. Antel has 538 records from that year that publish an amount without saying who was awarded it. They add up to 11,641 million pesos, more than double the 5,032 million that do carry a name across the whole series. Among them is an exception purchase of 781 million for "operation and maintenance, repair services". There is also a public tender of 244 million for an "outside plant technical profile", that is, crews.',
       ],
       filas: [
-        { ente: 'ANTEL', releases: '7,582', conAdj: '250', pct: '3.3%', destacar: true },
-        { ente: 'OSE', releases: '9,072', conAdj: '7,500', pct: '82.7%' },
-        { ente: 'AFE', releases: '5,666', conAdj: '4,126', pct: '72.8%' },
-        { ente: 'UTE', releases: '6,955', conAdj: '5,030', pct: '72.3%' },
-        { ente: 'ANCAP', releases: '25,234', conAdj: '18,169', pct: '72.0%' },
-        { ente: 'ANP', releases: '10,722', conAdj: '7,119', pct: '66.4%' },
-        { ente: 'State Insurance Bank', releases: '776', conAdj: '382', pct: '49.2%' },
+        { ente: 'ANTEL', releases: '8,004', conAdj: '381', pct: '4.8%', destacar: true },
+        { ente: 'OSE', releases: '9,228', conAdj: '7,609', pct: '82.5%' },
+        { ente: 'AFE', releases: '5,720', conAdj: '4,164', pct: '72.8%' },
+        { ente: 'UTE', releases: '6,955', conAdj: '5,029', pct: '72.3%' },
+        { ente: 'ANCAP', releases: '25,861', conAdj: '18,570', pct: '71.8%' },
+        { ente: 'ANP', releases: '11,331', conAdj: '7,684', pct: '67.8%' },
+        { ente: 'State Insurance Bank', releases: '839', conAdj: '400', pct: '47.7%' },
       ],
-      nota: 'Seven state companies measured on the same criterion, and Antel is not last by a hair: second-to-last is the State Insurance Bank at 49.2%. UTE is a case apart and worth saying so: it publishes 72.3%, but its awards in the corpus stop in 2016. ANCAP\'s and OSE\'s run to today. Antel\'s exist almost only from 2025: between 2011 and 2020 there are none at all.',
+      nota: 'Seven state companies measured on the same criterion, and Antel is not last by a hair: second-to-last is the State Insurance Bank at 47.7%. UTE is a case apart and worth saying so: it publishes 72.3%, but its awards in the corpus stop in 2016. ANCAP\'s and OSE\'s run to today. Antel\'s exist almost only from 2025: between 2011 and 2020 there are none at all.',
     },
     antecedente: {
       titulo: 'The precedent worth keeping to hand',
@@ -316,7 +322,7 @@ const CONTENT: Record<Locale, AntelLado> = {
       { label: 'Brecha — "The Court of Audit flags suspected collusion in ANTEL tenders" (20/05/2022)', url: 'https://brecha.com.uy/acuerdo-de-precios-el-tribunal-de-cuentas-alerta-presunta-colusion-en-licitaciones-de-antel/' },
       { label: 'la diaria — "Antel authorities will look into alleged cost overruns in fibre-optic installation tenders" (19/11/2021)', url: 'https://ladiaria.com.uy/politica/articulo/2021/11/autoridades-de-antel-analizaran-presuntos-sobrecostos-en-licitaciones-para-la-instalacion-de-fibra-optica/' },
       { label: 'Ministry of Economy, Competition Commission — Resolution 215/024, closing the ex-officio investigation into ANTEL', url: 'https://www.gub.uy/ministerio-economia-finanzas/institucional/normativa/resolucion-n-215024-asunto-n-2022-05-150-7-tribunal-cuentas-antel' },
-      { label: 'Our own corpus: OCDS procurement records from Compras Estatales, measured on 16 August 2026', url: 'https://www.comprasestatales.gub.uy/' },
+      { label: 'Our own corpus: OCDS procurement records from Compras Estatales, measured on 24 December 2026', url: 'https://www.comprasestatales.gub.uy/' },
     ],
   },
 }

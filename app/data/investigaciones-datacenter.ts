@@ -96,7 +96,7 @@ export const DC_CONTENT = {
     chips: ['Resolución 65/024', 'Proyecto "Teros"', 'Padrones 47.827-47.832', 'Cero en compras'],
 
     statHead: 'Registros del datacenter en el corpus de compras públicas',
-    statSub: 'sobre 2.184.330 adjudicaciones publicadas desde 2002',
+    statSub: 'sobre 2.184.330 registros publicados desde 2002',
     tiles: [
       { n: 'US$ 850 M', l: 'inversión anunciada', s: 'según la prensa, no consta en el expediente' },
       { n: '32,5 ha', l: 'del predio', s: 'padrones 47.763 y 47.827 a 47.832' },

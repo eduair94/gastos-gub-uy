@@ -5,7 +5,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { escapeRegex, searchPattern, nameSearchFilter, wordsRegex, rutFromSearch, supplierIdsForRut, supplierSearchFilter } from '../../app/server/utils/query'
+import { casoToQueryParams } from '../../app/server/utils/casos'
+import { curroToQueryParams } from '../../app/server/utils/curros'
+import { escapeRegex, searchPattern, nameSearchFilter, wordsRegex, rutFromSearch, allSupplierSpellings, supplierIdSpellings, supplierIdsForRut, supplierSearchFilter } from '../../app/server/utils/query'
 
 const RUT = '215976880017'
 
@@ -38,6 +40,15 @@ for (const typed of [
 
 // Las cuatro grafías del corpus, incluida la del espacio final.
 assert.deepEqual(supplierIdsForRut(RUT), [`R/${RUT}`, `R/${RUT} `, `R${RUT}`, RUT])
+
+// Una lista curada escribe una sola grafía. El caso de Artigas perdía las compras de 2026.
+for (const id of [`R/${RUT}`, `R${RUT}`, RUT]) assert.deepEqual(supplierIdSpellings(id), supplierIdsForRut(RUT))
+assert.deepEqual(supplierIdSpellings('X/BRA83.472.803/0001-76'), ['X/BRA83.472.803/0001-76', 'XBRA83.472.803/0001-76'])
+assert.deepEqual(supplierIdSpellings('XBRA83.472.803/0001-76'), ['X/BRA83.472.803/0001-76', 'XBRA83.472.803/0001-76'])
+assert.deepEqual(allSupplierSpellings([`R/${RUT}`, `R${RUT}`]), supplierIdsForRut(RUT), 'sin repetir')
+for (const params of [curroToQueryParams({ supplierIds: [`R/${RUT}`] }), casoToQueryParams({ supplierIds: [`R/${RUT}`] })]) {
+  assert.deepEqual(params.supplierIds, supplierIdsForRut(RUT), 'los casos curados buscan las cuatro grafías')
+}
 
 // Los caracteres que daban 500 ahora forman una regex válida y literal.
 for (const typed of ['(', 'a[', '*', 'S.R.L. (en formación)', '(a+)+$']) {

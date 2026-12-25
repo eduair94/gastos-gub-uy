@@ -33,7 +33,7 @@ assert.equal(handReadTotal(release('adjudicacion-1', 'UYU', 1026858208.8)), null
 for (const [id, row] of Object.entries(HAND_READ_TOTALS)) {
   const purchase = id.replace('adjudicacion-', '')
   if (!row.document) continue
-  assert.match(row.document, new RegExp(`^(acta|reiter)_${purchase}\\.(pdf|docx?)$`, 'i'), id)
+  assert.match(row.document, new RegExp(`^(acta|reiter)_${purchase}\\.(pdf|docx?|zip)$`, 'i'), id)
   // Menos de la mitad del total del feed: por debajo de eso no es un error de carga evidente.
   assert.ok(row.total > 0 && row.feedTotal / row.total > 2, id)
 }

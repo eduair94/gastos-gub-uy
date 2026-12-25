@@ -293,17 +293,17 @@ export const INV_CONTENT = {
       "cardAntel": {
         "eyebrow": "Investigación propia · Tercerización",
         "title": "«La cuadrilla de Antel»: quién instala la fibra y qué cobra",
-        "dek": "La cuadrilla trabaja para una empresa contratista: está en el pliego. El precio del dicho no cierra. Y de 164 llamados de obra de red, uno solo dice quién construye la red.",
+        "dek": "La cuadrilla trabaja para una empresa contratista: está en el pliego. El precio del dicho no cierra. Y de 172 llamados de obra de red, sólo dos dicen quién trabaja en la red.",
         "tags": [
-          "6 de 164 con adjudicatario",
-          "3,3 % vs 82,7 % de OSE",
+          "11 de 172 con adjudicatario",
+          "4,8 % vs 82,5 % de OSE",
           "el rubro 210.80.50 existe"
         ]
       },
       "cardMensajes": {
         "eyebrow": "Series · Catálogo SICE",
         "title": "Qué compra el Estado cuando compra palabras",
-        "dek": "En 84.011 artículos del catálogo no existe un código para un currículo ni un texto escolar: el Estado no tiene forma de comprar una idea. Sí compra el vehículo —publicidad, imprenta, cursos, libros— por 11.000 millones.",
+        "dek": "En más de 83.000 artículos del catálogo no existe un código para un currículo ni un texto escolar: el Estado no tiene forma de comprar una idea. Sí compra el vehículo —publicidad, imprenta, cursos, libros— por 11.000 millones.",
         "tags": [
           "publicidad: la capa mayor",
           "0 códigos de contenido",
@@ -755,17 +755,17 @@ export const INV_CONTENT = {
       "cardAntel": {
         "eyebrow": "Own investigation · Outsourcing",
         "title": "\"The Antel crew\": who installs the fibre and what they charge",
-        "dek": "The crew works for a contractor: it is in the tender documents. The price in the saying does not add up. And of 164 network-works tenders, exactly one says who builds the network.",
+        "dek": "The crew works for a contractor: it is in the tender documents. The price in the saying does not add up. And of 172 network-works tenders, only two say who works on the network.",
         "tags": [
-          "6 of 164 name a winner",
-          "3.3% vs OSE's 82.7%",
+          "11 of 172 name a winner",
+          "4.8% vs OSE's 82.5%",
           "line item 210.80.50 is real"
         ]
       },
       "cardMensajes": {
         "eyebrow": "Series · SICE catalogue",
         "title": "What the State buys when it buys words",
-        "dek": "Across 84,011 catalogue articles there is no code for a curriculum or a school textbook: the State cannot buy an idea. It does buy the vehicle — advertising, printing, courses, books — for 11,000 million.",
+        "dek": "Across more than 83,000 catalogue articles there is no code for a curriculum or a school textbook: the State cannot buy an idea. It does buy the vehicle — advertising, printing, courses, books — for 11,000 million.",
         "tags": [
           "advertising leads",
           "0 content codes",

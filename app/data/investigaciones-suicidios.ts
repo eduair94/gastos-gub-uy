@@ -102,7 +102,7 @@ export const VIOLENTAS = [
  * El denominador implícito. Cálculo NUESTRO: muertes ÷ tasa × 100.000.
  *
  * El MSP nunca publica la población que usa. La aritmética la deduce y expone un quiebre:
- * hasta 2024 el denominador crece por encima de los 3.510.305 habitantes que el INE fija
+ * entre 2022 y 2024 el denominador queda por encima de los 3.510.305 habitantes que el INE fija
  * como máximo histórico del país (año 2020, revisión 2025 con base en el Censo 2023).
  * En 2025 cae a 3,49 millones. Ese salto es un cambio de base, no un cambio demográfico.
  */
@@ -183,14 +183,16 @@ export const COMPARADORES = [
  * Todo lo que el Estado le adjudicó a Último Recurso, la ONG especializada.
  *
  * Buscado por identificador de proveedor (R/216621110018), no por nombre: el corpus la
- * escribe con uno y con dos espacios. Incluye contratos cuyo texto no dice "suicidio".
+ * escribe con uno y con dos espacios. El feed cambió la grafía del RUT en 2025: `R/216621110018` y
+ * `R216621110018` son el mismo proveedor. Incluye contratos cuyo texto no dice "suicidio".
+ * Medido el 24-12-2026.
  */
 export const ULTIMO_RECURSO = {
   supplierId: 'R/216621110018',
-  awards: 9,
-  uyu: 5_652_598,
+  awards: 10,
+  uyu: 6_468_968,
   from: 2012,
-  to: 2024,
+  to: 2026,
   buyers: ['Dirección Nacional de Sanidad Policial', 'UTE', 'Intendencia de Montevideo'],
   rows: [
     { year: 2012, buyer: 'Sanidad Policial', uyu: 213_000, key: 'curso' },
@@ -202,6 +204,7 @@ export const ULTIMO_RECURSO = {
     { year: 2024, buyer: 'Intendencia de Montevideo', uyu: 105_000, key: 'imcurso2' },
     { year: 2024, buyer: 'Intendencia de Montevideo', uyu: 95_000, key: 'imtaller' },
     { year: 2024, buyer: 'Intendencia de Montevideo', uyu: 6_600, key: 'impost3' },
+    { year: 2026, buyer: 'UTE', uyu: 816_370, key: 'ute2026' },
   ],
 }
 
@@ -329,7 +332,7 @@ export const SU_CONTENT = {
     denom: [
       'La tasa depende de dos números: las muertes y la población. El MSP publica el primero y nunca el segundo. Se puede deducir: muertes dividido tasa, por cien mil.',
       'Hecha esa cuenta, aparece un salto. La tasa de 2024 (21,35 con 764 muertes) implica una población de 3.578.454 personas. La de 2025 (19,16 con 668 muertes) implica 3.486.430. La población del país no puede caer 2,6% en un año.',
-      'El INE, con base en el Censo 2023, fija el máximo histórico de población en 3.510.305 personas, alcanzado en 2020, y proyecta un descenso lento desde entonces. Los denominadores implícitos de 2020 a 2024 están todos por encima de ese máximo: vienen de la revisión anterior de las proyecciones. El de 2025 está por debajo: viene de la nueva.',
+      'El INE, con base en el Censo 2023, fija el máximo histórico de población en 3.510.305 personas, alcanzado en 2020, y proyecta un descenso lento desde entonces. Los denominadores implícitos de 2022, 2023 y 2024 están entre 37.000 y 68.000 personas por encima de ese máximo: vienen de la revisión anterior de las proyecciones. El de 2025 está por debajo: viene de la nueva.',
       'La consecuencia importa y va en un solo sentido. Un denominador más chico levanta la tasa. Con la base de 2024, las 668 muertes de 2025 darían 18,67 en vez de 19,16. El cambio de base no infla la mejora de 2025: la modera.',
       'Esto es una cuenta nuestra, no un dato del MSP. La publicamos porque cualquiera puede rehacerla con los dos números que el ministerio sí publica.',
     ],
@@ -384,14 +387,15 @@ export const SU_CONTENT = {
     ongTitle: 'Casi todo lo compró la misma ONG',
     ong: [
       'Último Recurso es la organización uruguaya especializada en prevención y posvención del suicidio. Buscamos todo lo que el Estado le adjudicó, por identificador de proveedor y no por nombre: el corpus la escribe con uno y con dos espacios.',
-      'Son nueve adjudicaciones entre 2012 y 2024, por 5.652.598 pesos corrientes, de tres compradores: Sanidad Policial, UTE y la Intendencia de Montevideo. Cuatro de ellas no dicen "suicidio" en el texto, así que no entran en las siete: dicen "talleres de postvención", "curso capacitación" o "contratación de servicios profesionales".',
-      'Dos hechos ordenan esta tabla. El primero: el 80% del total es un solo contrato, la línea telefónica de 2016. El segundo: desde 2016 no hay una sola compra del gobierno nacional. Las siete adjudicaciones posteriores son de una empresa pública y de una intendencia.',
+      'Son diez adjudicaciones entre 2012 y 2026, por 6.468.968 pesos corrientes, de tres compradores: Sanidad Policial, UTE y la Intendencia de Montevideo. Siete de ellas no dicen "suicidio" en el texto, así que no entran en las siete: dicen "talleres de postvención", "curso capacitación" o "contratación de servicios profesionales".',
+      'Dos hechos ordenan esta tabla. El primero: el 70% del total es un solo contrato, la línea telefónica de 2016. El segundo: desde 2016 no hay una sola compra del gobierno nacional. Las ocho adjudicaciones posteriores son de una empresa pública y de una intendencia.',
     ],
     ongCols: { year: 'Año', buyer: 'Comprador', object: 'Objeto', uyu: 'Adjudicado' },
     ongItems: {
       curso: 'Curso de capacitación',
       linea: 'Arrendamiento de línea telefónica, 24 meses',
       ute: 'Contratación de servicios profesionales y viáticos',
+      ute2026: 'Contratación de empresa proveedora de personal y viáticos',
       imcurso: 'Curso y taller',
       impost1: 'Talleres de postvención',
       impost2: 'Talleres de postvención',
@@ -453,7 +457,7 @@ export const SU_CONTENT = {
     limites: [
       'Las tasas por departamento de 2025. El MSP las presentó en la conferencia del 17 de julio de 2026, y la presentación que publica en PDF es una imagen sin capa de texto. Las últimas tasas departamentales legibles son las de 2024.',
       'Los conteos crudos de intentos de autoeliminación de 2024. Sin ellos no se puede contrastar el aumento de 436 casos que informó la prensa.',
-      'Si los dos registros idénticos de la Intendencia de Montevideo son una compra cargada dos veces o dos compras iguales del mismo día. Publicamos el total conservador y también el otro.',
+      'Si los dos registros idénticos de la Intendencia de Montevideo son una compra cargada dos veces o dos compras iguales del mismo día. Publicamos el total que cuenta los dos registros y también el que cuenta uno.',
       'El gasto real en prevención del suicidio. No está en este registro y no está publicado en ningún lado como partida: se reparte entre sueldos de ASSE, prestaciones obligatorias del sistema de salud y horas de funcionarios de cuatro ministerios. Que no se pueda sumar es, en sí mismo, parte del hallazgo.',
     ],
 
@@ -509,7 +513,7 @@ export const SU_CONTENT = {
     denom: [
       'A rate depends on two numbers: deaths and population. The ministry publishes the first and never the second. It can be derived: deaths divided by rate, times one hundred thousand.',
       'Run that arithmetic and a jump appears. The 2024 rate (21.35 on 764 deaths) implies a population of 3,578,454. The 2025 rate (19.16 on 668 deaths) implies 3,486,430. A country\'s population cannot fall 2.6% in one year.',
-      'The statistics institute, working from the 2023 census, puts the country\'s all-time population peak at 3,510,305 people, reached in 2020, and projects a slow decline since. The implied denominators from 2020 to 2024 all sit above that peak: they come from the previous projection round. The 2025 one sits below it: it comes from the new one.',
+      'The statistics institute, working from the 2023 census, puts the country\'s all-time population peak at 3,510,305 people, reached in 2020, and projects a slow decline since. The implied denominators for 2022, 2023 and 2024 sit between 37,000 and 68,000 people above that peak: they come from the previous projection round. The 2025 one sits below it: it comes from the new one.',
       'The consequence matters and it runs one way. A smaller denominator raises the rate. On the 2024 base, the 668 deaths of 2025 would give 18.67 instead of 19.16. The change of base does not inflate the 2025 improvement: it dampens it.',
       'This is our arithmetic, not a ministry figure. We publish it because anyone can redo it with the two numbers the ministry does publish.',
     ],
@@ -564,14 +568,15 @@ export const SU_CONTENT = {
     ongTitle: 'Almost all of it was bought from the same NGO',
     ong: [
       'Último Recurso is the Uruguayan organisation specialised in suicide prevention and postvention. We searched everything the State awarded it, by supplier identifier rather than by name: the corpus writes it with one space and with two.',
-      'Nine awards between 2012 and 2024, worth 5,652,598 nominal pesos, from three buyers: the police health directorate, the power utility and the Montevideo city government. Four of them do not say "suicide" in their text, so they are not among the seven: they say "postvention workshops", "training course" or "professional services".',
-      'Two facts organise this table. First: 80% of the total is a single contract, the 2016 telephone line. Second: since 2016 there is not one purchase from central government. The seven later awards come from a state-owned company and a city government.',
+      'Ten awards between 2012 and 2026, worth 6,468,968 nominal pesos, from three buyers: the police health directorate, the power utility and the Montevideo city government. Seven of them do not say "suicide" in their text, so they are not among the seven: they say "postvention workshops", "training course" or "professional services".',
+      'Two facts organise this table. First: 70% of the total is a single contract, the 2016 telephone line. Second: since 2016 there is not one purchase from central government. The eight later awards come from a state-owned company and a city government.',
     ],
     ongCols: { year: 'Year', buyer: 'Buyer', object: 'Object', uyu: 'Awarded' },
     ongItems: {
       curso: 'Training course',
       linea: 'Telephone line rental, 24 months',
       ute: 'Professional services and travel allowances',
+      ute2026: 'Staffing contractor and travel allowances',
       imcurso: 'Course and workshop',
       impost1: 'Postvention workshops',
       impost2: 'Postvention workshops',
@@ -633,7 +638,7 @@ export const SU_CONTENT = {
     limites: [
       'The 2025 rates by department. The ministry presented them at the 17 July 2026 briefing, and the deck it publishes as a PDF is an image with no text layer. The most recent readable departmental rates are those for 2024.',
       'The raw 2024 suicide-attempt counts. Without them the 436-case rise reported by the press cannot be checked.',
-      'Whether the two identical Montevideo records are one purchase filed twice or two identical purchases on the same day. We publish the conservative total and the other one too.',
+      'Whether the two identical Montevideo records are one purchase filed twice or two identical purchases on the same day. We publish the total that counts both records and also the one that counts a single record.',
       'Actual spending on suicide prevention. It is not in this record and it is not published anywhere as a budget line: it is spread across ASSE salaries, mandatory health-system benefits and staff hours at four ministries. That it cannot be added up is itself part of the finding.',
     ],
 
