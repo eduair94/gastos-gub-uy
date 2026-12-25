@@ -1,6 +1,6 @@
 # Pedidos automáticos de información por anomalías
 
-Fecha: 2026-12-25. Estado: revisado, pendiente de aprobación del dueño. Issue: [#30](https://github.com/eduair94/gastos-gub-uy/issues/30).
+Fecha: 2026-12-25. Estado: aprobado por el dueño el 25-12-2026. Issue: [#30](https://github.com/eduair94/gastos-gub-uy/issues/30).
 
 ## Qué se pide
 
@@ -111,7 +111,7 @@ Un registro en `shared/` guarda por autoridad: canal, dirección, página oficia
 2. **Correo**, si el organismo publica una dirección de transparencia.
 3. **quesabes.uy**, si no hay otra vía y el organismo atiende por ahí.
 
-**Correo.** Sale por SMTP desde el buzón del dueño, con un transporte separado del mailer de alertas. Así el organismo le escribe a una persona, la respuesta llega al mismo hilo y la cédula no pasa por el proveedor de correo del sitio. *Pendiente de confirmar con el dueño.* El transporte distingue «rechazado» de «no se sabe si salió».
+**Correo.** Sale por SMTP desde el buzón del dueño, con un transporte separado del mailer de alertas. Así el organismo le escribe a una persona, la respuesta llega al mismo hilo y la cédula no pasa por el proveedor de correo del sitio. El dueño lo confirmó el 25-12-2026. El transporte distingue «rechazado» de «no se sabe si salió».
 
 **ASSE** empieza por correo, con un pedido de una sola compra. Su [página](https://www.asse.com.uy/contenido/Transparencia-8491) publica la dirección, pero enlaza un trámite que hoy abre el del Banco Central. El resto de sus casos espera. Los libera una respuesta o una negativa sobre el fondo. Una derivación cambia el canal y también los libera. Si el plazo vence, decide el dueño.
 
