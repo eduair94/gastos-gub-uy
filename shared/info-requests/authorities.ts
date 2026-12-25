@@ -17,7 +17,54 @@ export interface RequestAuthority {
   trial?: boolean | undefined;
 }
 
-export const REQUEST_AUTHORITIES: Readonly<Record<string, RequestAuthority>> = {};
+/**
+ * Por clave de `requestAuthorityKey`. Verificado en el sitio de cada organismo el 25-12-2026.
+ *
+ * Sin fila, porque no publican una dirección para pedidos: OSE (66) y ANEP (25) usan un formulario
+ * web propio, y el sitio del Parlamento (1-3) rechaza la consulta automática. Una dirección general
+ * de contacto no sirve.
+ *
+ * El dictamen 6/013 de la UAIP admite el pedido por correo. La resolución 6/021 obliga a tramitarlo
+ * aunque llegue a la casilla de un funcionario.
+ */
+export const REQUEST_AUTHORITIES: Readonly<Record<string, RequestAuthority>> = {
+  "3": {
+    name: "Ministerio de Defensa Nacional",
+    channel: "email",
+    address: "infopublica@mdn.gub.uy",
+    sourceUrl: "https://www.gub.uy/ministerio-defensa-nacional/institucional/transparencia",
+    verifiedAt: "2026-12-25",
+  },
+  "4": {
+    name: "Ministerio del Interior",
+    channel: "saip",
+    sourceUrl: "https://www.gub.uy/ministerio-interior/institucional/transparencia",
+    verifiedAt: "2026-12-25",
+  },
+  // La casilla es de la responsable de transparencia pasiva: revisala cuando cambie el cargo.
+  "12": {
+    name: "Ministerio de Salud Pública",
+    channel: "email",
+    address: "idelgado@msp.gub.uy",
+    sourceUrl: "https://www.gub.uy/ministerio-salud-publica/institucional/transparencia",
+    verifiedAt: "2026-12-25",
+  },
+  "27": {
+    name: "Instituto del Niño y Adolescente del Uruguay",
+    channel: "saip",
+    sourceUrl: "https://www.inau.gub.uy/documentos/solicitud-de-acceso-la-informacion-publica-saip-0",
+    verifiedAt: "2026-12-25",
+  },
+  // Su protocolo pide firma digital en los pedidos por correo. Por eso empieza con una prueba.
+  "29": {
+    name: "Administración de los Servicios de Salud del Estado",
+    channel: "email",
+    address: "unidaddetransparencia@asse.com.uy",
+    sourceUrl: "https://www.asse.com.uy/contenido/Transparencia-8491",
+    verifiedAt: "2026-12-25",
+    trial: true,
+  },
+};
 
 /**
  * Quién responde por una unidad compradora: su inciso. En el Poder Legislativo y en los

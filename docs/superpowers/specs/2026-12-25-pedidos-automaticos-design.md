@@ -113,7 +113,7 @@ Un registro en `shared/` guarda por autoridad: canal, dirección, página oficia
 
 **Correo.** Sale por SMTP desde el buzón del dueño, con un transporte separado del mailer de alertas. Así el organismo le escribe a una persona, la respuesta llega al mismo hilo y la cédula no pasa por el proveedor de correo del sitio. El dueño lo confirmó el 25-12-2026. El transporte distingue «rechazado» de «no se sabe si salió».
 
-**ASSE** empieza por correo, con un pedido de una sola compra. Su [página](https://www.asse.com.uy/contenido/Transparencia-8491) publica la dirección, pero enlaza un trámite que hoy abre el del Banco Central. El resto de sus casos espera. Los libera una respuesta o una negativa sobre el fondo. Una derivación cambia el canal y también los libera. Si el plazo vence, decide el dueño.
+**ASSE** empieza por correo, con un pedido de una sola compra. Su [protocolo](https://www.asse.com.uy/contenido/Transparencia-8491) recibe pedidos por correo, pero pide firma digital. La UAIP obliga a tramitar el pedido por cualquier vía (resolución 6/021). La prueba dice cuál de las dos cosas pasa. El resto de sus casos espera. Los libera una respuesta o una negativa sobre el fondo. Una derivación cambia el canal y también los libera. Si el plazo vence, decide el dueño.
 
 **quesabes.uy y SAIP.** Los envía un script determinístico en la OMEN 15, en una ventana propia de Chrome, con la sesión que el dueño dejó abierta. Toma la cola y devuelve el resultado por una API con token. Si la sesión está cerrada, el pedido pasa a `needs_owner` y el dueño recibe el texto y el enlace directo. Lo mismo ocurre ante un captcha o un formulario distinto al esperado. El script nunca intenta sortearlos.
 

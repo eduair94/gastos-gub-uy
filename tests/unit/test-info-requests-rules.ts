@@ -108,6 +108,7 @@ check("una compra va en singular", buildAnomalyRequest("OSE", [purchase("7", 1)]
 check("el panel de los lectores no cambia", INFO_REQUEST_TOPIC_KEYS.length === 6);
 
 console.log("🧪 registro");
+check("ASSE empieza con una prueba", REQUEST_AUTHORITIES["29"]?.trial === true);
 for (const [key, a] of Object.entries(REQUEST_AUTHORITIES)) {
   check(`${key} tiene canal verificado`, (a.channel !== "email" || /^[^\s@]+@[^\s@]+\.[a-z]+$/.test(a.address ?? "")) && a.sourceUrl.startsWith("https://") && /^\d{4}-\d\d-\d\d$/.test(a.verifiedAt), a);
 }
