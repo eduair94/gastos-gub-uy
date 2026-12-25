@@ -31,6 +31,7 @@ import { connectToDatabase } from '../../shared/connection/database'
 import { ProductAnalyticsModel, ReleaseModel, SiceCatalogModel } from '../../shared/models'
 import type { IProductAnalytics, IProductRankEntry, IProductYear } from '../../shared/models'
 import { NO_CATALOG_CODES } from '../../shared/utils/catalog-code'
+import { supplierKey } from '../../shared/utils/supplier-id'
 import { Logger } from '../services/logger-service'
 import {
   AWARD_SUPPLIER_ID,
@@ -114,9 +115,12 @@ function accFor(map: Map<string, Acc>, code: string): Acc {
   return a
 }
 
-/** Fold one grouped {entity,spend,lines} row into a by-id map, merging renamed duplicates. */
+/**
+ * Fold one grouped {entity,spend,lines} row into a by-id map, merging renamed duplicates.
+ * La clave junta las dos grafías del RUT. Un `buyer.id` no lleva barra y queda igual.
+ */
 function mergeEntity(into: Map<string, RankAcc>, id: string, name: string, spend: number, lines: number): void {
-  const key = id ? id : `n:${name}`
+  const key = id ? supplierKey(id) : `n:${name}`
   const cur = into.get(key)
   if (!cur) {
     into.set(key, { id, name, spendUYU: spend, lines, bestNameLines: lines })
@@ -127,6 +131,7 @@ function mergeEntity(into: Map<string, RankAcc>, id: string, name: string, spend
   // Keep whichever name variant labelled the most lines.
   if (name && lines > cur.bestNameLines) {
     cur.name = name
+    if (id) cur.id = id
     cur.bestNameLines = lines
   }
 }

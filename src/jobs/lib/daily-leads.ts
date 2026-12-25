@@ -25,6 +25,7 @@ import { CallBiddersModel } from "../../../shared/models/call_bidders";
 import { mongoose } from "../../../shared/connection/database";
 import { ReleaseModel } from "../../../shared/models/release";
 import { FX_SCALE, UNWOUND_ITEM_UYU } from "../../../shared/utils/award-amounts";
+import { supplierIdSpellings, supplierKeyExpr } from "../../../shared/utils/supplier-id";
 import { withCurrentAmounts } from "./reiterated-amounts";
 import type { DailyLane, IDailyFact, IDailyQuery } from "../../../shared/types/daily-investigation";
 
@@ -301,7 +302,8 @@ export async function leadsProveedorNuevo(now: Date): Promise<Lead[]> {
     { $unwind: "$awards.items" },
     {
       $group: {
-        _id: "$awards.suppliers.id",
+        _id: supplierKeyExpr("$awards.suppliers.id"),
+        supplierId: { $first: "$awards.suppliers.id" },
         name: { $first: "$awards.suppliers.name" },
         total: { $sum: UNWOUND_ITEM_UYU },
         ocids: { $addToSet: "$ocid" },
@@ -312,19 +314,21 @@ export async function leadsProveedorNuevo(now: Date): Promise<Lead[]> {
     { $match: { total: { $gte: 5_000_000 } } },
     { $sort: { total: -1 } },
     { $limit: 120 },
-    { $addFields: { supplierId: "$_id", n: { $size: "$ocids" } } },
+    { $addFields: { n: { $size: "$ocids" } } },
   ]).allowDiskUse(true);
 
   const out: Lead[] = [];
   for (const row of recent) {
-    // ¿Existía antes de la ventana? Usa el índice {awards.suppliers.id:1, date:-1}.
+    // ¿Existía antes de la ventana? Usa el índice {awards.suppliers.id:1, date:-1}. Busca las grafías
+    // de 2024 y de 2025: con una sola, una empresa con 69 registros salió como «nueva».
+    const spellings = { $in: supplierIdSpellings(row.supplierId) };
     const before = await ReleaseModel.countDocuments({
-      "awards.suppliers.id": row.supplierId,
+      "awards.suppliers.id": spellings,
       date: { $lt: windowStart },
     }).limit(1);
     if (before > 0) continue;
 
-    const priorAny = await ReleaseModel.countDocuments({ "awards.suppliers.id": row.supplierId }).limit(200);
+    const priorAny = await ReleaseModel.countDocuments({ "awards.suppliers.id": spellings }).limit(200);
 
     out.push({
       lane: "proveedor-nuevo",
@@ -656,7 +660,7 @@ export async function leadsSaltoPrecio(now: Date): Promise<Lead[]> {
         _id: {
           code: "$awards.items.classification.id",
           // El feed escribe el mismo RUT como `R/…` y como `R…`.
-          supplier: { $replaceAll: { input: { $ifNull: [{ $arrayElemAt: ["$awards.suppliers.id", 0] }, ""] }, find: "/", replacement: "" } },
+          supplier: supplierKeyExpr({ $arrayElemAt: ["$awards.suppliers.id", 0] }),
           unit: "$awards.items.unit.name",
           currency: "$awards.items.unit.value.currency",
         },

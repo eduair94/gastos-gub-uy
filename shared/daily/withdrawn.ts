@@ -18,7 +18,7 @@
 /** El primer día con el método corregido. */
 const METHOD_FIXED_ON = "2026-12-25";
 
-export type WithdrawalReason = "shared-amount" | "mixed-price" | "wide-window" | "wrong-total";
+export type WithdrawalReason = "not-first" | "shared-amount" | "mixed-price" | "wide-window" | "wrong-total";
 
 const REASON_BY_LANE: Record<string, WithdrawalReason> = {
   "concentracion-rubro": "shared-amount",
@@ -29,12 +29,23 @@ const REASON_BY_LANE: Record<string, WithdrawalReason> = {
   "reiteracion-nueva": "wrong-total",
 };
 
+/**
+ * Decían «primera adjudicación» de una empresa que ya le vendía al Estado. El carril buscaba los
+ * antecedentes con el RUT de 2025 (`R…`) y no veía los de antes (`R/…`). Doriler tenía 69 registros.
+ */
+const REASON_BY_SLUG: Record<string, WithdrawalReason> = {
+  "2026-09-08-doriler-sociedad-anonima": "not-first",
+  "2026-09-13-forttete-moreira-gustavo-fabian": "not-first",
+  "2026-09-16-bertolino-bonet-ramiro-andres": "not-first",
+  "2026-09-29-origenes-representacion-sas": "not-first",
+  "2026-10-10-castelo-scelza-ariel-albeniz": "not-first",
+  "2026-11-11-morales-becerra-amalio": "not-first",
+};
+
 /** Las que se volvieron a medir el 24-12-2026 y se sostienen: la cifra publicada no exagera la real. */
 const STILL_TRUE = [
   "2026-08-31-direccion-general-del-registro-de-estado-civil",
-  "2026-09-08-doriler-sociedad-anonima",
   "2026-09-17-gestion-de-proyecto-otras-manos",
-  "2026-09-29-origenes-representacion-sas",
   "2026-10-02-intendencia-de-salto",
   "2026-11-19-instituto-nacional-de-inclusion-social-adolescente",
   "2026-11-25-banco-de-la-republica-del-uruguay",
@@ -47,7 +58,7 @@ interface NoteKey { slug?: unknown; dayKey?: unknown; lane?: unknown }
 
 export function withdrawalReason(note: NoteKey): WithdrawalReason | null {
   if (String(note.dayKey) >= METHOD_FIXED_ON || STILL_TRUE.includes(String(note.slug))) return null;
-  return REASON_BY_LANE[String(note.lane)] ?? null;
+  return REASON_BY_SLUG[String(note.slug)] ?? REASON_BY_LANE[String(note.lane)] ?? null;
 }
 
 /** Lo mismo para Mongo. */

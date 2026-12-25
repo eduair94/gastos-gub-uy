@@ -41,6 +41,7 @@ import type {
 } from '../../shared/models'
 import { monthKey, toNominalUyu, type RateTable } from '../../shared/utils/real-value'
 import { buildBridge, splitPriceQuantity, type BuyerYearTotals } from '../../shared/utils/spending-bridge'
+import { supplierKeyExpr } from '../../shared/utils/supplier-id'
 import { canonicalUnitExpr } from '../../shared/utils/units'
 
 /**
@@ -568,7 +569,8 @@ async function run(): Promise<void> {
     { $project: { y: { $year: '$date' }, s: '$awards.suppliers.id' } },
     { $unwind: '$s' },
     { $unwind: '$s' },
-    { $group: { _id: { y: '$y', s: '$s' } } },
+    // 2025 mezcla las dos grafías del RUT: sin la clave contaba dos veces a 1.705 proveedores.
+    { $group: { _id: { y: '$y', s: supplierKeyExpr('$s') } } },
     { $group: { _id: '$_id.y', n: { $sum: 1 } } },
   ]).option(aggOpts)
   const suppliersByYear = new Map(supplierRows.map(r => [r._id, r.n]))

@@ -4624,13 +4624,13 @@ export const MOP_INDICATORS: IndicatorRow[] = [
     y14: 2014,
     v14: 5323,
     lastYear: 2025,
-    vLast: 11759,
+    vLast: 10581,
     vsStart: 'neutro',
     vs14: 'neutro',
     source: 'gastos.gub.uy sobre datos abiertos de Compras Estatales (OCDS) · colección spending_trend',
     sourceUrl: 'https://www.gub.uy/agencia-reguladora-compras-estatales/datos-y-estadisticas/datos/datos-abiertos-compras-estatales',
-    noteEs: '2.870 proveedores con adjudicación pública en 2002, 11.759 en 2025.',
-    noteEn: '2,870 suppliers with a public award in 2002, 11,759 in 2025.',
+    noteEs: '2.870 proveedores con adjudicación pública en 2002, 10.581 en 2025.',
+    noteEn: '2,870 suppliers with a public award in 2002, 10,581 in 2025.',
     series: [
       {
         year: 2002,
@@ -4694,7 +4694,7 @@ export const MOP_INDICATORS: IndicatorRow[] = [
       },
       {
         year: 2017,
-        value: 8144,
+        value: 8143,
       },
       {
         year: 2018,
@@ -4710,23 +4710,23 @@ export const MOP_INDICATORS: IndicatorRow[] = [
       },
       {
         year: 2021,
-        value: 9069,
+        value: 9066,
       },
       {
         year: 2022,
-        value: 9816,
+        value: 9814,
       },
       {
         year: 2023,
-        value: 10206,
+        value: 10195,
       },
       {
         year: 2024,
-        value: 11715,
+        value: 11573,
       },
       {
         year: 2025,
-        value: 11759,
+        value: 10581,
       },
     ],
   },

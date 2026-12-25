@@ -45,6 +45,7 @@ import {
   SupplierPatternModel,
   TopEntitiesModel,
 } from '../../shared/models'
+import { supplierKeyExpr } from '../../shared/utils/supplier-id'
 import { Logger } from '../services/logger-service'
 import {
   AWARD_SUPPLIER_ID,
@@ -366,7 +367,7 @@ export class AnalyticsRefresher {
       [
         { $match: { ...AWARD_MATCH, 'buyer.id': { $exists: true, $ne: null } } },
         { $unwind: { path: '$awards', preserveNullAndEmptyArrays: false } },
-        { $group: { _id: { buyer: '$buyer.id', supplier: AWARD_SUPPLIER_ID } } },
+        { $group: { _id: { buyer: '$buyer.id', supplier: supplierKeyExpr(AWARD_SUPPLIER_ID) } } },
         { $match: { '_id.supplier': { $ne: null } } },
         { $group: { _id: '$_id.buyer', supplierCount: { $sum: 1 } } },
       ],

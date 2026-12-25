@@ -18,6 +18,56 @@ export function rutFromSupplierId(supplierId: string): string | null {
 }
 
 /**
+ * Las grafías de `supplierId` para un RUT. El corpus guarda el mismo RUT de
+ * cuatro formas: `R/` + dígitos, la misma con un espacio al final, `R` + dígitos
+ * y los dígitos solos. Un `$in` sobre el índice de `supplierId` encuentra todas.
+ */
+export function supplierIdsForRut(rut: string): string[] {
+  return [`R/${rut}`, `R/${rut} `, `R${rut}`, rut]
+}
+
+/**
+ * Las grafías de un `supplierId` ya escrito. El feed cambió `R/…` por `R…` y `X/…` por `X…` en 2025.
+ * Una búsqueda con una sola grafía deja afuera las adjudicaciones del otro período.
+ */
+export function supplierIdSpellings(id: string): string[] {
+  const rut = rutFromSupplierId(id.trim())
+  if (rut) return supplierIdsForRut(rut)
+  const foreign = /^([A-Z])\/?(.+)$/.exec(id.trim())
+  return foreign ? [`${foreign[1]}/${foreign[2]}`, `${foreign[1]}${foreign[2]}`] : [id]
+}
+
+/** Todas las grafías de una lista de `supplierId`, sin repetir. */
+export function allSupplierSpellings(ids: readonly string[]): string[] {
+  return [...new Set(ids.flatMap(supplierIdSpellings))]
+}
+
+/**
+ * La clave de una empresa, igual para todas sus grafías. Sirve para agrupar y para contar.
+ * No es un id: no la uses para buscar ni para armar un enlace.
+ */
+export function supplierKey(id: string): string {
+  const compact = id.trim().replaceAll('/', '')
+  return /^\d{12}$/.test(compact) ? `R${compact}` : compact
+}
+
+/** `supplierKey` como expresión de Mongo. Un id nulo da null, como el campo solo. */
+export function supplierKeyExpr(id: unknown): Record<string, unknown> {
+  return {
+    $let: {
+      vars: { compact: { $replaceAll: { input: { $trim: { input: { $toString: id } } }, find: '/', replacement: '' } } },
+      in: {
+        $cond: [
+          { $regexMatch: { input: { $ifNull: ['$$compact', ''] }, regex: '^[0-9]{12}$' } },
+          { $concat: ['R', '$$compact'] },
+          '$$compact',
+        ],
+      },
+    },
+  }
+}
+
+/**
  * El valor con que el explorador filtra por un proveedor. El RUT solo junta sus dos grafías.
  * Un proveedor sin id legible filtra por nombre.
  */

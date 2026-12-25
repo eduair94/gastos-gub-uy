@@ -3599,6 +3599,7 @@
     "withdrawnTitle": "Note withdrawn",
     "withdrawnDek": "The measurement had a method error and the published figure was wrong.",
     "reason": {
+      "not-first": "The note said the company had won its first award. The company already sold to the State. The record wrote its tax number differently before 2025 and our search did not see those purchases.",
       "shared-amount": "The note credited one company with the whole amount of each purchase. When a purchase had several winners, it also added what the others won. The amount and the share we published were higher than the real ones.",
       "mixed-price": "The note compared the median price of an item between two years without separating the unit or the currency. It mixed hours with months, units with boxes and pesos with dollars. The jump we published was not a price change.",
       "wide-window": "The note said “the last 30 days” and added the whole of the two calendar months that window touches. The amount and the multiple we published were higher than the real ones.",

@@ -3599,6 +3599,7 @@
     "withdrawnTitle": "Nota retirada",
     "withdrawnDek": "La medición tenía un error de método y la cifra publicada no era correcta.",
     "reason": {
+      "not-first": "La nota decía que la empresa ganaba su primera adjudicación. La empresa ya le vendía al Estado. El registro escribía su RUT de otra forma antes de 2025 y nuestra búsqueda no veía esas compras.",
       "shared-amount": "La nota le atribuía a una empresa el monto entero de cada compra. Cuando una compra tenía varios ganadores, sumaba también lo que ganaron los otros. El monto y la participación que publicamos eran más altos que los reales.",
       "mixed-price": "La nota comparaba el precio mediano de un artículo entre dos años sin separar la unidad ni la moneda. Mezclaba horas con meses, unidades con cajas y pesos con dólares. El salto que publicamos no era un cambio de precio.",
       "wide-window": "La nota decía «los últimos 30 días» y sumaba enteros los dos meses calendario que toca esa ventana. El monto y la cantidad de veces que publicamos eran más altos que los reales.",

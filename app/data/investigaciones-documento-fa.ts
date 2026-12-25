@@ -146,22 +146,6 @@ export const FISCAL = {
   commitmentsUrl: 'https://www.elobservador.com.uy/nacional/oddone-informo-que-el-deficit-fiscal-2024-tendria-que-haber-sido-05-puntos-mas-del-pib-compromisos-pagar-2025-n5992588',
 } as const
 
-/**
- * Lo que el corpus de compras públicas puede y no puede decir sobre el gasto de 2025 y 2026.
- * Sale de la colección `spending_trend`, la misma que publica /analytics/evolucion-gasto.
- * NO alcanza para decidir si hubo ajuste, y los números de acá son la razón.
- */
-export const TREND = {
-  real2025: -21.2,
-  /** Un solo contrato de UTE explica esta parte de la variación real de 2025. */
-  singleContract2025: 25.2,
-  real2026: -48.2,
-  /** De la variación real de 2026, lo que corresponde a cambios de cobertura, en miles de millones. */
-  coverage2026Uyu: 14.2,
-  entrants2026: 9,
-  exits2026: 14,
-} as const
-
 /* ------------------------------------------------------------------ */
 /* Fuentes                                                             */
 /* ------------------------------------------------------------------ */
@@ -221,7 +205,7 @@ export const FA_CONTENT = {
     docTag: 'La fuente primaria',
     docTitle: 'El documento no se filtró: está publicado',
     doc: [
-      'El 8 de agosto de 2026 el Plenario Nacional del Frente Amplio aprobó por unanimidad el documento que orienta el VIII Congreso Ordinario «Compañero José \'Pepe\' Mujica». El congreso es el 16, 17 y 18 de octubre. Antes lo discuten unos 500 comités de base.',
+      'El 8 de agosto de 2026 el Plenario Nacional del Frente Amplio aprobó por unanimidad el documento que orienta el VIII Congreso Ordinario «Compañero José \'Pepe\' Mujica». El congreso se convocó para el 16, 17 y 18 de octubre. Unos 500 comités de base discutían el texto antes. Esta página se midió en agosto y no cubre lo que el congreso resolvió.',
       'El 10 de agosto la prensa ya citaba el texto: En Perspectiva lo resumió y atribuyó el acceso a la diaria. El Frente Amplio subió el PDF completo a su sitio el 14 de agosto, según la fecha del propio archivo. Desde esa fecha cualquiera puede leer las 63 páginas sin intermediario.',
       'Las citas de esta página salen de ese PDF. Cada una lleva el número de párrafo, que es la referencia estable: la página depende del visor.',
     ],
@@ -328,7 +312,7 @@ export const FA_CONTENT = {
       },
       ajuste: {
         claim: '§119 · «Se descartó de plano una política de ajuste».',
-        check: 'El corpus de compras no decide esto, y sus propios números explican por qué. El gasto adjudicado real cayó 21,2% en 2025, pero un solo contrato de UTE explica el 25,2% de esa variación. En 2026 la caída real va en 48,2% con el año a mitad de camino, y 14,2 mil millones de pesos de esa variación son cambio de cobertura: 9 organismos empezaron a reportar y 14 dejaron de hacerlo. Una serie que se mueve así no mide política fiscal. Mide contratos grandes y quién publicó ese año.',
+        check: 'El corpus de compras no decide esto, y su propia serie explica por qué. El gasto adjudicado real de 2025 quedó cerca de una quinta parte por debajo del de 2024. Una sola compra explica la mayor parte de esa baja: en julio de 2024 OSE adjudicó la planta de Arazatí por 33.512 millones de pesos, y en 2025 no hubo otra de ese tamaño. La serie también se mueve cuando un organismo empieza o deja de publicar. Una serie así no mide política fiscal. Mide contratos grandes y quién publicó ese año.',
       },
     },
 
@@ -372,7 +356,7 @@ export const FA_CONTENT = {
     docTag: 'The primary source',
     docTitle: 'The document was not leaked: it is published',
     doc: [
-      'On 8 August 2026 the National Plenary of the Frente Amplio unanimously approved the document that guides the VIII Ordinary Congress "Comrade José \'Pepe\' Mujica". The congress runs on 16, 17 and 18 October. Some 500 base committees discuss the text first.',
+      'On 8 August 2026 the National Plenary of the Frente Amplio unanimously approved the document that guides the VIII Ordinary Congress "Comrade José \'Pepe\' Mujica". The congress was called for 16, 17 and 18 October. Some 500 base committees were to discuss the text first. This page was measured in August and does not cover what the congress decided.',
       'By 10 August the press was already quoting the text: En Perspectiva summarised it and credited la diaria for the access. The Frente Amplio uploaded the full PDF to its own site on 14 August, according to the file\'s own date. From that date anyone can read the 63 pages without an intermediary.',
       'The quotes on this page come from that PDF. Each one carries its paragraph number, which is the stable reference: the page depends on the viewer.',
     ],
@@ -479,7 +463,7 @@ export const FA_CONTENT = {
       },
       ajuste: {
         claim: '§119 · "A policy of fiscal adjustment was ruled out entirely".',
-        check: 'The procurement corpus does not settle this, and its own numbers explain why. Real awarded spending fell 21.2% in 2025, but a single utility contract accounts for 25.2% of that variation. In 2026 the real fall stands at 48.2% with the year half done, and 14.2 billion pesos of that variation is coverage change: 9 bodies started reporting and 14 stopped. A series that moves like this does not measure fiscal policy. It measures large contracts and who published that year.',
+        check: 'The procurement corpus does not settle this, and its own series explains why. Real awarded spending in 2025 came in about a fifth below 2024. A single purchase explains most of that fall: in July 2024 OSE awarded the Arazatí plant for 33,512 million pesos, and 2025 had no other of that size. The series also moves when a body starts or stops publishing. A series like that does not measure fiscal policy. It measures large contracts and who published that year.',
       },
     },
 
