@@ -18,6 +18,17 @@ useHead(() => ({
 }))
 const search = ref('')
 
+// Un corte de red al abrir una ficha termina acá. La dirección es la correcta: se reintenta en el lugar.
+const online = useOnline()
+const reload = () => window.location.reload()
+watch(online, (isOnline) => {
+  if (isOnline && !is404.value) reload()
+})
+const lead = computed(() => {
+  if (is404.value) return t('errorPage.lead404')
+  return online.value ? t('errorPage.leadGeneric') : t('errorPage.leadOffline')
+})
+
 function goHome() {
   // clearError with a redirect resets Nuxt's error state as it navigates.
   clearError({ redirect: localePath('/') })
@@ -32,15 +43,27 @@ function submitSearch() {
 <template>
   <NuxtLayout>
     <div class="u-container err">
-      <p class="err__code u-mono">
+      <p
+        v-if="online"
+        class="err__code u-mono"
+      >
         {{ error?.statusCode || 500 }}
       </p>
       <h1 class="err__title">
         {{ is404 ? t('errorPage.title404') : t('errorPage.titleGeneric') }}
       </h1>
       <p class="err__lead">
-        {{ is404 ? t('errorPage.lead404') : t('errorPage.leadGeneric') }}
+        {{ lead }}
       </p>
+
+      <button
+        v-if="!is404"
+        type="button"
+        class="err__btn err__btn--solid err__retry"
+        @click="reload"
+      >
+        {{ t('errors.generic.action') }}
+      </button>
 
       <form
         class="err__search"
@@ -56,7 +79,8 @@ function submitSearch() {
         >
         <button
           type="submit"
-          class="err__btn err__btn--solid"
+          class="err__btn"
+          :class="{ 'err__btn--solid': is404 }"
         >
           {{ t('errorPage.searchBtn') }}
         </button>
@@ -169,6 +193,8 @@ function submitSearch() {
 }
 
 .err__btn:hover { border-color: var(--celeste); }
+
+.err__retry { margin-bottom: var(--s-5); }
 
 .err__btn--solid {
   background: var(--ink);

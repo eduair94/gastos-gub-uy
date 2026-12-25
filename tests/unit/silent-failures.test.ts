@@ -41,4 +41,9 @@ for (const [file, n] of Object.entries(found)) {
 }
 for (const file of Object.keys(ALLOWED)) assert.ok(found[file], `${file} ya no descarta errores: sacalo de ALLOWED.`)
 
+// Un corte de red al abrir una ficha termina en la página de error: tiene que poder reintentar ahí mismo.
+const errorPage = readFileSync(join(APP, 'error.vue'), 'utf8')
+assert.match(errorPage, /@click="reload"/)
+assert.match(errorPage, /errorPage\.leadOffline/)
+
 console.log(`ok · ${Object.keys(found).length} archivos descartan un error, todos con motivo`)
