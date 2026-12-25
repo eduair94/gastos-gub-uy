@@ -84,7 +84,7 @@ const related = computed<Array<{ code: string, name: string, contractCount: numb
 const relatedRubro = computed(() => rubroChain.value.at(-1) ?? null)
 const relatedColumns = computed(() => [
   { key: 'name', label: t('products.detail.eyebrow'), primary: true },
-  { key: 'contractCount', label: t('products.detail.contracts'), align: 'end' as const, mono: true },
+  { key: 'contractCount', label: t('products.detail.contracts', 2), align: 'end' as const, mono: true },
 ])
 
 /** El precio que resume al artículo, listo para una frase. `null` si ninguna mediana lo describe. */
@@ -306,19 +306,19 @@ useSeo(() => ({
       >
         <div class="stat">
           <span class="stat__n">{{ formatNumber(product.contractCount) }}</span>
-          <span class="stat__l">{{ t('products.detail.contracts') }}</span>
+          <span class="stat__l">{{ t('products.detail.contracts', product.contractCount) }}</span>
         </div>
         <div class="stat">
           <span class="stat__n">{{ formatNumber(product.buyerCount) }}</span>
-          <span class="stat__l">{{ t('products.detail.buyers') }}</span>
+          <span class="stat__l">{{ t('products.detail.buyers', product.buyerCount) }}</span>
         </div>
         <div class="stat">
           <span class="stat__n">{{ formatNumber(product.supplierCount) }}</span>
-          <span class="stat__l">{{ t('products.detail.suppliers') }}</span>
+          <span class="stat__l">{{ t('products.detail.suppliers', product.supplierCount) }}</span>
         </div>
         <div class="stat">
           <span class="stat__n">{{ formatNumber(product.lineCount) }}</span>
-          <span class="stat__l">{{ t('products.detail.lines') }}</span>
+          <span class="stat__l">{{ t('products.detail.lines', product.lineCount) }}</span>
           <span
             v-if="product.firstYear && product.lastYear"
             class="stat__sub u-mono"

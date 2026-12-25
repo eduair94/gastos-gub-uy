@@ -143,6 +143,15 @@ check('toda clave literal existe en los dos idiomas', () => {
   assert.deepEqual(faltan, [], `claves usadas y no declaradas:\n    ${faltan.join('\n    ')}`)
 })
 
+// Sin la cantidad, vue-i18n elige siempre el singular. Las fichas decían «1 Organismos compradores», y la
+// corrección a medias diría «40 Organismo comprador».
+check('un texto con singular y plural recibe la cantidad', () => {
+  const plural = (k: string) => [fes[k], fen[k]].some(v => typeof v === 'string' && v.includes(' | '))
+  const sinCantidad = files.flatMap(f => [...readFileSync(f, 'utf8').matchAll(/\bt\(\s*['"]([a-zA-Z][\w.]*)['"]\s*\)/g)]
+    .filter(m => plural(m[1]!)).map(m => `${m[1]} (${f.replace(APP, 'app')})`))
+  assert.deepEqual(sinCantidad, [], `t() sin cantidad:\n    ${sinCantidad.join('\n    ')}`)
+})
+
 /* ------------------------------------------------------------------ */
 /* 3. Los dos locales, misma forma                                     */
 /* ------------------------------------------------------------------ */

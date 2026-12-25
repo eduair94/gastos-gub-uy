@@ -393,7 +393,7 @@ useSeo(() => ({
       <dl class="stats">
         <div class="stats__i">
           <dt class="stats__l">
-            {{ t('suppliers.detail.contractCount') }}
+            {{ t('suppliers.detail.contractCount', supplier.totalContracts ?? 0) }}
           </dt>
           <dd class="stats__v">
             {{ formatNumber(supplier.totalContracts) }}
@@ -401,7 +401,7 @@ useSeo(() => ({
         </div>
         <div class="stats__i">
           <dt class="stats__l">
-            {{ t('suppliers.detail.buyerCount') }}
+            {{ t('suppliers.detail.buyerCount', supplier.buyerCount ?? 0) }}
           </dt>
           <dd class="stats__v">
             {{ formatNumber(supplier.buyerCount) }}

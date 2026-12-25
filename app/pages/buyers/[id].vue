@@ -374,11 +374,11 @@ useSeo(() => ({
       >
         <div class="stat">
           <span class="stat__n">{{ formatNumber(buyer?.totalContracts) }}</span>
-          <span class="stat__l">{{ t('buyers.detail.contractCount') }}</span>
+          <span class="stat__l">{{ t('buyers.detail.contractCount', buyer?.totalContracts ?? 0) }}</span>
         </div>
         <div class="stat">
           <span class="stat__n">{{ formatNumber(buyer?.supplierCount) }}</span>
-          <span class="stat__l">{{ t('buyers.detail.supplierCount') }}</span>
+          <span class="stat__l">{{ t('buyers.detail.supplierCount', buyer?.supplierCount ?? 0) }}</span>
         </div>
         <div class="stat stat--money">
           <MoneyAmount

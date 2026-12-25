@@ -293,11 +293,11 @@ useSeo(() => ({
             </div>
             <div class="kpi">
               <span class="kpi__n">{{ formatNumber(kpis.count) }}</span>
-              <span class="kpi__l">{{ t('casos.crossRef.kpiCount') }}</span>
+              <span class="kpi__l">{{ t('casos.crossRef.kpiCount', kpis.count) }}</span>
             </div>
             <div class="kpi">
               <span class="kpi__n">{{ formatNumber(kpis.suppliers) }}</span>
-              <span class="kpi__l">{{ t('casos.crossRef.kpiSuppliers') }}</span>
+              <span class="kpi__l">{{ t('casos.crossRef.kpiSuppliers', kpis.suppliers) }}</span>
             </div>
           </div>
         </section>
