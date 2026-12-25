@@ -56,7 +56,10 @@ watch(sort, s => track('sort_change', { surface: 'products', sort: s }))
 
 // Resolve the rubro token to a human label for the active-filter banner.
 watch(rubro, async (tok) => {
-  if (!tok) { rubroLabel.value = ''; return }
+  if (!tok) {
+    rubroLabel.value = ''
+    return
+  }
   try {
     const r = await $fetch<{ data: Array<{ token: string, label: string }> }>('/api/categories', { params: { resolve: tok } })
     rubroLabel.value = r?.data?.[0]?.label ?? tok

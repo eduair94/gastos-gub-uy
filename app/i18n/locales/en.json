@@ -710,7 +710,7 @@
     },
     "stageHelp": {
       "award": "The state awarded the purchase. Supplier and amount are now known.",
-      "awardUpdate": "A correction to an already published award.",
+      "awardUpdate": "A correction to an already published award. It can repeat the whole purchase or only what changed, and it is not added to it.",
       "awardCancellation": "The award was set aside.",
       "tender": "Published call. No supplier or amount yet.",
       "tenderUpdate": "A clarification or answer to questions about a tender.",
@@ -736,6 +736,9 @@
       "tenderAmendment": "Amendment to tender {ref}",
       "tenderCancellation": "Tender cancelled {ref}"
     },
+    "adjustmentAmount": "Adjustment amount",
+    "noMoneyAnnulled": "This stage annuls the previous one. It has no amount in force.",
+    "itemsAnnulledHelp": "Items of the annulled stage.",
     "noMoneyStage": "This stage reports no amounts. The figure appears once the award is published.",
     "fields": {
       "tag": "Stage",

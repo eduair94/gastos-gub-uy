@@ -115,6 +115,16 @@ export function isMoneyStage(c?: ContractLike | null): boolean {
   return t === 'award' || t === 'awardUpdate'
 }
 
+/** An adjustment repeats the whole award or only the corrected line. It is never added to the award. */
+export function isAdjustment(c?: ContractLike | null): boolean {
+  return primaryTag(c) === 'awardUpdate'
+}
+
+/** Why this stage shows no amount: not awarded yet, or annulled. */
+export function noMoneyKey(c?: ContractLike | null): string {
+  return primaryTag(c)?.endsWith('Cancellation') ? 'contract.noMoneyAnnulled' : 'contract.noMoneyStage'
+}
+
 const TAG_TONE: Record<ReleaseTag, string> = {
   award: 'tag--activo',
   awardUpdate: 'tag--celeste',

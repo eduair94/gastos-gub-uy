@@ -8,11 +8,21 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { clipSentence, contractIsIncome, contractSeoKind } from '../../app/utils/contract'
+import { clipSentence, contractIsIncome, contractSeoKind, isAdjustment, noMoneyKey } from '../../app/utils/contract'
 import { DATASET_DESCRIPTION_MAX, DATASET_DESCRIPTION_MIN, datasetDescription, datasetLd } from '../../app/utils/dataset-ld'
 
 const APP = join(__dirname, '../../app')
 const awards = [{ suppliers: [{ id: 'R213300470015', name: 'FEDIR S A' }] }]
+
+// Un ajuste de $ 378 mostraba «Total con impuestos $ 5.011.829», que es el de la compra entera.
+assert.equal(isAdjustment({ tag: ['awardUpdate'] }), true)
+assert.equal(isAdjustment({ tag: ['award', 'awardUpdate'] }), false)
+const contractPage = readFileSync(join(APP, 'pages/contracts/[id].vue'), 'utf8')
+assert.match(contractPage, /const total = isAdjustment\(contract\.value\) \? null : featRes/)
+assert.match(contractPage, /if \(isAdjustment\(contract\.value\) \|\| row\.nro === null/)
+// Una adjudicación anulada no espera ningún importe.
+assert.equal(noMoneyKey({ tag: ['awardCancellation'] }), 'contract.noMoneyAnnulled')
+assert.equal(noMoneyKey({ tag: ['tender'] }), 'contract.noMoneyStage')
 
 // Sólo una adjudicación con monto y proveedor cita plata.
 assert.equal(contractSeoKind({ tag: ['award'], awards, amount: { primaryAmount: 7715 } }), 'award')

@@ -460,7 +460,6 @@ useSeo(() => {
 </template>
 
 <style scoped>
-
 .page { padding-block: var(--s-6) var(--s-8); }
 
 .page__head { margin-bottom: var(--s-5); }

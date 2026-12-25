@@ -1090,7 +1090,7 @@ useSeo(() => ({
                   <td
                     class="ctable__c-amt"
                     :data-label="t('contracts.table.amount')"
-                    :title="!isMoneyStage(c) ? t('contract.noMoneyStage') : undefined"
+                    :title="!isMoneyStage(c) ? t(noMoneyKey(c)) : undefined"
                   >
                     <MoneyAmount
                       :amount="contractAmount(c)"

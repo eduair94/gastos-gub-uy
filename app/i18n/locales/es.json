@@ -710,7 +710,7 @@
     },
     "stageHelp": {
       "award": "El Estado adjudicó la compra: ya hay proveedor y monto definidos.",
-      "awardUpdate": "Corrección de una adjudicación ya publicada.",
+      "awardUpdate": "Corrección de una adjudicación ya publicada. Puede repetir la compra entera o sólo lo que cambió, y no se suma a ella.",
       "awardCancellation": "La adjudicación fue dejada sin efecto.",
       "tender": "Convocatoria publicada. Todavía no hay proveedor ni monto.",
       "tenderUpdate": "Aclaración o respuesta a consultas sobre un llamado.",
@@ -736,6 +736,9 @@
       "tenderAmendment": "Modificación del llamado {ref}",
       "tenderCancellation": "Llamado anulado {ref}"
     },
+    "adjustmentAmount": "Monto del ajuste",
+    "noMoneyAnnulled": "Esta etapa anula la anterior. No tiene un monto vigente.",
+    "itemsAnnulledHelp": "Artículos de la etapa anulada.",
     "noMoneyStage": "Esta etapa no informa montos. El importe aparece recién cuando se publica la adjudicación.",
     "fields": {
       "tag": "Etapa",

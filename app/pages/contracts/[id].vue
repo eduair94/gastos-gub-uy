@@ -546,8 +546,9 @@ const ambiguousNros = computed<Set<number>>(() => {
   return new Set([...seen.entries()].filter(([, n]) => n > 1).map(([nro]) => nro))
 })
 
+// The official page describes the purchase, not its adjustment: a $378 correction showed a $5.011.829 total.
 function taxRow(row: ItemRow): ItemTax | null {
-  if (row.nro === null || ambiguousNros.value.has(row.nro)) return null
+  if (isAdjustment(contract.value) || row.nro === null || ambiguousNros.value.has(row.nro)) return null
   return taxByNro.value.get(row.nro) ?? null
 }
 // Prefer the page's fractional quantity — the feed truncates 0,17 KG to 0.
@@ -570,7 +571,7 @@ function displayNetTotal(row: ItemRow): number | null {
 }
 
 const compraTotal = computed<ScrapedMoney | null>(() => {
-  const total = featRes.value?.data?.total
+  const total = isAdjustment(contract.value) ? null : featRes.value?.data?.total
   return total && typeof total.amount === 'number'
     ? { amount: total.amount, currency: total.currency || 'UYU' }
     : null
@@ -1327,7 +1328,7 @@ useSeo(() => ({
                      contrast against. A corrected amount is the official
                      total, taxes included. -->
                 <p class="head__moneyl">
-                  {{ isIncome ? t('contract.incomeAmount') : taxBreakdown ? t('contract.awardedNet') : t('contract.awarded') }}
+                  {{ isIncome ? t('contract.incomeAmount') : isAdjustment(contract) ? t('contract.adjustmentAmount') : taxBreakdown ? t('contract.awardedNet') : t('contract.awarded') }}
                 </p>
                 <!-- No decimals on the headline figures: at this size the
                      ",00" is noise on almost every contract, and the exact
@@ -1464,7 +1465,7 @@ useSeo(() => ({
             v-else
             class="head__nomoney"
           >
-            {{ t('contract.noMoneyStage') }}
+            {{ t(noMoneyKey(contract)) }}
           </p>
         </div>
       </header>
@@ -1904,7 +1905,7 @@ useSeo(() => ({
                    that hasn't happened. -->
               <h2>{{ showsMoney ? t('contract.sections.items') : t('contract.sections.itemsTender') }}</h2>
               <p class="panel__help">
-                {{ showsMoney ? t('contract.itemsHelp') : t('contract.itemsTenderHelp') }}
+                {{ showsMoney ? t('contract.itemsHelp') : t(noMoneyKey(contract) === 'contract.noMoneyAnnulled' ? 'contract.itemsAnnulledHelp' : 'contract.itemsTenderHelp') }}
               </p>
             </div>
 
