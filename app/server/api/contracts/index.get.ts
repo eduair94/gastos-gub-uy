@@ -231,8 +231,9 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
   if (currency.length) and.push({ 'amount.currencies': { $in: currency } })
 
   // --- Category (by free-text description) -----------------------------------
-  // Maps to the award item classification description. NOT indexed, so this is
-  // a refinement filter: cheap alongside a year/buyer filter, expensive alone.
+  // Maps to the award item classification description, backed by
+  // `awards.items.classification.description_1_date_-1`. Any `*` pattern
+  // reads the whole index: it ignores case.
   // Prefer `categoryId` below wherever the exact catalogue code is known — the
   // description is unnormalised and many-to-many with codes. Its frequent
   // commas are no longer a hazard: they are escaped in the param and, for links
