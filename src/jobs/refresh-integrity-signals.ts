@@ -38,6 +38,7 @@ import { connectToDatabase, disconnectFromDatabase } from "../../shared/connecti
 import { AnomalyModel, IntegritySignalModel, ReleaseModel } from "../../shared/models";
 import { methodClass } from "../../shared/procurement-method";
 import { supplierShares } from "../../shared/utils/award-amounts";
+import { UNEXPLAINED_PRICE } from "../../shared/utils/unexplained";
 import {
   BURST_MIN_AWARDS,
   classifyOrganism,
@@ -244,7 +245,7 @@ async function loadAwardGrain(windowStart: Date, windowEnd: Date): Promise<Award
 async function loadUnexplainedByBuyer(windowStart: Date, windowEnd: Date): Promise<Map<string, number>> {
   const rows: Array<{ _id: string; n: number }> = await AnomalyModel.aggregate(
     [
-      { $match: { "aiVerdict.explainable": "no" } },
+      { $match: UNEXPLAINED_PRICE },
       { $project: { _id: 0, releaseId: 1 } },
       {
         $lookup: {

@@ -1,4 +1,5 @@
 import { parseCategories } from '../../../shared/utils/anomaly-categories'
+import { UNEXPLAINED_PRICE } from '../../../shared/utils/unexplained'
 
 export type RssLanguage = 'es' | 'en'
 
@@ -94,11 +95,11 @@ export function parseAnomalyRssScope(query: Record<string, unknown>): AnomalyRss
     ? aiValue as AnomalyRssScope['ai']
     : undefined
   const aiMap: Record<string, string> = {
-    unexplained: 'no',
     explainable: 'yes',
     uncertain: 'uncertain',
   }
-  if (ai === 'scored') filter['aiVerdict.explainable'] = { $exists: true }
+  if (ai === 'unexplained') Object.assign(filter, UNEXPLAINED_PRICE)
+  else if (ai === 'scored') filter['aiVerdict.explainable'] = { $exists: true }
   else if (ai === 'unscored') filter['aiVerdict.explainable'] = { $exists: false }
   else if (ai) filter['aiVerdict.explainable'] = aiMap[ai]
 

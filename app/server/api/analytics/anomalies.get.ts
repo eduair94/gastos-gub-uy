@@ -5,6 +5,7 @@ import { escapeRegex, toInt, ownValue } from '../../utils/query'
 import { feedbackSummaries } from '../../utils/anomaly-feedback'
 import { parseToken } from '../../../../shared/utils/rubro-tokens'
 import { parseCategories } from '../../../../shared/utils/anomaly-categories'
+import { UNEXPLAINED_PRICE } from '../../../../shared/utils/unexplained'
 import { ANOMALY_RECENT_SORT_FIELD } from '../../../utils/anomaly-list'
 
 /**
@@ -113,11 +114,14 @@ export default defineEventHandler(async (event) => {
     // Second-stage AI triage filter (see src/jobs/score-anomalies-ai.ts). Lets the
     // UI isolate the genuinely unexplained flags — the real signal — from the ones
     // the LLM found a legitimate explanation for.
-    //   unexplained → aiVerdict.explainable = 'no'   (the actionable view)
+    //   unexplained → UNEXPLAINED_PRICE   (the actionable view)
     //   explainable → 'yes'      uncertain → 'uncertain'
     //   scored → has any verdict      unscored → not yet triaged
-    const AI_VERDICT: Record<string, string> = { unexplained: 'no', explainable: 'yes', uncertain: 'uncertain' }
-    if (ai === 'scored') {
+    const AI_VERDICT: Record<string, string> = { explainable: 'yes', uncertain: 'uncertain' }
+    if (ai === 'unexplained') {
+      Object.assign(filter, UNEXPLAINED_PRICE)
+    }
+    else if (ai === 'scored') {
       filter['aiVerdict.explainable'] = { $exists: true }
     }
     else if (ai === 'unscored') {

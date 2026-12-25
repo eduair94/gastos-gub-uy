@@ -40,10 +40,9 @@ import type {
 } from '../../shared/models'
 import type { RateTable } from '../../shared/utils/real-value'
 import { toTodayUyu } from '../../shared/utils/real-value'
+import { UNEXPLAINED_PRICE } from '../../shared/utils/unexplained'
 import { Logger } from '../services/logger-service'
 
-/** The canonical "unexplained" marker: the second-stage AI found no legitimate explanation. */
-const UNEXPLAINED = { 'aiVerdict.explainable': 'no' } as const
 const BULK_BATCH = 500
 const TOP_BUYERS_PER_PROVIDER = 8
 const TOP_RUBROS_PER_PROVIDER = 6
@@ -172,7 +171,7 @@ export class CrossProviderAnomalies {
    *  Small set (hundreds), so it loads into memory rather than streaming — that lets us batch the
    *  release-date and exchange-rate lookups the UYU-today conversion needs. */
   async build(): Promise<void> {
-    const flags: any[] = await AnomalyModel.find(UNEXPLAINED)
+    const flags: any[] = await AnomalyModel.find(UNEXPLAINED_PRICE)
       .select('releaseId detectedValue expectedRange currency metadata.supplierName metadata.buyerName metadata.itemClassification metadata.itemQuantity metadata.currency metadata.zScore metadata.year sourceYear aiVerdict.confidence')
       .lean()
 

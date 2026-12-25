@@ -26,6 +26,7 @@ import { mongoose } from "../../../shared/connection/database";
 import { ReleaseModel } from "../../../shared/models/release";
 import { FX_SCALE, UNWOUND_ITEM_UYU } from "../../../shared/utils/award-amounts";
 import { supplierIdSpellings, supplierKeyExpr } from "../../../shared/utils/supplier-id";
+import { UNEXPLAINED_PRICE } from "../../../shared/utils/unexplained";
 import { withCurrentAmounts } from "./reiterated-amounts";
 import type { DailyLane, IDailyFact, IDailyQuery } from "../../../shared/types/daily-investigation";
 
@@ -480,7 +481,7 @@ const NORM_ANOMALIA = {
 export async function leadsAnomaliaSinExplicar(now: Date): Promise<Lead[]> {
   const since = new Date(now.getTime() - 30 * DAY_MS);
   const rows = await AnomalyModel.find({
-    "aiVerdict.explainable": "no",
+    ...UNEXPLAINED_PRICE,
     firstDetectedAt: { $gte: since },
     severityRank: { $gte: 3 },
   })

@@ -1395,7 +1395,7 @@
   "unexplained": {
     "eyebrow": "Unexplained",
     "title": "purchases the AI could not explain",
-    "lead": "Prices above the usual ceiling for the same article, with no visible legitimate explanation after AI review. The ceiling is the price that 95% of comparable purchases do not exceed. The most severe come first.",
+    "lead": "Prices at least one and a half times the usual ceiling for the same article, with no visible legitimate explanation after AI review. The ceiling is the price that 95% of comparable purchases do not exceed. The most severe come first.",
     "method": "Each alert comes from a statistical detection (a unit price that departs sharply from its catalogue code's pattern) and is then reviewed by an AI against the contract's object, the basket and the official item characteristics. These are the ones left unexplained.",
     "allAlerts": "See all alerts",
     "pending": "{n} alert still in AI review — the number is still updating. | {n} alerts still in AI review — the number is still updating.",
@@ -2142,14 +2142,14 @@
     },
     "method": {
       "title": "How it's built",
-      "body": "A flag is 'unexplained' when the unit price paid extremely exceeds the usual range for the same item and a second AI review (Gemini) found no legitimate reason. Here we group them by provider and by buyer. Recomputed every 24 hours.",
+      "body": "A flag is 'unexplained' when the unit price paid is at least one and a half times the usual ceiling for the same item and a second AI review found no legitimate reason. Here we group them by provider and by buyer. Recomputed every 24 hours.",
       "overprice": "Overprice is an estimate: (price paid − top of the usual range) × quantity, brought to today's pesos — foreign currency is converted at the contract month's rate, then inflation-adjusted via the Unidad Indexada, so years and currencies compare on one figure.",
       "clamped": "One flag with an implausible quantity was capped so a bad record can't dominate the totals. | {n} flags with an implausible quantity were capped so a bad record can't dominate the totals."
     },
     "kpi": {
       "flags": "unexplained flags",
-      "providers": "flagged providers",
-      "captive": "captive pairs",
+      "providers": "providers with flags",
+      "captive": "repeat with a single body",
       "topRubro": "in the top category"
     },
     "sort": {
@@ -2168,10 +2168,10 @@
     "showMore": "show more (+{n})",
     "showLess": "show less",
     "zCapped": "divergence 1000+",
-    "captiveOnly": "Captive only",
-    "captiveHelp": "Captive: all of the provider's flags come from a single buyer.",
-    "captiveBadge": "captive · {n} from one buyer",
-    "captiveTag": "captive",
+    "captiveOnly": "Single body",
+    "captiveHelp": "Has more than one flag: all of the provider's flags come from a single buyer.",
+    "captiveBadge": "single body · {n}",
+    "captiveTag": "single body",
     "ofBuyers": "of {n} buyers",
     "seeItsFlags": "see its flags",
     "pager": {
@@ -2200,7 +2200,7 @@
       "pairs": "Pairs with the most flags",
       "pairsSub": "The same provider and the same buyer, repeated.",
       "rubro": "Category",
-      "rubroSub": "Almost all of it is medical and office supplies.",
+      "rubroSub": "How many flags each category gathers.",
       "recurrence": "Recurrence by year"
     },
     "notReady": {

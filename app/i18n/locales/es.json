@@ -1395,7 +1395,7 @@
   "unexplained": {
     "eyebrow": "Sin explicación",
     "title": "compras que la IA no pudo explicar",
-    "lead": "Precios por encima del techo habitual del mismo artículo, sin una explicación legítima visible tras la revisión con IA. El techo es el precio que no supera el 95 % de las compras comparables. Van primero las de mayor severidad.",
+    "lead": "Precios de al menos una vez y media el techo habitual del mismo artículo, sin una explicación legítima visible tras la revisión con IA. El techo es el precio que no supera el 95 % de las compras comparables. Van primero las de mayor severidad.",
     "method": "Cada alerta la genera una detección estadística (un precio unitario que se aparta mucho del patrón de su código de catálogo) y luego una IA la revisa contra el objeto del contrato, la canasta y las características oficiales. Estas son las que quedaron sin explicación.",
     "allAlerts": "Ver todas las alertas",
     "pending": "{n} alerta todavía en revisión con IA — el número aún se está actualizando. | {n} alertas todavía en revisión con IA — el número aún se está actualizando.",
@@ -2142,14 +2142,14 @@
     },
     "method": {
       "title": "Cómo se arma",
-      "body": "Una alerta queda «sin explicación» cuando el precio unitario pagado supera de forma extrema el rango habitual del mismo artículo y una segunda revisión con IA (Gemini) no encontró una razón legítima. Acá las agrupamos por proveedor y por comprador. Se recalcula cada 24 horas.",
+      "body": "Una alerta queda «sin explicación» cuando el precio unitario pagado es al menos una vez y media el techo habitual del mismo artículo y una segunda revisión con IA no encontró una razón legítima. Acá las agrupamos por proveedor y por comprador. Se recalcula cada 24 horas.",
       "overprice": "El sobreprecio es una estimación: (precio pagado − tope del rango habitual) × cantidad, llevado a pesos de hoy — la moneda extranjera se convierte al tipo de cambio del mes del contrato y luego se ajusta por inflación con la Unidad Indexada, para comparar años y monedas en una sola cifra.",
       "clamped": "Una alerta con cantidad implausible se acotó a un tope para que un dato erróneo no domine los totales. | {n} alertas con cantidad implausible se acotaron a un tope para que un dato erróneo no domine los totales."
     },
     "kpi": {
       "flags": "alertas sin explicación",
-      "providers": "proveedores señalados",
-      "captive": "pares cautivos",
+      "providers": "proveedores con alertas",
+      "captive": "repiten con un solo organismo",
       "topRubro": "en el rubro principal"
     },
     "sort": {
@@ -2168,10 +2168,10 @@
     "showMore": "ver más (+{n})",
     "showLess": "ver menos",
     "zCapped": "divergencia 1000+",
-    "captiveOnly": "Solo cautivos",
-    "captiveHelp": "Cautivo: todas las alertas del proveedor provienen de un único comprador.",
-    "captiveBadge": "cautivo · {n} de un comprador",
-    "captiveTag": "cautivo",
+    "captiveOnly": "Un solo organismo",
+    "captiveHelp": "Tiene más de una alerta: todas las alertas del proveedor provienen de un único comprador.",
+    "captiveBadge": "un solo organismo · {n}",
+    "captiveTag": "un solo organismo",
     "ofBuyers": "de {n} compradores",
     "seeItsFlags": "ver sus alertas",
     "pager": {
@@ -2200,7 +2200,7 @@
       "pairs": "Pares con más alertas",
       "pairsSub": "Un mismo proveedor y un mismo comprador, repetidos.",
       "rubro": "Rubro",
-      "rubroSub": "Casi todo cae en insumos médicos y de oficina.",
+      "rubroSub": "Cuántas alertas junta cada rubro.",
       "recurrence": "Recurrencia por año"
     },
     "notReady": {

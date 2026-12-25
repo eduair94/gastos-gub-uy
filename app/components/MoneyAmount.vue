@@ -42,10 +42,6 @@ const figure = computed(() =>
 // amount on the page.
 const mag = computed(() => magnitude(props.amount).toFixed(4))
 
-// Non-peso amounts are labelled rather than silently converted —
-// the source data mixes currencies and we do not hold FX rates.
-const isForeign = computed(() => props.currency !== 'UYU')
-
 const title = computed(() =>
   hasAmount.value
     ? `${formatMoney(props.amount, props.currency, { decimals: true })}`
@@ -66,10 +62,6 @@ const title = computed(() =>
   >
     <span class="money__figure">
       {{ hasAmount ? figure : t('money.unavailable') }}
-      <span
-        v-if="hasAmount && isForeign"
-        class="money__fx"
-      >{{ currency }}</span>
     </span>
     <span
       v-if="rule && hasAmount"
