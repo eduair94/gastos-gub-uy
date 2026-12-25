@@ -52,10 +52,12 @@ const awardRawValue = (award: string) => ({
   $sum: { $map: { input: { $ifNull: [`${award}.items`, []] }, as: "item", in: itemRawValue("$$item") } },
 });
 
-/** La suma de todos los renglones de la compra. */
-const RELEASE_RAW_TOTAL = {
-  $sum: { $map: { input: { $ifNull: ["$awards", []] }, as: "award", in: awardRawValue("$$award") } },
-};
+/** La suma de todos los renglones de `awards`. */
+const awardsRawTotal = (awards: string) => ({
+  $sum: { $map: { input: { $ifNull: [awards, []] }, as: "award", in: awardRawValue("$$award") } },
+});
+
+const RELEASE_RAW_TOTAL = awardsRawTotal("$awards");
 
 /** Lo que lleva un renglón a `total`. Va en un `$addFields: { _fx }` ANTES del primer `$unwind`. */
 export const itemScale = (total: unknown) => ({
@@ -66,6 +68,66 @@ export const itemScale = (total: unknown) => ({
 });
 
 export const FX_SCALE = itemScale("$amount.primaryAmount");
+
+/**
+ * Deja en cada compra sólo los renglones que nombran `pattern`, con su parte del total. Saca la compra
+ * que no tiene ninguno. Lo que sigue en el pipeline suma como si la compra fuera sólo eso.
+ *
+ * Una compra reúne varios asuntos. La Intendencia de Montevideo contrató en una sola las tribunas del
+ * Desfile de Llamadas y las gradas de la Criolla: sumarla entera ponía $ 27,9 M en los dos eventos.
+ */
+export const keepMatchingLines = (pattern: string) => {
+  const matches = (text: string) => ({ $regexMatch: { input: { $ifNull: [text, ""] }, regex: pattern, options: "i" } });
+  return [
+    {
+      $set: {
+        _kept: {
+          $filter: {
+            input: {
+              $map: {
+                input: { $ifNull: ["$awards", []] },
+                as: "award",
+                in: {
+                  $mergeObjects: ["$$award", {
+                    items: {
+                      $filter: {
+                        input: { $ifNull: ["$$award.items", []] },
+                        as: "line",
+                        cond: { $or: [matches("$$line.classification.description"), matches("$$line.description")] },
+                      },
+                    },
+                  }],
+                },
+              },
+            },
+            as: "award",
+            cond: { $gt: [{ $size: "$$award.items" }, 0] },
+          },
+        },
+      },
+    },
+    { $match: { "_kept.0": { $exists: true } } },
+    {
+      $set: {
+        "awards": "$_kept",
+        // Sin precios por renglón no hay proporción: la compra vale entera, como en el resto del sitio.
+        "amount.primaryAmount": {
+          $let: {
+            vars: { raw: RELEASE_RAW_TOTAL, kept: awardsRawTotal("$_kept") },
+            in: {
+              $cond: [
+                { $or: [{ $eq: ["$$raw", 0] }, { $eq: ["$$raw", "$$kept"] }] },
+                "$amount.primaryAmount",
+                { $multiply: ["$amount.primaryAmount", { $divide: ["$$kept", { $cond: [{ $eq: ["$$raw", 0] }, 1, "$$raw"] }] }] },
+              ],
+            },
+          },
+        },
+      },
+    },
+    { $unset: "_kept" },
+  ];
+};
 
 /** El renglón en curso, en pesos. Necesita `_fx`. */
 export const UNWOUND_ITEM_UYU = { $multiply: [UNWOUND_ITEM_RAW, "$_fx"] };

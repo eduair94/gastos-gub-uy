@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { createError } from 'h3'
 import type { PipelineStage } from 'mongoose'
-import { itemScale, supplierShares, UNWOUND_ITEM_UYU } from '../../../shared/utils/award-amounts'
+import { itemScale, keepMatchingLines, supplierShares, UNWOUND_ITEM_UYU } from '../../../shared/utils/award-amounts'
 import { ReleaseModel } from '../../../shared/models/release'
 import { buildContractFilters } from '../api/contracts/index.get'
 import { connectToDatabase, mongoose } from './database'
@@ -69,6 +69,13 @@ export interface CrossReferenceOptions {
   ledgerLimit: number
   /** Agrega el reparto por organismo comprador. */
   withBuyers?: boolean | undefined
+  /** Cuenta sólo los renglones que nombran el asunto, y no la compra entera (ver `keepMatchingLines`). */
+  lines?: {
+    /** Palabras para el índice de texto. Alcanza con que aparezca una. */
+    words: string
+    /** Expresión que el texto del renglón tiene que cumplir. */
+    pattern: string
+  } | undefined
 }
 
 const toNamed = (rows: NamedRow[] = []): NamedValue[] =>
@@ -119,12 +126,12 @@ const cachedCross = createSharedCache<CrossReference>({
 /** Una clave por filtro y por forma del resultado. Es un hash: algunos filtros nombran cientos de organismos. */
 export function crossReferenceKey(
   queryParams: Record<string, unknown>,
-  { ledgerLimit, withBuyers = false }: CrossReferenceOptions,
+  { ledgerLimit, withBuyers = false, lines }: CrossReferenceOptions,
 ): string {
   const params = Object.entries(queryParams)
     .filter(([, value]) => value != null)
     .sort(([a], [b]) => (a < b ? -1 : 1))
-  return createHash('sha256').update(JSON.stringify([params, ledgerLimit, withBuyers])).digest('hex')
+  return createHash('sha256').update(JSON.stringify([params, ledgerLimit, withBuyers, ...(lines ? [lines.words, lines.pattern] : [])])).digest('hex')
 }
 
 /** Abre la conexión o corta con 503. */
@@ -149,14 +156,16 @@ export async function runCrossReference(
 
 async function computeCrossReference(
   queryParams: Record<string, unknown>,
-  { ledgerLimit, withBuyers = false }: CrossReferenceOptions,
+  { ledgerLimit, withBuyers = false, lines }: CrossReferenceOptions,
 ): Promise<CrossReference> {
   const filters = buildContractFilters(queryParams)
 
   // $text (cuando la consulta trae una frase) tiene que encabezar el pipeline.
   const pre: PipelineStage[] = []
-  if (filters.text) pre.push({ $match: filters.text })
+  if (lines) pre.push({ $match: { $text: { $search: lines.words } } })
+  else if (filters.text) pre.push({ $match: filters.text })
   if (filters.and.length) pre.push({ $match: { $and: filters.and } })
+  if (lines) pre.push(...keepMatchingLines(lines.pattern))
 
   const facets: Record<string, PipelineStage.FacetPipelineStage[]> = {
     totals: [

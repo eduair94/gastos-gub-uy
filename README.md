@@ -215,7 +215,7 @@ declared once in [app/utils/nav.ts](app/utils/nav.ts).
 | [Investigations](https://conlatuya.checkleaked.cc/investigaciones) | Index of every long-form piece |
 | [Case files](https://conlatuya.checkleaked.cc/investigaciones/casos) | Over a thousand files, grouped by theme — browse here first |
 | [Cases in evidence](https://conlatuya.checkleaked.cc/curros) | Cases with a judicial process, each with sources and legal status |
-| [Spending by event](https://conlatuya.checkleaked.cc/recopilatorios) | What one event cost, assembled from the contracts behind it |
+| [Spending by event](https://conlatuya.checkleaked.cc/recopilatorios) | What was contracted for one event, line by line |
 | [Weekly briefing](https://conlatuya.checkleaked.cc/blog) | The week in the register |
 
 Individual pieces:

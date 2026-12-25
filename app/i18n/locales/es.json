@@ -311,13 +311,13 @@
   "recop": {
     "eyebrow": "Recopilatorio",
     "indexTitle": "Recopilatorios",
-    "indexLead": "El gasto público agrupado por evento: una fiesta, una obra, un hecho. Cada recopilatorio junta los contratos de un mismo evento y suma lo que costó.",
+    "indexLead": "El gasto público agrupado por evento: una fiesta, una obra, un hecho. Cada recopilatorio junta los contratos que nombran un mismo evento y los suma.",
     "backToAll": "Todos los recopilatorios",
     "teaserTitle": "Recopilatorios",
-    "teaserBody": "El gasto agrupado por evento — una fiesta, una obra, un hecho — con su costo total y el detalle contrato por contrato.",
+    "teaserBody": "El gasto agrupado por evento — una fiesta, una obra, un hecho — con la suma de sus contratos y el detalle de cada uno.",
     "teaserCta": "Ver los recopilatorios",
     "kpi": {
-      "total": "Costo total",
+      "total": "Suma de sus contratos",
       "count": "Contratos",
       "suppliers": "Proveedores"
     },
@@ -328,12 +328,12 @@
     "byYearTitle": "Contratos por año",
     "ledgerTitle": "El detalle",
     "ledgerHelp": "Cada contrato del evento, del mayor al menor. Tocá uno para ver su ficha y el enlace a la compra oficial.",
-    "ledgerNote": "Montos en pesos, normalizados. Se excluyen del total los registros con cantidades imposibles.",
+    "ledgerNote": "Montos en pesos. De una compra que reúne varios eventos se cuenta sólo la parte que nombra a éste. Un monto negativo es plata que el organismo cobra, y no suma.",
     "relatedTitle": "Otros recopilatorios",
     "card": {
     },
     "methodTitle": "Cómo se arma un recopilatorio",
-    "methodBody": "Cada recopilatorio es una consulta guardada sobre los datos abiertos: un organismo, un texto y, a veces, un rango de años. El sitio la resuelve en vivo, así que los totales y el detalle están siempre al día. El conjunto de contratos lo define un criterio editorial, como lo haría un periodista.",
+    "methodBody": "Cada recopilatorio busca en los datos abiertos las compras de un organismo que nombran un evento. De cada compra suma sólo los renglones que lo nombran. El total se recalcula con cada actualización. No incluye el gasto que el organismo rotuló de otra forma ni el que no pasa por Compras Estatales.",
     "toGastos": "Volver a Gastos del Estado",
     "notFound": {
       "title": "No encontramos ese recopilatorio",
@@ -2610,10 +2610,10 @@
     },
     "recop": {
       "title": "Recopilatorios — el gasto del Estado uruguayo por evento",
-      "description": "El gasto público uruguayo agrupado por evento: fiestas, obras y hechos, con lo que costó cada uno según datos oficiales de Compras Estatales."
+      "description": "El gasto público uruguayo agrupado por evento: fiestas, obras y hechos, con los contratos de cada uno según datos oficiales de Compras Estatales."
     },
     "recopDetail": {
-      "title": "{title} — cuánto costó, contrato por contrato"
+      "title": "{title} — cuánto se contrató y a quién"
     },
     "pauta": {
       "title": "Pauta oficial — la publicidad del Estado uruguayo y quién la cobra",

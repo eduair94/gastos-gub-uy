@@ -1,6 +1,6 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
-import { CROSS_REFERENCE_META, requireDatabase, runCrossReference } from '../../utils/cross-reference'
-import { getRecopDef, listRecopDefs, recopToQueryParams } from '../../utils/recopilatorios'
+import { CROSS_REFERENCE_META, requireDatabase } from '../../utils/cross-reference'
+import { getRecopDef, listRecopDefs, recopCrossReference, recopPeriod } from '../../utils/recopilatorios'
 
 /**
  * One recopilatorio, resolved live. Given a slug, it looks up the saved query
@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   }
 
   await requireDatabase()
-  const crossRef = await runCrossReference(recopToQueryParams(def.query), { ledgerLimit: 40 })
+  const crossRef = await recopCrossReference(def)
 
   // Related = the other compilations, for lateral navigation.
   const related = listRecopDefs()
@@ -28,12 +28,12 @@ export default defineEventHandler(async (event) => {
     data: {
       slug: def.slug,
       emoji: def.emoji,
-      period: def.period ?? null,
+      period: recopPeriod(crossRef.byYear),
       es: def.es,
       en: def.en,
       ...crossRef,
       related,
-      meta: CROSS_REFERENCE_META,
+      meta: { ...CROSS_REFERENCE_META, amountBasis: 'only the lines of each purchase that name the event' },
     },
   }
 })

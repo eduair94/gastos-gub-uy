@@ -1,30 +1,22 @@
 /**
- * Recopilatorios — event-driven spending compilations.
+ * Recopilatorios: el gasto de un evento, armado desde los renglones que lo nombran.
  *
- * A recopilatorio is a curated *event* (a festival, a public works push, a
- * scandal) expressed as a saved query over `releases`. The endpoint resolves
- * the query live, so the totals, the supplier mix and the ledger are always
- * current — but the SET of contracts is defined here, by a human, the way a
- * journalist would scope "what did this event cost".
+ * Un organismo contrata varios eventos en una sola compra. Hasta el 24-12-2026 cada recopilatorio
+ * sumaba la compra entera: el Desfile de Llamadas daba $ 68,1 M y son $ 22,1 M, porque arrastraba las
+ * gradas de la Criolla. La misma compra contaba entera en los dos.
  *
- * The query fields map 1:1 onto the params `buildContractFilters` already
- * understands (see server/api/contracts/index.get.ts), so a recopilatorio is
- * exactly a pre-built explorer filter with a title and a story around it.
- *
- * To relate contracts to an event: give it a `buyerIds` + `search` (and
- * optionally a year range or catalogue codes) that isolates them. Verify the
- * count/total against /api/contracts/stats before shipping a new one.
+ * Para sumar un evento: definí `words` y `pattern`, y leé la lista completa de renglones que devuelve.
+ * Una palabra también nombra otra cosa: «mini-samba» es un juego mecánico.
  */
+import { type CrossReference, runCrossReference } from './cross-reference'
 
 export interface RecopQuery {
   /** buyer.id values (e.g. "98-1" = Intendencia de Montevideo). */
-  buyerIds?: string[]
-  /** Free-text phrase — matches objeto, artículos, proveedor (same as the explorer). */
-  search?: string
-  /** Exact catalogue codes (classification.id), when the event is a product. */
-  categoryId?: string[]
-  yearFrom?: number
-  yearTo?: number
+  buyerIds: string[]
+  /** Palabras que traen las compras candidatas desde el índice de texto. */
+  words: string
+  /** Expresión que cumple el texto de cada renglón del evento. Admite las erratas de la fuente. */
+  pattern: string
 }
 
 export interface RecopText {
@@ -37,57 +29,45 @@ export interface RecopText {
 export interface RecopDef {
   slug: string
   emoji: string
-  /** Free label for the event's date or period, shown as-is. */
-  period?: string
   query: RecopQuery
   es: RecopText
   en: RecopText
 }
 
-/**
- * The compilations. Seeded with Montevideo's big public festivities — all run
- * by the Intendencia (buyer 98-1), all isolable by a single keyword, all
- * verified against /api/contracts/stats:
- *   carnaval  -> 35 contratos · ~$15,0 M   criolla -> 92 · ~$95,2 M
- *   llamadas  -> 30 contratos · ~$68,1 M
- * Add more by copying an entry and re-checking its count/total.
- */
+/** Medido el 24-12-2026: Carnaval $ 17,9 M en 47 compras, Criolla $ 73,1 M en 96 y Llamadas $ 22,1 M en 30. */
 export const RECOPILATORIOS: RecopDef[] = [
   {
     slug: 'carnaval-montevideo',
     emoji: '🎭',
-    period: '2015–2026',
-    query: { buyerIds: ['98-1'], search: 'carnaval' },
+    query: { buyerIds: ['98-1'], words: 'carnaval samba inaugural', pattern: 'carnaval|(?<!mini-)samba|desfiles? inaugural' },
     es: {
       title: 'El Carnaval de Montevideo',
-      dek: 'Lo que la Intendencia de Montevideo gastó en el carnaval más largo del mundo: escenarios, artistas, sonido y producción.',
-      note: 'Agrupa las adjudicaciones de la Intendencia de Montevideo cuyo objeto menciona «carnaval». Puede dejar afuera gasto rotulado de otra forma (llamadas, tablados) — ver los otros recopilatorios.',
+      dek: 'Lo que contrató la Intendencia de Montevideo para el carnaval: tribunas, vallado, transporte y servicios de los desfiles.',
+      note: 'Suma los renglones que nombran el carnaval, el desfile inaugural o el desfile de samba. El Desfile de Llamadas tiene su propio recopilatorio.',
     },
     en: {
       title: 'Montevideo Carnival',
-      dek: 'What the Montevideo city government spent on the world’s longest carnival: staging, artists, sound and production.',
-      note: 'Groups awards by the Montevideo city government whose object mentions «carnaval». It may miss spending labelled otherwise (llamadas, tablados) — see the other compilations.',
+      dek: 'What the Montevideo city government contracted for carnival: stands, fencing, transport and services for the parades.',
+      note: 'Adds up the lines that name carnival, the opening parade or the samba parade. The Llamadas Parade has its own compilation.',
     },
   },
   {
     slug: 'semana-criolla',
     emoji: '🐎',
-    period: '2015–2026',
-    query: { buyerIds: ['98-1'], search: 'criolla' },
+    query: { buyerIds: ['98-1'], words: 'criolla', pattern: 'criolla' },
     es: {
       title: 'La Semana Criolla del Prado',
-      dek: 'La fiesta criolla de Semana de Turismo en el Prado: jineteadas, predio y producción, según lo que compró la Intendencia.',
+      dek: 'La fiesta criolla de Semana de Turismo en el Prado: gradas, venta de entradas y producción, según lo que contrató la Intendencia.',
     },
     en: {
       title: 'Prado Criolla Week',
-      dek: 'The gaucho festival of Tourism Week at the Prado: rodeo, grounds and production, by what the city government purchased.',
+      dek: 'The gaucho festival of Tourism Week at the Prado: stands, ticketing and production, by what the city government contracted.',
     },
   },
   {
     slug: 'desfile-de-llamadas',
     emoji: '🥁',
-    period: '2015–2026',
-    query: { buyerIds: ['98-1'], search: 'llamadas' },
+    query: { buyerIds: ['98-1'], words: 'llamadas llamdas', pattern: 'llama?das' },
     es: {
       title: 'El Desfile de Llamadas',
       dek: 'El desfile de comparsas de candombe por Isla de Flores: tablados, vallado, baños y logística.',
@@ -112,17 +92,18 @@ export function recopText(def: RecopDef, locale: string): RecopText {
   return locale === 'en' ? def.en : def.es
 }
 
-/**
- * Turns a def's query into the exact param bag `buildContractFilters` expects.
- * `tag: 'award'` restricts to the money-bearing stage — a recopilatorio counts
- * what was awarded, not every llamado/aclaración release of the same OCID.
- */
-export function recopToQueryParams(q: RecopQuery): Record<string, unknown> {
-  const params: Record<string, unknown> = { tag: 'award' }
-  if (q.buyerIds?.length) params.buyerIds = q.buyerIds
-  if (q.search) params.search = q.search
-  if (q.categoryId?.length) params.categoryId = q.categoryId
-  if (q.yearFrom != null) params.yearFrom = q.yearFrom
-  if (q.yearTo != null) params.yearTo = q.yearTo
-  return params
+/** El cruce del evento. La portada y la ficha usan el mismo: no pueden dar cifras distintas. */
+export function recopCrossReference({ query }: RecopDef): Promise<CrossReference> {
+  return runCrossReference(
+    { tag: 'award', buyerIds: query.buyerIds },
+    { ledgerLimit: 100, lines: { words: query.words, pattern: query.pattern } },
+  )
+}
+
+/** Los años con compras, como texto: «2022–2025». */
+export function recopPeriod(byYear: CrossReference['byYear']): string | null {
+  const first = byYear[0]?.year
+  const last = byYear.at(-1)?.year
+  if (first == null) return null
+  return first === last ? String(first) : `${first}–${last}`
 }

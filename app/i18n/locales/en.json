@@ -311,13 +311,13 @@
   "recop": {
     "eyebrow": "Compilation",
     "indexTitle": "Compilations",
-    "indexLead": "Public spending grouped by event: a festival, a public works push, a story. Each compilation gathers the contracts of a single event and adds up what it cost.",
+    "indexLead": "Public spending grouped by event: a festival, a public works push, a story. Each compilation gathers the contracts that name a single event and adds them up.",
     "backToAll": "All compilations",
     "teaserTitle": "Compilations",
-    "teaserBody": "Spending grouped by event — a festival, a public works push, a story — with its total cost and the contract-by-contract detail.",
+    "teaserBody": "Spending grouped by event — a festival, a public works push, a story — with the sum of its contracts and the detail of each one.",
     "teaserCta": "See the compilations",
     "kpi": {
-      "total": "Total cost",
+      "total": "Sum of its contracts",
       "count": "Contracts",
       "suppliers": "Suppliers"
     },
@@ -328,12 +328,12 @@
     "byYearTitle": "Contracts by year",
     "ledgerTitle": "The detail",
     "ledgerHelp": "Every contract in the event, largest first. Tap one for its record and the link to the official purchase.",
-    "ledgerNote": "Amounts in pesos, normalized. Records with impossible quantities are excluded from the total.",
+    "ledgerNote": "Amounts in pesos. When one purchase covers several events, only the part that names this one counts. A negative amount is money the body collects, and is not added.",
     "relatedTitle": "Other compilations",
     "card": {
     },
     "methodTitle": "How a compilation is built",
-    "methodBody": "Each compilation is a saved query over the open data: a body, a text and, sometimes, a year range. The site resolves it live, so totals and detail are always current. The set of contracts is defined by editorial judgment, the way a journalist would.",
+    "methodBody": "Each compilation searches the open data for a body's purchases that name an event. From each purchase it adds only the lines that name it. The total is recalculated with every update. It leaves out spending the body labelled otherwise and spending that does not go through Compras Estatales.",
     "toGastos": "Back to State spending",
     "notFound": {
       "title": "We couldn't find that compilation",
@@ -2610,10 +2610,10 @@
     },
     "recop": {
       "title": "Compilations — Uruguay's state spending by event",
-      "description": "Uruguay's public spending grouped by event: festivals, public works and stories, with what each one cost, from official Compras Estatales data."
+      "description": "Uruguay's public spending grouped by event: festivals, public works and stories, with the contracts behind each one, from official Compras Estatales data."
     },
     "recopDetail": {
-      "title": "{title} — what it cost, contract by contract"
+      "title": "{title} — what was contracted, and with whom"
     },
     "pauta": {
       "title": "State advertising — Uruguay's public advertising and who collects it",

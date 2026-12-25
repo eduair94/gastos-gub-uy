@@ -13,6 +13,8 @@ const others = [
   crossReferenceKey({ search: 'boleto', buyers: ['A', 'B'], yearFrom: 2020 }, { ledgerLimit: 30, withBuyers: true }),
   crossReferenceKey({ search: 'boleto', buyers: ['A', 'B'] }, { ledgerLimit: 40, withBuyers: true }),
   crossReferenceKey({ search: 'boleto', buyers: ['A', 'B'] }, { ledgerLimit: 30 }),
+  crossReferenceKey({ search: 'boleto', buyers: ['A', 'B'] }, { ledgerLimit: 30, withBuyers: true, lines: { words: 'criolla', pattern: 'criolla' } }),
+  crossReferenceKey({ search: 'boleto', buyers: ['A', 'B'] }, { ledgerLimit: 30, withBuyers: true, lines: { words: 'criolla', pattern: 'samba' } }),
 ]
 assert.equal(new Set([base, ...others]).size, others.length + 1, 'otro filtro u otra forma tiene otra clave')
 
