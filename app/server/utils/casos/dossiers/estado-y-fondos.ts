@@ -82,18 +82,6 @@ export const CASOS_ESTADO_Y_FONDOS: CasoDef[] = [
     status: 'sin-resolver',
     organisms: ['Poder Legislativo', 'Cámara de Representantes', 'Cámara de Senadores', 'Banco de Previsión Social', 'Administración Nacional de Educación Pública', 'Administración Nacional de Telecomunicaciones (ANTEL)'],
     feedCoverage: 'unlikely',
-    query: {
-      buyers: [
-        'Comisión Administrativa del Poder Legislativo',
-        'Cámara de Representantes',
-        'Cámara de Senadores',
-        'Banco de Previsión Social',
-        'Administración Nacional de Telecomunicaciones',
-      ],
-      search: 'comisión',
-      yearFrom: 2025,
-      yearTo: 2026,
-    },
     sources: [
       { outlet: 'UyPress', title: 'Diputados y senadores acumulan centenares de pases en comisión: vea todos los nombres', url: 'https://www.uypress.net/auc.aspx?149602=', date: '2026-01-13' },
       { outlet: 'La Mañana', title: 'Pases en comisión llegan a 428 en el Poder Legislativo y hay 161 en trámite', url: 'https://www.lamañana.uy/actualidad/pases-en-comision-llegan-a-428-en-el-poder-legislativo-y-hay-161-en-tramite/', date: '2025-10-01' },
@@ -267,16 +255,6 @@ export const CASOS_ESTADO_Y_FONDOS: CasoDef[] = [
     status: 'debate',
     organisms: ['Junta de Transparencia y Ética Pública', 'Poder Legislativo'],
     feedCoverage: 'unlikely',
-    query: {
-      buyers: [
-        'Junta de Transparencia y Etica Pública-JUTEP',
-        'Junta de Transparencia y Etica Publica',
-        'Comisión Administrativa del Poder Legislativo',
-      ],
-      search: 'transparencia',
-      yearFrom: 2020,
-      yearTo: 2025,
-    },
     sources: [
       { outlet: 'Búsqueda', title: 'Jutep no publicará declaraciones juradas', url: 'https://www.busqueda.com.uy/Secciones/Jutep-no-publicara-declaraciones-juradas-uc1428', date: '2020-09-10' },
       { outlet: 'El Observador', title: 'Jutep evalúa descargos de Sartori y se encamina a sancionarlo por no presentar declaración jurada de su esposa', url: 'https://www.elobservador.com.uy/nota/junta-anticorrupcion-evalua-descargos-de-sartori-y-se-encamina-a-sancionarlo-2023102019250', date: '2023-10-21' },

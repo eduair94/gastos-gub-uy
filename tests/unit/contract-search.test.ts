@@ -63,6 +63,11 @@ async function main(): Promise<void> {
   assert.ok(every.$and.every(says), 'el artículo y el organismo están en campos distintos')
   assert.equal(says(phraseClause('guantes maciel') as Clause), false)
   assert.equal(everyWordClause('guantes'), null)
+  // Una palabra del organismo ya elegido no filtra. El nombre entero sí se acepta: nadie espera un cero.
+  assert.equal(says(phraseClause('maciel') as Clause), true)
+  assert.equal(says(phraseClause('maciel', ['buyer.name']) as Clause), false)
+  assert.equal(says(phraseClause('guantes', ['buyer.name']) as Clause), true)
+  assert.equal(says(phraseClause('hospital maciel', ['buyer.name']) as Clause), true)
   assert.equal((everyWordClause('notebook i5 16 gb') as { $and: unknown[] }).$and.length, 4, 'las cortas que dicen algo también')
   assert.doesNotThrow(() => encodeURIComponent(sanitizeSearch('a'.repeat(119) + '😀😀')!))
   assert.equal(everyWordClause('la paz'), null, 'una sola palabra que cuente no relaja nada')

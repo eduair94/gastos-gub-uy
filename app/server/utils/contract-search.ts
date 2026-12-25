@@ -97,12 +97,21 @@ const SEARCH_FIELDS = [
   'awards.items.classification.description', 'buyer.name', 'awards.suppliers.name',
 ] as const
 
-const anyField = (text: string) => SEARCH_FIELDS.map(field => ({ [field]: safeRegex(text) }))
+type SearchField = typeof SEARCH_FIELDS[number]
 
-/** La frase tal cual en algún campo, o el número de compra o RUT que alguien copia del sitio oficial. */
-export function phraseClause(phrase: string): Record<string, unknown> {
+const anyField = (text: string, skip: readonly SearchField[] = []) =>
+  SEARCH_FIELDS.filter(field => !skip.includes(field)).map(field => ({ [field]: safeRegex(text) }))
+
+/**
+ * La frase tal cual en algún campo, o el número de compra o RUT que alguien copia del sitio oficial.
+ *
+ * `chosen` son los nombres que otro filtro ya eligió. Una palabra suelta no se busca ahí: está en todas
+ * las compras de esa oficina y no filtra nada. «policial» dentro de Sanidad Policial devolvía 837
+ * compras de salud en una ficha sobre chalecos antibala.
+ */
+export function phraseClause(phrase: string, chosen: readonly SearchField[] = []): Record<string, unknown> {
   const identifier = identifierClause(phrase)
-  return { $or: [...anyField(phrase), ...(identifier ? [identifier] : [])] }
+  return { $or: [...anyField(phrase, searchWords(phrase).length === 1 ? chosen : []), ...(identifier ? [identifier] : [])] }
 }
 
 /** Cuántas palabras se exigen como máximo: cada una es una regex más por compra. */

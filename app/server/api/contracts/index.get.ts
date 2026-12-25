@@ -123,7 +123,12 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
   // default because it is usually the rarest; a request that can count first
   // replaces it through `applySearchPlan`.
   const searchPhrase = sanitizeSearch(query.search)
-  const searchClause = searchPhrase ? phraseClause(searchPhrase) : null
+  const searchClause = searchPhrase
+    ? phraseClause(searchPhrase, [
+        ...(ownValue(query, 'buyers') || ownValue(query, 'buyerIds') ? ['buyer.name' as const] : []),
+        ...(ownValue(query, 'suppliers') || ownValue(query, 'supplierIds') ? ['awards.suppliers.name' as const] : []),
+      ])
+    : null
   let text: Record<string, unknown> | null = null
 
   if (searchPhrase && searchClause) {
