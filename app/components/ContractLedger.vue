@@ -44,7 +44,13 @@ const localePath = useLocalePath()
       >
         <span class="cledger__text">
           <span class="cledger__what u-truncate">{{ c.title || emptyLabel }}</span>
-          <span class="cledger__who u-truncate">{{ c.supplier || c.buyerName }}<span v-if="c.date"> · {{ formatDate(c.date) }}</span></span>
+          <span class="cledger__who">
+            <span class="u-truncate">{{ c.supplier || c.buyerName }}</span>
+            <span
+              v-if="c.date"
+              class="cledger__date"
+            >· {{ formatDate(c.date) }}</span>
+          </span>
         </span>
         <MoneyAmount
           :amount="c.amount"
@@ -93,5 +99,7 @@ const localePath = useLocalePath()
 }
 
 .cledger__what { font-size: var(--t-sm); font-weight: 600; }
-.cledger__who { font-size: var(--t-xs); color: var(--text-muted); }
+/* Se corta el nombre, nunca la fecha: en un teléfono la fecha quedaba fuera de la vista. */
+.cledger__who { display: flex; gap: 0.35em; min-width: 0; font-size: var(--t-xs); color: var(--text-muted); }
+.cledger__date { flex: none; }
 </style>
