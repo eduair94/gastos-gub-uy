@@ -41,18 +41,16 @@ if (import.meta.server && notFound.value) {
   setResponseStatus(useRequestEvent()!, 404)
 }
 
-/**
- * 2002 is the first year of the series, so it has no previous year to be
- * compared against and no bridge. It is the ONLY year in that state. It stays
- * reachable and linked, but it is not asked to compete as a "why it moved"
- * page, because it cannot answer that question.
- */
-const hasBridge = computed(() => !!y.value?.bridge)
-
 /** Read verbatim from the stored field. Never regenerated here. */
-const narrative = computed<string>(() =>
-  (locale.value.startsWith('en') ? y.value?.narrativeEn : y.value?.narrativeEs) ?? '',
-)
+const narrative = computed<string>(() => {
+  // Un año parcial no se compara con el anterior: se dice cuánto hay publicado y por qué no alcanza.
+  if (y.value?.partial) {
+    return t('gastosYear.partialLede', {
+      year: y.value.year, n: formatNumber(y.value.releases), total: formatMoney(y.value.nominalUyu, 'UYU', { compact: true }),
+    }, y.value.releases)
+  }
+  return (locale.value.startsWith('en') ? y.value?.narrativeEn : y.value?.narrativeEs) ?? ''
+})
 
 const bridgeSteps = computed(() => {
   const b = y.value?.bridge
@@ -103,9 +101,9 @@ useSeo(() => ({
   title: notFound.value ? t('gastosYear.notFound.title') : seoTitle.value,
   description: notFound.value ? t('gastosYear.notFound.body') : seoDescription.value,
   path: `/gastos/${year.value}`,
-  // 2002 has no bridge, so it cannot answer the question this family exists to
-  // answer. It stays reachable; it just does not compete for a result.
-  noindex: notFound.value || !hasBridge.value,
+  // 2002 no tiene año anterior, y un año recién empezado no tiene qué mostrar. Se llega igual, pero no
+  // compiten por un resultado. La regla es `isIndexableYear`, la misma del sitemap.
+  noindex: notFound.value || y.value?.indexable === false,
   kicker: t('gastosYear.kicker'),
   stat: y.value ? formatMoney(y.value.nominalUyu, 'UYU', { compact: true }) : undefined,
   type: 'article',
@@ -224,7 +222,7 @@ useSeo(() => ({
         <BridgeWaterfall :steps="bridgeSteps" />
       </ChartBlock>
       <p
-        v-else
+        v-else-if="!y.partial"
         class="basis"
       >
         {{ t('evolucion.bridge.empty') }}
@@ -257,7 +255,10 @@ useSeo(() => ({
         <h2 class="block__h">
           {{ t('evolucion.events.title', { year: y.year }) }}
         </h2>
-        <p class="block__help">
+        <p
+          v-if="!y.partial"
+          class="block__help"
+        >
           {{ t('evolucion.events.help') }}
         </p>
         <ul class="events">
@@ -282,7 +283,10 @@ useSeo(() => ({
                 size="sm"
                 align="start"
               />
-              <span class="events__s">{{ t('evolucion.events.share', { pct: pct(e.share) }) }}</span>
+              <span
+                v-if="e.share != null"
+                class="events__s"
+              >{{ t('evolucion.events.share', { pct: pct(e.share) }) }}</span>
             </span>
           </li>
         </ul>

@@ -1,7 +1,9 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
 import { SpendingTrendModel } from '../../../utils/models'
+import { isIndexableYear, spendingYearView } from '../../../utils/spending-year'
 import { MACRO_SOURCE } from '../../../../../shared/macro-uruguay'
+import type { ISpendingTrendYear } from '../../../../../shared/models/spending_trend'
 
 /**
  * One year of the spending series — the data behind /gastos/[year].
@@ -37,47 +39,18 @@ export default defineEventHandler(async (event) => {
       .sort({ year: 1 })
       .lean()
 
-    const y = docs.find((d: any) => d.year === year) as any
+    const y = docs.find(d => d.year === year) as unknown as ISpendingTrendYear | undefined
     if (!y) {
       throw createError({ statusCode: 404, statusMessage: 'Year not found' })
     }
 
-    const has = (n: number) => docs.some((d: any) => d.year === n && d.bridge)
+    const has = (n: number) => docs.some(d => d.year === n && isIndexableYear(d as unknown as ISpendingTrendYear))
 
     return {
       success: true,
       data: {
-        year: y.year,
-        partial: !!y.partial,
-        missingBuyers: y.missingBuyers ?? [],
-        nominalUyu: y.nominalUyu,
-        realUyu: y.realUyu,
-        usd: y.usd,
-        rawNominalUyu: y.rawNominalUyu,
-        releases: y.releases,
-        buyers: y.buyers,
-        suppliers: y.suppliers,
-        uiAvg: y.uiAvg ?? null,
-        usdAvg: y.usdAvg ?? null,
-        gdpNominalUyu: y.gdpNominalUyu ?? null,
-        pctOfGdp: y.pctOfGdp ?? null,
-        centralGovExpenseUyu: y.centralGovExpenseUyu ?? null,
-        pctOfCentralGovExpense: y.pctOfCentralGovExpense ?? null,
-        population: y.population ?? null,
-        realPerCapita: y.realPerCapita ?? null,
-        usdPerCapita: y.usdPerCapita ?? null,
-        exclusions: y.exclusions ?? [],
-        excludedCount: y.excludedCount ?? 0,
-        excludedNominalUyu: y.excludedNominalUyu ?? 0,
-        unconvertibleCount: y.unconvertibleCount ?? 0,
-        bridge: y.bridge ?? null,
-        priceQuantity: y.priceQuantity ?? null,
-        topBuyers: y.topBuyers ?? [],
-        topCategories: y.topCategories ?? [],
-        events: y.events ?? [],
-        narrativeEs: y.narrativeEs ?? '',
-        narrativeEn: y.narrativeEn ?? '',
-        narrativeSource: y.narrativeSource ?? 'template',
+        ...spendingYearView(y),
+        indexable: isIndexableYear(y),
         calculatedAt: y.calculatedAt ?? null,
         // Only neighbours that have their own indexable page get a link.
         prevYear: has(year - 1) ? year - 1 : null,

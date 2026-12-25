@@ -208,7 +208,7 @@ function pct(value: number, locale: 'es' | 'en'): string {
  * cannot drift from the chart above it.
  */
 function buildNarrative(
-  doc: Pick<ISpendingTrendYear, 'year' | 'nominalUyu' | 'partial'>,
+  doc: Pick<ISpendingTrendYear, 'year' | 'nominalUyu'>,
   bridge: ISpendingBridge,
   topBuyer: ISpendingContributor | undefined,
   event: ISpendingEvent | undefined,
@@ -260,7 +260,6 @@ function buildNarrative(
         + `${Math.abs(priceShare) > 0.5 ? 'pesa más el precio' : 'pesa más la cantidad'}.`,
       )
     }
-    if (doc.partial) parts.push(`Ojo: ${doc.year} está en curso, el total todavía no es comparable con un año completo.`)
     return parts.join(' ')
   }
 
@@ -299,7 +298,6 @@ function buildNarrative(
       + `${Math.abs(priceShare) > 0.5 ? 'price dominates' : 'quantity dominates'}.`,
     )
   }
-  if (doc.partial) parts.push(`Note: ${doc.year} is still running, so the total is not comparable with a full year.`)
   return parts.join(' ')
 }
 
@@ -854,12 +852,13 @@ async function run(): Promise<void> {
       calculatedAt: new Date(),
     }
 
-    if (bridge) {
+    // Un año parcial no se compara: su texto lo arma la página, con la fecha y lo que falta.
+    if (bridge && !doc.partial) {
       const headline = events.find(e => e.share > 0.1)
       doc.narrativeEs = buildNarrative(doc, bridge, topBuyers[0], headline, priceQuantity, 'es')
       doc.narrativeEn = buildNarrative(doc, bridge, topBuyers[0], headline, priceQuantity, 'en')
     }
-    else {
+    else if (!bridge) {
       doc.narrativeEs = `${year} es el primer año de la serie: no hay año anterior contra el cual comparar.`
       doc.narrativeEn = `${year} is the first year in the series, so there is nothing to compare it against.`
     }
@@ -880,7 +879,7 @@ async function run(): Promise<void> {
       let errored = 0
       let firstReason = ''
       for (const doc of docs) {
-        if (!doc.bridge) continue
+        if (!doc.bridge || !doc.narrativeEs) continue
         const out = await polishNarrative(doc.narrativeEs, doc.narrativeEn, model, apiKey)
         if (!out.ok) {
           if (out.reason === 'error') errored += 1

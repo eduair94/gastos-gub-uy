@@ -59,7 +59,7 @@ interface TrendYear {
   priceQuantity: null | { quantity: number, price: number, matchedDelta: number, matchedTotal: number, coverage: number, codes: number, droppedCodes: number }
   topBuyers: Array<{ key: string, label: string, delta: number, share: number, current: number, previous: number }>
   topCategories: Array<{ key: string, label: string, delta: number, share: number, current: number, previous: number }>
-  events: Array<{ releaseId: string, ocid: string, title: string, buyerName: string, supplierName: string, nominalUyu: number, share: number }>
+  events: Array<{ releaseId: string, ocid: string, title: string, buyerName: string, supplierName: string, nominalUyu: number, share: number | null }>
   narrativeEs: string
   narrativeEn: string
 }
@@ -144,7 +144,7 @@ const selected = computed<TrendYear | null>(() => years.value.find(y => y.year =
 const yearItems = computed(() => [...years.value]
   .filter(y => !!y.bridge)
   .reverse()
-  .map(y => ({ value: String(y.year), title: y.partial ? t('years.partialOpt', { year: y.year }) : String(y.year) })))
+  .map(y => ({ value: String(y.year), title: String(y.year) })))
 const yearModel = computed<string>({
   get: () => (selectedYear.value != null ? String(selectedYear.value) : ''),
   set: (v) => { yearParam.value = v },
@@ -498,7 +498,7 @@ useSeo(() => ({
             </p>
           </div>
           <p
-            v-else
+            v-else-if="!selected?.partial"
             class="ev-empty"
           >
             {{ t('evolucion.bridge.empty') }}
@@ -596,7 +596,10 @@ useSeo(() => ({
           <h2 class="ev-h2">
             {{ t('evolucion.events.title', { year: selected.year }) }}
           </h2>
-          <p class="ev-events__help">
+          <p
+            v-if="!selected.partial"
+            class="ev-events__help"
+          >
             {{ t('evolucion.events.help') }}
           </p>
           <ul class="ev-events__list">
@@ -621,7 +624,10 @@ useSeo(() => ({
                   currency="UYU"
                   compact
                 />
-                <p class="ev-event__share">
+                <p
+                  v-if="e.share != null"
+                  class="ev-event__share"
+                >
                   {{ t('evolucion.events.share', { pct: fmtPct(e.share, 0) }) }}
                 </p>
               </div>

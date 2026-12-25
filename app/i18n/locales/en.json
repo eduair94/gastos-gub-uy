@@ -1456,6 +1456,7 @@
     "seoFallback": "Uruguayan state purchasing in {year}: how much, which agencies bought and from whom, with the detail of what was excluded and why.",
     "datasetName": "Uruguayan state purchasing, {year}",
     "partial": "{year} is still running. The figures cover what is published so far and are not annualised.",
+    "partialLede": "{n} award of {year} is published so far, worth {total}. | {n} awards of {year} are published so far, worth {total}.",
     "nominal": "Purchases {year}",
     "real": "In today's pesos",
     "releases": "Records",

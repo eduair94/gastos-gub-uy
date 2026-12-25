@@ -1456,6 +1456,7 @@
     "seoFallback": "Las compras del Estado uruguayo en {year}: cuánto, quién compró y a quién, con el detalle de qué se excluyó y por qué.",
     "datasetName": "Compras del Estado uruguayo, {year}",
     "partial": "{year} todavía está en curso. Las cifras cubren lo publicado hasta hoy y no se anualizan.",
+    "partialLede": "Hay {n} adjudicación de {year} publicada hasta hoy, por {total}. | Hay {n} adjudicaciones de {year} publicadas hasta hoy, por {total}.",
     "nominal": "Compras {year}",
     "real": "En pesos de hoy",
     "releases": "Registros",

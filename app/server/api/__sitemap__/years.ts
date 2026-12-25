@@ -1,26 +1,24 @@
 import { SpendingTrendModel } from '../../utils/models'
 import { connectToDatabase } from '../../utils/database'
+import { isIndexableYear } from '../../utils/spending-year'
 
 /**
  * One URL per annual review at /gastos/[year]. See buyers.ts for why this is
  * its own named source.
  *
- * Filtered on `bridge`, which is the same condition the page uses to decide
- * whether to noindex. 2002 is the first year of the series, so it has no
- * previous year to be compared against and no bridge — it stays reachable and
- * linked from 2003, but a sitemap must not advertise a URL the page itself
- * marks `noindex`. That leaves 24 of the 25 documents.
+ * Los mismos años que la página deja indexar: ver `isIndexableYear`. Queda afuera 2002, que no tiene año
+ * anterior, y un año que recién empieza.
  */
 export default defineSitemapEventHandler(async () => {
   await connectToDatabase()
 
   const years = await SpendingTrendModel
     .find({ bridge: { $ne: null } })
-    .select('year partial calculatedAt')
+    .select('year partial releases bridge calculatedAt')
     .sort({ year: -1 })
     .lean()
 
-  return years.map((y: any) => ({
+  return years.filter((y: any) => isIndexableYear(y)).map((y: any) => ({
     loc: `/gastos/${y.year}`,
     // Un año cerrado no tiene fecha de cambio propia: `calculatedAt` es la de la última corrida.
     lastmod: y.partial ? (y.calculatedAt ?? undefined) : undefined,

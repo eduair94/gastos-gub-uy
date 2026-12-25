@@ -1,7 +1,9 @@
 import { createError, defineEventHandler } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { SpendingTrendModel } from '../../utils/models'
+import { spendingYearView } from '../../utils/spending-year'
 import { MACRO_SOURCE } from '../../../../shared/macro-uruguay'
+import type { ISpendingTrendYear } from '../../../../shared/models/spending_trend'
 
 /**
  * Year-over-year spending analysis — the data behind /analytics/evolucion-gasto.
@@ -27,39 +29,7 @@ export default defineEventHandler(async () => {
       })
     }
 
-    const rows = years.map((y: any) => ({
-      year: y.year,
-      partial: !!y.partial,
-      missingBuyers: y.missingBuyers ?? [],
-      nominalUyu: y.nominalUyu,
-      realUyu: y.realUyu,
-      usd: y.usd,
-      rawNominalUyu: y.rawNominalUyu,
-      releases: y.releases,
-      buyers: y.buyers,
-      suppliers: y.suppliers,
-      uiAvg: y.uiAvg ?? null,
-      usdAvg: y.usdAvg ?? null,
-      gdpNominalUyu: y.gdpNominalUyu ?? null,
-      pctOfGdp: y.pctOfGdp ?? null,
-      centralGovExpenseUyu: y.centralGovExpenseUyu ?? null,
-      pctOfCentralGovExpense: y.pctOfCentralGovExpense ?? null,
-      population: y.population ?? null,
-      realPerCapita: y.realPerCapita ?? null,
-      usdPerCapita: y.usdPerCapita ?? null,
-      exclusions: y.exclusions ?? [],
-      excludedCount: y.excludedCount ?? 0,
-      excludedNominalUyu: y.excludedNominalUyu ?? 0,
-      unconvertibleCount: y.unconvertibleCount ?? 0,
-      bridge: y.bridge ?? null,
-      priceQuantity: y.priceQuantity ?? null,
-      topBuyers: y.topBuyers ?? [],
-      topCategories: y.topCategories ?? [],
-      events: y.events ?? [],
-      narrativeEs: y.narrativeEs ?? '',
-      narrativeEn: y.narrativeEn ?? '',
-      narrativeSource: y.narrativeSource ?? 'template',
-    }))
+    const rows = years.map(y => spendingYearView(y as unknown as ISpendingTrendYear))
 
     const totalExcluded = rows.reduce((s, r) => s + r.excludedCount, 0)
 
