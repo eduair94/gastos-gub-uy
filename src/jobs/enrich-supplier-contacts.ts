@@ -45,6 +45,9 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const POPULATION_STATE_ID = "supplier-contact-enrichment-population-v1";
 const MAPS_POPULATION_STATE_ID = "supplier-contact-enrichment-maps-population-v1";
 const CRAWLER_RETRY_MS = 5 * 60_000;
+/** Tantas búsquedas seguidas sin terminar son un servicio caído, no una mala racha: el lote se corta. */
+const SEARCH_FAILURES = 10;
+const SEARCH_RETRY_MS = 60 * 60_000;
 
 async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
   let next = 0;
@@ -167,6 +170,7 @@ async function main() {
   }
 
   let crawlerFailures = 0;
+  let blockedInRow = 0;
   do {
   let processRegistry = registryOnly;
   if (allPopulations && !registryOnly) {
@@ -253,11 +257,13 @@ async function main() {
   let processed = 0;
   let errors = 0;
   let unread = 0;
+  let blocked = 0;
+  let searchDown = false;
   await mapLimit(suppliers, concurrency, async (s) => {
     const supplierId = String(s.supplierId);
     const priorityScore = Number(s.totalValue ?? 0) / Math.max(1, Number(s.totalContracts ?? 1));
     if (priorityScore < minPriority) return;
-    if (transport?.down()) { unread++; return; }
+    if (searchDown || transport?.down()) { unread++; return; }
     const readMark = transport?.mark();
 
     // Resolvers are already individually guarded (the .catch below); this
@@ -362,6 +368,11 @@ async function main() {
         if (method && hasResolverEvidence(res)) enrichmentMethods.add(method);
         all.push(...res.emails);
         if (res.searchBlocked) webSearchBlocked = true;
+        // DuckDuckGo pide un captcha por horas: ahí el resto de las fuentes sigue trabajando.
+        if (r.name === "webSearch" && googleUrl) {
+          blockedInRow = res.searchBlocked ? blockedInRow + 1 : 0;
+          if (blockedInRow >= SEARCH_FAILURES) searchDown = true;
+        }
         if (res.website && !isDirectoryUrl(res.website)) {
           const rr = websiteSourceRank(res.websiteSource);
           if (rr > websiteRank) { website = res.website; websiteSource = res.websiteSource ?? null; websiteRank = rr; }
@@ -402,6 +413,7 @@ async function main() {
       const location = geoPoint(storedPlace.lat, storedPlace.lng);
 
       processed++;
+      if (webSearchBlocked) blocked++;
       if (dryRun) {
         console.log(`${processed}. ${name} — ${primaryEmail ?? "(none)"} [${emails.length} email(s), ${rubros.length} rubro(s)]${place ? ` 📍${place.source}${phone ? " 📞" : ""}` : ""}`);
         return;
@@ -445,14 +457,23 @@ async function main() {
   });
 
   const withEmail = await SupplierContactModel.countDocuments({ primaryEmail: { $ne: null } });
-  console.log(`✅ processed ${processed} ${processRegistry ? "RUPE-only" : "awarded"}; supplier_contacts with a primary email: ${withEmail}; errors: ${errors}`);
-  if (unread) console.error(`❌ crawl4ai dejó de responder: ${unread} fichas quedan pendientes`);
+  console.log(`✅ processed ${processed} ${processRegistry ? "RUPE-only" : "awarded"}; supplier_contacts with a primary email: ${withEmail}; errors: ${errors}; búsquedas sin terminar: ${blocked}`);
+  if (unread && !searchDown) console.error(`❌ crawl4ai dejó de responder: ${unread} fichas quedan pendientes`);
   if (allPopulations && !registryOnly) {
     await db.collection("contact_enrichment_state").updateOne(
       { _id: populationStateId as any },
       { $set: { nextPopulation: processRegistry ? "awarded" : "registry", updatedAt: new Date() } },
       { upsert: true },
     );
+  }
+  if (searchDown) {
+    const message = `${blockedInRow} búsquedas seguidas sin terminar: el buscador o el juez no responden; ${unread} fichas quedan pendientes`;
+    if (!loop) throw new Error(message);
+    console.error(`❌ ${message}; reintento en ${SEARCH_RETRY_MS / 60_000} min`);
+    await alertJobFailure("enrich-supplier-contacts", 1, message);
+    blockedInRow = 0;
+    await sleep(SEARCH_RETRY_MS);
+    continue;
   }
   if (loop) {
     console.log(`⏳ next enrichment batch in ${Math.round(pauseMs / 1000)}s`);

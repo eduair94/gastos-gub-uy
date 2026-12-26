@@ -60,6 +60,10 @@ const stubMx = async (d: string) => d !== "dead.uy";
     "nuevo@entrelagos.uy",
   ]);
 
+  // El DNS que no responde no invalida un correo que la ficha ya tenía. Uno nuevo queda sin validar.
+  const offline = await mergeCandidates([...carried, { email: "nuevo@x.uy", source: "website", confidence: 0.8 }], async () => null);
+  assert.deepEqual(offline.filter(e => e.mxValid).map(e => e.email).sort(), carried.map(e => e.email).sort());
+
   // primary = non-role, mx-valid, highest confidence → juan
   assert.equal(pickPrimary(merged), "juan@empresa.uy");
   console.log("ok: contact hygiene");

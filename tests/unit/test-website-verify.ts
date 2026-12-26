@@ -167,6 +167,27 @@ async function main() {
     await assert.rejects(judge([{ i: 0, name: "X", candidate: "x" }]));
   }
 
+  // Una respuesta incompleta tampoco es un «no». El índice puede venir como texto.
+  {
+    const answer = (verdicts: unknown) => createWebsiteJudge({ apiKey: "k", call: async () => ({ data: { verdicts } }) as any });
+    const pairs = [{ i: 0, name: "X", candidate: "x" }, { i: 1, name: "X", candidate: "y" }];
+    for (const bad of [[], undefined, [{ i: 0, match: false, conf: 1 }]]) await assert.rejects(answer(bad)(pairs));
+    const ok = await answer([{ i: "0", match: true, conf: 0.9 }, { i: 1, match: false, conf: 0.9 }])(pairs);
+    assert.deepEqual([ok.get(0)?.match, ok.get(1)?.match], [true, false]);
+  }
+
+  // Un apellido común solo no evita al juez.
+  {
+    const { fn, calls } = recordingJudge({});
+    const verify = createWebsiteVerifier({ judge: fn, identifies: word => word !== "castro" });
+    assert.equal(await verify({ name: "CASTRO HNOS S.R.L.", rut: "1" }, [hit("Castro", "https://castro.com.uy/")]), null);
+    assert.equal(calls.length, 1);
+  }
+
+  // Un gremio que le vende al Estado conserva su sitio.
+  assert.equal(isDirectoryUrl("http://www.ceprotur.com.uy/"), false);
+  assert.equal(isDirectoryUrl("https://www.impo.com.uy/"), false);
+
   // empty hits → null
   {
     const verify = createWebsiteVerifier({ judge: throwingJudge });

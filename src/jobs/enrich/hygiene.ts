@@ -57,7 +57,8 @@ export const CONNECTIVITY_DNS_ERROR_CODES = new Set([
 ]);
 
 const mxCache = new Map<string, boolean>();
-export async function mxValid(domain: string): Promise<boolean> {
+/** `null`: el DNS no respondió, así que no se sabe. */
+export async function mxValid(domain: string): Promise<boolean | null> {
   if (mxCache.has(domain)) return mxCache.get(domain)!;
   let ok = false;
   let definitive = true;
@@ -79,19 +80,22 @@ export async function mxValid(domain: string): Promise<boolean> {
   }
   // Only cache a definitive result — a connectivity blip during a long run
   // must not permanently poison the cache with a false negative.
-  if (definitive) mxCache.set(domain, ok);
+  if (!definitive) return null;
+  mxCache.set(domain, ok);
   return ok;
 }
 
 export async function mergeCandidates(
   cands: ContactCandidate[],
-  mx: (domain: string) => Promise<boolean> = mxValid,
+  mx: (domain: string) => Promise<boolean | null> = mxValid,
 ): Promise<IEmailEntry[]> {
   // Normalize + drop junk, then dedupe keeping the highest-confidence source.
   const best = new Map<string, ContactCandidate>();
+  const knownValid = new Set<string>();
   for (const c of cands) {
     const email = normalizeEmail(c.email);
     if (!email || isJunkEmail(email)) continue;
+    if (c.knownValid) knownValid.add(email);
     const prev = best.get(email);
     if (!prev || c.confidence > prev.confidence
       || (c.confidence === prev.confidence && !prev.sourceUrl && c.sourceUrl)) {
@@ -100,7 +104,7 @@ export async function mergeCandidates(
   }
   const out: IEmailEntry[] = [];
   for (const c of best.values()) {
-    const ok = await mx(domainOf(c.email));
+    const ok = (await mx(domainOf(c.email))) ?? knownValid.has(c.email);
     out.push({
       email: c.email,
       source: c.source,
@@ -131,6 +135,7 @@ export function existingEmailCandidates(
       source: entry.source,
       sourceUrl: entry.sourceUrl ?? null,
       confidence: Number.isFinite(entry.confidence) ? entry.confidence : 0.5,
+      knownValid: true,
     }));
 }
 

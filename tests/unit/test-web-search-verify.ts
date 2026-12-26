@@ -40,10 +40,10 @@ async function main() {
   {
     const resolver = createWebSearchResolver({
       search: async () => HITS,
-      fetchHtml: async () => "<p>x@y.uy</p>",
+      fetchHtml: async () => "<p>RUT 21 000123 4567 x@y.uy</p>",
       verifyWebsite: async () => null,
     });
-    const res = await resolver.resolve({ supplierId: "1", rut: "210001", name: "REAL SA" });
+    const res = await resolver.resolve({ supplierId: "1", rut: "210001234567", name: "REAL SA" });
     assert.equal(res.website ?? null, null);
     assert.deepEqual(res.emails.map(e => e.email), ["x@y.uy"], "person-level directory evidence is retained with low confidence");
     assert.equal(res.emails[0]?.confidence, 0.25);
@@ -116,6 +116,33 @@ async function main() {
     assert.deepEqual([failed.website, failed.searchBlocked], [null, true]);
     assert.equal((await createWebSearchResolver({ ...base, verifyWebsite: async () => null }).resolve(input)).searchBlocked, undefined);
   }
+
+  // Un nombre de una palabra necesita el RUT en la página. Con dos palabras alcanza el título.
+  {
+    const emails = async (name: string, title: string, html: string) => (await createWebSearchResolver({
+      search: async () => [{ url: "https://boostsports.com.uy/", title, snippet: "" }],
+      fetchHtml: async () => html, verifyWebsite: async () => null,
+    }).resolve({ supplierId: "1", rut: "218000000019", name })).emails.length;
+    assert.equal(await emails("BOOST SAS", "Boost Sports Uruguay", "ana.perez@gmail.com"), 0, "otra empresa con la misma palabra");
+    assert.equal(await emails("BOOST SAS", "Boost Sports Uruguay", "RUT 218000000019 ana.perez@gmail.com"), 1);
+    assert.equal(await emails("BOOST SAS", "Boost Sports Uruguay", "tel 92180000000195 ana.perez@gmail.com"), 0, "un número más largo no es el RUT");
+    assert.equal(await emails("BOOST COMUNICACION SAS", "Boost Sports Uruguay", "ana.perez@gmail.com"), 0);
+    assert.equal(await emails("BOOST COMUNICACION SAS", "Boost Comunicación", "ana.perez@gmail.com"), 1);
+  }
+
+  // Un enlace escondido sin resolver puede ser el sitio propio: sin sitio verificado, la búsqueda queda sin terminar.
+  {
+    const hits = [{ url: "https://www.google.com/goto?url=abc", title: "Real SA", snippet: "" }, HITS[0]!];
+    const run = (site: string | null) => createWebSearchResolver({
+      search: async () => hits, fetchHtml: async () => null, verifyWebsite: async () => site,
+    }).resolve({ supplierId: "1", rut: "210001", name: "REAL SA" });
+    assert.equal((await run(null)).searchBlocked, true);
+    assert.equal((await run("https://real.com.uy")).searchBlocked, undefined);
+  }
+
+  // Un buscador que lanza un error tampoco es «sin resultados».
+  assert.equal((await createWebSearchResolver({ search: async () => { throw new Error("red"); }, fetchHtml: async () => null })
+    .resolve({ supplierId: "1", rut: "1", name: "X" })).searchBlocked, true);
 
   console.log("ok: web-search verify wiring");
 }

@@ -9,7 +9,7 @@
  * Qué agrega:
  * 1. Prueba Claude primero. Al chocar la pared diaria de 200 llamadas, banca ese
  *    escalón y sigue con el mismo modelo de Gemini que el job pedía.
- * 2. El bancado es de todo el proceso. Un `Set` compartido evita que cada job
+ * 2. El bancado es de todo el proceso y dura una hora: un job que nunca termina tiene que recuperar el modelo. Un `Set` compartido evita que cada job
  *    vuelva a gastar una llamada para redescubrir que la cuota se acabó.
  *
  * Qué NO cambia: si Claude no está configurado, o ya está bancado, el
@@ -26,6 +26,16 @@ export interface StructuredResult<T> extends GeminiResult<T> {
 
 /** Bancados compartidos por todo el proceso. Ver el punto 2 del encabezado. */
 const SHARED_COOLDOWN = new Set<string>();
+
+const BENCH_MS = 3_600_000;
+let benchStart = 0;
+
+/** Vacía los bancados cada hora. Redescubrir una cuota agotada cuesta una llamada rechazada por modelo. */
+function expireBench(now = Date.now()): void {
+  if (now - benchStart < BENCH_MS) return;
+  SHARED_COOLDOWN.clear();
+  benchStart = now;
+}
 
 /** Un rotator por modelo de Gemini pedido. Todos comparten el bancado. */
 const rotators = new Map<string, ProviderRotator>();
@@ -54,6 +64,7 @@ export async function callStructured<T>(options: GeminiCallOptions): Promise<Str
     return { ...result, modelUsed: options.model };
   }
 
+  expireBench();
   const rotator = rotatorFor(options.apiKey, options.model);
   if (!rotator.available) {
     const result = await callGeminiStructured<T>(options);
@@ -82,5 +93,6 @@ export function benchedModels(): string[] {
 /** Limpia el estado compartido. Sólo para tests. */
 export function resetStructuredState(): void {
   SHARED_COOLDOWN.clear();
+  benchStart = 0;
   rotators.clear();
 }

@@ -6,6 +6,8 @@ export interface ContactCandidate {
   source: EmailSource;
   confidence: number;
   sourceUrl?: string | null;
+  /** La ficha ya lo tenía como válido: una falla del DNS no lo invalida. */
+  knownValid?: boolean;
 }
 export interface PhoneCandidate {
   phone: string;

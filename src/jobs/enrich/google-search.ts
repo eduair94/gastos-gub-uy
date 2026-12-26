@@ -16,14 +16,18 @@ type Fetch = (url: string, init: RequestInit) => Promise<Pick<Response, "status"
 /** Google esconde algunos resultados detrás de un enlace propio: 108 de 1.402 en la medición del 26-12-2026. */
 const HIDDEN_LINK = /^https:\/\/www\.google\.com\/goto\?url=/;
 
-async function realUrl(url: string, fetchImpl: Fetch): Promise<string | null> {
+/** Un enlace que quedó sin resolver: la búsqueda no está completa. */
+export const isHiddenLink = (url: string): boolean => HIDDEN_LINK.test(url);
+
+async function realUrl(url: string, fetchImpl: Fetch): Promise<string> {
   if (!HIDDEN_LINK.test(url)) return url;
   try {
     const res = await fetchImpl(url, { redirect: "manual", signal: AbortSignal.timeout(10_000) });
     const target = res.headers.get("location") ?? "";
-    return /^https?:\/\//i.test(target) && !HIDDEN_LINK.test(target) ? target : null;
+    // Un destino en google.com es la página que frena a los robots, no el sitio.
+    return /^https?:\/\/(?!([^/]+\.)?google\.com(\/|$))/i.test(target) ? target : url;
   } catch {
-    return null;
+    return url;
   }
 }
 
@@ -36,14 +40,11 @@ export function createGoogleSearch(baseUrl: string, fetchImpl: Fetch = fetch, ti
       const body = await res.json();
       if (res.status === 404 && body?.error === "NO_RESULTS") return [];
       if (res.status !== 200 || !Array.isArray(body?.results) || !body.results.length) return null;
-      const hits: (SearchHit | null)[] = await Promise.all(body.results
+      return await Promise.all(body.results
         .filter((r: any) => typeof r?.url === "string")
-        .map(async (r: any) => {
-          const url = await realUrl(r.url, fetchImpl);
-          return url && { url, title: String(r.title ?? ""), snippet: String(r.description ?? "") };
-        }));
-      const found = hits.filter((h): h is SearchHit => !!h);
-      return found.length ? found : null;
+        .map(async (r: any) => ({
+          url: await realUrl(r.url, fetchImpl), title: String(r.title ?? ""), snippet: String(r.description ?? ""),
+        })));
     } catch {
       return null;
     }

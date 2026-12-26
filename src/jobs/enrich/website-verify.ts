@@ -41,6 +41,7 @@ export function websiteSourceRank(src: WebsiteSource | null | undefined): number
 }
 
 /** Registrable-domain suffixes that are never a supplier's own site. */
+// A guild or an office that sells to the State does not go here: CE PRO TUR would lose ceprotur.com.uy. The judge decides those.
 const AGGREGATOR_SUFFIXES = [
   // social
   "facebook.com", "instagram.com", "linkedin.com", "twitter.com", "x.com",
@@ -63,10 +64,8 @@ const AGGREGATOR_SUFFIXES = [
   "yelu.uy", "1122.com.uy", "eldirectorio.co", "guiacomercial.uy", "laguiadigital.uy", "laguiauruguay.com.uy",
   "planetauruguay.com", "boti.uy", "clearbid.uy", "construex.com.uy", "delrisco.pe", "dunsguide.com", "sociedad.info",
   "importkey.com", "connectamericas.com", "bnamericas.com", "biocompare.com", "scooglo.org",
-  // guilds and registries that list their members
-  "cooperativas.com.uy", "mapeosociedadcivil.uy", "aefi.uy", "ceprotur.com.uy", "silo.uy", "opticas.com.uy",
   // procurement data about the supplier, this site included
-  "checkleaked.cc", "gubly.com.uy", "verdat.com", "datospublicos.uy", "comprasestatales.gub.uy", "impo.com.uy", "justia.uy",
+  "checkleaked.cc", "gubly.com.uy", "verdat.com", "datospublicos.uy", "comprasestatales.gub.uy", "justia.uy",
   // encyclopedias / search / jobs
   "wikipedia.org", "google.com", "bing.com",
   "computrabajo.com.uy", "buscojobs.com.uy",
@@ -143,9 +142,10 @@ export function scoreWebsiteCandidate(name: string, hit: SearchHit): number {
 const DOMAIN_FILLER = /^(?:uruguay|uy|sa|srl|sas|ltda)$/;
 
 /** True when the domain says the whole name and nothing else: «goodlife.com.uy» for GOODLIFE SAS. */
-function domainIsWholeName(name: string, label: string): boolean {
+function domainIsWholeName(name: string, label: string, identifies: (word: string) => boolean = () => true): boolean {
   const words = contentTokens(name).filter((t) => !DOMAIN_FILLER.test(t));
-  if (!words.length || !words.every((t) => label.includes(t))) return false;
+  // A name made only of common words is a surname or a trade: castro.com.uy is not every CASTRO HNOS.
+  if (!words.some(identifies) || !words.every((t) => label.includes(t))) return false;
   const rest = words.sort((a, b) => b.length - a.length).reduce((left, t) => left.replace(t, ""), label);
   return rest.length <= 2 || DOMAIN_FILLER.test(rest);
 }
@@ -160,7 +160,7 @@ function strongUyOwnership(name: string, url: string, identifies?: (word: string
   const host = hostOf(url);
   const label = domainLabel(url);
   return isUyDomain(url) && !/(^|\.)gub\.uy$/.test(host) && nameTokenInDomain(name, label, 5)
-    && domainIsWholeName(name, label) && nameMatchesSite(name, host, identifies);
+    && domainIsWholeName(name, label, identifies) && nameMatchesSite(name, host, identifies);
 }
 
 export interface WebsiteVerifierDeps {
@@ -249,7 +249,7 @@ export interface WebsiteJudgeDeps {
   batchSize?: number;
 }
 
-/** Build a website-ownership judge bound to a Gemini key. Empty input → empty map (no call). Throws when no model answers. */
+/** Build a website-ownership judge bound to a Gemini key. Empty input → empty map (no call). Throws when no model answers or a pair has no verdict. */
 export function createWebsiteJudge(deps: WebsiteJudgeDeps): JudgeFn {
   const model = deps.model ?? "gemini-2.5-flash-lite";
   const call = deps.call ?? callStructured;
@@ -264,8 +264,12 @@ export function createWebsiteJudge(deps: WebsiteJudgeDeps): JudgeFn {
         apiKey: deps.apiKey, model, systemInstruction: WEBSITE_SYSTEM, prompt, schema: WEBSITE_SCHEMA, temperature: 0,
       });
       for (const v of res.data?.verdicts ?? []) {
-        if (typeof v?.i === "number") out.set(v.i, { i: v.i, match: !!v.match, conf: Number(v.conf) || 0 });
+        const i = Number(v?.i ?? NaN);
+        if (Number.isInteger(i)) out.set(i, { i, match: v.match === true, conf: Number(v.conf) || 0 });
       }
+      // A pair without a verdict is not a "no".
+      const missing = group.filter((p) => !out.has(p.i)).length;
+      if (missing) throw new Error(`website judge: ${missing} of ${group.length} candidates without a verdict`);
     }
     return out;
   };
