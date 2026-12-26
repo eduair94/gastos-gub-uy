@@ -115,6 +115,9 @@ const BROWSER_NOISE = [
   /dynamically imported module|Importing a module script failed|Loading (?:CSS )?chunk|Unable to preload CSS/i,
   /ResizeObserver loop/i,
   /^Script error\.?$/i,
+  // Un lector de datos estructurados que alguna app de iPhone inyecta en la página. Supone que cada
+  // bloque JSON-LD es un objeto, y los del sitio son listas. Ningún código del sitio lee `@context`.
+  /\["@context"\]\.toLowerCase/,
   /(?:insertBefore|removeChild|appendChild|replaceChild)' on 'Node'|is not a child of this node/i,
 ]
 

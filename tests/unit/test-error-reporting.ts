@@ -84,6 +84,9 @@ check('el navegador calla la red, los chunks viejos y lo que ya vio Nitro', () =
   assert.equal(shouldReportBrowserError(new TypeError('Failed to fetch dynamically imported module: /_nuxt/a.js')), false)
   assert.equal(shouldReportBrowserError(new DOMException('The user aborted a request.', 'AbortError')), false)
   assert.equal(shouldReportBrowserError('Script error.'), false)
+  // GASTOS-GUB-P: un script ajeno que lee los JSON-LD de la página. El mismo error en otro campo sí se reporta.
+  assert.equal(shouldReportBrowserError(new TypeError('undefined is not an object (evaluating \'r["@context"].toLowerCase\')')), false)
+  assert.equal(shouldReportBrowserError(new TypeError('undefined is not an object (evaluating \'r.name.toLowerCase\')')), true)
   assert.equal(shouldReportBrowserError(undefined), false)
 })
 
