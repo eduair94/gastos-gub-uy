@@ -50,9 +50,9 @@ Después busca en «Todos», spam y papelera, desde el envío:
 - rebotes que nombran la dirección del organismo
 - mensajes de `gub.uy` que hablan de la Ley 18.381, salvo los de otro organismo con canal propio
 
-La lectura es diaria desde el envío. Gmail borra spam y papelera a los 30 días: una respuesta de la primera semana no estaría al vencer. El job guarda la fecha y el dominio del mensaje más nuevo. Con más de 20 días sin una lectura completa, la nota no sale sola. Si Gmail oculta por IMAP alguna de las tres carpetas, el buzón cuenta como ilegible.
+La lectura es diaria desde el envío. Gmail borra spam y papelera a los 30 días: una respuesta de la primera semana no estaría al vencer. El job guarda la fecha y el dominio de cada mensaje, y si estaba en spam o papelera. Con más de 20 días sin una lectura completa, la nota no sale sola. Si Gmail oculta por IMAP alguna de las tres carpetas, el buzón cuenta como ilegible.
 
-Un mensaje dentro del plazo se le avisa al dueño una vez. Un acuse de recibo también cuenta como mensaje. En ese caso decide el dueño. El sistema guarda sólo el dominio y la fecha del mensaje, nunca su asunto ni su texto.
+Un mensaje dentro del plazo se le avisa al dueño una vez. El enlace de cada aviso decide sólo sobre los mensajes que ese aviso nombra. Un acuse de recibo también cuenta como mensaje. En ese caso decide el dueño. El sistema guarda sólo el dominio y la fecha del mensaje, nunca su asunto ni su texto.
 
 ### 2. Decisión
 
@@ -64,7 +64,7 @@ Un mensaje dentro del plazo se le avisa al dueño una vez. Un acuse de recibo ta
 | Ninguna compra cumple hoy el filtro | Le pregunta al dueño. No publica |
 | Nada | Le manda la nota completa y espera 24 horas |
 
-Pasadas las 24 horas, en día hábil y de 09:00 a 17:00, repite el control completo y publica lo que decía el aviso. Si cambió una compra o un artículo, manda otra nota y espera otras 24 horas. El dueño puede frenar la nota antes y retirarla después con el mismo enlace.
+Pasadas las 24 horas, en día hábil y de 09:00 a 17:00, repite el control completo y publica lo que decía el aviso. Si cambió una compra o un artículo, borra la nota anterior antes de mandar otra. Así un enlace viejo no publica un precio corregido. El dueño puede frenar la nota antes y retirarla después con el mismo enlace.
 
 ### 3. Nota
 
@@ -78,7 +78,7 @@ Vive en `/investigaciones/sin-respuesta/<id>`. La arma [shared/info-requests/not
 
 No nombra al proveedor: la falta de respuesta es del organismo. Cuando el dueño marca una respuesta, la nota lo dice arriba de todo.
 
-El job sigue leyendo el buzón una vez por día después de publicar. Si llega algo, le avisa al dueño y la nota sale de la lista para periodistas hasta que él decida. También sale de la lista con 48 horas sin una lectura completa. Si el dueño retira la nota, la ficha de la compra tampoco dice que el pedido venció.
+El job sigue leyendo el buzón una vez por día después de publicar. Si llega algo, le avisa al dueño y la nota sale de la lista para periodistas hasta que él decida. También sale de la lista con 48 horas sin una lectura completa, o si hubo más de 20 días sin leer. Si el dueño retira la nota, la ficha de la compra tampoco dice que el pedido venció.
 
 ### 4. Periodistas
 
@@ -95,11 +95,11 @@ LinkedIn sólo deja escribirle a un contacto. Por eso las invitaciones salen ant
 | `noteHeldAt` | El dueño frenó o retiró la nota |
 | `notePurchases` | Lo que nombra la nota: compras, artículos y diferencia del día del aviso |
 | `overdueReason` | Por qué el job le preguntó al dueño |
-| `mailAt`, `mailFrom` | Fecha y dominio del mensaje más nuevo |
+| `mail` | Fecha y dominio de cada mensaje, y si estaba en spam o papelera |
 | `mailCheckedAt` | Última lectura completa del buzón |
 | `mailNotifiedAt` | Fecha del último mensaje que el dueño conoce |
 | `mailDismissedAt` | El dueño dijo que los mensajes hasta esa fecha no son una respuesta |
-| `mailFailedAt` | El dueño ya sabe que el buzón no se lee |
+| `mailWarned` | El último problema del buzón que el dueño conoce, con la nota publicada |
 | `mailGap` | Hubo más de 20 días sin leer el buzón |
 | `repliedAt` | Cuándo se marcó la respuesta |
 
@@ -108,5 +108,5 @@ LinkedIn sólo deja escribirle a un contacto. Por eso las invitaciones salen ant
 - Tests del job con una base, un correo y un buzón en memoria.
 - Un test por cada fila de la tabla de decisión, y uno por la carrera entre «No publicar» y la publicación.
 - Un test comprueba que la nota no contiene la identidad ni las palabras prohibidas del verificador diario.
-- `--test-to-owner` manda la carta de prueba y después la busca en el buzón real.
+- `--test-to-owner` manda la carta de prueba y después hace en el buzón real la misma lectura que el job.
 - La página se revisa a 360 px.

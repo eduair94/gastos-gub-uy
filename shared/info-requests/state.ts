@@ -27,9 +27,18 @@ export const REPLIED_STATUSES: readonly RequestStatus[] = ["answered", "denied",
 
 const REPLIES = { answered: "answered", denied: "denied", redirected: "redirected" } as const;
 
-/** Hay un mensaje y el dueño todavía no dijo qué es. */
-export function pendingMail(r: { mailAt?: Date | undefined; mailDismissedAt?: Date | undefined }): boolean {
-  return !!r.mailAt && (!r.mailDismissedAt || r.mailAt > r.mailDismissedAt);
+/** Un mensaje que puede ser una respuesta. Nunca guarda la dirección, el asunto ni el texto. */
+export interface SeenMail {
+  /** Sólo el dominio. */
+  from: string;
+  at: Date;
+  /** Está en spam o papelera. */
+  hidden: boolean;
+}
+
+/** Los mensajes que el dueño todavía no dijo qué son, del más viejo al más nuevo. */
+export function pendingMail(r: { mail?: SeenMail[] | undefined; mailDismissedAt?: Date | undefined }): SeenMail[] {
+  return (r.mail ?? []).filter(m => !r.mailDismissedAt || m.at > r.mailDismissedAt).sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
 const TRANSITIONS: Readonly<Partial<Record<RequestStatus, Partial<Record<OwnerAction, RequestStatus>>>>> = {

@@ -9,7 +9,7 @@
  */
 import { isSendingHour, nextSendSlot, uruguayClock } from "../../../shared/info-requests/deadline";
 import { mergePurchases, type RequestPurchase } from "../../../shared/info-requests/select";
-import { pendingMail } from "../../../shared/info-requests/state";
+import { pendingMail, type SeenMail } from "../../../shared/info-requests/state";
 import { deliverNotice, type Deps, failIfLost, letterId, mustNotify, type RequestPatch, requireLinks, type StoredRequest } from "./run";
 
 const HOUR_MS = 3_600_000;
@@ -19,11 +19,21 @@ const MAX_GAP_MS = 20 * 24 * HOUR_MS;
 const UNREAD_MS = 48 * HOUR_MS;
 
 const UNREADABLE = "no pude revisar tu Gmail";
+const GAP = "pasé más de 20 días sin poder leer tu Gmail y pudo borrarse una respuesta";
 const dayOf = (at: Date): string => uruguayClock(at).day.split("-").reverse().join("/");
-const mailReason = (r: StoredRequest): string => `llegó un mensaje de ${r.mailFrom} el ${dayOf(r.mailAt!)}`;
+function mailReason(messages: SeenMail[]): string {
+  const list = messages.map(m => `${m.from} el ${dayOf(m.at)}${m.hidden ? " (en spam o papelera)" : ""}`).join("; ");
+  return messages.length === 1 ? `llegó un mensaje de ${list}` : `llegaron ${messages.length} mensajes: ${list}`;
+}
 
-/** Un mensaje sin decidir que el dueño todavía no conoce. */
-const newMail = (r: StoredRequest): boolean => pendingMail(r) && (!r.mailNotifiedAt || r.mailAt! > r.mailNotifiedAt);
+/** Hay un mensaje sin decidir que el dueño todavía no conoce. */
+const hasNewMail = (r: StoredRequest): boolean => pendingMail(r).some(m => !r.mailNotifiedAt || m.at > r.mailNotifiedAt);
+
+/** Lo leído hoy más lo guardado: Gmail pudo borrar un mensaje, o el dueño moverlo de spam. */
+function mergeMail(before: SeenMail[] = [], now: SeenMail[]): SeenMail[] | undefined {
+  const all = [...new Map([...before, ...now].map(m => [`${m.from} ${m.at.getTime()}`, m])).values()];
+  return all.length ? all : undefined;
+}
 
 /** Escribe sólo si el dueño no cambió el estado ni el plazo mientras corría el job. */
 const save = (d: Deps, r: StoredRequest, patch: RequestPatch): Promise<boolean> => d.store.update(r.id, r.status, patch, r.dueAt);
@@ -37,9 +47,9 @@ async function readMail(d: Deps, r: StoredRequest): Promise<{ r: StoredRequest; 
     return { r, readable: false };
   }
   const now = d.now();
-  const patch: RequestPatch = { mailCheckedAt: now, mailFailedAt: undefined };
+  const patch: RequestPatch = { mailCheckedAt: now, mail: mergeMail(r.mail, finding.messages) };
   if (now.getTime() - (r.mailCheckedAt ?? since).getTime() > MAX_GAP_MS) patch.mailGap = true;
-  if (finding.state === "found" && (!r.mailAt || finding.at > r.mailAt)) Object.assign(patch, { mailAt: finding.at, mailFrom: finding.from });
+  if (r.mailWarned === "unread") patch.mailWarned = undefined;
   return await save(d, r, patch) ? { r: { ...r, ...patch }, readable: true } : null;
 }
 
@@ -55,19 +65,20 @@ async function openPurchases(d: Deps): Promise<(r: StoredRequest) => RequestPurc
 const itemsOf = (purchases: RequestPurchase[] = []): string => purchases.flatMap(p => p.items.map(i => i.anomalyId)).sort().join();
 
 function doubt(r: StoredRequest, readable: boolean, open: RequestPurchase[]): string | null {
-  if (pendingMail(r)) return mailReason(r);
+  const pending = pendingMail(r);
+  if (pending.length) return mailReason(pending);
   if (!readable) return UNREADABLE;
-  if (r.mailGap) return "pasé más de 20 días sin poder leer tu Gmail y pudo borrarse una respuesta";
+  if (r.mailGap) return GAP;
   return open.length ? null : "las compras ya no cumplen el filtro de precio";
 }
 
 async function askOwner(d: Deps, r: StoredRequest, reason: string, open: RequestPurchase[], lost: string[]): Promise<void> {
   // Pregunta una vez. Sólo un mensaje nuevo repite la pregunta.
-  if (r.overdueNoticeAt && !newMail(r)) return;
+  if (r.overdueNoticeAt && !hasNewMail(r)) return;
   await requireLinks(d);
   const patch: RequestPatch = {
     overdueNoticeAt: d.now(), overdueReason: reason, noteAfter: undefined, notePurchases: open.length ? open : undefined,
-    ...(pendingMail(r) ? { mailNotifiedAt: r.mailAt } : {}),
+    mailNotifiedAt: pendingMail(r).at(-1)?.at ?? r.mailNotifiedAt,
   };
   if (await mustNotify(d, "due", { ...r, ...patch }, lost)) await save(d, r, patch);
 }
@@ -90,15 +101,21 @@ export async function reviewOverdue(d: Deps): Promise<number> {
     if (row.noteAfter && (row.noteAfter > d.now() || !isSendingHour(d.now()))) continue;
     const mail = await readMail(d, row);
     if (!mail) continue;
-    const { r } = mail;
+    let { r } = mail;
     const open = openOf(r);
+    // El Estado corrigió algo. Lo que vio el dueño ya no vale: se borra antes de preguntar o avisar de
+    // nuevo, para que un enlace viejo no publique un precio corregido.
+    if ((r.noteAfter || r.overdueNoticeAt) && itemsOf(r.notePurchases) !== itemsOf(open)) {
+      const reset: RequestPatch = { notePurchases: undefined, noteAfter: undefined, overdueNoticeAt: undefined };
+      if (!await save(d, r, reset)) continue;
+      r = { ...r, ...reset };
+    }
     const reason = doubt(r, mail.readable, open);
     if (reason) {
       await askOwner(d, r, reason, open, lost);
       continue;
     }
-    // Si cambió lo que nombra la nota, el dueño aprobó otra: recibe la nueva y otras 24 horas.
-    if (!r.noteAfter || itemsOf(r.notePurchases) !== itemsOf(open)) {
+    if (!r.noteAfter) {
       await announce(d, r, open, lost);
       continue;
     }
@@ -120,13 +137,17 @@ export async function watchMail(d: Deps): Promise<number> {
     const mail = await readMail(d, row);
     if (!mail) continue;
     const { r } = mail;
-    if (newMail(r)) {
+    if (hasNewMail(r)) {
       found++;
-      if (await mustNotify(d, "mail", { ...r, overdueReason: mailReason(r) }, lost)) await save(d, r, { mailNotifiedAt: r.mailAt });
-      continue;
+      const pending = pendingMail(r);
+      if (await mustNotify(d, "mail", { ...r, overdueReason: mailReason(pending) }, lost)) await save(d, r, { mailNotifiedAt: pending.at(-1)!.at });
     }
-    const blind = !mail.readable && r.status === "overdue" && d.now().getTime() - (r.mailCheckedAt ?? r.noteAt!).getTime() > UNREAD_MS;
-    if (blind && !r.mailFailedAt && await mustNotify(d, "mail", { ...r, overdueReason: UNREADABLE }, lost)) await save(d, r, { mailFailedAt: d.now() });
+    else if (r.status === "overdue") {
+      const blind = !mail.readable && d.now().getTime() - (r.mailCheckedAt ?? r.noteAt!).getTime() > UNREAD_MS;
+      const problem = r.mailGap ? "gap" : blind ? "unread" : undefined;
+      if (!problem || r.mailWarned === problem) continue;
+      if (await mustNotify(d, "mail", { ...r, overdueReason: problem === "gap" ? GAP : UNREADABLE }, lost)) await save(d, r, { mailWarned: problem });
+    }
   }
   failIfLost(lost);
   return found;

@@ -2907,7 +2907,7 @@
     "invalid": "The link is not valid or has expired.",
     "error": "It could not be saved. Try again.",
     "already": "This was already recorded.",
-    "notPossible": "This is not possible from the current status.",
+    "notPossible": "This is not possible from the current status. If you got a newer notice, use its link.",
     "now": "Status: {status}.",
     "backHome": "Back to the home page",
     "action": {

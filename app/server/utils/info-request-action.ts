@@ -1,11 +1,12 @@
 import { verifyLinkToken } from '../../../shared/alerts/link-token'
 import { addBusinessDays, REQUEST_DAYS, uruguayClock } from '../../../shared/info-requests/deadline'
-import { nextStatus, OWNER_ACTIONS, type OwnerAction, pendingMail, type RequestStatus } from '../../../shared/info-requests/state'
+import { type OwnerLink, parseOwnerLink } from '../../../shared/info-requests/owner-link'
+import { nextStatus, type OwnerAction, pendingMail, type RequestStatus } from '../../../shared/info-requests/state'
 import type { OwnerActionResult, OwnerActionView } from '../../../shared/info-requests/views'
 import { type IInfoRequest, InfoRequestModel, updateInfoRequest } from '../../../shared/models/info_request'
 
 /**
- * Los enlaces de los avisos al dueño. El token firma `<id del pedido>:<acción>`.
+ * Los enlaces de los avisos al dueño. Lo que firma el token está en `owner-link.ts`.
  *
  * El job puede enviar en el mismo segundo en que el dueño cancela. Cada escritura exige el estado
  * que se leyó: gana uno solo y la página dice cuál.
@@ -31,11 +32,9 @@ const RESULT: Record<Exclude<OwnerAction, 'extended' | 'hold'>, RequestStatus> =
   overdue: 'overdue',
 }
 
-function readToken(token: string, secret: string, now: Date): { id: string, action: OwnerAction } | null {
-  if (!secret) return null
-  const [id, action] = verifyLinkToken(token, secret, now)?.split(':') ?? []
-  const known = OWNER_ACTIONS.find(a => a === action)
-  return id && known ? { id, action: known } : null
+function readToken(token: string, secret: string, now: Date): OwnerLink | null {
+  const payload = secret && verifyLinkToken(token, secret, now)
+  return payload ? parseOwnerLink(payload) : null
 }
 
 /** La firma sirve, exista o no el pedido. El job lo consulta antes de avisar y de enviar. */
@@ -43,35 +42,41 @@ export function isSignedLink(token: string, secret: string, now: Date = new Date
   return readToken(token, secret, now) !== null
 }
 
-function isDone(r: IInfoRequest, action: OwnerAction): boolean {
+/** Hasta dónde quedan descartados los mensajes. Un enlace viejo no retrocede la fecha. */
+function dismissedAt(r: IInfoRequest, seen: Date | undefined): Date | undefined {
+  return seen && (!r.mailDismissedAt || seen > r.mailDismissedAt) ? seen : r.mailDismissedAt
+}
+
+function isDone(r: IInfoRequest, { action, seen }: OwnerLink): boolean {
   if (action === 'extended') return !!r.extendedAt
   if (action === 'hold') return !!r.noteHeldAt
   // Confirmar otra vez el vencido devuelve una nota retirada, o descarta un mensaje que no era respuesta.
-  if (action === 'overdue' && (r.noteHeldAt || pendingMail(r))) return false
+  if (action === 'overdue' && (r.noteHeldAt || r.mailGap || dismissedAt(r, seen) !== r.mailDismissedAt)) return false
   return r.status === RESULT[action]
 }
 
-function target(r: IInfoRequest, action: OwnerAction, now: Date): RequestStatus | null {
+function target(r: IInfoRequest, { action, seen }: OwnerLink, now: Date): RequestStatus | null {
   if ((action === 'overdue' || action === 'hold') && !(r.dueAt && r.dueAt < uruguayClock(now).day)) return null
   // Sin compras que nombrar no hay nota.
   if (action === 'overdue' && !r.notePurchases?.length) return null
+  // Después de este aviso llegó otro mensaje: el dueño decide con el aviso nuevo.
+  if (action === 'overdue' && r.status === 'sent' && pendingMail({ mail: r.mail, mailDismissedAt: dismissedAt(r, seen) }).length) return null
   return nextStatus(r.status, action)
 }
 
 /** Una prórroga abre otro plazo: la nota anterior deja de valer. */
-const NO_NOTE = { noteAfter: undefined, notePurchases: undefined, noteAt: undefined, noteHeldAt: undefined, mailGap: undefined } satisfies Partial<IInfoRequest>
+const NO_NOTE = { noteAfter: undefined, notePurchases: undefined, noteAt: undefined, noteHeldAt: undefined, mailGap: undefined, mailWarned: undefined } satisfies Partial<IInfoRequest>
 
-function changes(r: IInfoRequest, action: OwnerAction, now: Date): Partial<IInfoRequest> {
+function changes(r: IInfoRequest, { action, seen }: OwnerLink, now: Date): Partial<IInfoRequest> {
   if (action === 'extended') {
     const from = r.dueAt ?? uruguayClock(now).day
-    return { dueAt: addBusinessDays(from, REQUEST_DAYS), extendedAt: now, overdueNoticeAt: undefined, overdueReason: undefined, mailDismissedAt: r.mailNotifiedAt, ...NO_NOTE }
+    return { dueAt: addBusinessDays(from, REQUEST_DAYS), extendedAt: now, overdueNoticeAt: undefined, overdueReason: undefined, mailDismissedAt: dismissedAt(r, seen), ...NO_NOTE }
   }
   if (action === 'delivered') {
     const sentAt = r.sendingAt ?? now
     return { sentAt, dueAt: addBusinessDays(uruguayClock(sentAt).day, REQUEST_DAYS), lastError: undefined }
   }
-  // Descarta sólo el mensaje que el dueño conoce. Uno posterior vuelve a avisar.
-  if (action === 'overdue') return { noteAt: r.noteAt ?? now, noteHeldAt: undefined, mailDismissedAt: r.mailNotifiedAt }
+  if (action === 'overdue') return { noteAt: r.noteAt ?? now, noteHeldAt: undefined, mailDismissedAt: dismissedAt(r, seen), mailGap: undefined, mailWarned: undefined }
   if (action === 'hold') return { noteHeldAt: now }
   if (action === 'answered' || action === 'denied' || action === 'redirected') return { repliedAt: r.repliedAt ?? now }
   return action === 'bounced' ? { lastError: 'el dueño marcó que el correo no llegó' } : {}
@@ -81,17 +86,17 @@ export async function applyOwnerAction(store: ActionStore, token: string, secret
   const link = readToken(token, secret, now)
   const request = link && await store.find(link.id)
   if (!link || !request) return { ok: false, status: null }
-  if (isDone(request, link.action)) return { ok: true, status: request.status }
+  if (isDone(request, link)) return { ok: true, status: request.status }
 
-  const status = target(request, link.action, now)
+  const status = target(request, link, now)
   if (!status) return { ok: false, status: request.status }
-  if (await store.update(link.id, request.status, { ...changes(request, link.action, now), noticeDue: undefined, status })) return { ok: true, status }
+  if (await store.update(link.id, request.status, { ...changes(request, link, now), noticeDue: undefined, status })) return { ok: true, status }
 
   // Otro escribió en el medio: el job tomó el pedido, o el dueño hizo clic dos veces.
   const current = await store.find(link.id)
   // El job publicó la nota mientras el dueño la frenaba: la retira.
   if (link.action === 'hold' && current && current.status !== request.status) return applyOwnerAction(store, token, secret, now)
-  return { ok: !!current && isDone(current, link.action), status: current?.status ?? null }
+  return { ok: !!current && isDone(current, link), status: current?.status ?? null }
 }
 
 /** Lo que la página muestra antes de confirmar. No escribe. */
@@ -99,13 +104,13 @@ export async function describeOwnerAction(store: ActionStore, token: string, sec
   const link = readToken(token, secret, now)
   const request = link && await store.find(link.id)
   if (!link || !request) return null
-  const done = isDone(request, link.action)
+  const done = isDone(request, link)
   return {
     action: link.action,
     authorityName: request.authorityName,
     purchases: request.purchases.map(p => ({ compraId: p.compraId, organism: p.organism })),
     status: request.status,
     done,
-    allowed: !done && target(request, link.action, now) !== null,
+    allowed: !done && target(request, link, now) !== null,
   }
 }

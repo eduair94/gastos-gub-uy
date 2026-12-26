@@ -5,6 +5,7 @@
  */
 import { type ActionStore, applyOwnerAction, describeOwnerAction, isSignedLink } from "../../app/server/utils/info-request-action";
 import { createLinkToken } from "../../shared/alerts/link-token";
+import { ownerLink } from "../../shared/info-requests/owner-link";
 import type { OwnerAction, RequestStatus } from "../../shared/info-requests/state";
 import type { IInfoRequest } from "../../shared/models/info_request";
 
@@ -17,7 +18,7 @@ function check(name: string, condition: boolean, detail: unknown = ""): void {
 const NOTE = [{ compraId: "7", releaseId: "adjudicacion-7", organism: "OSE", suppliers: [], officialUrl: "u", excessUyu: 1, items: [] }];
 const SECRET = "secreto-de-prueba";
 const now = new Date("2027-02-15T15:00:00Z");
-const token = (action: string, secret = SECRET, issued = now) => createLinkToken(`id1:${action}`, secret, 3600, issued);
+const token = (action: string, secret = SECRET, issued = now, seen?: Date) => createLinkToken(ownerLink("id1", action as OwnerAction, seen), secret, 3600, issued);
 
 function world(status: RequestStatus, extra: Partial<IInfoRequest> = {}) {
   const row: IInfoRequest = {
@@ -36,7 +37,8 @@ function world(status: RequestStatus, extra: Partial<IInfoRequest> = {}) {
       return Promise.resolve(true);
     },
   };
-  const act = (action: OwnerAction) => applyOwnerAction(store, token(action), SECRET, now);
+  /** `seen`: la fecha del último mensaje que nombraba el aviso. */
+  const act = (action: OwnerAction, seen?: Date) => applyOwnerAction(store, token(action, SECRET, now, seen), SECRET, now);
   return { w, store, act };
 }
 
@@ -100,17 +102,28 @@ async function main() {
   crossed.w.beforeWrite = () => { crossed.w.row.status = "overdue"; crossed.w.row.noteAt = now; crossed.w.beforeWrite = () => {}; };
   check("si salió en el mismo segundo, la retira", (await crossed.act("hold")).ok && !!crossed.w.row.noteHeldAt, crossed.w.row);
   const ack = new Date("2027-02-14T12:00:00Z");
-  const noted = { dueAt: "2027-02-12", notePurchases: NOTE, noteAt: new Date("2027-02-13T15:00:00Z"), mailFrom: "ose.test", mailNotifiedAt: ack };
-  const dismissed = world("overdue", { ...noted, mailAt: ack });
-  await dismissed.act("overdue");
-  check("descartar un acuse conserva la nota y su fecha", dismissed.w.row.mailDismissedAt?.getTime() === ack.getTime() && dismissed.w.row.noteAt?.toISOString() === "2027-02-13T15:00:00.000Z", dismissed.w.row);
-  const unseen = world("overdue", { ...noted, mailAt: new Date("2027-02-15T12:00:00Z") });
-  await unseen.act("overdue");
-  check("descartar un acuse no descarta otro mensaje sin avisar", unseen.w.row.mailDismissedAt! < unseen.w.row.mailAt!, unseen.w.row);
+  const seenMail = (at: Date) => ({ from: "ose.test", at, hidden: false });
+  const later = new Date("2027-02-15T12:00:00Z");
+  const noted = { dueAt: "2027-02-12", notePurchases: NOTE, noteAt: new Date("2027-02-13T15:00:00Z") };
+  const dismissed = world("overdue", { ...noted, mail: [seenMail(ack)] });
+  await dismissed.act("overdue", ack);
+  await dismissed.act("overdue", ack);
+  check("descartar un acuse conserva la nota y su fecha", dismissed.w.writes === 1 && dismissed.w.row.mailDismissedAt?.getTime() === ack.getTime() && dismissed.w.row.noteAt?.toISOString() === "2027-02-13T15:00:00.000Z", dismissed.w.row);
+  const two = world("overdue", { ...noted, mail: [seenMail(ack), seenMail(later)], mailNotifiedAt: later });
+  await two.act("overdue", ack);
+  check("el enlace de un aviso descarta sólo los mensajes de ese aviso", two.w.row.mailDismissedAt?.getTime() === ack.getTime(), two.w.row);
+  await two.act("overdue", later);
+  await two.act("overdue", ack);
+  check("un enlace viejo no deshace el descarte", two.w.row.mailDismissedAt?.getTime() === later.getTime(), two.w.row);
+  const stale = world("sent", { dueAt: "2027-02-12", notePurchases: NOTE, mail: [seenMail(ack), seenMail(later)] });
+  check("un aviso viejo no publica si después llegó otro mensaje", !(await stale.act("overdue", ack)).ok && (await stale.act("overdue", later)).ok, stale.w.row);
+  const gap = world("overdue", { ...noted, mailGap: true, mailWarned: "gap" });
+  await gap.act("overdue");
+  check("el dueño cierra la duda por los días sin leer el buzón", gap.w.row.mailGap === undefined && gap.w.row.mailWarned === undefined, gap.w.row);
   await dismissed.act("answered");
   check("la respuesta guarda su fecha", dismissed.w.row.repliedAt?.getTime() === now.getTime());
-  const longer = world("overdue", { dueAt: "2027-02-12", noteAt: now, noteAfter: now, mailAt: ack, mailNotifiedAt: ack });
-  await longer.act("extended");
+  const longer = world("overdue", { dueAt: "2027-02-12", noteAt: now, noteAfter: now, mail: [seenMail(ack)] });
+  await longer.act("extended", ack);
   check("una prórroga baja la nota y cierra ese mensaje", longer.w.row.mailDismissedAt?.getTime() === ack.getTime() && longer.w.row.status === "sent" && !longer.w.row.noteAt && !longer.w.row.noteAfter, longer.w.row);
 
   const view = await describeOwnerAction(world("sent", { dueAt: "2027-02-12" }).store, token("cancel"), SECRET, now);

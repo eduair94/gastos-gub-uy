@@ -2907,7 +2907,7 @@
     "invalid": "El enlace no es válido o venció.",
     "error": "No se pudo guardar. Probá otra vez.",
     "already": "Esto ya estaba marcado.",
-    "notPossible": "No se puede hacer desde el estado actual.",
+    "notPossible": "No se puede hacer desde el estado actual. Si recibiste un aviso más nuevo, usá el enlace de ese.",
     "now": "Estado: {status}.",
     "backHome": "Volver al inicio",
     "action": {

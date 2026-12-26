@@ -72,7 +72,7 @@ export function publicNote(r: InfoRequestRow | null, now: Date = new Date()): Pu
     sentAt: r.sentAt,
     dueAt: r.dueAt,
     noteAt: r.noteAt,
-    press: r.status === 'overdue' && !pendingMail(r) && mailRead,
+    press: r.status === 'overdue' && !pendingMail(r).length && !r.mailGap && mailRead,
     note: buildOverdueNote({
       authorityName: r.authorityName,
       purchases: r.notePurchases,

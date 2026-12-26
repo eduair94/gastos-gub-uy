@@ -3,7 +3,7 @@ import type { Model } from "mongoose";
 import { mongoose } from "../connection/database";
 import type { RequestChannel } from "../info-requests/authorities";
 import type { RequestPurchase } from "../info-requests/select";
-import { REQUEST_STATUSES, type RequestStatus } from "../info-requests/state";
+import { REQUEST_STATUSES, type RequestStatus, type SeenMail } from "../info-requests/state";
 
 /**
  * Un pedido de la Ley 18.381 que hace el sitio, con la firma del dueño.
@@ -40,18 +40,16 @@ export interface IInfoRequest {
   noteAt?: Date | undefined;
   /** El dueño frenó o retiró la nota. */
   noteHeldAt?: Date | undefined;
-  /** El mensaje más nuevo que puede ser una respuesta. Se guarda porque Gmail borra spam a los 30 días. */
-  mailAt?: Date | undefined;
-  /** Su dominio. Nunca la dirección, el asunto ni el texto. */
-  mailFrom?: string | undefined;
+  /** Los mensajes que pueden ser una respuesta. Se guardan porque Gmail borra spam a los 30 días. */
+  mail?: SeenMail[] | undefined;
   /** Última lectura completa del buzón. */
   mailCheckedAt?: Date | undefined;
-  /** `mailAt` del último mensaje que el dueño ya conoce. */
+  /** Fecha del último mensaje que el dueño ya conoce. */
   mailNotifiedAt?: Date | undefined;
   /** El dueño dijo que los mensajes hasta esta fecha no son una respuesta. */
   mailDismissedAt?: Date | undefined;
-  /** El dueño ya sabe que el buzón no se lee. */
-  mailFailedAt?: Date | undefined;
+  /** El último problema del buzón que el dueño ya conoce, con la nota publicada. */
+  mailWarned?: "unread" | "gap" | undefined;
   /** Hubo demasiados días sin leer el buzón: Gmail pudo borrar una respuesta. */
   mailGap?: boolean | undefined;
   repliedAt?: Date | undefined;
@@ -79,6 +77,11 @@ const PurchaseSchema = new Schema(
   { _id: false },
 );
 
+const MailSchema = new Schema<SeenMail>(
+  { from: { type: String }, at: { type: Date, required: true }, hidden: { type: Boolean } },
+  { _id: false },
+);
+
 const InfoRequestSchema = new Schema<IInfoRequest>(
   {
     authorityKey: { type: String, required: true },
@@ -103,12 +106,11 @@ const InfoRequestSchema = new Schema<IInfoRequest>(
     notePurchases: { type: [PurchaseSchema], default: undefined },
     noteAt: { type: Date },
     noteHeldAt: { type: Date },
-    mailAt: { type: Date },
-    mailFrom: { type: String },
+    mail: { type: [MailSchema], default: undefined },
     mailCheckedAt: { type: Date },
     mailNotifiedAt: { type: Date },
     mailDismissedAt: { type: Date },
-    mailFailedAt: { type: Date },
+    mailWarned: { type: String, enum: ["unread", "gap"] },
     mailGap: { type: Boolean },
     repliedAt: { type: Date },
     externalUrl: { type: String },

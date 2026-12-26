@@ -3,7 +3,7 @@
  *
  *   npx tsx tests/unit/test-owner-mailbox.ts
  */
-import { type ImapSession, type LetterRef, type MessageHead, ownerMailbox, replyQueries } from "../../src/services/owner-mailbox";
+import { type ImapSession, type LetterRef, type MailboxFinding, type MessageHead, ownerMailbox, replyQueries } from "../../src/services/owner-mailbox";
 
 let failed = 0;
 function check(name: string, condition: boolean, detail: unknown = ""): void {
@@ -33,6 +33,8 @@ function gmail(hits: Record<string, MessageHead[]>, folders: string[] = ["Todos"
   };
   return { g, box: ownerMailbox(() => Promise.resolve(session), CONTEXT) };
 }
+/** -1 si no se pudo leer. */
+const count = (f: MailboxFinding) => (f.state === "read" ? f.messages.length : -1);
 const SENT = { "Todos|rfc822msgid": [head("duenio@gmail.test", "2026-12-28T12:00:05Z")] };
 
 async function main() {
@@ -44,26 +46,30 @@ async function main() {
 
   console.log("🧪 lectura");
   const quiet = gmail(SENT);
-  check("la carta está y no hay respuesta", (await quiet.box.findReply(LETTER, SINCE)).state === "none");
+  check("la carta está y no hay respuesta", count(await quiet.box.findReply(LETTER, SINCE)) === 0);
   check("mira también spam y papelera", ["Todos|", "Spam|", "Papelera|"].every(f => quiet.g.searches.filter(s => s.startsWith(f) && s.includes("from:asse.test")).length === 1), quiet.g.searches);
   check("cierra la conexión", quiet.g.closed === 1);
 
   const answered = await gmail({ ...SENT, "Spam|from:asse.test": [head("mesa@asse.test", "2027-01-05T12:00:00Z")], "Todos|subject:": [head("x@asse.test", "2027-01-02T12:00:00Z")] }).box.findReply(LETTER, SINCE);
-  check("encuentra la más nueva y da sólo el dominio y la fecha", answered.state === "found" && answered.from === "asse.test" && answered.at.toISOString() === "2027-01-05T12:00:00.000Z", answered);
+check("los da todos, sólo con dominio, fecha y si están en spam", JSON.stringify(answered) === JSON.stringify({ state: "read", messages: [
+    { from: "asse.test", at: "2027-01-02T12:00:00.000Z", hidden: false },
+    { from: "asse.test", at: "2027-01-05T12:00:00.000Z", hidden: true },
+  ] }), answered);
+  const twice = await gmail({ ...SENT, "Todos|from:asse.test": [head("mesa@asse.test", "2027-01-05T12:00:00Z")], "Todos|hilo t1": [head("mesa@asse.test", "2027-01-05T12:00:00Z")] }).box.findReply(LETTER, SINCE);
+  check("un mensaje que aparece en dos búsquedas cuenta una vez", count(twice) === 1, twice);
 
   const thread = await gmail({ ...SENT, "Todos|hilo t1": [head("duenio@gmail.test", "2026-12-29T12:00:00Z"), head("persona@otro.test", "2026-12-30T12:00:00Z")] }).box.findReply(LETTER, SINCE);
-  check("una respuesta en el hilo cuenta, venga de donde venga", thread.state === "found" && thread.from === "otro.test", thread);
+  check("una respuesta en el hilo cuenta, venga de donde venga", thread.state === "read" && thread.messages[0]?.from === "otro.test", thread);
   const own = await gmail({ ...SENT, "Todos|hilo t1": [head("Duenio@Gmail.test", "2026-12-29T12:00:00Z")] }).box.findReply(LETTER, SINCE);
-  check("un mensaje propio en el hilo no es respuesta", own.state === "none", own);
+  check("un mensaje propio en el hilo no es respuesta", count(own) === 0, own);
   const old = await gmail({ ...SENT, "Todos|hilo t1": [head("mesa@asse.test", "2026-12-28T11:00:00Z")] }).box.findReply(LETTER, SINCE);
-  check("en el hilo sólo cuenta lo posterior", old.state === "none", old);
+  check("en el hilo sólo cuenta lo posterior", count(old) === 0, old);
 
   const noLetter = gmail({ "Todos|from:asse.test": [] });
   check("si no ve la carta enviada, no puede afirmar nada", (await noLetter.box.findReply(LETTER, SINCE)).state === "unreadable" && noLetter.g.closed === 1);
   check("si Gmail oculta spam o papelera, tampoco", (await gmail(SENT, ["Todos", "Papelera"]).box.findReply(LETTER, SINCE)).state === "unreadable");
   const broken = ownerMailbox(() => Promise.reject(new Error("clave mala")), CONTEXT);
-  check("si Gmail no abre, es ilegible y no rompe", (await broken.findReply(LETTER, SINCE)).state === "unreadable" && !(await broken.hasLetter(LETTER)));
-  check("reconoce la carta de prueba", await gmail(SENT).box.hasLetter(LETTER));
+  check("si Gmail no abre, es ilegible y no rompe", (await broken.findReply(LETTER, SINCE)).state === "unreadable");
 
   if (failed) {
     console.error(`\n❌ ${failed} fallas`);

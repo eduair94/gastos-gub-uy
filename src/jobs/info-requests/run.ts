@@ -93,8 +93,8 @@ export function releasePatch(address: string): RequestPatch {
     status: "scheduled", address, notifiedAt: undefined, sendAfter: undefined, sendingAt: undefined, sentAt: undefined,
     dueAt: undefined, extendedAt: undefined, overdueNoticeAt: undefined, noticeDue: undefined, lastError: undefined,
     overdueReason: undefined, noteAfter: undefined, notePurchases: undefined, noteAt: undefined, noteHeldAt: undefined,
-    mailAt: undefined, mailFrom: undefined, mailCheckedAt: undefined, mailNotifiedAt: undefined,
-    mailDismissedAt: undefined, mailFailedAt: undefined, mailGap: undefined, repliedAt: undefined,
+    mail: undefined, mailCheckedAt: undefined, mailNotifiedAt: undefined,
+    mailDismissedAt: undefined, mailWarned: undefined, mailGap: undefined, repliedAt: undefined,
   };
 }
 

@@ -31,7 +31,7 @@ const bought = (compraId: string, supplier: string) => ({
   items: [{ anomalyId: "a", description: "GUANTE", unitPrice: 10, currency: "UYU" }],
 });
 const noteRow = (status: IInfoRequest["status"], extra: Partial<IInfoRequest> = {}) => ({
-  ...row(status), _id: "65f000000000000000000001", noteAt: new Date("2027-02-16T15:00:00Z"), overdueReason: "PRIVADO", mailFrom: "PRIVADO", mailCheckedAt: new Date("2027-02-17T11:00:00Z"),
+  ...row(status), _id: "65f000000000000000000001", noteAt: new Date("2027-02-16T15:00:00Z"), overdueReason: "PRIVADO", mail: [{ from: "PRIVADO", at: new Date("2027-01-05T12:00:00Z"), hidden: true }], mailDismissedAt: new Date("2027-01-05T12:00:00Z"), mailCheckedAt: new Date("2027-02-17T11:00:00Z"),
   purchases: [bought("7", "PRIVADO"), bought("8", "PRIVADO")], notePurchases: [bought("7", "PRIVADO")],
   ...extra,
 });
@@ -46,9 +46,11 @@ check("la nota no filtra nada interno ni al proveedor", !JSON.stringify(pub).inc
 check("lleva sólo las compras elegidas al publicar", pub.note.purchases.map(p => p.compraId).join() === "7");
 const press = (status: IInfoRequest["status"], extra: Partial<IInfoRequest> = {}) => publicNote(noteRow(status, extra), NOW)!.press;
 const mailAt = new Date("2027-02-17T08:00:00Z");
+const mail = [{ from: "ose.test", at: mailAt, hidden: false }];
 check("los periodistas la reciben con el buzón leído y sin mensajes", press("overdue"));
-check("esperan si llegó un mensaje, hasta que el dueño lo descarta", !press("overdue", { mailAt }) && press("overdue", { mailAt, mailDismissedAt: mailAt }) && !press("overdue", { mailAt, mailDismissedAt: new Date("2027-02-16T08:00:00Z") }));
+check("esperan si llegó un mensaje, hasta que el dueño lo descarta", !press("overdue", { mail }) && press("overdue", { mail, mailDismissedAt: mailAt }) && !press("overdue", { mail, mailDismissedAt: new Date("2027-02-16T08:00:00Z") }));
 check("esperan si hace dos días que no se lee el buzón", !press("overdue", { mailCheckedAt: new Date("2027-02-15T11:00:00Z") }) && !press("overdue", { mailCheckedAt: undefined }));
+check("esperan si hubo un mes sin leer el buzón", !press("overdue", { mailGap: true }));
 check("con respuesta ya no va a periodistas", !press("answered"));
 
 if (failed) {

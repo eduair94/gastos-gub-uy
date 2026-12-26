@@ -18,6 +18,8 @@ import { connectToDatabase, disconnectFromDatabase } from "../../shared/connecti
 import { createLinkToken } from "../../shared/alerts/link-token";
 import { buildAnomalyRequest } from "../../shared/info-request";
 import { REQUEST_AUTHORITIES } from "../../shared/info-requests/authorities";
+import { ownerLink } from "../../shared/info-requests/owner-link";
+import { pendingMail } from "../../shared/info-requests/state";
 import { InfoRequestModel } from "../../shared/models/info_request";
 import { createMailer } from "../services/mailer";
 import { createOwnerMailbox } from "../services/owner-mailbox";
@@ -73,8 +75,9 @@ function realDeps(): Deps {
     collect: () => collectCandidates(new Date()),
     linksWork: () => linksWork(secret),
     async notify(kind, r) {
+      const seen = pendingMail(r).at(-1)?.at;
       const notice = renderNotice(kind, r, action =>
-        `${appBaseUrl()}/pedidos/accion?token=${encodeURIComponent(createLinkToken(`${r.id}:${action}`, secret, LINK_TTL_SEC))}`);
+        `${appBaseUrl()}/pedidos/accion?token=${encodeURIComponent(createLinkToken(ownerLink(r.id, action, seen), secret, LINK_TTL_SEC))}`);
       return (await mailer.send({ to: email, ...notice })).ok;
     },
     log,
@@ -101,6 +104,7 @@ async function testToOwner(): Promise<void> {
     officialUrl: "https://www.comprasestatales.gub.uy/", excessUyu: 0,
     items: [{ anomalyId: "prueba", description: "ARTÍCULO DE PRUEBA", unitPrice: 100, currency: "UYU" }],
   }]);
+  const since = new Date();
   const messageId = `<prueba-${Date.now()}@conlatuya.checkleaked.cc>`;
   const result = await letters.send({
     to: email, subject: `[PRUEBA] ${letter.title}`, text: signLetter(letter.body, identity),
@@ -109,13 +113,14 @@ async function testToOwner(): Promise<void> {
   log(`prueba al dueño: ${result.outcome}${"code" in result ? ` (${result.code})` : ""}`);
   const links = await linksWork(secret);
   log(`enlaces de cancelar y responder: ${links ? "andan" : "NO andan; poné el mismo INFO_REQUESTS_LINK_SECRET en .env y app/.env, y revisá APP_BASE_URL"}`);
-  // Gmail tarda unos segundos en mostrar la carta en «Todos».
+  // La misma lectura que hace el job: la carta en «Todos» y cada búsqueda en las tres carpetas.
+  // Gmail tarda unos segundos en mostrar la carta.
   let seen = false;
   for (let i = 0; i < 6 && !seen; i++) {
     if (i) await new Promise(resolve => setTimeout(resolve, 5_000));
-    seen = await mailbox.hasLetter({ messageId, address: email, compraIds: [] });
+    seen = (await mailbox.findReply({ messageId, address: email, compraIds: ["0000000"] }, since)).state === "read";
   }
-  log(`lectura del buzón: ${seen ? "encuentra la carta de prueba" : "NO encuentra la carta de prueba; sin eso, cada vencido lo decide el dueño"}`);
+  log(`lectura del buzón: ${seen ? "encuentra la carta y busca respuestas" : "NO anda; sin eso, cada vencido lo decide el dueño"}`);
   if (result.outcome !== "sent" || !links || !seen) process.exitCode = 1;
 }
 

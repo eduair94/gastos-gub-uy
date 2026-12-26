@@ -9,6 +9,7 @@
  */
 import { ImapFlow, type SearchObject } from "imapflow";
 import { REQUEST_AUTHORITIES } from "../../shared/info-requests/authorities";
+import type { SeenMail } from "../../shared/info-requests/state";
 
 export interface LetterRef {
   /** Con sus ángulos, como salió en la carta. */
@@ -18,14 +19,11 @@ export interface LetterRef {
 }
 
 export type MailboxFinding =
-  | { state: "none" | "unreadable" }
-  /** `from` es sólo el dominio. */
-  | { state: "found"; from: string; at: Date };
+  | { state: "unreadable" }
+  | { state: "read"; messages: SeenMail[] };
 
 export interface OwnerMailbox {
-  /** La carta enviada está en el buzón. */
-  hasLetter(letter: LetterRef): Promise<boolean>;
-  /** El mensaje más nuevo que puede ser una respuesta, un rebote o una prórroga, desde `since`. */
+  /** Los mensajes que pueden ser una respuesta, un rebote o una prórroga, desde `since`. */
   findReply(letter: LetterRef, since: Date): Promise<MailboxFinding>;
 }
 
@@ -66,41 +64,38 @@ export function replyQueries(letter: LetterRef, since: Date, c: MailboxContext):
   ].map(q => `${q} ${base}`);
 }
 
-const newest = (heads: MessageHead[]): MessageHead | undefined => heads.reduce<MessageHead | undefined>((a, b) => (a && a.at >= b.at ? a : b), undefined);
-
 export function ownerMailbox(open: () => Promise<ImapSession>, context: MailboxContext): OwnerMailbox {
-  async function withSession<T>(fallback: T, work: (session: ImapSession, folders: string[], all: string) => Promise<T>): Promise<T> {
-    let session: ImapSession | undefined;
-    try {
-      session = await open();
-      const folders = await session.folders();
-      return folders ? await work(session, folders, folders[0]) : fallback;
+  async function read(session: ImapSession, letter: LetterRef, since: Date): Promise<MailboxFinding> {
+    const folders = await session.folders();
+    if (!folders) return { state: "unreadable" };
+    const [sent] = await session.search(folders[0], `rfc822msgid:${letter.messageId.replace(/[<>]/g, "")}`);
+    if (!sent?.threadId) return { state: "unreadable" };
+
+    // Un mensaje sale en varias búsquedas.
+    const found = new Map<string, SeenMail>();
+    for (const folder of folders) {
+      const thread = await session.search(folder, { threadId: sent.threadId });
+      const heads = thread.filter(m => m.at >= since && m.from.toLowerCase() !== context.owner.toLowerCase());
+      for (const query of replyQueries(letter, since, context)) heads.push(...await session.search(folder, query));
+      for (const m of heads) found.set(`${m.from} ${m.at.getTime()}`, { from: domainOf(m.from) || "un remitente sin dominio", at: m.at, hidden: folder !== folders[0] });
     }
-    catch {
-      return fallback; // el mensaje de un error de IMAP puede repetir datos del buzón
-    }
-    finally {
-      await session?.close().catch(() => {});
-    }
+    return { state: "read", messages: [...found.values()].sort((a, b) => a.at.getTime() - b.at.getTime()) };
   }
-  const locate = async (session: ImapSession, all: string, letter: LetterRef) =>
-    newest(await session.search(all, `rfc822msgid:${letter.messageId.replace(/[<>]/g, "")}`));
 
   return {
-    hasLetter: letter => withSession(false, async (session, _folders, all) => !!await locate(session, all, letter)),
-    findReply: (letter, since) => withSession<MailboxFinding>({ state: "unreadable" }, async (session, folders, all) => {
-      const sent = await locate(session, all, letter);
-      if (!sent?.threadId) return { state: "unreadable" };
-
-      const found: MessageHead[] = [];
-      for (const folder of folders) {
-        const thread = await session.search(folder, { threadId: sent.threadId });
-        found.push(...thread.filter(m => m.at >= since && m.from.toLowerCase() !== context.owner.toLowerCase()));
-        for (const query of replyQueries(letter, since, context)) found.push(...await session.search(folder, query));
+    async findReply(letter, since) {
+      let session: ImapSession | undefined;
+      try {
+        session = await open();
+        return await read(session, letter, since);
       }
-      const last = newest(found);
-      return last ? { state: "found", from: domainOf(last.from) || "un remitente sin dominio", at: last.at } : { state: "none" };
-    }),
+      catch {
+        return { state: "unreadable" }; // el mensaje de un error de IMAP puede repetir datos del buzón
+      }
+      finally {
+        await session?.close().catch(() => {});
+      }
+    },
   };
 }
 

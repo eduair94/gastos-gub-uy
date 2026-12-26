@@ -33,6 +33,8 @@ const IDENTITY = { name: "NOMBRE-SECRETO", idNumber: "CEDULA-SECRETA", address: 
 const TUESDAY_9 = "2027-01-12T12:00:30Z";
 const WEDNESDAY_10 = "2027-01-13T13:00:05Z";
 
+const mail = (...dates: string[]): MailboxFinding => ({ state: "read", messages: dates.map(at => ({ from: "ose.test", at: new Date(at), hidden: false })) });
+
 function world(purchases = [purchase("1", "a"), purchase("2", "b")]) {
   const w = {
     clock: new Date(TUESDAY_9),
@@ -43,7 +45,7 @@ function world(purchases = [purchase("1", "a"), purchase("2", "b")]) {
     noticeWorks: true,
     ready: true,
     linksWork: true,
-    inbox: { state: "none" } as MailboxFinding,
+    inbox: mail() as MailboxFinding,
     inboxReads: [] as Date[],
     beforePublish: () => {},
     beforeUpdate: () => {},
@@ -67,7 +69,6 @@ function world(purchases = [purchase("1", "a"), purchase("2", "b")]) {
       },
     },
     mailbox: {
-      hasLetter: () => Promise.resolve(true),
       findReply: (_letter, since) => {
         w.inboxReads.push(since);
         return Promise.resolve(w.inbox);
@@ -285,20 +286,20 @@ async function main() {
   check("la publica una sola vez", v.notices.length === 2);
 
   v = await overdueWorld();
-  v.inbox = { state: "found", from: "ose.test", at: new Date("2027-02-01T12:00:00Z") };
+  v.inbox = mail("2027-02-01T12:00:00Z");
   await reviewOverdue(v.deps);
   await reviewOverdue(v.deps);
   check("con un mensaje pregunta una vez y no programa la nota", kinds(v) === "due" && !v.rows[0]!.noteAfter && v.notices[0]!.text.includes("ose.test"), v.notices);
   v.inbox = { state: "unreadable" };
   await reviewOverdue(v.deps);
   check("un buzón caído después no repite la pregunta", v.notices.length === 1);
-  v.inbox = { state: "found", from: "ose.test", at: new Date("2027-02-15T12:00:00Z") };
+  v.inbox = mail("2027-02-15T12:00:00Z");
   await reviewOverdue(v.deps);
   check("un mensaje nuevo sí se avisa", kinds(v) === "due,due");
 
   v = await overdueWorld();
   await reviewOverdue(v.deps);
-  v.inbox = { state: "found", from: "ose.test", at: new Date("2027-02-16T12:00:00Z") };
+  v.inbox = mail("2027-02-16T12:00:00Z");
   v.clock = new Date(TUESDAY);
   await reviewOverdue(v.deps);
   check("una respuesta dentro de las 24 horas frena la nota", v.rows[0]!.status === "sent" && kinds(v) === "unanswered,due" && !v.rows[0]!.noteAfter, v.rows[0]);
@@ -307,7 +308,7 @@ async function main() {
   v.inbox = { state: "unreadable" };
   await reviewOverdue(v.deps);
   check("si no puede leer el buzón, pregunta", kinds(v) === "due" && v.rows[0]!.status === "sent");
-  v.inbox = { state: "none" };
+  v.inbox = mail();
   await reviewOverdue(v.deps);
   check("cuando el buzón vuelve, empiezan las 24 horas", kinds(v) === "due,unanswered" && v.rows[0]!.noteAfter! > v.clock);
   v.inbox = { state: "unreadable" };
@@ -346,7 +347,7 @@ async function main() {
   v = await overdueWorld();
   await reviewOverdue(v.deps);
   v.clock = new Date(TUESDAY);
-  v.inbox = { state: "found", from: "ose.test", at: new Date("2027-02-16T12:00:00Z") };
+  v.inbox = mail("2027-02-16T12:00:00Z");
   v.beforeUpdate = () => { v.rows[0]!.dueAt = "2027-03-12"; v.rows[0]!.noteAfter = undefined; };
   await reviewOverdue(v.deps);
   check("una prórroga marcada durante la corrida no se pisa", !v.rows[0]!.overdueNoticeAt && !v.rows[0]!.noteAfter && v.rows[0]!.status === "sent", v.rows[0]);
@@ -367,6 +368,21 @@ async function main() {
   const planned = v.rows[0]!.notePurchases!;
   check("un artículo corregido sale de la nota, con su diferencia", planned.length === 1 && planned[0]!.excessUyu === 30_000 && planned[0]!.items.map(i => i.anomalyId).join() === "a", planned);
 
+  v = await overdueWorld();
+  v.inbox = mail("2027-02-01T12:00:00Z");
+  await reviewOverdue(v.deps);
+  v.candidates = v.candidates.slice(0, 1);
+  v.noticeWorks = false;
+  await reviewOverdue(v.deps).catch(() => {});
+  check("si el Estado corrige un precio, la pregunta vieja ya no puede publicarlo", v.rows[0]!.notePurchases === undefined, v.rows[0]);
+  v.noticeWorks = true;
+  await reviewOverdue(v.deps);
+  await reviewOverdue(v.deps);
+  check("y pregunta otra vez, con la nota corregida", kinds(v) === "due,due" && v.rows[0]!.notePurchases?.map(p => p.compraId).join() === "1", v.notices.map(n => n.kind));
+  v.candidates = [];
+  await reviewOverdue(v.deps);
+  check("si ya no queda ninguna compra, no hay nota que publicar", kinds(v) === "due,due,due" && !v.rows[0]!.notePurchases, v.rows[0]);
+
   console.log("🧪 el buzón, todos los días");
   const inTerm = async () => {
     const x = await scheduled();
@@ -377,11 +393,11 @@ async function main() {
     return x;
   };
   v = await inTerm();
-  v.inbox = { state: "found", from: "ose.test", at: new Date("2027-01-19T12:00:00Z") };
+  v.inbox = mail("2027-01-19T12:00:00Z");
   await watchMail(v.deps);
   await watchMail(v.deps);
-  check("un mensaje dentro del plazo se avisa una vez", kinds(v) === "mail" && v.rows[0]!.mailFrom === "ose.test", v.notices);
-  v.inbox = { state: "none" };
+  check("un mensaje dentro del plazo se avisa una vez", kinds(v) === "mail" && v.rows[0]!.mail?.[0]?.from === "ose.test", v.notices);
+  v.inbox = mail();
   v.clock = new Date("2027-02-05T12:00:05Z");
   await watchMail(v.deps);
   v.clock = new Date(MONDAY);
@@ -389,10 +405,18 @@ async function main() {
   check("si Gmail ya borró ese mensaje, igual pregunta y no publica", kinds(v) === "mail,due" && !v.rows[0]!.noteAfter, v.notices.map(n => n.kind));
 
   v = await inTerm();
+  v.inbox = { state: "read", messages: [
+    { from: "ose.test", at: new Date("2027-01-19T14:00:00Z"), hidden: true },
+    { from: "boletin.test", at: new Date("2027-01-19T15:00:00Z"), hidden: false },
+  ] };
+  await watchMail(v.deps);
+  check("nombra todos los mensajes y dice cuál está en spam", v.notices[0]!.text.includes("ose.test el 19/01/2027 (en spam o papelera)") && v.notices[0]!.text.includes("boletin.test el 19/01/2027"), v.notices);
+
+  v = await inTerm();
   v.inbox = { state: "unreadable" };
   await watchMail(v.deps);
   check("una lectura fallida dentro del plazo no molesta al dueño", v.notices.length === 0);
-  v.inbox = { state: "none" };
+  v.inbox = mail();
   v.clock = new Date(MONDAY);
   await reviewOverdue(v.deps);
   check("con un mes sin leer el buzón, pregunta", kinds(v) === "due" && !v.rows[0]!.noteAfter, v.rows[0]);
@@ -416,15 +440,25 @@ async function main() {
   await watchMail(v.deps);
   check("dos días sin leer el buzón se avisan una vez", kinds(v) === "mail" && v.notices[0]!.text.includes("no pude revisar tu Gmail"), v.notices);
   v = await publishedWorld();
-  v.inbox = { state: "found", from: "ose.test", at: new Date("2027-02-17T12:00:00Z") };
+  v.inbox = mail("2027-02-17T12:00:00Z");
   v.clock = new Date("2027-02-18T12:00:00Z");
   await watchMail(v.deps);
   await watchMail(v.deps);
   check("un mensaje posterior se avisa una vez", kinds(v) === "mail" && v.rows[0]!.mailNotifiedAt?.toISOString() === "2027-02-17T12:00:00.000Z", v.notices);
-  v.inbox = { state: "found", from: "ose.test", at: new Date("2027-02-19T12:00:00Z") };
+  v.inbox = mail("2027-02-19T12:00:00Z");
   v.clock = new Date("2027-02-20T12:00:00Z");
   await watchMail(v.deps);
   check("otro mensaje, mientras el primero espera, también", kinds(v) === "mail,mail");
+
+  v = await publishedWorld();
+  v.inbox = { state: "unreadable" };
+  v.clock = new Date("2027-02-19T12:00:00Z");
+  await watchMail(v.deps);
+  v.inbox = mail();
+  v.clock = new Date("2027-03-20T12:00:00Z");
+  await watchMail(v.deps);
+  await watchMail(v.deps);
+  check("si el buzón vuelve después de un mes, pregunta una vez", kinds(v) === "mail,mail" && v.notices[1]!.text.includes("más de 20 días") && v.rows[0]!.mailGap === true, v.notices.map(n => n.kind));
 
   console.log("🧪 de la anomalía al caso");
   const anomaly = {
