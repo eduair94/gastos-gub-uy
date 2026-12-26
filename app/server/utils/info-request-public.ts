@@ -1,5 +1,5 @@
 import { buildOverdueNote } from '../../../shared/info-requests/note'
-import { PUBLIC_STATUSES } from '../../../shared/info-requests/state'
+import { pendingMail, PUBLIC_STATUSES } from '../../../shared/info-requests/state'
 import type { PublicInfoRequest, PublicNote } from '../../../shared/info-requests/views'
 import type { IInfoRequest } from '../../../shared/models/info_request'
 
@@ -9,12 +9,14 @@ export type InfoRequestRow = IInfoRequest & { _id?: unknown }
 /** Una nota existe desde que se publica y mientras el dueño no la retire. */
 const NOTE_STATUSES = ['overdue', 'answered', 'denied', 'redirected']
 function hasNote(r: InfoRequestRow): boolean {
-  return !!r._id && !!r.noteAt && !r.noteHeldAt && NOTE_STATUSES.includes(r.status)
+  return !!r._id && !!r.noteAt && !r.noteHeldAt && !!r.notePurchases?.length && NOTE_STATUSES.includes(r.status)
 }
 
 /** Lo que la ficha muestra de un pedido del sitio. Nombra cada campo: nada interno sale por descuido. */
 export function publicInfoRequest(r: InfoRequestRow | null): PublicInfoRequest | null {
   if (!r || !PUBLIC_STATUSES.includes(r.status)) return null
+  // Con la nota retirada, el sitio tampoco afirma que venció sin respuesta.
+  if (r.status === 'overdue' && r.noteHeldAt) return null
   return {
     authorityName: r.authorityName,
     channel: r.channel,
@@ -28,6 +30,15 @@ export function publicInfoRequest(r: InfoRequestRow | null): PublicInfoRequest |
 
 /** Una nota inventada. Muestra el formato y le da al deploy una página de este tipo para probar. */
 export function exampleNote(): PublicNote {
+  const purchases = [{
+    compraId: '0000000',
+    releaseId: 'ejemplo',
+    organism: 'Unidad de ejemplo',
+    suppliers: [],
+    officialUrl: 'https://www.comprasestatales.gub.uy/',
+    excessUyu: 100_000,
+    items: [{ anomalyId: 'ejemplo', description: 'Artículo de ejemplo', unitPrice: 1000, currency: 'UYU' }],
+  }]
   const example = publicNote({
     _id: 'ejemplo',
     authorityKey: 'ejemplo',
@@ -40,23 +51,19 @@ export function exampleNote(): PublicNote {
     sentAt: new Date('2026-01-07T12:00:00Z'),
     dueAt: '2026-02-04',
     noteAt: new Date('2026-02-06T12:00:00Z'),
-    purchases: [{
-      compraId: '0000000',
-      releaseId: 'ejemplo',
-      organism: 'Unidad de ejemplo',
-      suppliers: [],
-      officialUrl: 'https://www.comprasestatales.gub.uy/',
-      excessUyu: 100_000,
-      items: [{ anomalyId: 'ejemplo', description: 'Artículo de ejemplo', unitPrice: 1000, currency: 'UYU' }],
-    }],
+    purchases,
+    notePurchases: purchases,
   })!
   return { ...example, example: true, press: false }
 }
 
+/** El buzón se lee una vez por día. Pasado este rato, no consta que siga sin respuesta. */
+const MAIL_FRESH_MS = 48 * 3_600_000
+
 /** La nota pública de un pedido vencido, o null si no se publicó. */
-export function publicNote(r: InfoRequestRow | null): PublicNote | null {
-  if (!r || !hasNote(r) || !r.sentAt || !r.dueAt || !r.noteAt) return null
-  const { notePurchases } = r
+export function publicNote(r: InfoRequestRow | null, now: Date = new Date()): PublicNote | null {
+  if (!r || !hasNote(r) || !r.sentAt || !r.dueAt || !r.noteAt || !r.notePurchases) return null
+  const mailRead = !!r.mailCheckedAt && now.getTime() - r.mailCheckedAt.getTime() < MAIL_FRESH_MS
   return {
     id: String(r._id),
     path: `/investigaciones/sin-respuesta/${String(r._id)}`,
@@ -65,10 +72,10 @@ export function publicNote(r: InfoRequestRow | null): PublicNote | null {
     sentAt: r.sentAt,
     dueAt: r.dueAt,
     noteAt: r.noteAt,
-    press: r.status === 'overdue' && !r.replyNoticeAt,
+    press: r.status === 'overdue' && !pendingMail(r) && mailRead,
     note: buildOverdueNote({
       authorityName: r.authorityName,
-      purchases: notePurchases ? r.purchases.filter(p => notePurchases.includes(p.compraId)) : r.purchases,
+      purchases: r.notePurchases,
       sentAt: r.sentAt,
       dueAt: r.dueAt,
       noteAt: r.noteAt,

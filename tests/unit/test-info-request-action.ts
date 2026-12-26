@@ -14,6 +14,7 @@ function check(name: string, condition: boolean, detail: unknown = ""): void {
   (condition ? console.log : console.error)(`  ${condition ? "✓" : "✗"} ${name}${condition ? "" : ` -> ${JSON.stringify(detail)}`}`);
 }
 
+const NOTE = [{ compraId: "7", releaseId: "adjudicacion-7", organism: "OSE", suppliers: [], officialUrl: "u", excessUyu: 1, items: [] }];
 const SECRET = "secreto-de-prueba";
 const now = new Date("2027-02-15T15:00:00Z");
 const token = (action: string, secret = SECRET, issued = now) => createLinkToken(`id1:${action}`, secret, 3600, issued);
@@ -71,7 +72,8 @@ async function main() {
   check("la prórroga suma 20 días hábiles una vez y vuelve a avisar", due === "2027-03-12" && extension.w.row.dueAt === due && extension.w.row.overdueNoticeAt === undefined, extension.w.row);
 
   check("no hay vencido antes de tiempo", !(await world("sent", { dueAt: "2027-02-15" }).act("overdue")).ok);
-  check("el vencido lo confirma el dueño", (await world("sent", { dueAt: "2027-02-12" }).act("overdue")).status === "overdue");
+  check("sin compras que nombrar no hay nota", !(await world("sent", { dueAt: "2027-02-12" }).act("overdue")).ok);
+  check("el vencido lo confirma el dueño", (await world("sent", { dueAt: "2027-02-12", notePurchases: NOTE }).act("overdue")).status === "overdue");
 
   const doubt = world("uncertain", { sendingAt: new Date("2027-01-13T13:00:00Z"), lastError: "x" });
   await doubt.act("delivered");
@@ -86,7 +88,7 @@ async function main() {
   console.log("🧪 enlaces de la nota");
   const early = await world("sent", { dueAt: "2027-02-15" }).act("hold");
   check("no hay nota que frenar antes del vencimiento", !early.ok);
-  const planned = world("sent", { dueAt: "2027-02-12", noteAfter: now });
+  const planned = world("sent", { dueAt: "2027-02-12", noteAfter: now, notePurchases: NOTE });
   const held = await planned.act("hold");
   check("frena la nota y el pedido sigue enviado", held.ok && held.status === "sent" && planned.w.row.noteHeldAt?.getTime() === now.getTime(), planned.w.row);
   check("frenarla dos veces no es un error", (await planned.act("hold")).ok && planned.w.writes === 1);
@@ -97,14 +99,19 @@ async function main() {
   const crossed = world("sent", { dueAt: "2027-02-12", noteAfter: now });
   crossed.w.beforeWrite = () => { crossed.w.row.status = "overdue"; crossed.w.row.noteAt = now; crossed.w.beforeWrite = () => {}; };
   check("si salió en el mismo segundo, la retira", (await crossed.act("hold")).ok && !!crossed.w.row.noteHeldAt, crossed.w.row);
-  const lateReply = world("overdue", { dueAt: "2027-02-12", noteAt: new Date("2027-02-13T15:00:00Z"), replyNoticeAt: now });
-  await lateReply.act("overdue");
-  check("si el mensaje no era una respuesta, la nota sigue", !lateReply.w.row.replyNoticeAt && lateReply.w.row.noReplyAt?.getTime() === now.getTime() && lateReply.w.row.noteAt?.toISOString() === "2027-02-13T15:00:00.000Z", lateReply.w.row);
-  await lateReply.act("answered");
-  check("la respuesta guarda su fecha", lateReply.w.row.repliedAt?.getTime() === now.getTime());
-  const longer = world("overdue", { dueAt: "2027-02-12", noteAt: now, noteAfter: now });
+  const ack = new Date("2027-02-14T12:00:00Z");
+  const noted = { dueAt: "2027-02-12", notePurchases: NOTE, noteAt: new Date("2027-02-13T15:00:00Z"), mailFrom: "ose.test", mailNotifiedAt: ack };
+  const dismissed = world("overdue", { ...noted, mailAt: ack });
+  await dismissed.act("overdue");
+  check("descartar un acuse conserva la nota y su fecha", dismissed.w.row.mailDismissedAt?.getTime() === ack.getTime() && dismissed.w.row.noteAt?.toISOString() === "2027-02-13T15:00:00.000Z", dismissed.w.row);
+  const unseen = world("overdue", { ...noted, mailAt: new Date("2027-02-15T12:00:00Z") });
+  await unseen.act("overdue");
+  check("descartar un acuse no descarta otro mensaje sin avisar", unseen.w.row.mailDismissedAt! < unseen.w.row.mailAt!, unseen.w.row);
+  await dismissed.act("answered");
+  check("la respuesta guarda su fecha", dismissed.w.row.repliedAt?.getTime() === now.getTime());
+  const longer = world("overdue", { dueAt: "2027-02-12", noteAt: now, noteAfter: now, mailAt: ack, mailNotifiedAt: ack });
   await longer.act("extended");
-  check("una prórroga baja la nota", longer.w.row.status === "sent" && !longer.w.row.noteAt && !longer.w.row.noteAfter, longer.w.row);
+  check("una prórroga baja la nota y cierra ese mensaje", longer.w.row.mailDismissedAt?.getTime() === ack.getTime() && longer.w.row.status === "sent" && !longer.w.row.noteAt && !longer.w.row.noteAfter, longer.w.row);
 
   const view = await describeOwnerAction(world("sent", { dueAt: "2027-02-12" }).store, token("cancel"), SECRET, now);
   check("la página sabe que ya no se puede", view?.allowed === false && view.status === "sent" && view.authorityName === "OSE", view);

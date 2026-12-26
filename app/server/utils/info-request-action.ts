@@ -1,6 +1,6 @@
 import { verifyLinkToken } from '../../../shared/alerts/link-token'
 import { addBusinessDays, REQUEST_DAYS, uruguayClock } from '../../../shared/info-requests/deadline'
-import { nextStatus, OWNER_ACTIONS, type OwnerAction, type RequestStatus } from '../../../shared/info-requests/state'
+import { nextStatus, OWNER_ACTIONS, type OwnerAction, pendingMail, type RequestStatus } from '../../../shared/info-requests/state'
 import type { OwnerActionResult, OwnerActionView } from '../../../shared/info-requests/views'
 import { type IInfoRequest, InfoRequestModel, updateInfoRequest } from '../../../shared/models/info_request'
 
@@ -47,28 +47,31 @@ function isDone(r: IInfoRequest, action: OwnerAction): boolean {
   if (action === 'extended') return !!r.extendedAt
   if (action === 'hold') return !!r.noteHeldAt
   // Confirmar otra vez el vencido devuelve una nota retirada, o descarta un mensaje que no era respuesta.
-  if (action === 'overdue' && (r.noteHeldAt || r.replyNoticeAt)) return false
+  if (action === 'overdue' && (r.noteHeldAt || pendingMail(r))) return false
   return r.status === RESULT[action]
 }
 
 function target(r: IInfoRequest, action: OwnerAction, now: Date): RequestStatus | null {
   if ((action === 'overdue' || action === 'hold') && !(r.dueAt && r.dueAt < uruguayClock(now).day)) return null
+  // Sin compras que nombrar no hay nota.
+  if (action === 'overdue' && !r.notePurchases?.length) return null
   return nextStatus(r.status, action)
 }
 
 /** Una prórroga abre otro plazo: la nota anterior deja de valer. */
-const NO_NOTE = { noteAfter: undefined, notePurchases: undefined, noteAt: undefined, noteHeldAt: undefined, noReplyAt: undefined, replyNoticeAt: undefined } satisfies Partial<IInfoRequest>
+const NO_NOTE = { noteAfter: undefined, notePurchases: undefined, noteAt: undefined, noteHeldAt: undefined, mailGap: undefined } satisfies Partial<IInfoRequest>
 
 function changes(r: IInfoRequest, action: OwnerAction, now: Date): Partial<IInfoRequest> {
   if (action === 'extended') {
     const from = r.dueAt ?? uruguayClock(now).day
-    return { dueAt: addBusinessDays(from, REQUEST_DAYS), extendedAt: now, overdueNoticeAt: undefined, overdueReason: undefined, ...NO_NOTE }
+    return { dueAt: addBusinessDays(from, REQUEST_DAYS), extendedAt: now, overdueNoticeAt: undefined, overdueReason: undefined, mailDismissedAt: r.mailNotifiedAt, ...NO_NOTE }
   }
   if (action === 'delivered') {
     const sentAt = r.sendingAt ?? now
     return { sentAt, dueAt: addBusinessDays(uruguayClock(sentAt).day, REQUEST_DAYS), lastError: undefined }
   }
-  if (action === 'overdue') return { noteAt: r.noteAt ?? now, noReplyAt: now, noteHeldAt: undefined, replyNoticeAt: undefined }
+  // Descarta sólo el mensaje que el dueño conoce. Uno posterior vuelve a avisar.
+  if (action === 'overdue') return { noteAt: r.noteAt ?? now, noteHeldAt: undefined, mailDismissedAt: r.mailNotifiedAt }
   if (action === 'hold') return { noteHeldAt: now }
   if (action === 'answered' || action === 'denied' || action === 'redirected') return { repliedAt: r.repliedAt ?? now }
   return action === 'bounced' ? { lastError: 'el dueño marcó que el correo no llegó' } : {}

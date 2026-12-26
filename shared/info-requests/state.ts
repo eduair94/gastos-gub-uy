@@ -27,6 +27,11 @@ export const REPLIED_STATUSES: readonly RequestStatus[] = ["answered", "denied",
 
 const REPLIES = { answered: "answered", denied: "denied", redirected: "redirected" } as const;
 
+/** Hay un mensaje y el dueño todavía no dijo qué es. */
+export function pendingMail(r: { mailAt?: Date | undefined; mailDismissedAt?: Date | undefined }): boolean {
+  return !!r.mailAt && (!r.mailDismissedAt || r.mailAt > r.mailDismissedAt);
+}
+
 const TRANSITIONS: Readonly<Partial<Record<RequestStatus, Partial<Record<OwnerAction, RequestStatus>>>>> = {
   scheduled: { cancel: "cancelled" },
   needs_owner: { cancel: "cancelled", delivered: "sent" },

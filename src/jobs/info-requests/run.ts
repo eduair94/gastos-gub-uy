@@ -17,7 +17,7 @@ import type { OwnerMailbox } from "../../services/owner-mailbox";
 import { type OwnerIdentity, type OwnerMailer, type OwnerSendResult, signLetter } from "../../services/owner-mailer";
 
 export type StoredRequest = IInfoRequest & { id: string };
-export type NoticeKind = "scheduled" | "sent" | "problem" | "due" | "unanswered" | "published" | "late";
+export type NoticeKind = "scheduled" | "sent" | "problem" | "due" | "unanswered" | "published" | "mail";
 /** Una clave con `undefined` borra el campo. */
 export type RequestPatch = Partial<IInfoRequest>;
 
@@ -36,10 +36,10 @@ export interface RequestStore {
   pastDue(today: string): Promise<StoredRequest[]>;
   /** Atómica: publica la nota si pasaron las 24 horas y el dueño no la frenó. */
   publish(id: string, now: Date): Promise<boolean>;
-  /** Con la nota publicada y sin mensajes nuevos avisados. */
-  published(): Promise<StoredRequest[]>;
-  /** Atómica: escribe sólo si el pedido sigue en `from`. */
-  update(id: string, from: RequestStatus, patch: RequestPatch): Promise<boolean>;
+  /** Los que se buscan en el buzón cada día: en plazo, o con la nota publicada. */
+  watching(today: string): Promise<StoredRequest[]>;
+  /** Atómica: escribe sólo si el pedido sigue en `from` y, si se pasa `dueAt`, con ese plazo. */
+  update(id: string, from: RequestStatus, patch: RequestPatch, dueAt?: string): Promise<boolean>;
 }
 
 export interface Deps {
@@ -93,7 +93,8 @@ export function releasePatch(address: string): RequestPatch {
     status: "scheduled", address, notifiedAt: undefined, sendAfter: undefined, sendingAt: undefined, sentAt: undefined,
     dueAt: undefined, extendedAt: undefined, overdueNoticeAt: undefined, noticeDue: undefined, lastError: undefined,
     overdueReason: undefined, noteAfter: undefined, notePurchases: undefined, noteAt: undefined, noteHeldAt: undefined,
-    noReplyAt: undefined, replyNoticeAt: undefined, repliedAt: undefined,
+    mailAt: undefined, mailFrom: undefined, mailCheckedAt: undefined, mailNotifiedAt: undefined,
+    mailDismissedAt: undefined, mailFailedAt: undefined, mailGap: undefined, repliedAt: undefined,
   };
 }
 
@@ -162,12 +163,12 @@ export async function closeStale(d: Deps): Promise<number> {
 export const letterId = (id: string): string => `<pedido-${id}@conlatuya.checkleaked.cc>`;
 
 /** Los hallazgos que HOY pasan el filtro, por huella. */
-export async function openFindings(d: Pick<Deps, "collect">): Promise<Set<string>> {
+async function openFindings(d: Pick<Deps, "collect">): Promise<Set<string>> {
   return new Set((await d.collect()).flatMap(c => c.purchase.items.map(i => i.anomalyId)));
 }
 
 /** Lo que queda del pedido después de aplicar otra vez el filtro. */
-export function stillOpen(r: StoredRequest, open: ReadonlySet<string>): RequestPurchase[] {
+function stillOpen(r: StoredRequest, open: ReadonlySet<string>): RequestPurchase[] {
   return r.purchases
     .map(p => ({ ...p, items: p.items.filter(i => open.has(i.anomalyId)) }))
     .filter(p => p.items.length > 0);

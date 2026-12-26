@@ -36,8 +36,8 @@ export interface MessageHead {
 }
 
 export interface ImapSession {
-  /** «Todos» no incluye spam ni papelera: van en `others`. */
-  folders(): Promise<{ all: string | null; others: string[] }>;
+  /** «Todos», spam y papelera, en ese orden. `null` si Gmail oculta alguna: faltaría una parte del correo. */
+  folders(): Promise<[all: string, junk: string, trash: string] | null>;
   /** Texto en la sintaxis del buscador de Gmail, o un hilo entero. */
   search(folder: string, query: string | { threadId: string }): Promise<MessageHead[]>;
   close(): Promise<void>;
@@ -69,12 +69,12 @@ export function replyQueries(letter: LetterRef, since: Date, c: MailboxContext):
 const newest = (heads: MessageHead[]): MessageHead | undefined => heads.reduce<MessageHead | undefined>((a, b) => (a && a.at >= b.at ? a : b), undefined);
 
 export function ownerMailbox(open: () => Promise<ImapSession>, context: MailboxContext): OwnerMailbox {
-  async function withSession<T>(fallback: T, work: (session: ImapSession, all: string, others: string[]) => Promise<T>): Promise<T> {
+  async function withSession<T>(fallback: T, work: (session: ImapSession, folders: string[], all: string) => Promise<T>): Promise<T> {
     let session: ImapSession | undefined;
     try {
       session = await open();
-      const { all, others } = await session.folders();
-      return all ? await work(session, all, others) : fallback;
+      const folders = await session.folders();
+      return folders ? await work(session, folders, folders[0]) : fallback;
     }
     catch {
       return fallback; // el mensaje de un error de IMAP puede repetir datos del buzón
@@ -87,13 +87,13 @@ export function ownerMailbox(open: () => Promise<ImapSession>, context: MailboxC
     newest(await session.search(all, `rfc822msgid:${letter.messageId.replace(/[<>]/g, "")}`));
 
   return {
-    hasLetter: letter => withSession(false, async (session, all) => !!await locate(session, all, letter)),
-    findReply: (letter, since) => withSession<MailboxFinding>({ state: "unreadable" }, async (session, all, others) => {
+    hasLetter: letter => withSession(false, async (session, _folders, all) => !!await locate(session, all, letter)),
+    findReply: (letter, since) => withSession<MailboxFinding>({ state: "unreadable" }, async (session, folders, all) => {
       const sent = await locate(session, all, letter);
       if (!sent?.threadId) return { state: "unreadable" };
 
       const found: MessageHead[] = [];
-      for (const folder of [all, ...others]) {
+      for (const folder of folders) {
         const thread = await session.search(folder, { threadId: sent.threadId });
         found.push(...thread.filter(m => m.at >= since && m.from.toLowerCase() !== context.owner.toLowerCase()));
         for (const query of replyQueries(letter, since, context)) found.push(...await session.search(folder, query));
@@ -114,7 +114,8 @@ async function openGmail(host: string, user: string, pass: string): Promise<Imap
     async folders() {
       const list = await client.list();
       const path = (use: string) => list.find(f => f.specialUse === use)?.path;
-      return { all: path("\\All") ?? null, others: ["\\Junk", "\\Trash"].flatMap(use => path(use) ?? []) };
+      const [all, junk, trash] = [path("\\All"), path("\\Junk"), path("\\Trash")];
+      return all && junk && trash ? [all, junk, trash] : null;
     },
     async search(folder, query) {
       if (current !== folder) {
@@ -122,17 +123,17 @@ async function openGmail(host: string, user: string, pass: string): Promise<Imap
         current = folder;
       }
       const criteria: SearchObject = typeof query === "string" ? { gmraw: query } : { threadId: query.threadId };
-      const uids = await client.search(criteria, { uid: true });
+      const uids = await client.search(criteria, { uid: true, strict: true });
       // `false` o `undefined` es un rechazo del servidor, no una búsqueda vacía.
       if (!Array.isArray(uids)) throw new Error("búsqueda rechazada");
       if (!uids.length) return [];
       const messages = await client.fetchAll(uids, { envelope: true, internalDate: true, threadId: true }, { uid: true });
       if (messages.length !== uids.length) throw new Error("lectura incompleta");
-      return messages.map(m => ({
-        from: m.envelope?.from?.[0]?.address ?? "",
-        at: new Date(m.internalDate ?? m.envelope?.date ?? Number.NaN),
-        threadId: m.threadId,
-      }));
+      return messages.map((m) => {
+        const at = new Date(m.internalDate ?? m.envelope?.date ?? Number.NaN);
+        if (Number.isNaN(at.getTime())) throw new Error("mensaje sin fecha");
+        return { from: m.envelope?.from?.[0]?.address ?? "", at, threadId: m.threadId };
+      });
     },
     close: () => client.logout(),
   };

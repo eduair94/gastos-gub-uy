@@ -31,11 +31,11 @@ El dueño eligió la segunda. El texto de la nota sale de una plantilla fija.
 ## Cómo funciona
 
 ```
-vence el plazo ─► buzón ─► sin respuesta ─► aviso al dueño ─► 24 h ─► buzón otra vez ─► nota ─► LinkedIn
-                    │                            │
-             hay algo o no se lee            «No publicar»
-                    ▼
-              decide el dueño
+envío ─► buzón, todos los días ─► vence el plazo ─► buzón ─► sin respuesta ─► aviso ─► 24 h ─► buzón ─► nota ─► LinkedIn
+                                                      │                         │
+                                             hay algo o hay duda          «No publicar»
+                                                      ▼
+                                               decide el dueño
 ```
 
 ### 1. Buzón
@@ -50,18 +50,21 @@ Después busca en «Todos», spam y papelera, desde el envío:
 - rebotes que nombran la dirección del organismo
 - mensajes de `gub.uy` que hablan de la Ley 18.381, salvo los de otro organismo con canal propio
 
-Un acuse de recibo también cuenta como mensaje. En ese caso decide el dueño. El sistema guarda sólo el dominio y la fecha del mensaje, nunca su asunto ni su texto.
+La lectura es diaria desde el envío. Gmail borra spam y papelera a los 30 días: una respuesta de la primera semana no estaría al vencer. El job guarda la fecha y el dominio del mensaje más nuevo. Con más de 20 días sin una lectura completa, la nota no sale sola. Si Gmail oculta por IMAP alguna de las tres carpetas, el buzón cuenta como ilegible.
+
+Un mensaje dentro del plazo se le avisa al dueño una vez. Un acuse de recibo también cuenta como mensaje. En ese caso decide el dueño. El sistema guarda sólo el dominio y la fecha del mensaje, nunca su asunto ni su texto.
 
 ### 2. Decisión
 
 | Resultado | Qué hace el job |
 |---|---|
-| Hay un mensaje | Le pregunta al dueño. No publica |
+| Hay un mensaje sin decidir, de cualquier día del plazo | Le pregunta al dueño. No publica |
 | El buzón no se lee | Le pregunta al dueño. Lo intenta otra vez cada hora |
+| Pasó más de 20 días sin leer el buzón | Le pregunta al dueño. No publica |
 | Ninguna compra cumple hoy el filtro | Le pregunta al dueño. No publica |
 | Nada | Le manda la nota completa y espera 24 horas |
 
-Pasadas las 24 horas, en día hábil y de 09:00 a 17:00, repite el control completo y publica. El dueño puede frenar la nota antes y retirarla después con el mismo enlace.
+Pasadas las 24 horas, en día hábil y de 09:00 a 17:00, repite el control completo y publica lo que decía el aviso. Si cambió una compra o un artículo, manda otra nota y espera otras 24 horas. El dueño puede frenar la nota antes y retirarla después con el mismo enlace.
 
 ### 3. Nota
 
@@ -75,7 +78,7 @@ Vive en `/investigaciones/sin-respuesta/<id>`. La arma [shared/info-requests/not
 
 No nombra al proveedor: la falta de respuesta es del organismo. Cuando el dueño marca una respuesta, la nota lo dice arriba de todo.
 
-El job sigue leyendo el buzón una vez por día después de publicar. Si llega algo, le avisa al dueño y la nota sale de la lista para periodistas hasta que él decida.
+El job sigue leyendo el buzón una vez por día después de publicar. Si llega algo, le avisa al dueño y la nota sale de la lista para periodistas hasta que él decida. También sale de la lista con 48 horas sin una lectura completa. Si el dueño retira la nota, la ficha de la compra tampoco dice que el pedido venció.
 
 ### 4. Periodistas
 
@@ -90,9 +93,14 @@ LinkedIn sólo deja escribirle a un contacto. Por eso las invitaciones salen ant
 | `noteAfter` | Desde cuándo se puede publicar |
 | `noteAt` | Cuándo se publicó |
 | `noteHeldAt` | El dueño frenó o retiró la nota |
-| `noReplyAt` | Último momento en que el dueño confirmó que no hay respuesta |
+| `notePurchases` | Lo que nombra la nota: compras, artículos y diferencia del día del aviso |
 | `overdueReason` | Por qué el job le preguntó al dueño |
-| `replyNoticeAt` | Llegó un mensaje después de publicar y el dueño ya lo sabe |
+| `mailAt`, `mailFrom` | Fecha y dominio del mensaje más nuevo |
+| `mailCheckedAt` | Última lectura completa del buzón |
+| `mailNotifiedAt` | Fecha del último mensaje que el dueño conoce |
+| `mailDismissedAt` | El dueño dijo que los mensajes hasta esa fecha no son una respuesta |
+| `mailFailedAt` | El dueño ya sabe que el buzón no se lee |
+| `mailGap` | Hubo más de 20 días sin leer el buzón |
 | `repliedAt` | Cuándo se marcó la respuesta |
 
 ## Cómo se comprueba

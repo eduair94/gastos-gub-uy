@@ -26,7 +26,7 @@ import { appBaseUrl } from "./alerts/dispatch";
 import { collectCandidates } from "./info-requests/collect";
 import { renderNotice } from "./info-requests/notices";
 import { closeStale, type Deps, notifyPending, planToday, releasePatch, retryNotices, selectRequests, sendDue } from "./info-requests/run";
-import { reviewOverdue, watchReplies } from "./info-requests/overdue";
+import { reviewOverdue, watchMail } from "./info-requests/overdue";
 import { infoRequestStore } from "./info-requests/store";
 
 /** Más que el plazo con su prórroga: el enlace del aviso sirve hasta el final. */
@@ -160,7 +160,7 @@ async function main(): Promise<void> {
   await runSteps([
     closeStale,
     ...(has("--send") ? [retryNotices] : []),
-    ...(has("--select") ? [selectRequests, watchReplies] : []),
+    ...(has("--select") ? [selectRequests, watchMail] : []),
     ...(has("--send") ? [notifyPending, sendDue, reviewOverdue] : []),
   ]);
 }

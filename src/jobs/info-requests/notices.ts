@@ -26,6 +26,8 @@ function day(value: string): string {
   return new Intl.DateTimeFormat("es-UY", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
 }
 
+const sentence = (text: string): string => text[0]!.toUpperCase() + text.slice(1);
+
 function content(kind: NoticeKind, r: StoredRequest): { subject: string; lead: string; actions: OwnerAction[] } {
   const who = r.authorityName;
   if (kind === "scheduled") {
@@ -45,8 +47,8 @@ function content(kind: NoticeKind, r: StoredRequest): { subject: string; lead: s
   if (kind === "due") {
     return {
       subject: `Venció el pedido a ${who}`,
-      lead: `El plazo venció el ${day(r.dueAt!)}. No publiqué nada: ${r.overdueReason}. Revisá si contestaron, si pidieron prórroga o si el correo rebotó, y decí qué pasó.`,
-      actions: ["bounced", ...REPLIES, "overdue"],
+      lead: `El plazo venció el ${day(r.dueAt!)}. No publiqué nada: ${r.overdueReason}. Revisá si contestaron, si pidieron prórroga o si el correo rebotó, y decí qué pasó.${r.notePurchases ? " Si no hubo respuesta, abajo está la nota que se publica." : ""}`,
+      actions: ["bounced", ...REPLIES, ...(r.notePurchases ? ["overdue" as const] : [])],
     };
   }
   if (kind === "unanswered") {
@@ -63,10 +65,17 @@ function content(kind: NoticeKind, r: StoredRequest): { subject: string; lead: s
       actions: [...REPLIES, "bounced", "hold"],
     };
   }
-  if (kind === "late") {
+  if (kind === "mail" && r.status === "sent") {
     return {
       subject: `¿Respondió ${who}? Revisá tu Gmail`,
-      lead: `Después de publicar la nota, ${r.overdueReason}. Decí qué es. Hasta entonces no se la cuento a más periodistas.`,
+      lead: `${sentence(r.overdueReason!)}. Si es la respuesta, una prórroga o un rebote, marcalo acá. Si sólo es un acuse de recibo, no hagas nada: el plazo sigue y te pregunto cuando venza.`,
+      actions: [...REPLIES, "bounced"],
+    };
+  }
+  if (kind === "mail") {
+    return {
+      subject: `La nota sobre ${who}: revisá tu Gmail`,
+      lead: `La nota está publicada y ${r.overdueReason}. Fijate si contestaron y decí qué pasó. Hasta entonces no se la cuento a más periodistas.`,
       actions: [...REPLIES, "bounced", "overdue", "hold"],
     };
   }
@@ -95,10 +104,10 @@ function content(kind: NoticeKind, r: StoredRequest): { subject: string; lead: s
 function noteQuote(r: StoredRequest): string {
   return noteText(buildOverdueNote({
     authorityName: r.authorityName,
-    purchases: r.purchases.filter(p => r.notePurchases?.includes(p.compraId) ?? true),
+    purchases: r.notePurchases!,
     sentAt: r.sentAt!,
     dueAt: r.dueAt!,
-    noteAt: r.noteAt ?? r.noteAfter!,
+    noteAt: r.noteAt ?? r.noteAfter ?? r.overdueNoticeAt!,
     status: "overdue",
     extended: !!r.extendedAt,
   }));
@@ -106,11 +115,14 @@ function noteQuote(r: StoredRequest): string {
 
 export function renderNotice(kind: NoticeKind, r: StoredRequest, link: (action: OwnerAction) => string): RenderedEmail {
   const { subject, lead, actions } = content(kind, r);
+  // Con la nota ya publicada, el mismo enlace descarta el mensaje.
+  const label = (a: OwnerAction) => (a === "overdue" && r.status === "overdue" ? "No es una respuesta: dejar la nota" : LABELS[a]);
+  const showsNote = !!r.notePurchases && (kind === "due" || kind === "unanswered" || kind === "published");
   return renderPlainEmail({
     subject,
     lead,
-    links: actions.map(a => ({ label: LABELS[a], url: link(a) })),
-    quote: kind === "unanswered" || kind === "published" ? noteQuote(r) : `Para: ${r.address ?? r.channel}\nAsunto: ${r.title}\n\n${r.body}`,
+    links: actions.map(a => ({ label: label(a), url: link(a) })),
+    quote: showsNote ? noteQuote(r) : `Para: ${r.address ?? r.channel}\nAsunto: ${r.title}\n\n${r.body}`,
     foot: "Aviso interno de los pedidos automáticos de información.",
   });
 }

@@ -35,15 +35,25 @@ export interface IInfoRequest {
   overdueReason?: string | undefined;
   /** La nota pública de un pedido sin respuesta. Ver src/jobs/info-requests/overdue.ts. */
   noteAfter?: Date | undefined;
-  /** Las compras que nombra la nota, por `compraId`. */
-  notePurchases?: string[] | undefined;
+  /** Lo que nombra la nota: las compras y precios que vio el dueño en el aviso. */
+  notePurchases?: RequestPurchase[] | undefined;
   noteAt?: Date | undefined;
   /** El dueño frenó o retiró la nota. */
   noteHeldAt?: Date | undefined;
-  /** Hasta cuándo consta que no hubo respuesta. */
-  noReplyAt?: Date | undefined;
-  /** Llegó un mensaje después de la nota y el dueño ya lo sabe. */
-  replyNoticeAt?: Date | undefined;
+  /** El mensaje más nuevo que puede ser una respuesta. Se guarda porque Gmail borra spam a los 30 días. */
+  mailAt?: Date | undefined;
+  /** Su dominio. Nunca la dirección, el asunto ni el texto. */
+  mailFrom?: string | undefined;
+  /** Última lectura completa del buzón. */
+  mailCheckedAt?: Date | undefined;
+  /** `mailAt` del último mensaje que el dueño ya conoce. */
+  mailNotifiedAt?: Date | undefined;
+  /** El dueño dijo que los mensajes hasta esta fecha no son una respuesta. */
+  mailDismissedAt?: Date | undefined;
+  /** El dueño ya sabe que el buzón no se lee. */
+  mailFailedAt?: Date | undefined;
+  /** Hubo demasiados días sin leer el buzón: Gmail pudo borrar una respuesta. */
+  mailGap?: boolean | undefined;
   repliedAt?: Date | undefined;
   /** Dónde se ve el pedido, si el canal lo publica. */
   externalUrl?: string | undefined;
@@ -90,11 +100,16 @@ const InfoRequestSchema = new Schema<IInfoRequest>(
     noticeDue: { type: String, enum: ["sent", "problem", "published"] },
     overdueReason: { type: String },
     noteAfter: { type: Date },
-    notePurchases: { type: [String], default: undefined },
+    notePurchases: { type: [PurchaseSchema], default: undefined },
     noteAt: { type: Date },
     noteHeldAt: { type: Date },
-    noReplyAt: { type: Date },
-    replyNoticeAt: { type: Date },
+    mailAt: { type: Date },
+    mailFrom: { type: String },
+    mailCheckedAt: { type: Date },
+    mailNotifiedAt: { type: Date },
+    mailDismissedAt: { type: Date },
+    mailFailedAt: { type: Date },
+    mailGap: { type: Boolean },
     repliedAt: { type: Date },
     externalUrl: { type: String },
     lastError: { type: String },
@@ -116,12 +131,13 @@ export const InfoRequestModel: Model<IInfoRequest>
  * Escribe sólo si el pedido sigue en el estado `from`. Devuelve si escribió.
  *
  * El job y los enlaces del dueño escriben la misma fila: gana uno. `undefined` borra el campo.
+ * Una prórroga conserva el estado y cambia el plazo: con `dueAt`, tampoco se pisa.
  */
-export async function updateInfoRequest(id: string, from: RequestStatus, patch: Partial<IInfoRequest>): Promise<boolean> {
+export async function updateInfoRequest(id: string, from: RequestStatus, patch: Partial<IInfoRequest>, dueAt?: string): Promise<boolean> {
   const entries = Object.entries(patch);
   const set = entries.filter(([, value]) => value !== undefined);
   const unset = entries.filter(([, value]) => value === undefined).map(([key]) => [key, 1] as const);
-  const result = await InfoRequestModel.updateOne({ _id: id, status: from }, {
+  const result = await InfoRequestModel.updateOne({ _id: id, status: from, ...(dueAt ? { dueAt } : {}) }, {
     ...(set.length ? { $set: Object.fromEntries(set) } : {}),
     ...(unset.length ? { $unset: Object.fromEntries(unset) } : {}),
   });

@@ -24,7 +24,7 @@ export interface PublicNote {
   sentAt: Date | string;
   dueAt: string;
   noteAt: Date | string;
-  /** Sigue sin respuesta y nada nuevo espera al dueño: se les puede contar a periodistas. */
+  /** Sin respuesta, con el buzón leído hace poco y sin mensajes pendientes: se les puede contar a periodistas. */
   press: boolean;
   /** Una nota inventada, para mostrar el formato. */
   example?: true;

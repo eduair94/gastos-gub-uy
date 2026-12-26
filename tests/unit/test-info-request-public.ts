@@ -25,24 +25,31 @@ check("muestra siete datos y ninguno interno", Object.keys(seen).sort().join() =
 check("sin pedido no hay nada", publicInfoRequest(null) === null);
 
 console.log("🧪 nota pública");
+const NOW = new Date("2027-02-17T12:00:00Z");
+const bought = (compraId: string, supplier: string) => ({
+  compraId, releaseId: `adjudicacion-${compraId}`, organism: "OSE Sur", suppliers: [supplier], officialUrl: `https://oficial.test/${compraId}`, excessUyu: 50_000,
+  items: [{ anomalyId: "a", description: "GUANTE", unitPrice: 10, currency: "UYU" }],
+});
 const noteRow = (status: IInfoRequest["status"], extra: Partial<IInfoRequest> = {}) => ({
-  ...row(status), _id: "65f000000000000000000001", noteAt: new Date("2027-02-16T15:00:00Z"), overdueReason: "PRIVADO",
-  purchases: [
-    { compraId: "7", releaseId: "adjudicacion-7", organism: "OSE Sur", suppliers: ["PRIVADO"], officialUrl: "https://oficial.test/7", excessUyu: 50_000, items: [{ anomalyId: "a", description: "GUANTE", unitPrice: 10, currency: "UYU" }] },
-    { compraId: "8", releaseId: "adjudicacion-8", organism: "OSE Sur", suppliers: [], officialUrl: "https://oficial.test/8", excessUyu: 50_000, items: [] },
-  ],
+  ...row(status), _id: "65f000000000000000000001", noteAt: new Date("2027-02-16T15:00:00Z"), overdueReason: "PRIVADO", mailFrom: "PRIVADO", mailCheckedAt: new Date("2027-02-17T11:00:00Z"),
+  purchases: [bought("7", "PRIVADO"), bought("8", "PRIVADO")], notePurchases: [bought("7", "PRIVADO")],
   ...extra,
 });
 const visible = REQUEST_STATUSES.filter(s => publicNote(noteRow(s)) !== null);
 check("la nota se ve vencida o contestada", visible.join() === "answered,denied,redirected,overdue", visible);
 check("la nota de ejemplo se declara y no va a periodistas", exampleNote().example === true && !exampleNote().press && exampleNote().note.title.startsWith("Organismo de ejemplo"));
 check("sin publicar no hay nota", publicNote(noteRow("overdue", { noteAt: undefined })) === null);
-check("retirada no se ve ni se enlaza", publicNote(noteRow("overdue", { noteHeldAt: new Date() })) === null && publicInfoRequest(noteRow("overdue", { noteHeldAt: new Date() }))!.noteId === null);
+check("retirada no se ve, y la ficha tampoco dice que no contestó", publicNote(noteRow("overdue", { noteHeldAt: new Date() })) === null && publicInfoRequest(noteRow("overdue", { noteHeldAt: new Date() })) === null);
 check("la ficha enlaza la nota", publicInfoRequest(noteRow("overdue"))!.noteId === "65f000000000000000000001");
-const pub = publicNote(noteRow("overdue", { notePurchases: ["7"] }))!;
+const pub = publicNote(noteRow("overdue"))!;
 check("la nota no filtra nada interno ni al proveedor", !JSON.stringify(pub).includes("PRIVADO"), pub);
 check("lleva sólo las compras elegidas al publicar", pub.note.purchases.map(p => p.compraId).join() === "7");
-check("los periodistas esperan si llegó un mensaje o hay respuesta", publicNote(noteRow("overdue"))!.press && !publicNote(noteRow("overdue", { replyNoticeAt: new Date() }))!.press && !publicNote(noteRow("answered"))!.press);
+const press = (status: IInfoRequest["status"], extra: Partial<IInfoRequest> = {}) => publicNote(noteRow(status, extra), NOW)!.press;
+const mailAt = new Date("2027-02-17T08:00:00Z");
+check("los periodistas la reciben con el buzón leído y sin mensajes", press("overdue"));
+check("esperan si llegó un mensaje, hasta que el dueño lo descarta", !press("overdue", { mailAt }) && press("overdue", { mailAt, mailDismissedAt: mailAt }) && !press("overdue", { mailAt, mailDismissedAt: new Date("2027-02-16T08:00:00Z") }));
+check("esperan si hace dos días que no se lee el buzón", !press("overdue", { mailCheckedAt: new Date("2027-02-15T11:00:00Z") }) && !press("overdue", { mailCheckedAt: undefined }));
+check("con respuesta ya no va a periodistas", !press("answered"));
 
 if (failed) {
   console.error(`\n❌ ${failed} fallas`);

@@ -20,7 +20,7 @@ const head = (from: string, at: string): MessageHead => ({ from, at: new Date(at
 function gmail(hits: Record<string, MessageHead[]>, folders: string[] = ["Todos", "Spam", "Papelera"]) {
   const g = { searches: [] as string[], closed: 0 };
   const session: ImapSession = {
-    folders: () => Promise.resolve({ all: folders[0] ?? null, others: folders.slice(1) }),
+    folders: () => Promise.resolve(folders.length === 3 ? folders : null),
     search: (folder, query) => {
       const key = `${folder}|${typeof query === "string" ? query : `hilo ${query.threadId}`}`;
       g.searches.push(key);
@@ -60,7 +60,7 @@ async function main() {
 
   const noLetter = gmail({ "Todos|from:asse.test": [] });
   check("si no ve la carta enviada, no puede afirmar nada", (await noLetter.box.findReply(LETTER, SINCE)).state === "unreadable" && noLetter.g.closed === 1);
-  check("sin la carpeta «Todos», tampoco", (await gmail(SENT, []).box.findReply(LETTER, SINCE)).state === "unreadable");
+  check("si Gmail oculta spam o papelera, tampoco", (await gmail(SENT, ["Todos", "Papelera"]).box.findReply(LETTER, SINCE)).state === "unreadable");
   const broken = ownerMailbox(() => Promise.reject(new Error("clave mala")), CONTEXT);
   check("si Gmail no abre, es ilegible y no rompe", (await broken.findReply(LETTER, SINCE)).state === "unreadable" && !(await broken.hasLetter(LETTER)));
   check("reconoce la carta de prueba", await gmail(SENT).box.hasLetter(LETTER));
