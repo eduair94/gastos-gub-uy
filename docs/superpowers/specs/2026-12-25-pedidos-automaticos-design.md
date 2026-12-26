@@ -68,7 +68,7 @@ El asistente recomendó sólo correo. **El dueño eligió los tres.** Se leen co
 
 ### 1. Selección
 
-Un job nuevo, `src/jobs/info-requests.ts`, selecciona de lunes a viernes a las 09:00 de Uruguay. El mismo job envía cada hora, de 09:00 a 17:00, los pedidos que ya cumplieron las 24 horas. Una anomalía entra si cumple todo:
+Un job nuevo, `src/jobs/info-requests.ts`, selecciona todos los días a las 09:00 de Uruguay. El mismo job envía cada hora de un día hábil, de 09:00 a 17:00, los pedidos que ya cumplieron las 24 horas. Una anomalía entra si cumple todo:
 
 - Cumple `UNEXPLAINED_PRICE` ([unexplained.ts](../../../shared/utils/unexplained.ts)) y su veredicto corresponde al `dataVersion` actual.
 - El precio es al menos 2 veces el techo habitual (`expectedRange.max`).

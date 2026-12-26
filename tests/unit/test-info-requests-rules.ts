@@ -89,6 +89,7 @@ check("el reloj es el de Uruguay", JSON.stringify(uruguayClock(new Date("2027-01
 const slot = (iso: string) => nextSendSlot(new Date(iso)).toISOString();
 check("sale en la primera hora después de las 24", slot("2027-01-12T12:00:30Z") === "2027-01-13T13:00:00.000Z", slot("2027-01-12T12:00:30Z"));
 check("avisado un viernes, sale el lunes a las 9", slot("2027-01-08T12:00:30Z") === "2027-01-11T12:00:00.000Z", slot("2027-01-08T12:00:30Z"));
+check("avisado un sábado, sale el lunes a las 9", slot("2026-12-26T12:00:30Z") === "2026-12-28T12:00:00.000Z", slot("2026-12-26T12:00:30Z"));
 check("después de las 17, sale al otro día", slot("2027-01-12T20:00:30Z") === "2027-01-14T12:00:00.000Z", slot("2027-01-12T20:00:30Z"));
 
 console.log("🧪 estados");

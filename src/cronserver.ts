@@ -926,8 +926,9 @@ class CronServer {
 
     // Pedidos automáticos de información (Ley 18.381). A las 9 elige casos, después del detector
     // (04:15) y su triage. Cada hora hasta las 17 envía los que ya cumplieron las 24 horas del aviso.
+    // Elige también el fin de semana: avisado el sábado, el pedido sale el lunes a las 9.
     // Apagado salvo INFO_REQUESTS_ENABLED=true.
-    for (const [expression, args] of [["0 9 * * 1-5", ["--select", "--send"]], ["0 10-17 * * 1-5", ["--send"]]] as const) {
+    for (const [expression, args] of [["0 9 * * *", ["--select", "--send"]], ["0 10-17 * * 1-5", ["--send"]]] as const) {
       cron.schedule(expression, () => this.runInfoRequestsJob([...args]), { timezone: "America/Montevideo" });
       this.logger.info(`Information requests scheduled with expression: ${expression} (Uruguay timezone)`);
     }
