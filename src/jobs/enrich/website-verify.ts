@@ -182,14 +182,14 @@ function namedElsewhere(name: string, hit: SearchHit): boolean {
 
 /**
  * The front page: Google often finds the terms or the privacy page. The path stays when it says who the
- * owner is: on a shared platform, on a State site, or inside a group's site («grupo.uy/macabotta»).
+ * owner is: on a shared platform, on a State or Wix site, or inside a group's site («grupo.uy/macabotta»).
  */
 function frontPage(name: string, url: string): string {
   const host = hostOf(url);
   const { origin, pathname, search } = new URL(url);
   const first = normalizeCompanyName(pathname.split("/")[1] ?? "").replace(/ /g, "");
   const owned = !nameTokenInDomain(name, domainLabel(url), 4) && contentTokens(name).some((t) => t.length >= 4 && first.includes(t));
-  return isSharedPlatform(host) || /\.gub\.uy$/.test(host) || owned || pathname + search === "/" ? url : `${origin}/`;
+  return isSharedPlatform(host) || /\.(gub\.uy|wixsite\.com)$/.test(host) || owned || pathname + search === "/" ? url : `${origin}/`;
 }
 
 export interface WebsiteVerifierDeps {

@@ -53,6 +53,19 @@ assert.equal(own.phone, '099 111 222', 'el teléfono principal pasa al que decla
 assert.equal(own.phoneSource, 'dei')
 assert.equal(foreign?.website, site.website)
 
+// En Wix el subdominio ya es la cuenta: todas sus páginas son del mismo dueño.
+for (const paths of [['inicio', 'inicio', 'inicio'], ['inicio', 'contacto', 'equipo']]) {
+  const rows = ['TARMA SA', 'LEMIFAR SA', 'BOOST SAS'].map((name, i) => doc(String(i + 10), name, {
+    website: `https://estudiozeta.wixsite.com/${paths[i]}`, websiteSource: 'googleMaps',
+    emails: [mail('zeta.contable@gmail.com', 'website', 'https://estudiozeta.wixsite.com/contacto')],
+  }))
+  const shared = new ContactSharing(rows)
+  for (const r of rows) {
+    const kept = splitContact(r, shared).own
+    assert.deepEqual([kept.website, kept.emails], [null, []], `${r.name} no publica el contacto de su estudio contable (${paths.join()})`)
+  }
+}
+
 // Cada paso: los buscadores escriben algo, la limpieza corre tres veces. Tiene que dar siempre lo mismo.
 type Row = ContactFields & { foreignContact: NonNullable<ReturnType<typeof resplitContact>['foreign']> }
 const clean = (row: Row, rest: ContactFields[], label: string): Row => {
