@@ -11,12 +11,13 @@ import path from 'node:path'
 import { isIntegratedCompra, losesPurchasesInFeed, portalCoveredFrom } from '../../shared/integrated-buyers'
 import { sourceInstant } from '../../shared/utils/deadline'
 import { itemPageUrls } from '../../shared/utils/item-pages'
+import type { IPortalDay } from '../../shared/models/portal_day'
 import { isIntegratedBacklog } from '../../src/jobs/open-calls/sync'
 import { isDayDone, whyDayStaysOpen } from '../../src/jobs/portal/day-rules'
 import { awardsListing, lastDays, parseListing } from '../../src/jobs/portal/listing'
 import { parsePortalAward, parsePortalCall, portalDate, portalPrices, UnreadablePageError } from '../../src/jobs/portal/parse-release'
 import { MAX_UNANSWERED_IN_A_ROW, PortalReader } from '../../src/jobs/portal/reader'
-import { PortalSync } from '../../src/jobs/sync-portal-releases'
+import { PortalSync, syncAwards, type PortalDayStore } from '../../src/jobs/sync-portal-releases'
 import { reiteracionUrl } from '../../src/jobs/releases/reiteracion-probe'
 import { applyOfficialCurrencies } from '../../src/jobs/verify-currencies'
 import { portalCurrency } from '../../shared/utils/portal-currency'
@@ -139,6 +140,84 @@ assert.equal(isIntegratedBacklog({ compraId: 'i5', publishDate: old }, now), tru
 assert.equal(isIntegratedBacklog({ compraId: 'i5', publishDate: new Date('2026-12-23T00:00:00Z') }, now), false)
 assert.equal(isIntegratedBacklog({ compraId: '1365919', publishDate: old }, now), false)
 
+// Un día vacío no se cierra solo. El portal no publicó nada del 23 al 29-10-2026: eso es un hueco, y
+// los días anteriores se cargan en la misma noche. Un portal que dejó de listar corta la corrida.
+async function emptyDays() {
+  const compra = [{ compraId: 'i1', title: '', link: '', publishedAt: new Date() }]
+  const night = async (at: string, lists: (day: string) => boolean, saved = new Map<string, IPortalDay>()) => {
+    const sync = new PortalSync(true)
+    sync.listing = async url => lists(/rango-fecha\/([\d-]{10})/.exec(url)![1]!) ? compra : []
+    sync.pending = async () => []
+    const store: PortalDayStore = { all: async () => [...saved.values()], save: async (d) => { saved.set(d._id, d) } }
+    const info = console.log
+    console.log = () => {}
+    const error = await syncAwards(sync, 2500, store, new Date(`${at}T23:00:00Z`)).then(() => null, (e: Error) => e.message)
+    console.log = info
+    return { error, saved, closed: (day: string) => Boolean(saved.get(day) && !saved.get(day)!.open) }
+  }
+  const gap = (day: string) => day < '2026-10-23' || day > '2026-10-29'
+
+  // El hueco real: la primera noche llega hasta enero. Los días hábiles vacíos esperan tres noches.
+  let run = await night('2026-12-25', gap)
+  assert.equal(run.error, null)
+  assert.ok(run.closed('2026-10-22') && run.closed('2026-01-02') && run.closed('2026-10-24'))
+  assert.equal(run.closed('2026-10-27'), false)
+  await night('2026-12-26', gap, run.saved)
+  run = await night('2026-12-27', gap, run.saved)
+  assert.ok(run.closed('2026-10-27'), 'a la tercera noche el hueco queda cerrado')
+
+  // El portal sólo lista lo nuevo: corta, avisa cada noche y no cierra ningún día vacío, sábados incluidos.
+  const onlyRecent = (day: string) => day > '2026-10-29'
+  run = await night('2026-12-25', onlyRecent)
+  for (const at of ['2026-12-26', '2026-12-27', '2026-12-28']) {
+    run = await night(at, onlyRecent, run.saved)
+    assert.match(run.error!, /days in a row came back empty/)
+  }
+  assert.equal([...run.saved.values()].some(d => !d.listed && !d.open), false)
+
+  // Con todo al día el portal deja de listar: el domingo no se cierra. Se cierra cuando el lunes trae compras.
+  const upToDate = () => new Map([...run.saved.values()].filter(d => d.listed).map(d => [d._id, d] as const))
+  const known = upToDate()
+  for (const d of lastDays(400, new Date('2026-12-28T23:00:00Z'))) known.set(d, { _id: d, listed: 9, integrated: 1, attempts: 1, rejected: [], syncedAt: new Date() })
+  known.delete('2026-12-27')
+  run = await night('2026-12-28', () => false, new Map(known))
+  assert.match(run.error!, /came back empty/)
+  assert.equal(run.closed('2026-12-27'), false)
+  run = await night('2026-12-28', day => day <= '2026-12-25', new Map(known))
+  assert.equal(run.error, null)
+  assert.equal(run.closed('2026-12-27'), false)
+  run = await night('2026-12-29', day => day !== '2026-12-27', run.saved)
+  assert.equal(run.error, null)
+  assert.ok(run.closed('2026-12-27'))
+
+  // Un feriado por semana: 40 días vacíos sueltos quedan abiertos a la vez y no son un portal roto.
+  const holidays = (day: string) => new Date(day).getUTCDay() !== 3 || day > '2026-12-10'
+  run = await night('2026-12-25', holidays)
+  assert.equal(run.error, null)
+  assert.ok([...run.saved.values()].filter(d => d.open).length > 40)
+  await night('2026-12-26', holidays, run.saved)
+  run = await night('2026-12-27', holidays, run.saved)
+  assert.equal(run.error, null)
+  assert.equal([...run.saved.values()].some(d => d.open), false)
+
+  // El portal deja de listar lo nuevo un jueves: avisa al tercer día hábil y no cierra ningún día, ni el fin de semana.
+  const stopped = (day: string) => day < '2026-12-03'
+  const errors: (string | null)[] = []
+  run = await night('2026-12-03', stopped)
+  for (const at of ['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']) {
+    run = await night(at, stopped, run.saved)
+    errors.push(run.error)
+  }
+  assert.deepEqual(errors.slice(0, 4), [null, null, null, null])
+  for (const e of errors.slice(4)) assert.match(e!, /lists nothing since 2026-12-03/)
+  assert.equal([...run.saved.values()].some(d => d._id >= '2026-12-03' && !d.open), false)
+  // Cuando vuelve a listar, los días que sí tenían compras se cargan.
+  run = await night('2026-12-11', () => true, run.saved)
+  assert.equal(run.error, null)
+  assert.equal(run.saved.get('2026-12-04')!.listed, 1)
+  assert.equal([...run.saved.values()].some(d => d.open), false)
+}
+
 async function reader() {
   // Un portal que no contesta corta la corrida. Un 404 sí es una respuesta.
   let asked = 0
@@ -183,7 +262,7 @@ async function reader() {
   assert.deepEqual([cutShort.unanswered, cutShort.rejected, cutShort.stopped], [ids, [], false])
 }
 
-reader().then(() => {
+emptyDays().then(reader).then(() => {
   console.log('portal-release: OK')
   process.exit(0)
 }).catch((error) => {

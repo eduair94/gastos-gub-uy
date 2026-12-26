@@ -12,8 +12,9 @@
  *
  * ADJUDICACIONES (`--awards`). Recorre los días cerrados, del más nuevo al 1 de enero de 2026, y
  * saltea los que ya están en `portal_days`. `--limit` acota las fichas por corrida. Un día se marca
- * según src/jobs/portal/day-rules.ts: con sus compras guardadas y casi ninguna ficha ilegible. La lista de un día incluye las compras que
- * cambiaron ese día: por eso repasa una ficha guardada antes del cierre de ese día.
+ * según src/jobs/portal/day-rules.ts: con sus compras guardadas y casi ninguna ficha ilegible. Un día
+ * vacío sigue además la regla de syncAwards. La lista de un día incluye las compras que cambiaron ese
+ * día: por eso repasa una ficha guardada antes del cierre de ese día.
  *
  * RITMO. Un pedido por segundo. Corta si el portal deja de contestar o entrega varias fichas ilegibles
  * seguidas.
@@ -26,6 +27,7 @@
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { isIntegratedCompra, PORTAL_FIRST_DAY } from "../../shared/integrated-buyers";
 import { PortalDayModel, ReleaseModel } from "../../shared/models";
+import type { IPortalDay } from "../../shared/models/portal_day";
 import { sourceInstant } from "../../shared/utils/deadline";
 import { DatabaseService } from "../services/database-service";
 import { Logger } from "../services/logger-service";
@@ -41,8 +43,12 @@ const CALL_RECHECK_MS = 20 * 3_600_000;
 const STORE_BATCH = 50;
 /** Varias adjudicaciones ilegibles seguidas dicen que el portal cambió de forma. */
 const MAX_UNREADABLE_IN_A_ROW = 5;
-/** Varios días seguidos así cortan la corrida: el problema es el portal y no un día. */
-const MAX_BROKEN_DAYS_IN_A_ROW = 3;
+/** Varios días seguidos con fichas ilegibles cortan la corrida: el problema es el portal y no un día. */
+const MAX_UNREADABLE_DAYS_IN_A_ROW = 3;
+/** El hueco real más largo que se midió fue de siete días, del 23 al 29-10-2026. */
+const MAX_EMPTY_DAYS_IN_A_ROW = 14;
+/** Con tantos días hábiles vacíos hasta ayer la corrida falla. En Semana de Turismo puede pasar: se arregla sola. */
+const MAX_EMPTY_WEEKDAYS_UP_TO_YESTERDAY = 3;
 /** Con más llamados ilegibles que esto, el job tiene que avisar. */
 const MAX_REJECTED_SHARE = 0.2;
 
@@ -175,18 +181,83 @@ async function syncCalls(sync: PortalSync): Promise<void> {
   }
 }
 
-async function syncAwards(sync: PortalSync, limit: number, dryRun: boolean): Promise<void> {
-  const closedDays = lastDays(400).slice(1).filter((day) => day >= PORTAL_FIRST_DAY);
-  const read = new Map((await PortalDayModel.find().lean()).map((doc) => [doc._id, doc]));
-  const pendingDays = closedDays.filter((day) => !read.has(day) || !isDayDone(read.get(day)!));
+/** Dónde se anota qué días se leyeron. */
+export interface PortalDayStore {
+  all(): Promise<IPortalDay[]>;
+  save(day: IPortalDay): Promise<void>;
+}
+
+const mongoDays = (dryRun: boolean): PortalDayStore => ({
+  all: () => PortalDayModel.find().lean(),
+  save: async (day) => {
+    if (!dryRun) await PortalDayModel.replaceOne({ _id: day._id }, day, { upsert: true });
+  },
+});
+
+const dayBefore = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+const whyOpen = ({ _id: day, listed, integrated, attempts }: IPortalDay, rejected: number, unreachable: number) =>
+  whyDayStaysOpen({ day, listed, integrated, rejected, unreachable, attempts });
+
+/**
+ * WARNING: una lista vacía no dice sola que ese día no hubo compras. Un portal que dejó de contestar
+ * por fecha también la entrega vacía, y un día cerrado no se vuelve a leer. Por eso todo día vacío queda
+ * abierto hasta que un día más viejo trae compras en la misma corrida. Ahí se sabe que era un hueco.
+ * Un hueco que llega hasta ayer no se cierra: todavía puede ser el portal que dejó de listar lo nuevo.
+ */
+export async function syncAwards(sync: PortalSync, limit: number, days: PortalDayStore, now = new Date()): Promise<void> {
+  const closedDays = lastDays(400, now).slice(1).filter((day) => day >= PORTAL_FIRST_DAY);
+  const read = new Map((await days.all()).map((doc) => [doc._id, doc]));
+  const pendingDays = closedDays.filter((day) => !read.has(day) || !isDayDone(read.get(day)!, now));
   log(`${pendingDays.length} days to sync, limit ${limit}`);
 
-  let brokenInARow = 0;
+  const save = async (day: IPortalDay) => {
+    read.set(day._id, day);
+    await days.save(day);
+  };
+
+  const emptyUpToYesterday = (): string[] => {
+    const firstWithPurchases = closedDays.findIndex((day) => read.get(day)?.listed !== 0);
+    return firstWithPurchases < 0 ? closedDays : closedDays.slice(0, firstWithPurchases);
+  };
+
+  let empty: IPortalDay[] = [];
+  const confirmGap = async () => {
+    const unproven = new Set(emptyUpToYesterday());
+    for (const { open: _, ...day } of empty) if (!unproven.has(day._id) && !whyOpen(day, 0, 0)) await save(day);
+    empty = [];
+  };
+  /** Buscá hacia atrás un día con compras que confirme el hueco. Los días cerrados no están entre los pendientes. */
+  const probeOlderDays = async () => {
+    let older = empty.at(-1)?._id;
+    for (let inARow = empty.length; older && empty.length; inARow++) {
+      if (inARow >= MAX_EMPTY_DAYS_IN_A_ROW) {
+        throw new Error(`${inARow} days in a row came back empty: the portal changed`);
+      }
+      older = dayBefore(older);
+      if ((await sync.listing(awardsListing(older))).length) await confirmGap();
+    }
+  };
+
+  let unreadableInARow = 0;
   for (const day of pendingDays) {
     const budget = limit - sync.totals.fetched;
     if (budget <= 0) break;
     const previous = read.get(day);
+    const attempts = (previous?.open ? previous.attempts : 0) + 1;
     const listed = await sync.listing(awardsListing(day));
+    if (!listed.length) {
+      log(`${day}: 0 listed (stays open until an older day lists purchases)`);
+      // WARNING: contá días del calendario. Los feriados de tres meses juntos no son un portal roto.
+      if (empty.length && day !== dayBefore(empty.at(-1)!._id)) await probeOlderDays();
+      const doc: IPortalDay = { _id: day, listed: 0, integrated: 0, attempts, open: true, rejected: [], syncedAt: now };
+      await save(doc);
+      empty.push(doc);
+      if (empty.length >= MAX_EMPTY_DAYS_IN_A_ROW) await probeOlderDays();
+      continue;
+    }
+    await confirmGap();
+
     const pending = await sync.pending(listed, "adjudicacion", sourceInstant(`${day}T23:59:59Z`));
     // Las que ya fallaron van al final: cinco que nunca contestan cortan la corrida, y antes leé el resto.
     const failedBefore = new Set(previous?.rejected);
@@ -198,26 +269,27 @@ async function syncAwards(sync: PortalSync, limit: number, dryRun: boolean): Pro
       log(`${day}: ${listed.length} listed, ${pending.length} pending (limit reached)`);
       break;
     }
-    const attempts = (previous?.open ? previous.attempts : 0) + 1;
-    const integrated = listed.filter((e) => isIntegratedCompra(e.compraId)).length;
-    const why = stopped ? "unreadable pages in a row" : whyDayStaysOpen({
-      day, listed: listed.length, integrated, rejected: rejected.length, unreachable: unanswered.length, attempts,
-    });
+    const doc: IPortalDay = {
+      _id: day, listed: listed.length, integrated: listed.filter((e) => isIntegratedCompra(e.compraId)).length,
+      attempts, rejected: [...rejected, ...unanswered], syncedAt: new Date(),
+    };
+    const why = stopped ? "unreadable pages in a row" : whyOpen(doc, rejected.length, unanswered.length);
     log(`${day}: ${listed.length} listed, ${pending.length} pending${why ? ` (stays open: ${why})` : ""}`);
-    if (!dryRun) {
-      await PortalDayModel.replaceOne({ _id: day }, {
-        listed: listed.length, integrated, attempts, ...(why ? { open: true } : {}),
-        rejected: [...rejected, ...unanswered], syncedAt: new Date(),
-      }, { upsert: true });
-    }
+    await save(why ? { ...doc, open: true } : doc);
 
     // El intento ya quedó anotado: un día con fichas que nunca contestan se cierra a las tres noches.
     if (down) throw down;
 
-    brokenInARow = stopped || isEmptyWeekday(day, listed.length) ? brokenInARow + 1 : 0;
-    if (brokenInARow >= MAX_BROKEN_DAYS_IN_A_ROW) {
-      throw new Error(`${brokenInARow} days in a row came back empty or unreadable: the portal changed`);
+    unreadableInARow = stopped ? unreadableInARow + 1 : 0;
+    if (unreadableInARow >= MAX_UNREADABLE_DAYS_IN_A_ROW) {
+      throw new Error(`${unreadableInARow} days in a row came back unreadable: the portal changed`);
     }
+  }
+
+  await probeOlderDays();
+  const stalled = emptyUpToYesterday();
+  if (stalled.filter((day) => isEmptyWeekday(day, 0)).length >= MAX_EMPTY_WEEKDAYS_UP_TO_YESTERDAY) {
+    throw new Error(`the portal lists nothing since ${stalled.at(-1)}`);
   }
 }
 
@@ -234,7 +306,7 @@ async function main(): Promise<void> {
   if (args.includes("--calls")) await syncCalls(sync);
   if (args.includes("--awards")) {
     await sync.loadRates();
-    await syncAwards(sync, limit, dryRun);
+    await syncAwards(sync, limit, mongoDays(dryRun));
   }
 
   const { fetched, stored, notAwarded, unreachable, rejected } = sync.totals;
