@@ -166,6 +166,32 @@ function strongUyOwnership(name: string, url: string, identifies?: (word: string
 /** Below this, a "yes" from the judge does not count. */
 const MIN_CONFIDENCE = 0.5;
 
+/**
+ * A site can carry a brand or an acronym instead of the legal name: incosa.com.uy is INTERAMERICANA DE
+ * COMPUTOS, and edenred.com.uy is LUNCHEON TICKETS. Then the domain is the acronym, or the snippet says
+ * the whole name. That only earns a look by the judge.
+ */
+function namedElsewhere(name: string, hit: SearchHit): boolean {
+  // «incosa» is «inco» plus the legal form.
+  const label = domainLabel(hit.url);
+  if ([label, label.replace(/(?:srl|sas|sa)$/, "")].some((l) => nameMatchesSite(name, l))) return true;
+  const words = contentTokens(name);
+  const said = new Set(contentTokens(`${hit.title} ${hit.snippet}`));
+  return words.length >= 2 && words.every((w) => said.has(w));
+}
+
+/** On these hosts each owner has a page, not a domain: the path is part of the site. */
+const PATH_IS_SITE = /(^|\.)(gub\.uy|wixsite\.com|sites\.google\.com|github\.io)$/;
+
+/** The front page. Google often finds the terms or the privacy page. */
+function frontPage(url: string): string {
+  const { origin, pathname, search } = new URL(url);
+  return PATH_IS_SITE.test(hostOf(url)) || pathname + search === "/" ? url : `${origin}/`;
+}
+
+/** Candidates the judge sees per supplier. */
+const MAX_CANDIDATES = 8;
+
 export interface WebsiteVerifierDeps {
   judge: JudgeFn;
   /** Minimum judge confidence to accept a match. Default 0.5. */
@@ -187,8 +213,9 @@ export function createWebsiteVerifier(deps: WebsiteVerifierDeps) {
     const scored = hits
       .filter((h) => /^https?:\/\//i.test(h.url) && !isDirectoryUrl(h.url))
       .map((h) => ({ h, score: scoreWebsiteCandidate(input.name, h) }))
-      .filter((x) => x.score >= LOW_SCORE)
-      .sort((a, b) => b.score - a.score);
+      .filter((x) => x.score >= LOW_SCORE || namedElsewhere(input.name, x.h))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, MAX_CANDIDATES);
     if (!scored.length) return null;
 
     // Strong .uy ownership → accept without a judge call, preferring the CANONICAL
@@ -198,20 +225,20 @@ export function createWebsiteVerifier(deps: WebsiteVerifierDeps) {
     const strong = scored
       .filter((x) => strongUyOwnership(input.name, x.h.url, deps.identifies))
       .sort((a, b) => (domainLabel(a.h.url).length - domainLabel(b.h.url).length) || (b.score - a.score));
-    if (strong.length) return strong[0]!.h.url;
+    if (strong.length) return frontPage(strong[0]!.h.url);
 
     // Otherwise let the judge decide the plausible band (namesakes, generic TLDs).
     const pairs = scored.map((x, i) => ({
       i,
       name: input.name,
-      candidate: `${domainLabel(x.h.url)} (${hostOf(x.h.url)}) — ${x.h.title}`,
+      candidate: `${domainLabel(x.h.url)} (${hostOf(x.h.url)}) — ${x.h.title}${x.h.snippet ? ` | ${x.h.snippet.replace(/\s+/g, " ").slice(0, 200)}` : ""}`,
     }));
     const verdicts = await deps.judge(pairs);
     const accepted = scored
       .map((x, i) => ({ url: x.h.url, v: verdicts.get(i) }))
       .filter((x) => x.v && x.v.match && x.v.conf >= minConf)
       .sort((a, b) => (b.v!.conf) - (a.v!.conf));
-    return accepted.length ? accepted[0]!.url : null;
+    return accepted.length ? frontPage(accepted[0]!.url) : null;
   };
 }
 
@@ -224,8 +251,9 @@ export function createWebsiteVerifier(deps: WebsiteVerifierDeps) {
 // createGeminiJudge, so createWebsiteVerifier takes either.
 const WEBSITE_SYSTEM =
   "Sos un verificador de SITIOS WEB OFICIALES de empresas uruguayas. Te doy la razon social de un " +
-  "proveedor del Estado y un CANDIDATO (dominio + titulo de pagina). match=true SOLO si el candidato es el " +
-  "sitio web PROPIO y oficial de esa empresa (su dominio corporativo). match=false si es un directorio, " +
+  "proveedor del Estado y un CANDIDATO (dominio + titulo de pagina | resumen de la pagina). match=true SOLO si el candidato es el " +
+  "sitio web PROPIO y oficial de esa empresa (su dominio corporativo). El dominio puede llevar la marca o la " +
+  "sigla en vez de la razon social, si el resumen o la sigla muestran que es la misma empresa. match=false si es un directorio, " +
   "listado o portal de datos comerciales/aduaneros (dnb, emis, veritradecorp, guias de empresas), una red " +
   "social, un marketplace, una noticia, un organismo distinto, o cualquier pagina de un TERCERO que solo " +
   "menciona a la empresa. Ante la duda, match=false. Un veredicto por item, con su indice i.";

@@ -152,7 +152,7 @@ async function main() {
     assert.equal(calls.length, 1);
     assert.equal(await verify({ name: "GRAFICA MONTEVIDEO SA", rut: "1" }, [hit("Montevideo", "https://montevideo.gub.uy/")]), null);
     assert.equal(calls.length, 2, "un dominio del Estado nunca se acepta sin juez");
-    assert.equal(await verify({ name: "SALHON S A", rut: "1" }, [hit("Salhon", "https://www.salhon.com.uy/contacto")]), "https://www.salhon.com.uy/contacto");
+    assert.equal(await verify({ name: "SALHON S A", rut: "1" }, [hit("Salhon", "https://www.salhon.com.uy/contacto")]), "https://www.salhon.com.uy/");
     assert.equal(calls.length, 2, "el dominio que dice el nombre completo no gasta juez");
     assert.equal(await verify({ name: "VALGO URUGUAY S.A.", rut: "1" }, [hit("Valgo", "https://valgo.uy/")]), "https://valgo.uy/");
     assert.equal(calls.length, 2);
@@ -194,6 +194,28 @@ async function main() {
     const verify = createWebsiteVerifier({ judge: fn, identifies });
     assert.equal(await verify({ name: "SERVICIOS INTEGRALES S.R.L.", rut: "1" }, [hit("Servicios", "https://serviciosintegrales.com.uy/")]), null);
     assert.equal(calls.length, 1);
+  }
+
+  // La marca o la sigla: el juez ve el candidato, con el resumen. Una noticia sin el nombre completo no llega.
+  {
+    const { fn, calls } = recordingJudge({ 0: { match: true, conf: 0.9 } });
+    const verify = createWebsiteVerifier({ judge: fn });
+    const input = { name: "INTERAMERICANA DE COMPUTOS S A", rut: "1" };
+    assert.equal(await verify(input, [hit("InCoSA", "https://www.incosa.com.uy/quienes-somos")]), "https://www.incosa.com.uy/");
+    const said = { url: "https://edenred.com.uy/terminos", title: "Términos", snippet: "Luncheon  Tickets S.A. es titular" };
+    assert.equal(await verify({ name: "LUNCHEON TICKETS S A", rut: "1" }, [said]), "https://edenred.com.uy/");
+    assert.ok(calls[1]![0]!.candidate.endsWith("Términos | Luncheon Tickets S.A. es titular"));
+    assert.equal(await verify(input, [{ url: "https://diario.uy/x", title: "Una noticia", snippet: "Una empresa interamericana" }]), null);
+    assert.equal(calls.length, 2);
+  }
+
+  // Se guarda la portada. En un dominio compartido, la ruta es parte del sitio.
+  {
+    const { fn } = recordingJudge({ 0: { match: true, conf: 0.9 } });
+    const site = (url: string) => createWebsiteVerifier({ judge: fn })({ name: "MACABOTTA SAS", rut: "1" }, [hit("Macabotta", url)]);
+    assert.equal(await site("https://www.macabotta.com/terminos?x=1"), "https://www.macabotta.com/");
+    assert.equal(await site("https://maca.wixsite.com/macabotta"), "https://maca.wixsite.com/macabotta");
+    assert.equal(await site("https://www.gub.uy/macabotta/institucional"), "https://www.gub.uy/macabotta/institucional");
   }
 
   // Un gremio que le vende al Estado conserva su sitio.
