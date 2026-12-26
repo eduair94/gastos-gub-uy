@@ -39,7 +39,7 @@ Cada contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 - [Organismos compradores](${site}/buyers): directorio de organismos públicos con gasto total, proveedores y contratos.
 - [Proveedores del Estado](${site}/suppliers): directorio de empresas que le cobran al Estado uruguayo.
 - [Qué compra el Estado](${site}/products): catálogo de artículos y servicios comprados, por código de clasificación SICE.
-- [Llamados abiertos](${site}/llamados): licitaciones con plazo de recepción vigente.
+- [Llamados abiertos](${site}/llamados): licitaciones con plazo de recepción vigente. Cada ficha muestra los documentos y, cuando hay datos, los precios de compras anteriores y un resumen de los requisitos del pliego hecho con IA.
 - [Contactos de proveedores](${site}/proveedores/contactos) y [contactos de organismos](${site}/contactos).
 
 ## Direcciones directas

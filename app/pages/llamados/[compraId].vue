@@ -48,8 +48,8 @@ const call = computed<OpenCall>(() => data.value?.data ?? ({} as OpenCall))
  * real 404 (or an OK answer carrying no call) counts as gone; a transient
  * failure must never noindex a live call.
  */
-const errStatus = computed<number>(() => fetchErrorStatus(error.value))
-const notFound = computed(() => errStatus.value === 404 || (!error.value && !data.value?.data))
+throwIfTransientFetchError(error.value)
+const notFound = computed(() => fetchErrorStatus(error.value) === 404 || (!error.value && !data.value?.data))
 
 if (import.meta.server && notFound.value) {
   setResponseStatus(useRequestEvent()!, 404)
@@ -347,12 +347,10 @@ function docHref(d: { url?: string }): string {
 
           <CallRecentAwards :recent="(recentAwards as any)" />
 
-          <ClientOnly>
-            <PliegoSummary
-              :compra-id="compraId"
-              :has-benchmarks="benchmarks.length > 0"
-            />
-          </ClientOnly>
+          <PliegoSummary
+            :compra-id="compraId"
+            :has-benchmarks="benchmarks.length > 0"
+          />
 
           <CallBenchmarks :benchmarks="(benchmarks as any)" />
         </div>

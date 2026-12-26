@@ -45,7 +45,8 @@ const streamingModel = ref('')
 let pollPromise: Promise<void> | null = null
 let disposed = false
 
-const { data } = await useFetch<SummaryResponse>(() => `/api/open-calls/${props.compraId}/summary`)
+// Va en el HTML del servidor: es el único texto propio de la ficha, y un buscador no ejecuta el resto.
+const { data, error, refresh } = await useFetch<SummaryResponse>(() => `/api/open-calls/${props.compraId}/summary`)
 
 function applyResponse(res: SummaryResponse | null | undefined) {
   if (!res?.data) return
@@ -94,7 +95,12 @@ function pollSummary(): Promise<void> {
   return pollPromise
 }
 
-onMounted(() => {
+onMounted(async () => {
+  // Si el servidor no pudo leer el resumen, el navegador lo pide una vez más.
+  if (error.value) {
+    await refresh()
+    applyResponse(data.value)
+  }
   if (generating.value) void pollSummary()
 })
 

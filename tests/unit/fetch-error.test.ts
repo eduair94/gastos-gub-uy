@@ -58,10 +58,16 @@ assert.equal(thrownStatus(() => throwDetailFetchError(null, true, 'x')), null, '
 const PAGES = join(__dirname, '../../app/pages')
 const noindexOnMissing = globSync('**/*.vue', { cwd: PAGES })
   .map(file => ({ file, source: readFileSync(join(PAGES, file), 'utf8') }))
-  .filter(({ source }) => /^\s*noindex: !\w+\.value/m.test(source))
-assert.ok(noindexOnMissing.length >= 2, 'el patrón encuentra las páginas de casos y de temas')
+  .filter(({ source }) => /^\s*noindex: (?:!\w+|notFound)\.value/m.test(source))
+assert.ok(noindexOnMissing.length >= 9, 'el patrón encuentra las fichas de casos, temas, llamados, años, curros y recopilatorios')
 for (const { file, source } of noindexOnMissing) {
-  assert.match(source, /^throwIfTransientFetchError\(error\.value\)$/m, `${file}: una falla transitoria la saca de Google`)
+  // La ficha de artículo muestra su propio panel de «probá de nuevo» y contesta 503.
+  assert.match(source, /^throwIfTransientFetchError\(\w*[eE]rror\.value\)$|loadError\.value\) setResponseStatus\(event, 503\)/m, `${file}: una falla transitoria la saca de Google`)
 }
+
+// El resumen del pliego sale en el HTML. Dentro de <ClientOnly> ningún buscador lo leía.
+const callPage = readFileSync(join(PAGES, 'llamados/[compraId].vue'), 'utf8')
+assert.match(callPage, /<PliegoSummary/)
+assert.doesNotMatch(callPage, /<ClientOnly>\s*<PliegoSummary/, 'el resumen del pliego va en el HTML del servidor')
 
 console.log('fetch-error.test OK')
