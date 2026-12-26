@@ -421,6 +421,12 @@ async function main() {
   await reviewOverdue(v.deps);
   check("con un mes sin leer el buzón, pregunta", kinds(v) === "due" && !v.rows[0]!.noteAfter, v.rows[0]);
 
+  v = await inTerm();
+  v.inbox = mail("2027-02-14T12:00:00Z");
+  v.clock = new Date(MONDAY);
+  await reviewOverdue(v.deps);
+  check("un mensaje no tapa los días sin leer el buzón", kinds(v) === "due" && v.notices[0]!.text.includes("llegó un mensaje") && v.notices[0]!.text.includes("más de 20 días"), v.notices);
+
   console.log("🧪 después de publicar");
   const publishedWorld = async () => {
     const x = await overdueWorld();

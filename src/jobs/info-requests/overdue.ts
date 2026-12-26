@@ -21,9 +21,15 @@ const UNREAD_MS = 48 * HOUR_MS;
 const UNREADABLE = "no pude revisar tu Gmail";
 const GAP = "pasé más de 20 días sin poder leer tu Gmail y pudo borrarse una respuesta";
 const dayOf = (at: Date): string => uruguayClock(at).day.split("-").reverse().join("/");
-function mailReason(messages: SeenMail[]): string {
+function describeMail(messages: SeenMail[]): string {
   const list = messages.map(m => `${m.from} el ${dayOf(m.at)}${m.hidden ? " (en spam o papelera)" : ""}`).join("; ");
   return messages.length === 1 ? `llegó un mensaje de ${list}` : `llegaron ${messages.length} mensajes: ${list}`;
+}
+
+/** Lo que el buzón deja sin resolver. Un mensaje no tapa los días sin lectura: el dueño ve las dos cosas. */
+function mailDoubt(r: StoredRequest): string | null {
+  const pending = pendingMail(r);
+  return [...(pending.length ? [describeMail(pending)] : []), ...(r.mailGap ? [GAP] : [])].join(". Además, ") || null;
 }
 
 /** Hay un mensaje sin decidir que el dueño todavía no conoce. */
@@ -65,10 +71,9 @@ async function openPurchases(d: Deps): Promise<(r: StoredRequest) => RequestPurc
 const itemsOf = (purchases: RequestPurchase[] = []): string => purchases.flatMap(p => p.items.map(i => i.anomalyId)).sort().join();
 
 function doubt(r: StoredRequest, readable: boolean, open: RequestPurchase[]): string | null {
-  const pending = pendingMail(r);
-  if (pending.length) return mailReason(pending);
+  const mail = mailDoubt(r);
+  if (mail) return mail;
   if (!readable) return UNREADABLE;
-  if (r.mailGap) return GAP;
   return open.length ? null : "las compras ya no cumplen el filtro de precio";
 }
 
@@ -139,14 +144,14 @@ export async function watchMail(d: Deps): Promise<number> {
     const { r } = mail;
     if (hasNewMail(r)) {
       found++;
-      const pending = pendingMail(r);
-      if (await mustNotify(d, "mail", { ...r, overdueReason: mailReason(pending) }, lost)) await save(d, r, { mailNotifiedAt: pending.at(-1)!.at });
+      const patch: RequestPatch = { mailNotifiedAt: pendingMail(r).at(-1)!.at, ...(r.mailGap ? { mailWarned: "gap" } : {}) };
+      if (await mustNotify(d, "mail", { ...r, overdueReason: mailDoubt(r)! }, lost)) await save(d, r, patch);
     }
     else if (r.status === "overdue") {
       const blind = !mail.readable && d.now().getTime() - (r.mailCheckedAt ?? r.noteAt!).getTime() > UNREAD_MS;
       const problem = r.mailGap ? "gap" : blind ? "unread" : undefined;
       if (!problem || r.mailWarned === problem) continue;
-      if (await mustNotify(d, "mail", { ...r, overdueReason: problem === "gap" ? GAP : UNREADABLE }, lost)) await save(d, r, { mailWarned: problem });
+      if (await mustNotify(d, "mail", { ...r, overdueReason: mailDoubt(r) ?? UNREADABLE }, lost)) await save(d, r, { mailWarned: problem });
     }
   }
   failIfLost(lost);
