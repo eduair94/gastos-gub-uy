@@ -114,7 +114,7 @@ useSeo(() => ({
         class="inv-prose"
         lang="es"
       >
-        <ul>
+        <ul class="sr__list">
           <li
             v-for="document in note.asked"
             :key="document"
@@ -126,15 +126,14 @@ useSeo(() => ({
     </InvSection>
 
     <InvSection :title="t('overdueNote.law')">
+      <InvFinding
+        v-for="l in note.law"
+        :key="l.cite"
+        lang="es"
+        :kicker="l.cite"
+        :law="`«${l.quote}»`"
+      />
       <div class="inv-prose">
-        <blockquote
-          v-for="l in note.law"
-          :key="l.cite"
-          lang="es"
-        >
-          <p>«{{ l.quote }}»</p>
-          <footer>{{ l.cite }}</footer>
-        </blockquote>
         <p>
           <a
             :href="LAW_URL"
@@ -167,5 +166,7 @@ useSeo(() => ({
 <style scoped>
 .sr__purchase { overflow-wrap: anywhere; }
 .sr__purchase + .sr__purchase { margin-top: var(--s-6); }
+.sr__purchase h3 { margin-bottom: var(--s-2); }
+.sr__list { padding-left: var(--s-5); }
 .sr__links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
 </style>

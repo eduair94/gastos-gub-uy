@@ -23,7 +23,7 @@ const input = (extra: Partial<OverdueNoteInput> = {}): OverdueNoteInput => ({
 
 console.log("🧪 nota sin respuesta");
 const note = buildOverdueNote(input());
-const text = noteText(note);
+const text = noteText(note).replaceAll("\u00A0", " ");
 check("el título dice el problema", note.title === "ASSE no respondió un pedido de información pública", note.title);
 check("dice cuándo se pidió, cuándo venció y hasta cuándo se miró", ["28 de diciembre de 2026", "27 de enero de 2027", "29 de enero de 2027"].every(d => note.lead.includes(d)), note.lead);
 check("da el precio, la diferencia y la ficha oficial", ["$ 1.234,50", "$ 123.457", "https://oficial.test/7"].every(x => text.includes(x)), text);

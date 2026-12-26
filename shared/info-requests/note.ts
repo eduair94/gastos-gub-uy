@@ -63,7 +63,7 @@ const REPLIES: Partial<Record<RequestStatus, { title: string; verb: string }>> =
 const longDate = (at: Date, timeZone = "America/Montevideo"): string =>
   new Intl.DateTimeFormat("es-UY", { day: "numeric", month: "long", year: "numeric", timeZone }).format(at);
 
-const pesos = (amount: number): string => `$ ${new Intl.NumberFormat("es-UY", { maximumFractionDigits: 0 }).format(amount)}`;
+const pesos = (amount: number): string => `$\u00A0${new Intl.NumberFormat("es-UY", { maximumFractionDigits: 0 }).format(amount)}`;
 
 export function buildOverdueNote(n: OverdueNoteInput): OverdueNote {
   const one = n.purchases.length === 1;
@@ -73,7 +73,7 @@ export function buildOverdueNote(n: OverdueNoteInput): OverdueNote {
     update: reply ? `Actualización: ${n.authorityName} ${reply.verb}. Lo registramos el ${longDate(n.repliedAt ?? n.noteAt)}. El resto del texto es el de la publicación original.` : null,
     lead: [
       `El Estado publicó ${one ? "una compra con un precio muy superior al habitual y no explicó" : `${n.purchases.length} compras con precios muy superiores a los habituales y no explicó`} por qué.`,
-      `El ${longDate(n.sentAt)} le pedimos los documentos a ${n.authorityName}.`,
+      `El ${longDate(n.sentAt)} pedimos los documentos.`,
       `El plazo legal${n.extended ? ", con su prórroga," : ""} venció el ${longDate(new Date(`${n.dueAt}T00:00:00Z`), "UTC")}.`,
       `Al ${longDate(n.noteAt)} no recibimos respuesta.`,
     ].join(" "),
