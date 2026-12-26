@@ -33,8 +33,9 @@ export default defineEventHandler(async (event) => {
 
     if (!suppliers || suppliers.length === 0) {
       throw createError({
-        statusCode: 404,
-        statusMessage: 'No pre-calculated supplier data found. Please run the pre-calculation script first.',
+        // Un año sin datos es un 404. Sin año, falta el cálculo entero: es una falla y Sentry la recibe.
+        statusCode: year ? 404 : 500,
+        statusMessage: year ? `No data for ${year}` : 'No pre-calculated supplier data found. Please run the pre-calculation script first.',
       })
     }
 
@@ -72,6 +73,7 @@ export default defineEventHandler(async (event) => {
     }
   }
   catch (error) {
+    if ((error as { statusCode?: number }).statusCode === 404) throw error
     console.error('Error fetching top suppliers:', error)
     throw createError({
       statusCode: 500,
