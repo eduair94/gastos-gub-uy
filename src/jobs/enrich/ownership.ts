@@ -39,7 +39,9 @@ const OFFICE = new Set(["direccion", "general", "nacional", "departamental", "se
 const SUFFIX = /\.(?:com|org|net|gub|gov|edu|mil|uy|info|ar|br|es|cl|co|io|biz|site|online)(?=[./]|$)/g;
 
 /** En estos dominios cada dueño tiene una página: lo identifica la ruta, no el dominio. */
-const SHARED_PLATFORM = /^(?:gub\.uy|(?:[a-z-]+\.)?(?:facebook|instagram|linkedin)\.com|fb\.(?:com|me)|wa\.(?:me|link)|linktr\.ee|sites\.google\.com)$/;
+const SHARED_PLATFORM = /^(?:gub\.uy|about\.me|[a-z0-9-]+\.wixsite\.com|(?:[a-z-]+\.)?(?:facebook|instagram|linkedin)\.com|fb\.(?:com|me)|wa\.(?:me|link)|linktr\.ee|sites\.google\.com)$/;
+
+export const isSharedPlatform = (host: string): boolean => SHARED_PLATFORM.test(host.toLowerCase().replace(/^www\./, ""));
 
 /** El sitio de una dirección: el dominio, o el dominio con su ruta en una plataforma compartida. */
 export function siteOf(url: string | null | undefined): string | null {

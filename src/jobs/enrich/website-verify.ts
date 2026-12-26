@@ -17,8 +17,8 @@
 import type { SearchHit } from "./resolvers/web-search";
 import type { JudgeFn, MatchPair, MatchVerdict } from "./match-judge";
 import type { WebsiteSource } from "../../../shared/models/supplier_contacts";
-import { scoreMatch, contentTokens, LOW_SCORE } from "./match-score";
-import { nameMatchesSite } from "./ownership";
+import { scoreMatch, contentTokens, normalizeCompanyName, LOW_SCORE } from "./match-score";
+import { isSharedPlatform, nameMatchesSite } from "./ownership";
 import { type GeminiSchema } from "../ai/gemini-client";
 import { callStructured } from "../../../shared/ai/structured";
 
@@ -180,17 +180,17 @@ function namedElsewhere(name: string, hit: SearchHit): boolean {
   return words.length >= 2 && words.every((w) => said.has(w));
 }
 
-/** On these hosts each owner has a page, not a domain: the path is part of the site. */
-const PATH_IS_SITE = /(^|\.)(gub\.uy|wixsite\.com|sites\.google\.com|github\.io)$/;
-
-/** The front page. Google often finds the terms or the privacy page. */
-function frontPage(url: string): string {
+/**
+ * The front page: Google often finds the terms or the privacy page. The path stays when it says who the
+ * owner is: on a shared platform, on a State site, or inside a group's site («grupo.uy/macabotta»).
+ */
+function frontPage(name: string, url: string): string {
+  const host = hostOf(url);
   const { origin, pathname, search } = new URL(url);
-  return PATH_IS_SITE.test(hostOf(url)) || pathname + search === "/" ? url : `${origin}/`;
+  const first = normalizeCompanyName(pathname.split("/")[1] ?? "").replace(/ /g, "");
+  const owned = !nameTokenInDomain(name, domainLabel(url), 4) && contentTokens(name).some((t) => t.length >= 4 && first.includes(t));
+  return isSharedPlatform(host) || /\.gub\.uy$/.test(host) || owned || pathname + search === "/" ? url : `${origin}/`;
 }
-
-/** Candidates the judge sees per supplier. */
-const MAX_CANDIDATES = 8;
 
 export interface WebsiteVerifierDeps {
   judge: JudgeFn;
@@ -214,8 +214,7 @@ export function createWebsiteVerifier(deps: WebsiteVerifierDeps) {
       .filter((h) => /^https?:\/\//i.test(h.url) && !isDirectoryUrl(h.url))
       .map((h) => ({ h, score: scoreWebsiteCandidate(input.name, h) }))
       .filter((x) => x.score >= LOW_SCORE || namedElsewhere(input.name, x.h))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, MAX_CANDIDATES);
+      .sort((a, b) => b.score - a.score);
     if (!scored.length) return null;
 
     // Strong .uy ownership → accept without a judge call, preferring the CANONICAL
@@ -225,7 +224,7 @@ export function createWebsiteVerifier(deps: WebsiteVerifierDeps) {
     const strong = scored
       .filter((x) => strongUyOwnership(input.name, x.h.url, deps.identifies))
       .sort((a, b) => (domainLabel(a.h.url).length - domainLabel(b.h.url).length) || (b.score - a.score));
-    if (strong.length) return frontPage(strong[0]!.h.url);
+    if (strong.length) return frontPage(input.name, strong[0]!.h.url);
 
     // Otherwise let the judge decide the plausible band (namesakes, generic TLDs).
     const pairs = scored.map((x, i) => ({
@@ -238,7 +237,7 @@ export function createWebsiteVerifier(deps: WebsiteVerifierDeps) {
       .map((x, i) => ({ url: x.h.url, v: verdicts.get(i) }))
       .filter((x) => x.v && x.v.match && x.v.conf >= minConf)
       .sort((a, b) => (b.v!.conf) - (a.v!.conf));
-    return accepted.length ? frontPage(accepted[0]!.url) : null;
+    return accepted.length ? frontPage(input.name, accepted[0]!.url) : null;
   };
 }
 

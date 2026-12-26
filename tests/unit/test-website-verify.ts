@@ -209,11 +209,22 @@ async function main() {
     assert.equal(calls.length, 2);
   }
 
+  // Muchas páginas ajenas con el nombre en el título no tapan al sitio propio.
+  {
+    const listed = (n: number, title: string) => Array.from({ length: n }, (_, i) => hit(title, `https://listado${i}.com/x`));
+    const verify = (real: string) => createWebsiteVerifier({ judge: async pairs => new Map(pairs.map(p => [p.i, { i: p.i, match: p.candidate.startsWith(real), conf: 0.9 }])) });
+    assert.equal(await verify("-")({ name: "ACME CONSTRUCCIONES SA", rut: "1" },
+      [...listed(9, "Acme Construcciones"), hit("Inicio", "https://acmeconstrucciones.com.uy/")]), "https://acmeconstrucciones.com.uy/");
+    assert.equal(await verify("edenred")({ name: "LUNCHEON TICKETS S A", rut: "1" },
+      [...listed(9, "Luncheon Tickets"), { url: "https://edenred.com.uy/", title: "Edenred", snippet: "Luncheon Tickets S.A." }]), "https://edenred.com.uy/");
+  }
+
   // Se guarda la portada. En un dominio compartido, la ruta es parte del sitio.
   {
     const { fn } = recordingJudge({ 0: { match: true, conf: 0.9 } });
     const site = (url: string) => createWebsiteVerifier({ judge: fn })({ name: "MACABOTTA SAS", rut: "1" }, [hit("Macabotta", url)]);
     assert.equal(await site("https://www.macabotta.com/terminos?x=1"), "https://www.macabotta.com/");
+    for (const kept of ["https://linktr.ee/macabotta", "https://about.me/macabotta", "https://grupoandes.com.uy/macabotta/contacto"]) assert.equal(await site(kept), kept);
     assert.equal(await site("https://maca.wixsite.com/macabotta"), "https://maca.wixsite.com/macabotta");
     assert.equal(await site("https://www.gub.uy/macabotta/institucional"), "https://www.gub.uy/macabotta/institucional");
   }
