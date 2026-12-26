@@ -83,6 +83,29 @@ async function main() {
   check("el control de enlaces distingue la firma del pedido", good !== null && isSignedLink(createLinkToken("000000000000000000000000:cancel", SECRET, 60, now), SECRET, now) && !isSignedLink(token("cancel", "otra"), SECRET, now));
   check("un rebote queda para corregir", (await world("sent", { dueAt: "2027-02-12" }).act("bounced")).status === "failed");
 
+  console.log("🧪 enlaces de la nota");
+  const early = await world("sent", { dueAt: "2027-02-15" }).act("hold");
+  check("no hay nota que frenar antes del vencimiento", !early.ok);
+  const planned = world("sent", { dueAt: "2027-02-12", noteAfter: now });
+  const held = await planned.act("hold");
+  check("frena la nota y el pedido sigue enviado", held.ok && held.status === "sent" && planned.w.row.noteHeldAt?.getTime() === now.getTime(), planned.w.row);
+  check("frenarla dos veces no es un error", (await planned.act("hold")).ok && planned.w.writes === 1);
+  await planned.act("overdue");
+  check("el dueño puede publicarla después", planned.w.row.status === "overdue" && planned.w.row.noteAt?.getTime() === now.getTime() && !planned.w.row.noteHeldAt, planned.w.row);
+  const out = world("overdue", { dueAt: "2027-02-12", noteAt: now });
+  check("retira una nota publicada", (await out.act("hold")).ok && !!out.w.row.noteHeldAt && out.w.row.status === "overdue");
+  const crossed = world("sent", { dueAt: "2027-02-12", noteAfter: now });
+  crossed.w.beforeWrite = () => { crossed.w.row.status = "overdue"; crossed.w.row.noteAt = now; crossed.w.beforeWrite = () => {}; };
+  check("si salió en el mismo segundo, la retira", (await crossed.act("hold")).ok && !!crossed.w.row.noteHeldAt, crossed.w.row);
+  const lateReply = world("overdue", { dueAt: "2027-02-12", noteAt: new Date("2027-02-13T15:00:00Z"), replyNoticeAt: now });
+  await lateReply.act("overdue");
+  check("si el mensaje no era una respuesta, la nota sigue", !lateReply.w.row.replyNoticeAt && lateReply.w.row.noReplyAt?.getTime() === now.getTime() && lateReply.w.row.noteAt?.toISOString() === "2027-02-13T15:00:00.000Z", lateReply.w.row);
+  await lateReply.act("answered");
+  check("la respuesta guarda su fecha", lateReply.w.row.repliedAt?.getTime() === now.getTime());
+  const longer = world("overdue", { dueAt: "2027-02-12", noteAt: now, noteAfter: now });
+  await longer.act("extended");
+  check("una prórroga baja la nota", longer.w.row.status === "sent" && !longer.w.row.noteAt && !longer.w.row.noteAfter, longer.w.row);
+
   const view = await describeOwnerAction(world("sent", { dueAt: "2027-02-12" }).store, token("cancel"), SECRET, now);
   check("la página sabe que ya no se puede", view?.allowed === false && view.status === "sent" && view.authorityName === "OSE", view);
   check("la vista no muestra ni el texto ni la dirección", !/CUERPO|a@b/.test(JSON.stringify(view)));

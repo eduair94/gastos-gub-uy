@@ -139,6 +139,7 @@
     "express-rate-limit": "^8.7.6",
     "express-validator": "^7.3.2",
     "helmet": "^9.0.0",
+    "imapflow": "^2.15.2",
     "mongodb": "~7.9.0",
     "mongoose": "^9.13.6",
     "mongoose-aggregate-paginate-v2": "^1.1.5",

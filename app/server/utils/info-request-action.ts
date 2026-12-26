@@ -20,8 +20,8 @@ export const infoRequestActionStore: ActionStore = {
   update: updateInfoRequest,
 }
 
-/** El estado que deja cada acción. La prórroga no cambia el estado: la marca `extendedAt`. */
-const RESULT: Record<Exclude<OwnerAction, 'extended'>, RequestStatus> = {
+/** El estado que deja cada acción. La prórroga y el freno de la nota se reconocen por su fecha. */
+const RESULT: Record<Exclude<OwnerAction, 'extended' | 'hold'>, RequestStatus> = {
   cancel: 'cancelled',
   answered: 'answered',
   denied: 'denied',
@@ -44,23 +44,33 @@ export function isSignedLink(token: string, secret: string, now: Date = new Date
 }
 
 function isDone(r: IInfoRequest, action: OwnerAction): boolean {
-  return action === 'extended' ? !!r.extendedAt : r.status === RESULT[action]
+  if (action === 'extended') return !!r.extendedAt
+  if (action === 'hold') return !!r.noteHeldAt
+  // Confirmar otra vez el vencido devuelve una nota retirada, o descarta un mensaje que no era respuesta.
+  if (action === 'overdue' && (r.noteHeldAt || r.replyNoticeAt)) return false
+  return r.status === RESULT[action]
 }
 
 function target(r: IInfoRequest, action: OwnerAction, now: Date): RequestStatus | null {
-  if (action === 'overdue' && !(r.dueAt && r.dueAt < uruguayClock(now).day)) return null
+  if ((action === 'overdue' || action === 'hold') && !(r.dueAt && r.dueAt < uruguayClock(now).day)) return null
   return nextStatus(r.status, action)
 }
+
+/** Una prórroga abre otro plazo: la nota anterior deja de valer. */
+const NO_NOTE = { noteAfter: undefined, notePurchases: undefined, noteAt: undefined, noteHeldAt: undefined, noReplyAt: undefined, replyNoticeAt: undefined } satisfies Partial<IInfoRequest>
 
 function changes(r: IInfoRequest, action: OwnerAction, now: Date): Partial<IInfoRequest> {
   if (action === 'extended') {
     const from = r.dueAt ?? uruguayClock(now).day
-    return { dueAt: addBusinessDays(from, REQUEST_DAYS), extendedAt: now, overdueNoticeAt: undefined }
+    return { dueAt: addBusinessDays(from, REQUEST_DAYS), extendedAt: now, overdueNoticeAt: undefined, overdueReason: undefined, ...NO_NOTE }
   }
   if (action === 'delivered') {
     const sentAt = r.sendingAt ?? now
     return { sentAt, dueAt: addBusinessDays(uruguayClock(sentAt).day, REQUEST_DAYS), lastError: undefined }
   }
+  if (action === 'overdue') return { noteAt: r.noteAt ?? now, noReplyAt: now, noteHeldAt: undefined, replyNoticeAt: undefined }
+  if (action === 'hold') return { noteHeldAt: now }
+  if (action === 'answered' || action === 'denied' || action === 'redirected') return { repliedAt: r.repliedAt ?? now }
   return action === 'bounced' ? { lastError: 'el dueño marcó que el correo no llegó' } : {}
 }
 
@@ -76,6 +86,8 @@ export async function applyOwnerAction(store: ActionStore, token: string, secret
 
   // Otro escribió en el medio: el job tomó el pedido, o el dueño hizo clic dos veces.
   const current = await store.find(link.id)
+  // El job publicó la nota mientras el dueño la frenaba: la retira.
+  if (link.action === 'hold' && current && current.status !== request.status) return applyOwnerAction(store, token, secret, now)
   return { ok: !!current && isDone(current, link.action), status: current?.status ?? null }
 }
 

@@ -20,11 +20,13 @@ import { buildAnomalyRequest } from "../../shared/info-request";
 import { REQUEST_AUTHORITIES } from "../../shared/info-requests/authorities";
 import { InfoRequestModel } from "../../shared/models/info_request";
 import { createMailer } from "../services/mailer";
+import { createOwnerMailbox } from "../services/owner-mailbox";
 import { createOwnerMailer, ownerIdentityFromEnv, signLetter } from "../services/owner-mailer";
 import { appBaseUrl } from "./alerts/dispatch";
 import { collectCandidates } from "./info-requests/collect";
 import { renderNotice } from "./info-requests/notices";
-import { closeStale, type Deps, notifyPending, planToday, releasePatch, remindOverdue, retryNotices, selectRequests, sendDue } from "./info-requests/run";
+import { closeStale, type Deps, notifyPending, planToday, releasePatch, retryNotices, selectRequests, sendDue } from "./info-requests/run";
+import { reviewOverdue, watchReplies } from "./info-requests/overdue";
 import { infoRequestStore } from "./info-requests/store";
 
 /** Más que el plazo con su prórroga: el enlace del aviso sirve hasta el final. */
@@ -41,8 +43,9 @@ function owner() {
   const missing = REQUIRED.filter(name => !process.env[name]?.trim());
   const identity = ownerIdentityFromEnv(process.env);
   const letters = createOwnerMailer(process.env);
-  if (missing.length || !identity || !letters) throw new Error(`falta configurar: ${missing.join(", ")}`);
-  return { identity, letters, email: process.env.INFO_REQUESTS_NOTICE_EMAIL!, secret: process.env.INFO_REQUESTS_LINK_SECRET! };
+  const mailbox = createOwnerMailbox(process.env);
+  if (missing.length || !identity || !letters || !mailbox) throw new Error(`falta configurar: ${missing.join(", ")}`);
+  return { identity, letters, mailbox, email: process.env.INFO_REQUESTS_NOTICE_EMAIL!, secret: process.env.INFO_REQUESTS_LINK_SECRET! };
 }
 
 /** Pregunta al sitio real si acepta un enlace firmado acá. El pedido no existe: sólo prueba la firma. */
@@ -58,13 +61,14 @@ async function linksWork(secret: string): Promise<boolean> {
 }
 
 function realDeps(): Deps {
-  const { identity, letters, email, secret } = owner();
+  const { identity, letters, mailbox, email, secret } = owner();
   const mailer = createMailer();
   return {
     now: () => new Date(),
     authorities: REQUEST_AUTHORITIES,
     identity,
     letters,
+    mailbox,
     store: infoRequestStore,
     collect: () => collectCandidates(new Date()),
     linksWork: () => linksWork(secret),
@@ -91,20 +95,28 @@ async function dryRun(): Promise<void> {
 }
 
 async function testToOwner(): Promise<void> {
-  const { identity, letters, email, secret } = owner();
+  const { identity, letters, mailbox, email, secret } = owner();
   const letter = buildAnomalyRequest("Organismo de prueba", [{
     compraId: "0000000", releaseId: "prueba", organism: "Unidad de prueba", suppliers: ["PROVEEDOR DE PRUEBA"],
     officialUrl: "https://www.comprasestatales.gub.uy/", excessUyu: 0,
     items: [{ anomalyId: "prueba", description: "ARTÍCULO DE PRUEBA", unitPrice: 100, currency: "UYU" }],
   }]);
+  const messageId = `<prueba-${Date.now()}@conlatuya.checkleaked.cc>`;
   const result = await letters.send({
     to: email, subject: `[PRUEBA] ${letter.title}`, text: signLetter(letter.body, identity),
-    messageId: `<prueba-${Date.now()}@conlatuya.checkleaked.cc>`,
+    messageId,
   });
   log(`prueba al dueño: ${result.outcome}${"code" in result ? ` (${result.code})` : ""}`);
   const links = await linksWork(secret);
   log(`enlaces de cancelar y responder: ${links ? "andan" : "NO andan; poné el mismo INFO_REQUESTS_LINK_SECRET en .env y app/.env, y revisá APP_BASE_URL"}`);
-  if (result.outcome !== "sent" || !links) process.exitCode = 1;
+  // Gmail tarda unos segundos en mostrar la carta en «Todos».
+  let seen = false;
+  for (let i = 0; i < 6 && !seen; i++) {
+    if (i) await new Promise(resolve => setTimeout(resolve, 5_000));
+    seen = await mailbox.hasLetter({ messageId, address: email, compraIds: [] });
+  }
+  log(`lectura del buzón: ${seen ? "encuentra la carta de prueba" : "NO encuentra la carta de prueba; sin eso, cada vencido lo decide el dueño"}`);
+  if (result.outcome !== "sent" || !links || !seen) process.exitCode = 1;
 }
 
 async function release(id: string): Promise<void> {
@@ -148,8 +160,8 @@ async function main(): Promise<void> {
   await runSteps([
     closeStale,
     ...(has("--send") ? [retryNotices] : []),
-    ...(has("--select") ? [selectRequests] : []),
-    ...(has("--send") ? [notifyPending, sendDue, remindOverdue] : []),
+    ...(has("--select") ? [selectRequests, watchReplies] : []),
+    ...(has("--send") ? [notifyPending, sendDue, reviewOverdue] : []),
   ]);
 }
 

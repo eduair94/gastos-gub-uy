@@ -25,6 +25,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const { track } = useAnalytics()
+const localePath = useLocalePath()
 
 const open = ref(false)
 const topics = ref<InfoRequestTopic[]>(['resolucion', 'ofertas'])
@@ -60,6 +61,10 @@ function toggle() {
             target="_blank"
             rel="noopener external"
           >{{ t('infoRequest.site.link') }}</a>
+          <NuxtLink
+            v-if="siteRequest.noteId"
+            :to="localePath(`/investigaciones/sin-respuesta/${siteRequest.noteId}`)"
+          >{{ t('infoRequest.site.note') }}</NuxtLink>
         </p>
       </div>
       <p class="ir__p">

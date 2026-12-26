@@ -1,4 +1,5 @@
 /** Los avisos al dueño. Llevan el texto del pedido SIN la identidad: pasan por el correo del sitio. */
+import { buildOverdueNote, noteText } from "../../../shared/info-requests/note";
 import type { OwnerAction } from "../../../shared/info-requests/state";
 import { type RenderedEmail, renderPlainEmail } from "../../emails/templates";
 import type { NoticeKind, StoredRequest } from "./run";
@@ -11,7 +12,8 @@ const LABELS: Record<OwnerAction, string> = {
   extended: "Pidió prórroga",
   bounced: "El correo rebotó o no salió",
   delivered: "El correo sí salió",
-  overdue: "Venció sin respuesta",
+  overdue: "No hubo respuesta: publicar la nota",
+  hold: "No publicar la nota",
 };
 
 const REPLIES: OwnerAction[] = ["answered", "denied", "redirected", "extended"];
@@ -43,8 +45,29 @@ function content(kind: NoticeKind, r: StoredRequest): { subject: string; lead: s
   if (kind === "due") {
     return {
       subject: `Venció el pedido a ${who}`,
-      lead: `El plazo venció el ${day(r.dueAt!)}. Revisá primero si el correo rebotó. La ficha dice «sin respuesta» sólo si lo confirmás.`,
+      lead: `El plazo venció el ${day(r.dueAt!)}. No publiqué nada: ${r.overdueReason}. Revisá si contestaron, si pidieron prórroga o si el correo rebotó, y decí qué pasó.`,
       actions: ["bounced", ...REPLIES, "overdue"],
+    };
+  }
+  if (kind === "unanswered") {
+    return {
+      subject: `${who} no respondió: la nota sale el ${when(r.noteAfter!)}`,
+      lead: `El plazo venció el ${day(r.dueAt!)} y no encontré una respuesta en tu Gmail. Esta nota se publica sola el ${when(r.noteAfter!)}. Después, la ronda de LinkedIn se la cuenta a periodistas. Si contestaron o ves un error, frenala antes.`,
+      actions: ["hold", ...REPLIES, "bounced"],
+    };
+  }
+  if (kind === "published") {
+    return {
+      subject: `Publicada: ${who} no respondió el pedido`,
+      lead: "La nota ya está en el sitio. La próxima ronda de LinkedIn se la cuenta a periodistas. Si contestan, marcalo acá y la nota se actualiza.",
+      actions: [...REPLIES, "bounced", "hold"],
+    };
+  }
+  if (kind === "late") {
+    return {
+      subject: `¿Respondió ${who}? Revisá tu Gmail`,
+      lead: `Después de publicar la nota, ${r.overdueReason}. Decí qué es. Hasta entonces no se la cuento a más periodistas.`,
+      actions: [...REPLIES, "bounced", "overdue", "hold"],
     };
   }
   if (r.status === "uncertain") {
@@ -68,13 +91,26 @@ function content(kind: NoticeKind, r: StoredRequest): { subject: string; lead: s
   };
 }
 
+/** La nota tal como sale, con la fecha prevista si todavía no se publicó. */
+function noteQuote(r: StoredRequest): string {
+  return noteText(buildOverdueNote({
+    authorityName: r.authorityName,
+    purchases: r.purchases.filter(p => r.notePurchases?.includes(p.compraId) ?? true),
+    sentAt: r.sentAt!,
+    dueAt: r.dueAt!,
+    noteAt: r.noteAt ?? r.noteAfter!,
+    status: "overdue",
+    extended: !!r.extendedAt,
+  }));
+}
+
 export function renderNotice(kind: NoticeKind, r: StoredRequest, link: (action: OwnerAction) => string): RenderedEmail {
   const { subject, lead, actions } = content(kind, r);
   return renderPlainEmail({
     subject,
     lead,
     links: actions.map(a => ({ label: LABELS[a], url: link(a) })),
-    quote: `Para: ${r.address ?? r.channel}\nAsunto: ${r.title}\n\n${r.body}`,
+    quote: kind === "unanswered" || kind === "published" ? noteQuote(r) : `Para: ${r.address ?? r.channel}\nAsunto: ${r.title}\n\n${r.body}`,
     foot: "Aviso interno de los pedidos automáticos de información.",
   });
 }

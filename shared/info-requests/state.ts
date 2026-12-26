@@ -7,7 +7,7 @@ export type RequestStatus =
   | "answered"
   | "denied"
   | "redirected"
-  | "overdue" // el dueño confirmó que venció sin respuesta
+  | "overdue" // venció sin respuesta
   | "cancelled"
   | "failed" // rechazado o rebotado
   | "uncertain"; // no se sabe si salió
@@ -16,7 +16,7 @@ export const REQUEST_STATUSES: readonly RequestStatus[] = [
   "scheduled", "sending", "sent", "needs_owner", "answered", "denied", "redirected", "overdue", "cancelled", "failed", "uncertain",
 ];
 
-export const OWNER_ACTIONS = ["cancel", "answered", "denied", "redirected", "extended", "bounced", "delivered", "overdue"] as const;
+export const OWNER_ACTIONS = ["cancel", "answered", "denied", "redirected", "extended", "bounced", "delivered", "overdue", "hold"] as const;
 export type OwnerAction = (typeof OWNER_ACTIONS)[number];
 
 /** Lo único que ve el público. El resto son pasos internos. */
@@ -31,12 +31,12 @@ const TRANSITIONS: Readonly<Partial<Record<RequestStatus, Partial<Record<OwnerAc
   scheduled: { cancel: "cancelled" },
   needs_owner: { cancel: "cancelled", delivered: "sent" },
   uncertain: { ...REPLIES, delivered: "sent", bounced: "failed" },
-  sent: { ...REPLIES, extended: "sent", bounced: "failed", overdue: "overdue" },
-  overdue: { ...REPLIES, extended: "sent", bounced: "failed" },
+  sent: { ...REPLIES, extended: "sent", bounced: "failed", overdue: "overdue", hold: "sent" },
+  overdue: { ...REPLIES, extended: "sent", bounced: "failed", overdue: "overdue", hold: "overdue" },
   // Una respuesta mal marcada se corrige con otro de los tres enlaces.
-  answered: REPLIES,
-  denied: REPLIES,
-  redirected: REPLIES,
+  answered: { ...REPLIES, hold: "answered" },
+  denied: { ...REPLIES, hold: "denied" },
+  redirected: { ...REPLIES, hold: "redirected" },
 };
 
 export function nextStatus(from: RequestStatus, action: OwnerAction): RequestStatus | null {

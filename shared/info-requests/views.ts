@@ -1,5 +1,6 @@
 /** Lo que la API le entrega a las páginas sobre un pedido. */
 import type { RequestChannel } from "./authorities";
+import type { OverdueNote } from "./note";
 import type { OwnerAction, RequestStatus } from "./state";
 
 /** Lo que ve cualquiera en la ficha. `sentAt` cruza la API como texto. */
@@ -10,6 +11,24 @@ export interface PublicInfoRequest {
   sentAt: Date | string | null;
   dueAt: string | null;
   externalUrl: string | null;
+  /** La nota pública, si el plazo venció sin respuesta. */
+  noteId: string | null;
+}
+
+/** La nota de un pedido vencido. Las fechas cruzan la API como texto. */
+export interface PublicNote {
+  id: string;
+  path: string;
+  authorityName: string;
+  status: RequestStatus;
+  sentAt: Date | string;
+  dueAt: string;
+  noteAt: Date | string;
+  /** Sigue sin respuesta y nada nuevo espera al dueño: se les puede contar a periodistas. */
+  press: boolean;
+  /** Una nota inventada, para mostrar el formato. */
+  example?: true;
+  note: OverdueNote;
 }
 
 /** Lo que ve el dueño antes de confirmar la acción de un aviso. */

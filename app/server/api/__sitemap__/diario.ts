@@ -1,10 +1,12 @@
 import { PUBLISHED_NOTES, withoutWithdrawnNotes } from '../../../../shared/daily/withdrawn'
 import { DailyInvestigationModel } from '../../../../shared/models/daily_investigation'
 import { NewsletterDailyIssueModel } from '../../../../shared/models/newsletter_daily_issue'
+import { InfoRequestModel, type IInfoRequest } from '../../../../shared/models/info_request'
+import { publicNote } from '../../utils/info-request-public'
 import { connectToDatabase } from '../../utils/database'
 
 /**
- * Las notas diarias y las ediciones diarias del newsletter.
+ * Las notas diarias, las ediciones diarias del newsletter y las notas de pedidos sin respuesta.
  *
  * TTL CORTO A PROPÓSITO. Los otros sitemaps cachean seis horas porque su contenido cambia por
  * lotes. Acá se publica una nota nueva todas las mañanas, y seis horas de caché serían seis
@@ -21,7 +23,7 @@ export default defineSitemapEventHandler(async () => {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.urls
   await connectToDatabase()
 
-  const [notes, issues] = await Promise.all([
+  const [notes, issues, requests] = await Promise.all([
     DailyInvestigationModel.find(PUBLISHED_NOTES)
       .select('slug updatedAt')
       .sort({ publishedAt: -1 })
@@ -30,6 +32,7 @@ export default defineSitemapEventHandler(async () => {
       .select('slug updatedAt dayKey title excerpt notes.slug notes.lane')
       .sort({ publishedAt: -1 })
       .lean(),
+    InfoRequestModel.find({ noteAt: { $ne: null } }).lean<IInfoRequest[]>(),
   ])
 
   const urls = [
@@ -45,6 +48,12 @@ export default defineSitemapEventHandler(async () => {
       lastmod: issue.updatedAt,
       changefreq: 'never' as const,
       priority: 0.5,
+    })),
+    ...requests.flatMap(row => publicNote(row) ?? []).map(note => ({
+      loc: note.path,
+      lastmod: note.noteAt,
+      changefreq: 'weekly' as const,
+      priority: 0.6,
     })),
   ]
   cache = { urls, at: Date.now() }

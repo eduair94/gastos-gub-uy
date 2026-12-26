@@ -30,7 +30,21 @@ export interface IInfoRequest {
   extendedAt?: Date | undefined;
   overdueNoticeAt?: Date | undefined;
   /** Aviso al dueño sin entregar. El job lo repite hasta que llega. */
-  noticeDue?: "sent" | "problem" | undefined;
+  noticeDue?: "sent" | "problem" | "published" | undefined;
+  /** Por qué el job le preguntó al dueño en vez de publicar. Sin asunto ni texto del correo. */
+  overdueReason?: string | undefined;
+  /** La nota pública de un pedido sin respuesta. Ver src/jobs/info-requests/overdue.ts. */
+  noteAfter?: Date | undefined;
+  /** Las compras que nombra la nota, por `compraId`. */
+  notePurchases?: string[] | undefined;
+  noteAt?: Date | undefined;
+  /** El dueño frenó o retiró la nota. */
+  noteHeldAt?: Date | undefined;
+  /** Hasta cuándo consta que no hubo respuesta. */
+  noReplyAt?: Date | undefined;
+  /** Llegó un mensaje después de la nota y el dueño ya lo sabe. */
+  replyNoticeAt?: Date | undefined;
+  repliedAt?: Date | undefined;
   /** Dónde se ve el pedido, si el canal lo publica. */
   externalUrl?: string | undefined;
   lastError?: string | undefined;
@@ -73,7 +87,15 @@ const InfoRequestSchema = new Schema<IInfoRequest>(
     dueAt: { type: String },
     extendedAt: { type: Date },
     overdueNoticeAt: { type: Date },
-    noticeDue: { type: String, enum: ["sent", "problem"] },
+    noticeDue: { type: String, enum: ["sent", "problem", "published"] },
+    overdueReason: { type: String },
+    noteAfter: { type: Date },
+    notePurchases: { type: [String], default: undefined },
+    noteAt: { type: Date },
+    noteHeldAt: { type: Date },
+    noReplyAt: { type: Date },
+    replyNoticeAt: { type: Date },
+    repliedAt: { type: Date },
     externalUrl: { type: String },
     lastError: { type: String },
   },

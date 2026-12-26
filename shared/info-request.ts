@@ -159,7 +159,7 @@ export function buildInfoRequest(purchase: InfoRequestPurchase, topics: readonly
 }
 
 /** What the site asks for in its own requests. Existing documents only: article 14 of the law. */
-const ANOMALY_DOCUMENTS = [
+export const ANOMALY_DOCUMENTS = [
   INFO_REQUEST_TOPICS.resolucion,
   INFO_REQUEST_TOPICS.ofertas,
   INFO_REQUEST_TOPICS.pagos,
@@ -167,7 +167,7 @@ const ANOMALY_DOCUMENTS = [
   "Si el precio publicado tiene un error de carga, el documento que lo corrige.",
 ] as const;
 
-function publishedPrice(amount: number, currency: string): string {
+export function publishedPrice(amount: number, currency: string): string {
   const figure = new Intl.NumberFormat("es-UY", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
   return `${currency === "UYU" ? "$" : currency} ${figure}`;
 }

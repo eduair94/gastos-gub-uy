@@ -14,6 +14,8 @@ export const EXAMPLES = {
   '/gastos/[year]': '/gastos/2024',
   '/investigaciones/casos/[slug]': '/investigaciones/casos/aceleradores-radioterapia-sin-software-asse',
   '/investigaciones/diario/[slug]': '/investigaciones/diario/2026-12-24-azucar-sobre',
+  // Es una nota inventada que siempre existe: ver `exampleNote`.
+  '/investigaciones/sin-respuesta/[id]': '/investigaciones/sin-respuesta/ejemplo',
   '/investigaciones/temas/[tema]': '/investigaciones/temas/agua',
   '/llamados/[compraId]': '/llamados/1353929',
   '/parlamento/[videoId]': '/parlamento/_OZ3gdhqyn4',

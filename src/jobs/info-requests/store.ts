@@ -33,6 +33,14 @@ export const infoRequestStore: RequestStore = {
   noticesDue: () => list({ noticeDue: { $ne: null } }),
   due: now => list({ status: "scheduled", sendAfter: { $lte: now } }),
   stale: before => list({ status: "sending", sendingAt: { $lt: before } }),
-  pastDue: today => list({ status: "sent", dueAt: { $lt: today }, overdueNoticeAt: null }),
+  pastDue: today => list({ status: "sent", dueAt: { $lt: today }, noteHeldAt: null }),
+  async publish(id, now) {
+    const result = await InfoRequestModel.updateOne(
+      { _id: id, status: "sent", noteHeldAt: null, noteAfter: { $lte: now } },
+      { $set: { status: "overdue", noteAt: now, noReplyAt: now, noticeDue: "published" } },
+    );
+    return result.matchedCount === 1;
+  },
+  published: () => list({ status: "overdue", noteAt: { $ne: null }, noteHeldAt: null, replyNoticeAt: null }),
   update: updateInfoRequest,
 };

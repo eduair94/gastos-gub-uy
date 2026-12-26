@@ -1,9 +1,19 @@
+import { buildOverdueNote } from '../../../shared/info-requests/note'
 import { PUBLIC_STATUSES } from '../../../shared/info-requests/state'
-import type { PublicInfoRequest } from '../../../shared/info-requests/views'
+import type { PublicInfoRequest, PublicNote } from '../../../shared/info-requests/views'
 import type { IInfoRequest } from '../../../shared/models/info_request'
 
+/** La fila de Mongo. `_id` falta en las vistas que no enlazan la nota. */
+export type InfoRequestRow = IInfoRequest & { _id?: unknown }
+
+/** Una nota existe desde que se publica y mientras el dueño no la retire. */
+const NOTE_STATUSES = ['overdue', 'answered', 'denied', 'redirected']
+function hasNote(r: InfoRequestRow): boolean {
+  return !!r._id && !!r.noteAt && !r.noteHeldAt && NOTE_STATUSES.includes(r.status)
+}
+
 /** Lo que la ficha muestra de un pedido del sitio. Nombra cada campo: nada interno sale por descuido. */
-export function publicInfoRequest(r: IInfoRequest | null): PublicInfoRequest | null {
+export function publicInfoRequest(r: InfoRequestRow | null): PublicInfoRequest | null {
   if (!r || !PUBLIC_STATUSES.includes(r.status)) return null
   return {
     authorityName: r.authorityName,
@@ -12,5 +22,59 @@ export function publicInfoRequest(r: IInfoRequest | null): PublicInfoRequest | n
     sentAt: r.sentAt ?? null,
     dueAt: r.dueAt ?? null,
     externalUrl: r.externalUrl ?? null,
+    noteId: hasNote(r) ? String(r._id) : null,
+  }
+}
+
+/** Una nota inventada. Muestra el formato y le da al deploy una página de este tipo para probar. */
+export function exampleNote(): PublicNote {
+  const example = publicNote({
+    _id: 'ejemplo',
+    authorityKey: 'ejemplo',
+    authorityName: 'Organismo de ejemplo',
+    channel: 'email',
+    title: '',
+    body: '',
+    status: 'overdue',
+    createdAt: new Date('2026-01-05T12:00:00Z'),
+    sentAt: new Date('2026-01-07T12:00:00Z'),
+    dueAt: '2026-02-04',
+    noteAt: new Date('2026-02-06T12:00:00Z'),
+    purchases: [{
+      compraId: '0000000',
+      releaseId: 'ejemplo',
+      organism: 'Unidad de ejemplo',
+      suppliers: [],
+      officialUrl: 'https://www.comprasestatales.gub.uy/',
+      excessUyu: 100_000,
+      items: [{ anomalyId: 'ejemplo', description: 'Artículo de ejemplo', unitPrice: 1000, currency: 'UYU' }],
+    }],
+  })!
+  return { ...example, example: true, press: false }
+}
+
+/** La nota pública de un pedido vencido, o null si no se publicó. */
+export function publicNote(r: InfoRequestRow | null): PublicNote | null {
+  if (!r || !hasNote(r) || !r.sentAt || !r.dueAt || !r.noteAt) return null
+  const { notePurchases } = r
+  return {
+    id: String(r._id),
+    path: `/investigaciones/sin-respuesta/${String(r._id)}`,
+    authorityName: r.authorityName,
+    status: r.status,
+    sentAt: r.sentAt,
+    dueAt: r.dueAt,
+    noteAt: r.noteAt,
+    press: r.status === 'overdue' && !r.replyNoticeAt,
+    note: buildOverdueNote({
+      authorityName: r.authorityName,
+      purchases: notePurchases ? r.purchases.filter(p => notePurchases.includes(p.compraId)) : r.purchases,
+      sentAt: r.sentAt,
+      dueAt: r.dueAt,
+      noteAt: r.noteAt,
+      status: r.status,
+      extended: !!r.extendedAt,
+      repliedAt: r.repliedAt,
+    }),
   }
 }

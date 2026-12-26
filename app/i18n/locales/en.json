@@ -2880,8 +2880,24 @@
       "denied": "The agency refused the information.",
       "redirected": "The agency sent the request to another channel.",
       "overdue": "The term ended without an answer.",
-      "link": "See the request"
+      "link": "See the request",
+      "note": "Read the note"
     }
+  },
+  "overdueNote": {
+    "kicker": "Unanswered request",
+    "asked": "Requested",
+    "due": "Deadline",
+    "published": "Published",
+    "law": "What the law says",
+    "purchases": "The purchases",
+    "documents": "What we asked for",
+    "limits": "What we do not know",
+    "record": "See the record",
+    "official": "Official record",
+    "lawLink": "Read the law at IMPO (in Spanish)",
+    "example": "This note is a sample. The agency, the purchase and the figures are made up.",
+    "spanish": "The body of this note is in Spanish: it is the text the site published about a Uruguayan public body."
   },
   "infoRequestAction": {
     "title": "Information request",
@@ -2902,7 +2918,8 @@
       "extended": "You are about to record that {authority} asked for an extension. It adds twenty working days.",
       "bounced": "You are about to record that the email to {authority} did not arrive. Requests to this agency stop.",
       "delivered": "You are about to record that the email to {authority} was sent. The term starts to run.",
-      "overdue": "You are about to publish that the term of {authority} ended without an answer."
+      "overdue": "You are about to publish a note saying that {authority} did not answer in time.",
+      "hold": "You are about to stop the note about {authority}. If it is already published, it leaves the site."
     },
     "status": {
       "scheduled": "scheduled",

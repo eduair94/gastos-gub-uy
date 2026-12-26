@@ -1,5 +1,6 @@
 /**
- * Los pasos de un pedido de información: elegir, avisar al dueño, enviar y recordar el plazo.
+ * Los pasos de un pedido de información: elegir, avisar al dueño y enviar.
+ * El vencimiento está en `overdue.ts`.
  *
  * Sin Mongoose ni SMTP: todo entra por `Deps`, y los tests corren con una base en memoria.
  *
@@ -12,10 +13,11 @@ import { addBusinessDays, isSendingHour, nextSendSlot, REQUEST_DAYS, uruguayCloc
 import { type Candidate, planRequests, type PriorRequest, type RequestPurchase } from "../../../shared/info-requests/select";
 import type { RequestStatus } from "../../../shared/info-requests/state";
 import type { IInfoRequest } from "../../../shared/models/info_request";
+import type { OwnerMailbox } from "../../services/owner-mailbox";
 import { type OwnerIdentity, type OwnerMailer, type OwnerSendResult, signLetter } from "../../services/owner-mailer";
 
 export type StoredRequest = IInfoRequest & { id: string };
-export type NoticeKind = "scheduled" | "sent" | "problem" | "due";
+export type NoticeKind = "scheduled" | "sent" | "problem" | "due" | "unanswered" | "published" | "late";
 /** Una clave con `undefined` borra el campo. */
 export type RequestPatch = Partial<IInfoRequest>;
 
@@ -30,7 +32,12 @@ export interface RequestStore {
   noticesDue(): Promise<StoredRequest[]>;
   due(now: Date): Promise<StoredRequest[]>;
   stale(before: Date): Promise<StoredRequest[]>;
+  /** Vencidos sin respuesta, salvo los que el dueño frenó. */
   pastDue(today: string): Promise<StoredRequest[]>;
+  /** Atómica: publica la nota si pasaron las 24 horas y el dueño no la frenó. */
+  publish(id: string, now: Date): Promise<boolean>;
+  /** Con la nota publicada y sin mensajes nuevos avisados. */
+  published(): Promise<StoredRequest[]>;
   /** Atómica: escribe sólo si el pedido sigue en `from`. */
   update(id: string, from: RequestStatus, patch: RequestPatch): Promise<boolean>;
 }
@@ -40,6 +47,7 @@ export interface Deps {
   authorities: Readonly<Record<string, RequestAuthority>>;
   identity: OwnerIdentity;
   letters: OwnerMailer;
+  mailbox: OwnerMailbox;
   store: RequestStore;
   /** Los casos que HOY pasan el filtro. */
   collect(): Promise<Candidate[]>;
@@ -53,17 +61,17 @@ export interface Deps {
 const STALE_MS = 30 * 60_000;
 
 /** Un aviso perdido termina la corrida con error, y el cron lo reporta. */
-async function mustNotify(d: Deps, kind: NoticeKind, r: StoredRequest, lost: string[]): Promise<boolean> {
+export async function mustNotify(d: Deps, kind: NoticeKind, r: StoredRequest, lost: string[]): Promise<boolean> {
   const ok = await d.notify(kind, r);
   if (!ok) lost.push(`${kind} ${r.id}`);
   return ok;
 }
-function failIfLost(lost: string[]): void {
+export function failIfLost(lost: string[]): void {
   if (lost.length) throw new Error(`avisos sin entregar al dueño: ${lost.join(", ")}`);
 }
 
 /** Entrega el aviso anotado en `noticeDue` y borra la marca. Si falla, `retryNotices` lo repite. */
-async function deliverNotice(d: Deps, r: StoredRequest, lost: string[]): Promise<void> {
+export async function deliverNotice(d: Deps, r: StoredRequest, lost: string[]): Promise<void> {
   if (await mustNotify(d, r.noticeDue!, r, lost)) await d.store.update(r.id, r.status, { noticeDue: undefined });
 }
 
@@ -75,7 +83,7 @@ export async function retryNotices(d: Deps): Promise<number> {
   return pending.length;
 }
 
-async function requireLinks(d: Deps): Promise<void> {
+export async function requireLinks(d: Deps): Promise<void> {
   if (!await d.linksWork()) throw new Error("el sitio no acepta los enlaces del dueño (INFO_REQUESTS_LINK_SECRET, APP_BASE_URL): no se avisa ni se envía");
 }
 
@@ -84,6 +92,8 @@ export function releasePatch(address: string): RequestPatch {
   return {
     status: "scheduled", address, notifiedAt: undefined, sendAfter: undefined, sendingAt: undefined, sentAt: undefined,
     dueAt: undefined, extendedAt: undefined, overdueNoticeAt: undefined, noticeDue: undefined, lastError: undefined,
+    overdueReason: undefined, noteAfter: undefined, notePurchases: undefined, noteAt: undefined, noteHeldAt: undefined,
+    noReplyAt: undefined, replyNoticeAt: undefined, repliedAt: undefined,
   };
 }
 
@@ -148,8 +158,16 @@ export async function closeStale(d: Deps): Promise<number> {
   return stale.length;
 }
 
+/** El `Message-ID` de la carta. El buzón la busca por acá. */
+export const letterId = (id: string): string => `<pedido-${id}@conlatuya.checkleaked.cc>`;
+
+/** Los hallazgos que HOY pasan el filtro, por huella. */
+export async function openFindings(d: Pick<Deps, "collect">): Promise<Set<string>> {
+  return new Set((await d.collect()).flatMap(c => c.purchase.items.map(i => i.anomalyId)));
+}
+
 /** Lo que queda del pedido después de aplicar otra vez el filtro. */
-function stillOpen(r: StoredRequest, open: ReadonlySet<string>): RequestPurchase[] {
+export function stillOpen(r: StoredRequest, open: ReadonlySet<string>): RequestPurchase[] {
   return r.purchases
     .map(p => ({ ...p, items: p.items.filter(i => open.has(i.anomalyId)) }))
     .filter(p => p.items.length > 0);
@@ -169,7 +187,7 @@ export async function sendDue(d: Deps): Promise<number> {
   // Se prueba antes de tomar un pedido: una caída del buzón no deja ninguno en duda.
   if (!await d.letters.ready()) throw new Error("el buzón del dueño no responde: ningún pedido tomado");
 
-  const open = new Set((await d.collect()).flatMap(c => c.purchase.items.map(i => i.anomalyId)));
+  const open = await openFindings(d);
   const lost: string[] = [];
   let sent = 0;
   for (const r of due) {
@@ -194,7 +212,7 @@ export async function sendDue(d: Deps): Promise<number> {
     if (!await d.store.update(r.id, "scheduled", claim)) continue; // lo canceló el dueño o lo tomó otra corrida
 
     const result: OwnerSendResult = await d.letters
-      .send({ to: authority.address, subject: letter.title, text: signLetter(letter.body, d.identity), messageId: `<pedido-${r.id}@conlatuya.checkleaked.cc>` })
+      .send({ to: authority.address, subject: letter.title, text: signLetter(letter.body, d.identity), messageId: letterId(r.id) })
       .catch(() => ({ outcome: "unknown", code: "EXCEPTION" }) as const);
 
     const sentAt = d.now();
@@ -208,15 +226,4 @@ export async function sendDue(d: Deps): Promise<number> {
   }
   failIfLost(lost);
   return sent;
-}
-
-/** Vencido el plazo, pregunta al dueño. No marca nada: un pedido rebotado no es un incumplimiento. */
-export async function remindOverdue(d: Deps): Promise<number> {
-  const lost: string[] = [];
-  const late = await d.store.pastDue(uruguayClock(d.now()).day);
-  for (const r of late) {
-    if (await mustNotify(d, "due", r, lost)) await d.store.update(r.id, "sent", { overdueNoticeAt: d.now() });
-  }
-  failIfLost(lost);
-  return late.length;
 }

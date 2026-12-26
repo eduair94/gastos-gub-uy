@@ -141,7 +141,7 @@ Colección nueva `info_requests`, un documento por pedido: autoridad, canal, com
 
 Un índice único sobre el número de compra impide repetir un caso. El paso a `sending` es atómico. Un corte durante el envío deja `uncertain`: el sistema avisa y no reintenta. Un `failed` tampoco se reintenta solo: hay que corregir la dirección y liberarlo.
 
-El vencimiento cuenta días hábiles de Uruguay, con feriados. Al vencer, el dueño recibe un aviso con enlaces firmados para marcar «respondió», «negó», «derivó» o «pidió prórroga». Esos enlaces también van en el aviso de envío. La primera versión no lee el buzón.
+El vencimiento cuenta días hábiles de Uruguay, con feriados. Al vencer, el dueño recibe un aviso con enlaces firmados para marcar «respondió», «negó», «derivó» o «pidió prórroga». Esos enlaces también van en el aviso de envío. La primera versión no lee el buzón. Desde el 26-12-2026 sí: ver [pedidos sin respuesta](2026-12-26-pedidos-sin-respuesta-design.md).
 
 Otros dos enlaces firmados cierran los casos manuales:
 

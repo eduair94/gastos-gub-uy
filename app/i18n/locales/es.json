@@ -2880,8 +2880,24 @@
       "denied": "El organismo negó la información.",
       "redirected": "El organismo derivó el pedido a otra vía.",
       "overdue": "Venció el plazo sin respuesta.",
-      "link": "Ver el pedido"
+      "link": "Ver el pedido",
+      "note": "Leer la nota"
     }
+  },
+  "overdueNote": {
+    "kicker": "Pedido sin respuesta",
+    "asked": "Pedido",
+    "due": "Vencimiento",
+    "published": "Publicada",
+    "law": "Qué dice la ley",
+    "purchases": "Las compras",
+    "documents": "Qué pedimos",
+    "limits": "Qué no sabemos",
+    "record": "Ver la ficha",
+    "official": "Ficha oficial",
+    "lawLink": "Leer la ley en IMPO",
+    "example": "Esta nota es un ejemplo. El organismo, la compra y las cifras son inventados.",
+    "spanish": "El texto de esta nota está en español."
   },
   "infoRequestAction": {
     "title": "Pedido de información",
@@ -2902,7 +2918,8 @@
       "extended": "Vas a marcar que {authority} pidió prórroga. Se suman veinte días hábiles.",
       "bounced": "Vas a marcar que el correo a {authority} no llegó. Se frenan los pedidos a este organismo.",
       "delivered": "Vas a marcar que el correo a {authority} sí salió. Empieza a correr el plazo.",
-      "overdue": "Vas a publicar que venció el plazo de {authority} sin respuesta."
+      "overdue": "Vas a publicar una nota que dice que {authority} no contestó dentro del plazo.",
+      "hold": "Vas a frenar la nota sobre {authority}. Si ya está publicada, sale del sitio."
     },
     "status": {
       "scheduled": "programado",
