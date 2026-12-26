@@ -17,7 +17,7 @@
  */
 
 import { significantWords } from '../../../shared/utils/text'
-import { rutFromSearch, safeRegex, supplierIdsForRut } from './query'
+import { rutFromSearchBox, safeRegex, supplierIdsForRut } from './query'
 
 /** Una palabra con más compras que este tope no sirve para acotar. */
 export const COMMON_WORD_LIMIT = 10_000
@@ -58,7 +58,7 @@ export function purchaseOcid(phrase: string): string | null {
 export function identifierClause(phrase: string): Record<string, unknown> | null {
   const ocid = purchaseOcid(phrase)
   if (ocid) return { ocid }
-  const rut = rutFromSearch(phrase)
+  const rut = rutFromSearchBox(phrase)
   return rut ? { 'awards.suppliers.id': { $in: supplierIdsForRut(rut) } } : null
 }
 

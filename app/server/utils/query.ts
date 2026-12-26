@@ -86,6 +86,25 @@ export function rutFromSearch(raw: string): string | null {
   return digits.length === 12 ? digits : null
 }
 
+const RUT_WEIGHTS = [4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+
+/** El último dígito de un RUT sale de los otros once. Medido el 26-12-2026: lo cumplen 35.120 de 35.207. */
+const hasRutCheckDigit = (rut: string): boolean =>
+  (11 - RUT_WEIGHTS.reduce((sum, weight, i) => sum + weight * Number(rut[i]), 0) % 11) % 11 === Number(rut[11])
+
+/**
+ * El RUT de un cuadro de búsqueda. Repone el cero inicial, que una planilla borra: el 13 % de los
+ * proveedores tiene un RUT que empieza con cero.
+ *
+ * WARNING: no la uses para leer un id. El registro tiene ids de 11 dígitos, como `R/08011597019`.
+ */
+export function rutFromSearchBox(raw: string): string | null {
+  const exact = rutFromSearch(raw)
+  if (exact) return exact
+  const padded = rutFromSearch(raw.replace(/\d/, '0$&'))
+  return padded && hasRutCheckDigit(padded) ? padded : null
+}
+
 /** Las grafías viven en shared/: también las usan los jobs. */
 export { allSupplierSpellings, supplierIdSpellings, supplierIdsForRut } from '../../../shared/utils/supplier-id'
 
@@ -116,7 +135,7 @@ export function organismSearchFilter(
  */
 export function supplierSearchFilter(search: unknown): Record<string, unknown> | null {
   const text = sanitizeSearch(search)
-  const rut = text ? rutFromSearch(text) : null
+  const rut = text ? rutFromSearchBox(text) : null
   return rut ? { supplierId: { $in: supplierIdsForRut(rut) } } : nameSearchFilter(text)
 }
 

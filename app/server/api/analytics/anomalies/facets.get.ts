@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
 import { AnomalyModel, SupplierPatternModel } from '../../../utils/models'
-import { rutFromSearch, sanitizeSearch, supplierIdsForRut, wordsPattern } from '../../../utils/query'
+import { rutFromSearchBox, sanitizeSearch, supplierIdsForRut, wordsPattern } from '../../../utils/query'
 
 /**
  * Typeahead facets for the anomalies advanced filters.
@@ -76,7 +76,7 @@ export default defineEventHandler(async (event) => {
       const match: Record<string, unknown> = { [path!]: { $nin: [null, ''] } }
       if (search.length >= 2) {
         // Una señal guarda el nombre del proveedor y no su RUT: el RUT se traduce antes a sus nombres.
-        const rut = fieldKey === 'supplierName' ? rutFromSearch(search) : null
+        const rut = fieldKey === 'supplierName' ? rutFromSearchBox(search) : null
         match[path!] = rut
           ? { $in: await SupplierPatternModel.distinct('name', { supplierId: { $in: supplierIdsForRut(rut) } }) }
           : { $nin: [null, ''], $regex: wordsPattern(search), $options: 'i' }

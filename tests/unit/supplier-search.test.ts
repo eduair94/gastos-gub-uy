@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { casoToQueryParams } from '../../app/server/utils/casos'
 import { curroToQueryParams } from '../../app/server/utils/curros'
-import { escapeRegex, searchPattern, nameSearchFilter, wordsRegex, rutFromSearch, allSupplierSpellings, supplierIdSpellings, supplierIdsForRut, supplierSearchFilter } from '../../app/server/utils/query'
+import { escapeRegex, searchPattern, nameSearchFilter, wordsRegex, rutFromSearch, rutFromSearchBox, allSupplierSpellings, supplierIdSpellings, supplierIdsForRut, supplierSearchFilter } from '../../app/server/utils/query'
 
 const RUT = '215976880017'
 
@@ -37,6 +37,16 @@ for (const typed of [
 ]) {
   assert.equal(rutFromSearch(typed), null, `${JSON.stringify(typed)} no es un RUT`)
 }
+
+// Una planilla borra el cero inicial. El cuadro de búsqueda lo repone si el dígito verificador cierra.
+for (const typed of ['020529010016', '20529010016', '20.529.010.016', 'R/20529010016']) {
+  assert.equal(rutFromSearchBox(typed), '020529010016', `${typed} es un RUT con cero inicial`)
+}
+for (const typed of ['20529010017', '59824001234', '2159768800', 'replast', '']) {
+  assert.equal(rutFromSearchBox(typed), null, `${JSON.stringify(typed)} no es un RUT`)
+}
+// Un id de 11 dígitos existe en el registro: su ficha no puede cambiar de proveedor.
+assert.equal(rutFromSearch('R/20529010016'), null)
 
 // Las cuatro grafías del corpus, incluida la del espacio final.
 assert.deepEqual(supplierIdsForRut(RUT), [`R/${RUT}`, `R/${RUT} `, `R${RUT}`, RUT])
