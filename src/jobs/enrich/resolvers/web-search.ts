@@ -5,7 +5,8 @@ import { extractEmailsFromHtml } from "./website";
 
 export interface SearchHit { url: string; title: string; snippet: string }
 export interface WebSearchDeps {
-  search: (query: string) => Promise<SearchHit[]>;
+  /** `null`: el buscador está bloqueado y no se preguntó. */
+  search: (query: string) => Promise<SearchHit[] | null>;
   fetchHtml: (url: string) => Promise<string | null>;
   /**
    * Optional: verify which hit is really the supplier's own site (see
@@ -25,6 +26,7 @@ export function createWebSearchResolver(deps: WebSearchDeps): ContactResolver {
     async resolve(input: ResolverInput): Promise<ResolverResult> {
       const query = `${input.name} ${input.rut} uruguay contacto email`;
       const hits = await deps.search(query).catch(() => []);
+      if (!hits) return { emails: [], searchBlocked: true };
       const seenByHost = new Map<string, Map<string, ContactCandidate>>();
       const supplementalHosts = new Set<string>();
       // Legacy fallback website: first hit whose page loaded. Only used when no

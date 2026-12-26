@@ -5,6 +5,7 @@ import {
   crawl4aiBaseUrl,
   createCrawl4aiTransport,
 } from "../../src/jobs/enrich/crawl4ai";
+import { createWebSearchResolver } from "../../src/jobs/enrich/resolvers/web-search";
 
 // A real fragment of what crawl4ai's /md returns for the DDG HTML endpoint:
 // results are `[title](https://duckduckgo.com/l/?uddg=<ENCODED REAL URL>&…)`.
@@ -92,27 +93,39 @@ async function main() {
     assert.equal("Authorization" in recs[2].headers, false);
   }
 
-  // Un 401 no es «sin datos». Queda anotado hasta que una prueba salga bien.
+  // Un pedido fallido no es «sin datos» hasta que una prueba muestre que el rastreador anda.
   {
-    let status = 401;
+    let site: any = "THROW";
+    let known: any = { results: [{ html: "x" }] };
+    const recs: Rec[] = [];
     const t = createCrawl4aiTransport({
       baseUrl: "https://c4.test", minIntervalMs: 0,
-      fetchImpl: fakeFetch([], () => status === 200 ? { results: [{ html: "x" }] } : { __status: status }),
+      fetchImpl: fakeFetch(recs, (_u, b) => b.urls[0] === "https://example.com/" ? known : site),
     });
-    assert.equal(t.refused(), false);
-    assert.equal(await t.fetchHtml("https://foo.uy"), null);
-    assert.equal(t.refused(), true);
-    assert.equal(await t.check(), "HTTP 401");
-    assert.equal(t.refused(), true, "una prueba fallida no lo borra");
-    status = 200;
-    assert.equal(await t.check(), null);
-    assert.equal(t.refused(), false);
-    status = 500;
+    let before = t.failures();
+    assert.equal(await t.trusted(before), true);
+    assert.equal(recs.length, 0, "sin fallas no gasta una prueba");
     await t.fetchHtml("https://foo.uy");
-    assert.equal(t.refused(), false, "un sitio que no carga no es un rechazo");
-    assert.equal(await t.check(), "HTTP 500");
-    const down = createCrawl4aiTransport({ baseUrl: "https://c4.test", minIntervalMs: 0, fetchImpl: fakeFetch([], () => "THROW") });
-    assert.equal(await down.check(), "network");
+    assert.equal(await t.trusted(before), true, "falló el sitio, no el rastreador");
+
+    for (const broken of ["THROW", { __status: 401 }, { __status: 403 }, { __status: 429 }, { __status: 500 }, { __status: 503 }]) {
+      known = { results: [{ html: "x" }] };
+      assert.equal(await t.check(), null);
+      assert.equal(t.down(), false);
+      before = t.failures();
+      site = known = broken;
+      await t.fetchHtml("https://foo.uy");
+      assert.equal(await t.trusted(before), false, JSON.stringify(broken));
+      assert.equal(t.down(), true, "la tanda se corta");
+    }
+    assert.equal(await t.check(), "HTTP 503");
+  }
+
+  // Un 401 corta la tanda sin otra prueba.
+  {
+    const t = createCrawl4aiTransport({ baseUrl: "https://c4.test", minIntervalMs: 0, fetchImpl: fakeFetch([], () => ({ __status: 401 })) });
+    await t.fetchHtml("https://foo.uy");
+    assert.equal(t.down(), true);
   }
 
   // search posts to /md and parses the DDG markdown
@@ -124,7 +137,7 @@ async function main() {
       fetchImpl: fakeFetch(recs, () => ({ markdown: DDG_MD, success: true })),
     });
     const found = await t.search("ANCAP uruguay contacto");
-    assert.ok(found.length >= 3);
+    assert.ok(found && found.length >= 3);
     assert.equal(found[0].url, "https://www.ancap.com.uy/2178/1/contacto.html");
     assert.ok(recs[0].url.endsWith("/md"), `posted to ${recs[0].url}`);
     // query encoded into the DDG url inside the posted body
@@ -138,15 +151,16 @@ async function main() {
       baseUrl: "https://c4.test", minIntervalMs: 0,
       fetchImpl: fakeFetch(recs, () => ({ markdown: "Unfortunately, bots use DuckDuckGo too." })),
     });
-    assert.equal(t.searchBlocked(), false);
-    assert.deepEqual(await t.search("a"), []);
-    assert.equal(t.searchBlocked(), true);
-    assert.deepEqual(await t.search("b"), []);
+    assert.equal(await t.search("a"), null);
+    assert.equal(await t.search("b"), null);
     assert.equal(recs.length, 1, "bloqueado, no vuelve a preguntar");
     assert.equal(recs[0].body.f, "raw");
     const empty = createCrawl4aiTransport({ baseUrl: "https://c4.test", minIntervalMs: 0, fetchImpl: fakeFetch([], () => ({ markdown: "No results." })) });
     assert.deepEqual(await empty.search("a"), []);
-    assert.equal(empty.searchBlocked(), false);
+    const resolver = createWebSearchResolver(t);
+    const input = { supplierId: "R1", rut: "1", name: "X" };
+    assert.equal((await resolver.resolve(input)).searchBlocked, true, "la ficha sabe que no hubo búsqueda");
+    assert.equal((await createWebSearchResolver(empty).resolve(input)).searchBlocked, undefined);
   }
 
   // pacer: two calls spaced by >= minIntervalMs

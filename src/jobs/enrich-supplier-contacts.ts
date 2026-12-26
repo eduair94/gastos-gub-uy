@@ -246,7 +246,8 @@ async function main() {
     const supplierId = String(s.supplierId);
     const priorityScore = Number(s.totalValue ?? 0) / Math.max(1, Number(s.totalContracts ?? 1));
     if (priorityScore < minPriority) return;
-    if (transport?.refused()) { unread++; return; }
+    if (transport?.down()) { unread++; return; }
+    const failuresBefore = transport?.failures() ?? 0;
 
     // Resolvers are already individually guarded (the .catch below); this
     // guards the DB ops so a transient Mongo error on ONE supplier doesn't
@@ -320,6 +321,7 @@ async function main() {
           enrichmentMethods.add(resolver.name);
         }
       }
+      let webSearchBlocked = false;
       let place: PlaceInfo | null = null;
       let mapsEvidence: PlaceInfo | null = null;
       for (let i = 0; i < resolvers.length; i++) {
@@ -345,6 +347,7 @@ async function main() {
         const method = enrichmentMethod(r.name);
         if (method && hasResolverEvidence(res)) enrichmentMethods.add(method);
         all.push(...res.emails);
+        if (res.searchBlocked) webSearchBlocked = true;
         if (res.website && !isDirectoryUrl(res.website)) {
           const rr = websiteSourceRank(res.websiteSource);
           if (rr > websiteRank) { website = res.website; websiteSource = res.websiteSource ?? null; websiteRank = rr; }
@@ -372,7 +375,7 @@ async function main() {
         // bounds the remaining backends, so no completed-request delay is needed.
       }
 
-      if (transport?.refused()) { unread++; return; }
+      if (transport && !(await transport.trusted(failuresBefore))) { unread++; return; }
 
       const emails = mapsOnly ? (existing?.emails ?? []) : await mergeCandidates(all);
       const primaryEmail = mapsOnly ? (existing?.primaryEmail ?? pickPrimary(emails)) : pickPrimary(emails);
@@ -410,7 +413,7 @@ async function main() {
           rupeEstado,
           ...storedPlace,
           location,
-          webSearchBlockedAt: wanted.has("webSearch") && transport?.searchBlocked() ? now : null,
+          webSearchBlockedAt: webSearchBlocked ? now : null,
           rubros, status, priorityScore, enrichedAt: now, enrichmentVersion: CONTACT_ENRICHMENT_VERSION,
         };
       await SupplierContactModel.updateOne({ supplierId }, { $set: set }, { upsert: true });
@@ -429,7 +432,7 @@ async function main() {
 
   const withEmail = await SupplierContactModel.countDocuments({ primaryEmail: { $ne: null } });
   console.log(`✅ processed ${processed} ${processRegistry ? "RUPE-only" : "awarded"}; supplier_contacts with a primary email: ${withEmail}; errors: ${errors}`);
-  if (unread) console.error(`❌ crawl4ai rechazó la clave: ${unread} fichas quedan pendientes`);
+  if (unread) console.error(`❌ crawl4ai dejó de responder: ${unread} fichas quedan pendientes`);
   if (allPopulations && !registryOnly) {
     await db.collection("contact_enrichment_state").updateOne(
       { _id: populationStateId as any },

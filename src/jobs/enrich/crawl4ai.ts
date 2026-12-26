@@ -72,19 +72,22 @@ export interface Crawl4aiOptions {
 
 export interface Crawl4aiTransport {
   fetchHtml: (url: string) => Promise<string | null>;
-  search: (query: string) => Promise<SearchHit[]>;
+  /** `null`: no se buscó, porque DuckDuckGo pidió un captcha hace menos de una hora. */
+  search: (query: string) => Promise<SearchHit[] | null>;
   /**
    * Lee una página conocida. Devuelve `null` si el rastreador anda y el motivo si no anda.
    * `/health` no sirve para esto: responde 200 aunque rechace todos los pedidos.
    */
   check: () => Promise<string | null>;
+  /** La última prueba falló, o el rastreador rechazó la clave después de ella. */
+  down: () => boolean;
+  /** Cuántos pedidos fallaron hasta ahora. Anotalo antes de leer una empresa. */
+  failures: () => number;
   /**
-   * El rastreador rechazó la clave después del último `check()` bueno. Los vacíos que devolvieron
-   * `fetchHtml` y `search` no significan «sin datos»: no guardes la ficha como revisada.
+   * ¿Un vacío leído desde `failuresBefore` significa «sin datos»? Un pedido fallido puede ser un sitio
+   * roto o el rastreador caído. Lo decide una prueba. Con `false`, no guardes la ficha como revisada.
    */
-  refused: () => boolean;
-  /** DuckDuckGo pidió un captcha hace menos de una hora. En ese plazo `search` no pregunta y devuelve `[]`. */
-  searchBlocked: () => boolean;
+  trusted: (failuresBefore: number) => Promise<boolean>;
 }
 
 const CHECK_URL = "https://example.com/";
@@ -130,9 +133,15 @@ export function createCrawl4aiTransport(opts: Crawl4aiOptions): Crawl4aiTranspor
     });
   }
 
-  let refused = false;
+  let down = false;
+  let failures = 0;
   let searchPausedUntil = 0;
   let lastFailure = "";
+  function failed(reason: string): null {
+    failures++;
+    lastFailure = reason;
+    return null;
+  }
   async function post(path: string, body: Record<string, unknown>): Promise<any | null> {
     try {
       const res = await doFetch(`${baseUrl}${path}`, {
@@ -145,14 +154,12 @@ export function createCrawl4aiTransport(opts: Crawl4aiOptions): Crawl4aiTranspor
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res.ok) {
-        if (res.status === 401) refused = true;
-        lastFailure = `HTTP ${res.status}`;
-        return null;
+        if (res.status === 401) down = true;
+        return failed(`HTTP ${res.status}`);
       }
       return await res.json();
     } catch (error) {
-      lastFailure = error instanceof Error ? error.message : String(error);
-      return null;
+      return failed(error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -166,26 +173,31 @@ export function createCrawl4aiTransport(opts: Crawl4aiOptions): Crawl4aiTranspor
     return result && typeof result.html === "string" ? result.html : null;
   }
 
+  async function check(): Promise<string | null> {
+    lastFailure = "";
+    down = !(await fetchHtml(CHECK_URL));
+    return down ? lastFailure || "respuesta sin página" : null;
+  }
+
   return {
     fetchHtml,
-    refused: () => refused,
-    searchBlocked: () => Date.now() < searchPausedUntil,
-    async check(): Promise<string | null> {
-      lastFailure = "";
-      const html = await fetchHtml(CHECK_URL);
-      if (!html) return lastFailure || "respuesta sin página";
-      refused = false;
-      return null;
+    check,
+    down: () => down,
+    failures: () => failures,
+    async trusted(failuresBefore: number): Promise<boolean> {
+      if (down) return false;
+      return failures === failuresBefore || (await check()) === null;
     },
-    async search(query: string): Promise<SearchHit[]> {
+    async search(query: string): Promise<SearchHit[] | null> {
       const ddg = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
       // `raw`: el filtro por defecto borra el texto del captcha y deja una página vacía.
-      const j = await paced(async () => Date.now() < searchPausedUntil ? null : post("/md", { url: ddg, f: "raw" }));
+      const j = await paced(async () => Date.now() < searchPausedUntil ? "paused" : post("/md", { url: ddg, f: "raw" }));
+      if (j === "paused") return null;
       const md = j && typeof j.markdown === "string" ? j.markdown : "";
       if (DDG_CHALLENGE.test(md)) {
         searchPausedUntil = Date.now() + SEARCH_PAUSE_MS;
         console.warn("⚠️ DuckDuckGo pidió un captcha: una hora sin buscar sitios nuevos");
-        return [];
+        return null;
       }
       return parseDdgMarkdown(md);
     },
