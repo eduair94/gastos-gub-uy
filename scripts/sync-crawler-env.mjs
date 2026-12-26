@@ -1,22 +1,24 @@
 #!/usr/bin/env node
 /**
- * Escribe en el `.env` del servidor la clave del rastreador que lee los sitios de los proveedores.
+ * Escribe en el `.env` del servidor lo que usa la búsqueda de contactos de proveedores: la clave del
+ * rastreador que lee los sitios y la dirección del buscador.
  *
- * Lo corre el deploy. El valor viene del secreto `CRAWL4AI_API_TOKEN` del repo. Sin secreto no cambia
- * nada: quedarse sin clave corta la lectura de sitios.
- * TRAMPA: el log del deploy es público. Nunca imprimas el valor.
+ * Lo corre el deploy. Cada valor viene del secreto del mismo nombre. Un secreto que falta no cambia
+ * nada: quedarse sin el dato corta la búsqueda.
+ * TRAMPA: el log del deploy es público. Nunca imprimas un valor.
  */
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { read, rewrite, save } from './lib/env-file.mjs'
 
-const NAME = 'CRAWL4AI_API_TOKEN'
+const NAMES = ['CRAWL4AI_API_TOKEN', 'GOOGLE_SEARCH_URL']
 
 export function syncCrawlerEnv(source, text) {
-  const value = source[NAME]?.trim()
-  if (!value) return text
-  if (/\s/.test(value)) throw new Error(`${NAME}: tiene espacios o saltos de línea`)
-  return rewrite(text, [NAME], { [NAME]: value })
+  const values = Object.fromEntries(NAMES.map(name => [name, source[name]?.trim()]).filter(([, value]) => value))
+  for (const [name, value] of Object.entries(values)) {
+    if (/\s/.test(value)) throw new Error(`${name}: tiene espacios o saltos de línea`)
+  }
+  return Object.keys(values).length ? rewrite(text, Object.keys(values), values) : text
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -24,5 +26,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const before = read(file)
   const after = syncCrawlerEnv(process.env, before)
   if (after !== before) save(file, after)
-  console.log(`[crawler] ${NAME}: ${process.env[NAME]?.trim() ? 'escrita' : 'sin secreto, no cambio nada'}`)
+  for (const name of NAMES) console.log(`[crawler] ${name}: ${process.env[name]?.trim() ? 'escrita' : 'sin secreto, no cambio nada'}`)
 }

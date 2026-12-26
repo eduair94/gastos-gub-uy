@@ -22,7 +22,18 @@ export interface StoredPlace {
 export const CONTACT_ENRICHMENT_VERSION = 7;
 export const MAPS_ENRICHMENT_VERSION = 1;
 
-export function registryContactQuery(staleBefore: Date, enrichmentVersion = CONTACT_ENRICHMENT_VERSION) {
+/** Una ficha sin sitio que quedó sin búsqueda web se reintenta a los 7 días. */
+const SEARCH_RETRY_MS = 7 * 86_400_000;
+
+export function searchRetryQuery(now = Date.now()) {
+  return { website: null, webSearchBlockedAt: { $lt: new Date(now - SEARCH_RETRY_MS) } };
+}
+
+export function searchRetryDue(row: { website?: string | null | undefined; webSearchBlockedAt?: Date | null | undefined }, now = Date.now()): boolean {
+  return !row.website && !!row.webSearchBlockedAt && row.webSearchBlockedAt.getTime() < now - SEARCH_RETRY_MS;
+}
+
+export function registryContactQuery(staleBefore: Date, enrichmentVersion = CONTACT_ENRICHMENT_VERSION, now = Date.now()) {
   return {
     neverAwarded: true,
     $or: [
@@ -30,6 +41,7 @@ export function registryContactQuery(staleBefore: Date, enrichmentVersion = CONT
       { enrichedAt: null },
       { enrichedAt: { $exists: false } },
       { enrichedAt: { $lt: staleBefore } },
+      searchRetryQuery(now),
     ],
   };
 }

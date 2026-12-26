@@ -26,6 +26,13 @@ const GENERIC = new Set((
 /** Una palabra que está en tantas empresas es un apellido o un rubro: no dice cuál de ellas es. */
 const COMMON_WORD = 40;
 
+/** ¿La palabra identifica a una empresa entre todas estas? */
+export function identifyingWord(names: Iterable<string>): (word: string) => boolean {
+  const spread = new Map<string, number>();
+  for (const name of names) for (const t of new Set(ownTokens(name))) spread.set(t, (spread.get(t) ?? 0) + 1);
+  return word => (spread.get(word) ?? 0) < COMMON_WORD;
+}
+
 /** Palabras de cualquier oficina del Estado. */
 const OFFICE = new Set(["direccion", "general", "nacional", "departamental", "servicio", "servicios", "administracion", "uruguay"]);
 
@@ -174,21 +181,20 @@ const orNull = (foreign: ForeignContact): ForeignContact | null =>
 /** Qué empresas distintas muestran cada sitio, correo y teléfono. Un RUT con dos grafías cuenta una vez. */
 export class ContactSharing {
   private readonly owners = new Map<string, Map<string, string>>();
-  /** En cuántas empresas aparece cada palabra. */
-  private readonly spread = new Map<string, number>();
+  private readonly identifies: (word: string) => boolean;
 
   /** Lo apartado también cuenta: si no, al limpiar 25 fichas la número 26 parecería la dueña. */
   constructor(docs: Iterable<ContactFields & { foreignContact?: ForeignContact[] | null }>) {
-    const seen = new Set<string>();
+    const names = new Map<string, string>();
     for (const d of docs) {
       const company = phoneKey(d.rut ?? "") || d.name;
-      if (!seen.has(company)) for (const t of new Set(ownTokens(d.name))) this.spread.set(t, (this.spread.get(t) ?? 0) + 1);
-      seen.add(company);
+      if (!names.has(company)) names.set(company, d.name);
       for (const key of [...this.keysOf(d), ...(d.foreignContact ?? []).flatMap(b => this.keysOf(b))]) {
         const owners = this.owners.get(key) ?? new Map<string, string>();
         this.owners.set(key, owners.set(company, d.name));
       }
     }
+    this.identifies = identifyingWord(names.values());
   }
 
   private keysOf(d: Pick<ContactFields, "website" | "emails" | "phones" | "socialLinks">): string[] {
@@ -200,8 +206,6 @@ export class ContactSharing {
       ...(d.socialLinks ?? []).map(l => `red:${l.url.toLowerCase()}`),
     ];
   }
-
-  private readonly identifies = (word: string): boolean => (this.spread.get(word) ?? 0) < COMMON_WORD;
 
   /** `site` es el sitio, el dominio del correo o la cuenta de la red. Un teléfono no tiene. */
   isForeign(doc: Pick<ContactFields, "name" | "rut">, key: string, site: string | null): boolean {

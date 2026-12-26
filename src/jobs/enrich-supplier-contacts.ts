@@ -18,6 +18,8 @@ import { createGoogleMapsResolver } from "./enrich/resolvers/google-maps";
 import { createGeminiJudge } from "./enrich/match-judge";
 import { fetchHtml, search, searchGazette, findPlace, placeDetails } from "./enrich/backends";
 import { crawl4aiBaseUrl, crawl4aiToken, createCrawl4aiTransport } from "./enrich/crawl4ai";
+import { createGoogleSearch, googleSearchUrl } from "./enrich/google-search";
+import { identifyingWord } from "./enrich/ownership";
 import { createWebsiteVerifier, createWebsiteJudge, isDirectoryUrl, websiteSourceRank } from "./enrich/website-verify";
 import {
   CONTACT_ENRICHMENT_VERSION,
@@ -25,6 +27,8 @@ import {
   mapsContactQuery,
   mergeStoredPlace,
   registryContactQuery,
+  searchRetryDue,
+  searchRetryQuery,
   registryContactToSupplier,
   type EnrichmentSupplier,
 } from "./enrich/candidates";
@@ -120,7 +124,9 @@ async function main() {
   if (requireCrawl4ai && !c4Base) throw new Error("CRAWL4AI_BASE_URL is required for this enrichment worker");
   const transport = c4Base ? createCrawl4aiTransport({ baseUrl: c4Base, token: crawl4aiToken() }) : null;
   const fetchHtmlX = transport?.fetchHtml ?? fetchHtml;
-  const searchX = transport?.search ?? search;
+  const googleUrl = wanted.has("webSearch") ? googleSearchUrl() : null;
+  const searchX = googleUrl ? createGoogleSearch(googleUrl) : transport?.search ?? search;
+  if (wanted.has("webSearch")) console.log(`🔎 buscador: ${googleUrl ? "Google" : "DuckDuckGo"}`);
   if (c4Base) console.log(`🕷️  crawl4ai transport: ${c4Base} (min interval ${process.env.CRAWL4AI_MIN_INTERVAL_MS ?? 1500}ms)`);
   else if (usesCrawl4ai) console.warn("⚠️ CRAWL4AI_BASE_URL unset — using direct axios fetch (no JS render; DuckDuckGo rate-limits sooner).");
 
@@ -135,7 +141,10 @@ async function main() {
     // prefilter → judge, fails closed); without it, discovery runs UNVERIFIED
     // (first hit that loads) rather than silently accepting a wrong domain.
     const apiKey = process.env.GEMINI_API_KEY;
-    const verifyWebsite = apiKey ? createWebsiteVerifier({ judge: createWebsiteJudge({ apiKey }) }) : undefined;
+    const verifyWebsite = apiKey ? createWebsiteVerifier({
+      judge: createWebsiteJudge({ apiKey }),
+      identifies: identifyingWord((await SupplierContactModel.find({}, { name: 1, _id: 0 }).lean()).map(c => c.name ?? "")),
+    }) : undefined;
     if (!apiKey) console.warn("⚠️ webSearch: GEMINI_API_KEY unset — discovered websites are UNVERIFIED (first hit that loads).");
     resolvers.push(createWebSearchResolver({
       search: searchX,
@@ -188,6 +197,7 @@ async function main() {
   // Awarded suppliers retain spend-priority ordering. RUPE-only suppliers are
   // read directly from supplier_contacts because they have no supplier_pattern.
   const staleBefore = new Date(Date.now() - staleDays * 864e5);
+  const retry = searchRetryQuery();
   const suppliers: EnrichmentSupplier[] = processRegistry
     ? (await db.collection("supplier_contacts")
       .find({
@@ -214,6 +224,7 @@ async function main() {
           { "contact.enrichedAt": null },
           { "contact.enrichedAt": { $exists: false } },
           { "contact.enrichedAt": { $lt: staleBefore } },
+          { "contact.website": null, "contact.webSearchBlockedAt": retry.webSearchBlockedAt },
         ] } },
       { $project: { supplierId: 1, name: 1, totalValue: 1, totalContracts: 1 } },
       { $limit: limit },
@@ -257,7 +268,7 @@ async function main() {
         enrichedAt: 1, status: 1, emails: 1, website: 1, websiteSource: 1, phone: 1, phoneSource: 1,
         address: 1, locality: 1, lat: 1, lng: 1, hours: 1, mapsUrl: 1, placeId: 1, placeSource: 1,
         phones: 1, websitePhone: 1, websiteAddress: 1, contactFormUrl: 1, socialLinks: 1,
-        enrichmentMethods: 1, rupeEstado: 1, enrichmentVersion: 1,
+        enrichmentMethods: 1, rupeEstado: 1, enrichmentVersion: 1, webSearchBlockedAt: 1,
         mapsEnrichedAt: 1, mapsEnrichmentVersion: 1, primaryEmail: 1, rubros: 1,
       }).lean();
       if (existing) {
@@ -265,7 +276,8 @@ async function main() {
           ? existing.mapsEnrichmentVersion === MAPS_ENRICHMENT_VERSION
             && existing.mapsEnrichedAt && existing.mapsEnrichedAt > staleBefore
           : existing.enrichmentVersion === CONTACT_ENRICHMENT_VERSION
-            && existing.status !== "pending" && existing.enrichedAt && existing.enrichedAt > staleBefore;
+            && existing.status !== "pending" && existing.enrichedAt && existing.enrichedAt > staleBefore
+            && !searchRetryDue(existing);
         if (fresh) return;
       }
 
@@ -326,6 +338,8 @@ async function main() {
       let mapsEvidence: PlaceInfo | null = null;
       for (let i = 0; i < resolvers.length; i++) {
         const r = resolvers[i];
+        // Una búsqueda no puede reemplazar un sitio ya verificado: ahorra la consulta y el juez.
+        if (r.name === "webSearch" && websiteRank >= websiteSourceRank("webSearch")) continue;
         let res: ResolverResult;
         try {
           res = await r.resolve({

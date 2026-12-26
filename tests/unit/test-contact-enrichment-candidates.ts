@@ -5,18 +5,27 @@ import {
   mapsContactQuery,
   registryContactQuery,
   registryContactToSupplier,
+  searchRetryDue,
 } from "../../src/jobs/enrich/candidates";
 
 const staleBefore = new Date("2025-01-01T00:00:00.000Z");
-assert.deepEqual(registryContactQuery(staleBefore), {
+const now = Date.parse("2026-12-30T00:00:00.000Z");
+const weekAgo = new Date("2026-12-23T00:00:00.000Z");
+assert.deepEqual(registryContactQuery(staleBefore, undefined, now), {
   neverAwarded: true,
   $or: [
     { enrichmentVersion: { $ne: 7 } },
     { enrichedAt: null },
     { enrichedAt: { $exists: false } },
     { enrichedAt: { $lt: staleBefore } },
+    { website: null, webSearchBlockedAt: { $lt: weekAgo } },
   ],
 });
+const blocked = new Date("2026-12-20T00:00:00.000Z");
+assert.equal(searchRetryDue({ website: null, webSearchBlockedAt: blocked }, now), true);
+assert.equal(searchRetryDue({ website: "https://x.uy", webSearchBlockedAt: blocked }, now), false);
+assert.equal(searchRetryDue({ website: null, webSearchBlockedAt: new Date("2026-12-29T00:00:00.000Z") }, now), false);
+assert.equal(searchRetryDue({ website: null }, now), false);
 
 assert.deepEqual(mapsContactQuery(staleBefore), {
   neverAwarded: true,

@@ -7,6 +7,7 @@ import {
   isAggregatorHost,
   isDirectoryUrl,
   websiteSourceRank,
+  createWebsiteJudge,
   createWebsiteVerifier,
 } from "../../src/jobs/enrich/website-verify";
 
@@ -128,6 +129,23 @@ async function main() {
       [hit("ANCAP", "https://www.facebook.com/ANCAPuy"), hit("ANCAP", "https://uy.linkedin.com/company/ancap")],
     );
     assert.equal(url, null);
+  }
+
+  // Una palabra que llevan muchas empresas no prueba nada: decide el juez.
+  {
+    const { fn, calls } = recordingJudge({});
+    const verify = createWebsiteVerifier({ judge: fn, identifies: word => word !== "taller" && word !== "montevideo" });
+    assert.equal(await verify({ name: "TALLER PEREZ", rut: "1" }, [hit("Taller", "https://tallergomez.com.uy")]), null);
+    assert.equal(calls.length, 1);
+    assert.equal(await verify({ name: "GRAFICA MONTEVIDEO SA", rut: "1" }, [hit("Montevideo", "https://montevideo.gub.uy/")]), null);
+    assert.equal(calls.length, 2, "un dominio del Estado nunca se acepta sin juez");
+    assert.equal(await verify({ name: "TALLER SALHON", rut: "1" }, [hit("Salhon", "https://www.salhon.com.uy/contacto")]), "https://www.salhon.com.uy/contacto");
+  }
+
+  // Un modelo que no responde no es un «no».
+  {
+    const judge = createWebsiteJudge({ apiKey: "k", call: async () => { throw new Error("429"); } });
+    await assert.rejects(judge([{ i: 0, name: "X", candidate: "x" }]));
   }
 
   // empty hits → null

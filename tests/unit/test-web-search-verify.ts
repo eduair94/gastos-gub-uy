@@ -4,7 +4,7 @@ import type { SearchHit } from "../../src/jobs/enrich/resolvers/web-search";
 import { createWebSearchResolver } from "../../src/jobs/enrich/resolvers/web-search";
 
 const HITS: SearchHit[] = [
-  { url: "https://first-directory.uy", title: "Directorio", snippet: "" },
+  { url: "https://first-directory.uy", title: "Directorio: Real SA", snippet: "" },
   { url: "https://real.com.uy", title: "Real SA", snippet: "" },
 ];
 
@@ -94,6 +94,27 @@ async function main() {
     });
     const res = await resolver.resolve({ supplierId: "1", rut: "214811130013", name: "ENTRE LAGOS SA" });
     assert.deepEqual(res.emails, [], "a non-Uruguay homonym must be rejected");
+  }
+
+  // Una página que no nombra a la empresa en el título, una oficial o la nuestra no prueban un correo.
+  for (const hit of [
+    { url: "https://otro-directorio.uy/lista", title: "Directorio", snippet: "" },
+    { url: "https://www.gub.uy/ministerio/resolucion", title: "Resolución - REAL SA", snippet: "" },
+    { url: "https://conlatuya.checkleaked.cc/suppliers/R1", title: "REAL SA", snippet: "Uruguay" },
+  ]) {
+    const resolver = createWebSearchResolver({
+      search: async () => [hit], fetchHtml: async () => "<p>ana.perez@gmail.com</p>", verifyWebsite: async () => null,
+    });
+    assert.deepEqual((await resolver.resolve({ supplierId: "1", rut: "210001", name: "REAL SA" })).emails, [], hit.url);
+  }
+
+  // El juez que no responde deja la búsqueda sin terminar. Un «no» del juez la termina.
+  {
+    const base = { search: async () => HITS, fetchHtml: async () => null };
+    const input = { supplierId: "1", rut: "210001", name: "REAL SA" };
+    const failed = await createWebSearchResolver({ ...base, verifyWebsite: async () => { throw new Error("429"); } }).resolve(input);
+    assert.deepEqual([failed.website, failed.searchBlocked], [null, true]);
+    assert.equal((await createWebSearchResolver({ ...base, verifyWebsite: async () => null }).resolve(input)).searchBlocked, undefined);
   }
 
   console.log("ok: web-search verify wiring");

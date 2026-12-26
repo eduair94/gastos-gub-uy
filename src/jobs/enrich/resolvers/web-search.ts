@@ -1,6 +1,7 @@
 // src/jobs/enrich/resolvers/web-search.ts
 import type { ContactResolver, ResolverInput, ResolverResult, ContactCandidate } from "../types";
 import { domainOf, isJunkEmail, isRoleAccount, normalizeEmail } from "../hygiene";
+import { HIGH_SCORE, scoreMatch } from "../match-score";
 import { extractEmailsFromHtml } from "./website";
 
 export interface SearchHit { url: string; title: string; snippet: string }
@@ -20,6 +21,9 @@ export interface WebSearchDeps {
 const CAP = 0.5;
 const SUPPLEMENTAL_CAP = 0.25;
 
+/** Estas páginas nombran al proveedor, pero sus correos son de funcionarios o salen de este mismo sitio. */
+const NOT_EVIDENCE = /(^|\.)(gub\.uy|impo\.com\.uy|checkleaked\.cc)$/;
+
 export function createWebSearchResolver(deps: WebSearchDeps): ContactResolver {
   return {
     name: "webSearch",
@@ -32,9 +36,11 @@ export function createWebSearchResolver(deps: WebSearchDeps): ContactResolver {
       // Legacy fallback website: first hit whose page loaded. Only used when no
       // verifier is injected (see WebSearchDeps.verifyWebsite).
       let firstLoaded: string | null = null;
-      for (const hit of hits.slice(0, 3)) {
+      for (const hit of hits.filter(h => !NOT_EVIDENCE.test(hostOf(h.url))).slice(0, 3)) {
         const host = hostOf(hit.url);
-        if (isUruguayEvidenceHit(input, hit)) supplementalHosts.add(host);
+        if (scoreMatch(input.name, hit.title) >= HIGH_SCORE && isUruguayEvidenceHit(input, hit)) {
+          supplementalHosts.add(host);
+        }
         const seen = seenByHost.get(host) ?? new Map<string, ContactCandidate>();
         seenByHost.set(host, seen);
         // emails may already be in the snippet
@@ -49,8 +55,10 @@ export function createWebSearchResolver(deps: WebSearchDeps): ContactResolver {
       // over ALL hits; without a verifier, fall back to the first hit that loaded.
       // A verified site carries `websiteSource: "webSearch"` so the orchestrator can
       // rank it above a stale, unverified seed; the unverified fallback carries none.
+      // Si el juez falla, la búsqueda queda sin terminar: no es «no tiene sitio».
+      let judgeFailed = false;
       const verified = deps.verifyWebsite
-        ? await deps.verifyWebsite({ name: input.name, rut: input.rut }, hits).catch(() => null)
+        ? await deps.verifyWebsite({ name: input.name, rut: input.rut }, hits).catch(() => { judgeFailed = true; return null; })
         : null;
       const selected = new Map<string, ContactCandidate>();
       const officialHost = verified ? hostOf(verified) : null;
@@ -79,7 +87,7 @@ export function createWebSearchResolver(deps: WebSearchDeps): ContactResolver {
       const emails = [...selected.values()];
       if (verified) return { emails, website: verified, websiteSource: "webSearch" };
       if (!deps.verifyWebsite && firstLoaded) return { emails, website: firstLoaded };
-      return { emails, website: null };
+      return { emails, website: null, ...(judgeFailed ? { searchBlocked: true } : {}) };
     },
   };
 }

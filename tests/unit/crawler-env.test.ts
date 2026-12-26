@@ -20,6 +20,10 @@ async function main(): Promise<void> {
   assert.equal(parse(syncCrawlerEnv({ CRAWL4AI_API_TOKEN: "clave-2" }, first)).CRAWL4AI_API_TOKEN, "clave-2");
   assert.equal(syncCrawlerEnv({ CRAWL4AI_API_TOKEN: "" }, first), first, "sin secreto no borra la clave");
   assert.throws(() => syncCrawlerEnv({ CRAWL4AI_API_TOKEN: "clave X=1" }, ROOT), (err: Error) => !err.message.includes("clave X"));
+  const both = parse(syncCrawlerEnv({ CRAWL4AI_API_TOKEN: "clave-1", GOOGLE_SEARCH_URL: "https://g.test" }, first));
+  assert.deepEqual([both.CRAWL4AI_API_TOKEN, both.GOOGLE_SEARCH_URL], ["clave-1", "https://g.test"]);
+  const onlyKey = syncCrawlerEnv({ CRAWL4AI_API_TOKEN: "clave-2" }, "GOOGLE_SEARCH_URL='https://g.test'\n");
+  assert.equal(parse(onlyKey).GOOGLE_SEARCH_URL, "https://g.test", "el secreto que falta no borra el otro dato");
   console.log("crawler-env: OK");
 }
 

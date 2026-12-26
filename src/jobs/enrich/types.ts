@@ -43,7 +43,7 @@ export interface ResolverResult {
   place?: PlaceInfo | null;
   /** Literal ARCE RUPE CSV registration state, when the RUT matched. */
   rupeEstado?: string | null;
-  /** No hubo búsqueda web para esta empresa: el buscador falló o pidió un captcha. */
+  /** La búsqueda web quedó sin terminar: el buscador falló, pidió un captcha o el juez no respondió. */
   searchBlocked?: boolean;
 }
 export interface ResolverInput {

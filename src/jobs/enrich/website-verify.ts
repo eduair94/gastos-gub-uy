@@ -18,6 +18,7 @@ import type { SearchHit } from "./resolvers/web-search";
 import type { JudgeFn, MatchPair, MatchVerdict } from "./match-judge";
 import type { WebsiteSource } from "../../../shared/models/supplier_contacts";
 import { scoreMatch, contentTokens, LOW_SCORE } from "./match-score";
+import { nameMatchesSite } from "./ownership";
 import { type GeminiSchema } from "../ai/gemini-client";
 import { callStructured } from "../../../shared/ai/structured";
 
@@ -59,6 +60,13 @@ const AGGREGATOR_SUFFIXES = [
   "kompass.com", "europages.com", "companywall.com.uy", "expouy.com", "guiauruguay.com.uy",
   "veritradecorp.com", "importgenius.com", "panjiva.com", "seair.co.in", "tradeindia.com",
   "exportgenius.in", "volza.com", "connect2india.com", "zauba.com", "infobel.com",
+  "yelu.uy", "1122.com.uy", "eldirectorio.co", "guiacomercial.uy", "laguiadigital.uy", "laguiauruguay.com.uy",
+  "planetauruguay.com", "boti.uy", "clearbid.uy", "construex.com.uy", "delrisco.pe", "dunsguide.com", "sociedad.info",
+  "importkey.com", "connectamericas.com", "bnamericas.com", "biocompare.com", "scooglo.org",
+  // guilds and registries that list their members
+  "cooperativas.com.uy", "mapeosociedadcivil.uy", "aefi.uy", "ceprotur.com.uy", "silo.uy", "opticas.com.uy",
+  // procurement data about the supplier, this site included
+  "checkleaked.cc", "gubly.com.uy", "verdat.com", "datospublicos.uy", "comprasestatales.gub.uy", "impo.com.uy", "justia.uy",
   // encyclopedias / search / jobs
   "wikipedia.org", "google.com", "bing.com",
   "computrabajo.com.uy", "buscojobs.com.uy",
@@ -131,15 +139,23 @@ export function scoreWebsiteCandidate(name: string, hit: SearchHit): number {
   return Math.max(titleScore, domScore);
 }
 
-/** A name token in a `.uy` domain — a strong enough ownership signal to skip the judge. */
-function strongUyOwnership(name: string, url: string): boolean {
-  return isUyDomain(url) && nameTokenInDomain(name, domainLabel(url), 5);
+/**
+ * The company's own words in a `.uy` domain: a strong enough ownership signal to skip the judge.
+ * A word that many companies carry proves nothing: «cooperativas.com.uy» matched three cooperatives.
+ * On `.gub.uy` the host is shared, so the judge decides.
+ */
+function strongUyOwnership(name: string, url: string, identifies?: (word: string) => boolean): boolean {
+  const host = hostOf(url);
+  return isUyDomain(url) && !/(^|\.)gub\.uy$/.test(host) && nameTokenInDomain(name, domainLabel(url), 5)
+    && nameMatchesSite(name, host, identifies);
 }
 
 export interface WebsiteVerifierDeps {
   judge: JudgeFn;
   /** Minimum judge confidence to accept a match. Default 0.5. */
   minConf?: number;
+  /** False for a word that many companies carry (see ownership.ts). Default: every word identifies. */
+  identifies?: (word: string) => boolean;
 }
 export interface VerifyInput { name: string; rut: string }
 
@@ -164,7 +180,7 @@ export function createWebsiteVerifier(deps: WebsiteVerifierDeps) {
     // "paneltiendainglesa.com.uy" panel/sub-brand that also carries the name), score
     // as the tie-break.
     const strong = scored
-      .filter((x) => strongUyOwnership(input.name, x.h.url))
+      .filter((x) => strongUyOwnership(input.name, x.h.url, deps.identifies))
       .sort((a, b) => (domainLabel(a.h.url).length - domainLabel(b.h.url).length) || (b.score - a.score));
     if (strong.length) return strong[0]!.h.url;
 
@@ -220,7 +236,7 @@ export interface WebsiteJudgeDeps {
   batchSize?: number;
 }
 
-/** Build a website-ownership judge bound to a Gemini key. Empty input → empty map (no call). */
+/** Build a website-ownership judge bound to a Gemini key. Empty input → empty map (no call). Throws when no model answers. */
 export function createWebsiteJudge(deps: WebsiteJudgeDeps): JudgeFn {
   const model = deps.model ?? "gemini-2.5-flash-lite";
   const call = deps.call ?? callStructured;
@@ -231,15 +247,11 @@ export function createWebsiteJudge(deps: WebsiteJudgeDeps): JudgeFn {
     for (let i = 0; i < pairs.length; i += batchSize) {
       const group = pairs.slice(i, i + batchSize);
       const prompt = group.map((p) => `${p.i}. razon_social="${p.name}" | candidato="${p.candidate}"`).join("\n");
-      try {
-        const res = await call<{ verdicts: MatchVerdict[] }>({
-          apiKey: deps.apiKey, model, systemInstruction: WEBSITE_SYSTEM, prompt, schema: WEBSITE_SCHEMA, temperature: 0,
-        });
-        for (const v of res.data?.verdicts ?? []) {
-          if (typeof v?.i === "number") out.set(v.i, { i: v.i, match: !!v.match, conf: Number(v.conf) || 0 });
-        }
-      } catch {
-        // Judge failure must not accept a match — leave unresolved (absent = not confirmed).
+      const res = await call<{ verdicts: MatchVerdict[] }>({
+        apiKey: deps.apiKey, model, systemInstruction: WEBSITE_SYSTEM, prompt, schema: WEBSITE_SCHEMA, temperature: 0,
+      });
+      for (const v of res.data?.verdicts ?? []) {
+        if (typeof v?.i === "number") out.set(v.i, { i: v.i, match: !!v.match, conf: Number(v.conf) || 0 });
       }
     }
     return out;
