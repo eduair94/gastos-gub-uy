@@ -130,6 +130,31 @@ async function main() {
     assert.equal(await emails("BOOST COMUNICACION SAS", "Boost Comunicación", "ana.perez@gmail.com"), 1);
   }
 
+  // Un listado trae muchas empresas: cada RUT se lleva sólo el correo de su fila.
+  {
+    const row = (name: string, rut: string, email: string) => `<tr><td>${name}</td><td>${rut}</td><td><a href="mailto:${email}">${email}</a></td></tr>`;
+    const emails = async (html: string) => (await createWebSearchResolver({
+      search: async () => [{ url: "https://listado.com.uy/", title: "Listado de proveedores 2025", snippet: "" }],
+      fetchHtml: async () => html, verifyWebsite: async () => null,
+    }).resolve({ supplierId: "1", rut: "218000000019", name: "BOOST SAS" })).emails.map(e => e.email);
+    const mine = row("BOOST SAS", "218000000019", "boost.sas@gmail.com");
+    const others = [row("ACME SRL", "217000000018", "acme.srl@gmail.com"), row("PINTURAS X", "216000000017", "pinturasx@hotmail.com")];
+    assert.deepEqual(await emails(others[0] + mine + others[1]), ["boost.sas@gmail.com"]);
+    assert.deepEqual(await emails(mine + "<tr><td>SIN RUT SA</td><td>sinrut.sa@gmail.com</td></tr>"), ["boost.sas@gmail.com"]);
+    assert.deepEqual(await emails("<tr><td>BOOST SAS</td><td>218000000019</td><td></td></tr>" + others[0]), [], "la fila sin correo no toma el de la siguiente");
+    assert.deepEqual(await emails(`218000000019 ${"texto ".repeat(60)} lejos.gomez@gmail.com`), []);
+  }
+
+  // Dos palabras comunes en el título no identifican a la empresa.
+  {
+    const common = new Set(["servicios", "integrales"]);
+    const res = await createWebSearchResolver({
+      search: async () => [{ url: "https://gomez.com.uy/", title: "Gomez Servicios Integrales de Limpieza", snippet: "" }],
+      fetchHtml: async () => "gomezlimpieza@gmail.com", verifyWebsite: async () => null, identifies: word => !common.has(word),
+    }).resolve({ supplierId: "1", rut: "218000000019", name: "SERVICIOS INTEGRALES S.R.L." });
+    assert.deepEqual(res.emails, []);
+  }
+
   // Un enlace escondido sin resolver puede ser el sitio propio: sin sitio verificado, la búsqueda queda sin terminar.
   {
     const hits = [{ url: "https://www.google.com/goto?url=abc", title: "Real SA", snippet: "" }, HITS[0]!];

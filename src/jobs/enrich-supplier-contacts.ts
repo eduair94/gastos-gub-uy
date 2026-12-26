@@ -12,6 +12,7 @@ import { deriveRubros } from "./enrich/rubros";
 import { createDeiResolver } from "./enrich/resolvers/dei";
 import { createRupeResolver } from "./enrich/resolvers/rupe";
 import { createWebsiteResolver } from "./enrich/resolvers/website";
+import { createServiceWatch } from "./enrich/service-watch";
 import { createWebSearchResolver } from "./enrich/resolvers/web-search";
 import { createImpoResolver } from "./enrich/resolvers/impo";
 import { createGoogleMapsResolver } from "./enrich/resolvers/google-maps";
@@ -45,9 +46,11 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const POPULATION_STATE_ID = "supplier-contact-enrichment-population-v1";
 const MAPS_POPULATION_STATE_ID = "supplier-contact-enrichment-maps-population-v1";
 const CRAWLER_RETRY_MS = 5 * 60_000;
-/** Tantas búsquedas seguidas sin terminar son un servicio caído, no una mala racha: el lote se corta. */
+/** Tantas fallas seguidas del buscador o del juez son un servicio caído: el lote se corta. */
 const SEARCH_FAILURES = 10;
 const SEARCH_RETRY_MS = 60 * 60_000;
+/** Este job no termina nunca. Deja 400 de las 600 llamadas diarias de Claude para los demás y sigue con Gemini. */
+const CLAUDE_RESERVE = 400;
 
 async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
   let next = 0;
@@ -113,6 +116,7 @@ async function main() {
     }
   }
 
+  process.env.CLAUDE_AGENT_MIN_REMAINING = String(Math.max(CLAUDE_RESERVE, Number(process.env.CLAUDE_AGENT_MIN_REMAINING) || 0));
   await connectToDatabase();
   const db = mongoose.connection.db!;
 
@@ -128,7 +132,12 @@ async function main() {
   const transport = c4Base ? createCrawl4aiTransport({ baseUrl: c4Base, token: crawl4aiToken() }) : null;
   const fetchHtmlX = transport?.fetchHtml ?? fetchHtml;
   const googleUrl = wanted.has("webSearch") ? googleSearchUrl() : null;
-  const searchX = googleUrl ? createGoogleSearch(googleUrl) : transport?.search ?? search;
+  const watch = createServiceWatch(SEARCH_FAILURES);
+  const google = googleUrl ? createGoogleSearch(googleUrl) : null;
+  // DuckDuckGo pide un captcha por horas: no cuenta como caído, el resto de las fuentes sigue trabajando.
+  const searchX: typeof search | NonNullable<typeof google> = google
+    ? async query => { const hits = await google(query); watch.report("buscador", hits !== null); return hits; }
+    : transport?.search ?? search;
   if (wanted.has("webSearch")) console.log(`🔎 buscador: ${googleUrl ? "Google" : "DuckDuckGo"}`);
   if (c4Base) console.log(`🕷️  crawl4ai transport: ${c4Base} (min interval ${process.env.CRAWL4AI_MIN_INTERVAL_MS ?? 1500}ms)`);
   else if (usesCrawl4ai) console.warn("⚠️ CRAWL4AI_BASE_URL unset — using direct axios fetch (no JS render; DuckDuckGo rate-limits sooner).");
@@ -144,14 +153,26 @@ async function main() {
     // prefilter → judge, fails closed); without it, discovery runs UNVERIFIED
     // (first hit that loads) rather than silently accepting a wrong domain.
     const apiKey = process.env.GEMINI_API_KEY;
-    const verifyWebsite = apiKey ? createWebsiteVerifier({
-      judge: createWebsiteJudge({ apiKey }),
-      identifies: identifyingWord((await SupplierContactModel.find({}, { name: 1, _id: 0 }).lean()).map(c => c.name ?? "")),
+    const identifies = identifyingWord((await SupplierContactModel.find({}, { name: 1, _id: 0 }).lean()).map(c => c.name ?? ""));
+    const judge = apiKey ? createWebsiteJudge({ apiKey }) : null;
+    const verifyWebsite = judge ? createWebsiteVerifier({
+      judge: async pairs => {
+        try {
+          const verdicts = await judge(pairs);
+          watch.report("juez", true);
+          return verdicts;
+        } catch (error) {
+          watch.report("juez", false);
+          throw error;
+        }
+      },
+      identifies,
     }) : undefined;
     if (!apiKey) console.warn("⚠️ webSearch: GEMINI_API_KEY unset — discovered websites are UNVERIFIED (first hit that loads).");
     resolvers.push(createWebSearchResolver({
       search: searchX,
       fetchHtml: fetchHtmlX,
+      identifies,
       ...(verifyWebsite ? { verifyWebsite } : {}),
     }));
   }
@@ -170,7 +191,6 @@ async function main() {
   }
 
   let crawlerFailures = 0;
-  let blockedInRow = 0;
   do {
   let processRegistry = registryOnly;
   if (allPopulations && !registryOnly) {
@@ -258,12 +278,11 @@ async function main() {
   let errors = 0;
   let unread = 0;
   let blocked = 0;
-  let searchDown = false;
   await mapLimit(suppliers, concurrency, async (s) => {
     const supplierId = String(s.supplierId);
     const priorityScore = Number(s.totalValue ?? 0) / Math.max(1, Number(s.totalContracts ?? 1));
     if (priorityScore < minPriority) return;
-    if (searchDown || transport?.down()) { unread++; return; }
+    if (watch.outage() || transport?.down()) { unread++; return; }
     const readMark = transport?.mark();
 
     // Resolvers are already individually guarded (the .catch below); this
@@ -368,11 +387,6 @@ async function main() {
         if (method && hasResolverEvidence(res)) enrichmentMethods.add(method);
         all.push(...res.emails);
         if (res.searchBlocked) webSearchBlocked = true;
-        // DuckDuckGo pide un captcha por horas: ahí el resto de las fuentes sigue trabajando.
-        if (r.name === "webSearch" && googleUrl) {
-          blockedInRow = res.searchBlocked ? blockedInRow + 1 : 0;
-          if (blockedInRow >= SEARCH_FAILURES) searchDown = true;
-        }
         if (res.website && !isDirectoryUrl(res.website)) {
           const rr = websiteSourceRank(res.websiteSource);
           if (rr > websiteRank) { website = res.website; websiteSource = res.websiteSource ?? null; websiteRank = rr; }
@@ -458,7 +472,8 @@ async function main() {
 
   const withEmail = await SupplierContactModel.countDocuments({ primaryEmail: { $ne: null } });
   console.log(`✅ processed ${processed} ${processRegistry ? "RUPE-only" : "awarded"}; supplier_contacts with a primary email: ${withEmail}; errors: ${errors}; búsquedas sin terminar: ${blocked}`);
-  if (unread && !searchDown) console.error(`❌ crawl4ai dejó de responder: ${unread} fichas quedan pendientes`);
+  const outage = watch.outage();
+  if (unread && !outage) console.error(`❌ crawl4ai dejó de responder: ${unread} fichas quedan pendientes`);
   if (allPopulations && !registryOnly) {
     await db.collection("contact_enrichment_state").updateOne(
       { _id: populationStateId as any },
@@ -466,12 +481,12 @@ async function main() {
       { upsert: true },
     );
   }
-  if (searchDown) {
-    const message = `${blockedInRow} búsquedas seguidas sin terminar: el buscador o el juez no responden; ${unread} fichas quedan pendientes`;
+  if (outage) {
+    const message = `${outage}; ${unread} fichas quedan pendientes`;
     if (!loop) throw new Error(message);
     console.error(`❌ ${message}; reintento en ${SEARCH_RETRY_MS / 60_000} min`);
     await alertJobFailure("enrich-supplier-contacts", 1, message);
-    blockedInRow = 0;
+    watch.reset();
     await sleep(SEARCH_RETRY_MS);
     continue;
   }

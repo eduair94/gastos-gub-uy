@@ -20,18 +20,19 @@ async function main(): Promise<void> {
   assert.equal(await answer(404, { error: "Not found" })("x"), null, "otra ruta no es «sin resultados»");
   assert.equal(await answer(503, { success: false })("x"), null);
   assert.equal(await answer(200, { success: false, error: "x", results: [] })("x"), null);
+  assert.equal(await answer(200, { results: [{ link: "https://a.uy" }] })("x"), null, "un formato desconocido no es «sin resultados»");
   assert.equal(await createGoogleSearch("https://g.test", async () => { throw new Error("red"); })("x"), null);
 
   // Google esconde algunas direcciones: el resultado trae la real. Un enlace que no se resuelve queda a la vista.
   const hidden = (token: string) => `https://www.google.com/goto?url=${token}`;
   const withHidden = (...tokens: string[]) => createGoogleSearch("https://g.test", async (url) => {
     if (url === hidden("roto")) throw new Error("red");
-    const target: Record<string, string> = { [hidden("bien")]: "https://real.uy/", [hidden("freno")]: "https://www.google.com/sorry/index" };
+    const target: Record<string, string> = { [hidden("bien")]: "https://real.uy/", [hidden("freno")]: "https://www.google.com.uy/sorry/index", [hidden("sites")]: "https://sites.google.com/view/real" };
     const headers = new Headers(target[url] ? { location: target[url]! } : {});
     return { status: 200, json: async () => ({ results: tokens.map(t => ({ url: hidden(t), title: t })) }), headers };
   })("x");
-  assert.deepEqual((await withHidden("bien", "roto", "vacio", "freno"))?.map(h => h.url),
-    ["https://real.uy/", hidden("roto"), hidden("vacio"), hidden("freno")]);
+  assert.deepEqual((await withHidden("bien", "roto", "vacio", "freno", "sites"))?.map(h => h.url),
+    ["https://real.uy/", hidden("roto"), hidden("vacio"), hidden("freno"), "https://sites.google.com/view/real"]);
   console.log("google-search: OK");
 }
 

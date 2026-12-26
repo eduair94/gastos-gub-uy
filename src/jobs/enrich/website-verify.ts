@@ -249,7 +249,7 @@ export interface WebsiteJudgeDeps {
   batchSize?: number;
 }
 
-/** Build a website-ownership judge bound to a Gemini key. Empty input → empty map (no call). Throws when no model answers or a pair has no verdict. */
+/** Build a website-ownership judge bound to a Gemini key. Empty input → empty map (no call). Throws when no model answers or when a pair has no verdict and no other pair matches. */
 export function createWebsiteJudge(deps: WebsiteJudgeDeps): JudgeFn {
   const model = deps.model ?? "gemini-2.5-flash-lite";
   const call = deps.call ?? callStructured;
@@ -267,9 +267,9 @@ export function createWebsiteJudge(deps: WebsiteJudgeDeps): JudgeFn {
         const i = Number(v?.i ?? NaN);
         if (Number.isInteger(i)) out.set(i, { i, match: v.match === true, conf: Number(v.conf) || 0 });
       }
-      // A pair without a verdict is not a "no".
+      // A pair without a verdict is not a "no". It does not matter once another pair is the site.
       const missing = group.filter((p) => !out.has(p.i)).length;
-      if (missing) throw new Error(`website judge: ${missing} of ${group.length} candidates without a verdict`);
+      if (missing && !group.some((p) => out.get(p.i)?.match)) throw new Error(`website judge: ${missing} of ${group.length} candidates without a verdict`);
     }
     return out;
   };

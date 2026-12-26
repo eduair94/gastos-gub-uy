@@ -24,8 +24,8 @@ async function realUrl(url: string, fetchImpl: Fetch): Promise<string> {
   try {
     const res = await fetchImpl(url, { redirect: "manual", signal: AbortSignal.timeout(10_000) });
     const target = res.headers.get("location") ?? "";
-    // Un destino en google.com es la página que frena a los robots, no el sitio.
-    return /^https?:\/\/(?!([^/]+\.)?google\.com(\/|$))/i.test(target) ? target : url;
+    // Un destino en google.com o google.com.uy es la página que frena a los robots, no el sitio.
+    return /^https?:\/\/(?!(www\.)?google\.[a-z.]+(\/|$))/i.test(target) ? target : url;
   } catch {
     return url;
   }
@@ -37,14 +37,15 @@ export function createGoogleSearch(baseUrl: string, fetchImpl: Fetch = fetch, ti
     const params = new URLSearchParams({ query, gl: "uy", hl: "es", lr: "lang_es" });
     try {
       const res = await fetchImpl(`${baseUrl}/google/?${params}`, { signal: AbortSignal.timeout(timeoutMs) });
-      const body = await res.json();
+      const body: any = await res.json();
       if (res.status === 404 && body?.error === "NO_RESULTS") return [];
       if (res.status !== 200 || !Array.isArray(body?.results) || !body.results.length) return null;
-      return await Promise.all(body.results
+      const hits: SearchHit[] = await Promise.all(body.results
         .filter((r: any) => typeof r?.url === "string")
         .map(async (r: any) => ({
           url: await realUrl(r.url, fetchImpl), title: String(r.title ?? ""), snippet: String(r.description ?? ""),
         })));
+      return hits.length ? hits : null;
     } catch {
       return null;
     }

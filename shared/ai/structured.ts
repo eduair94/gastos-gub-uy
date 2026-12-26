@@ -30,7 +30,7 @@ const SHARED_COOLDOWN = new Set<string>();
 const BENCH_MS = 3_600_000;
 let benchStart = 0;
 
-/** Vacía los bancados cada hora. Redescubrir una cuota agotada cuesta una llamada rechazada por modelo. */
+/** Vacía los bancados cada hora. Redescubrir una cuota agotada cuesta unas pocas llamadas rechazadas. */
 function expireBench(now = Date.now()): void {
   if (now - benchStart < BENCH_MS) return;
   SHARED_COOLDOWN.clear();

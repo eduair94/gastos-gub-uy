@@ -172,6 +172,7 @@ async function main() {
     const answer = (verdicts: unknown) => createWebsiteJudge({ apiKey: "k", call: async () => ({ data: { verdicts } }) as any });
     const pairs = [{ i: 0, name: "X", candidate: "x" }, { i: 1, name: "X", candidate: "y" }];
     for (const bad of [[], undefined, [{ i: 0, match: false, conf: 1 }]]) await assert.rejects(answer(bad)(pairs));
+    assert.equal((await answer([{ i: 0, match: true, conf: 0.99 }])(pairs)).get(0)?.match, true, "un sitio ya aceptado no se pierde");
     const ok = await answer([{ i: "0", match: true, conf: 0.9 }, { i: 1, match: false, conf: 0.9 }])(pairs);
     assert.deepEqual([ok.get(0)?.match, ok.get(1)?.match], [true, false]);
   }

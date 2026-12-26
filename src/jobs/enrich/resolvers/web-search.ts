@@ -17,6 +17,8 @@ export interface WebSearchDeps {
    * Absent → the legacy behaviour is kept for backward compatibility.
    */
   verifyWebsite?: (input: { name: string; rut: string }, hits: SearchHit[]) => Promise<string | null>;
+  /** `false` para una palabra que llevan muchas empresas (ver ownership.ts). Sin ella, toda palabra identifica. */
+  identifies?: (word: string) => boolean;
 }
 
 const CAP = 0.5;
@@ -33,7 +35,8 @@ export function createWebSearchResolver(deps: WebSearchDeps): ContactResolver {
       const hits = await deps.search(query).catch(() => null);
       if (!hits) return { emails: [], searchBlocked: true };
       const seenByHost = new Map<string, Map<string, ContactCandidate>>();
-      const supplementalHosts = new Set<string>();
+      /** Por sitio: los correos que son de esta empresa aunque el sitio sea de un tercero. */
+      const ownByHost = new Map<string, Set<string>>();
       // Legacy fallback website: first hit whose page loaded. Only used when no
       // verifier is injected (see WebSearchDeps.verifyWebsite).
       let firstLoaded: string | null = null;
@@ -44,10 +47,18 @@ export function createWebSearchResolver(deps: WebSearchDeps): ContactResolver {
         // emails may already be in the snippet
         for (const c of extractEmailsFromHtml(hit.snippet, host, hit.url)) add(seen, c);
         const html = await deps.fetchHtml(hit.url).catch(() => null);
-        if (namesCompany(input, hit, html) && isUruguayEvidenceHit(input, hit)) supplementalHosts.add(host);
         if (html) {
           if (!firstLoaded) firstLoaded = hit.url;
           for (const c of extractEmailsFromHtml(html, host, hit.url)) add(seen, c);
+        }
+        if (isUruguayEvidenceHit(input, hit)) {
+          const own = ownByHost.get(host) ?? new Set<string>();
+          ownByHost.set(host, own);
+          const titled = titleNamesCompany(input.name, hit.title, deps.identifies);
+          const beside = emailsBesideRut(input.rut, [`${hit.title} ${hit.snippet}`, html ?? ""]);
+          for (const email of [...extractEmailsFromHtml(hit.snippet, host, hit.url), ...extractEmailsFromHtml(html ?? "", host, hit.url)].map(c => c.email)) {
+            if (titled || beside.has(email.toLowerCase())) own.add(email);
+          }
         }
       }
       // Verified discovery (preferred) confirms the domain belongs to the supplier
@@ -76,9 +87,8 @@ export function createWebSearchResolver(deps: WebSearchDeps): ContactResolver {
         // email belonging to the directory host itself.
         for (const [host, group] of seenByHost) {
           if (host === officialHost) continue;
-          if (!supplementalHosts.has(host)) continue;
           for (const candidate of group.values()) {
-            if (!isSupplementalContact(candidate, host)) continue;
+            if (!ownByHost.get(host)?.has(candidate.email) || !isSupplementalContact(candidate, host)) continue;
             add(selected, asWebSearch(candidate, SUPPLEMENTAL_CAP));
           }
         }
@@ -93,17 +103,42 @@ export function createWebSearchResolver(deps: WebSearchDeps): ContactResolver {
   };
 }
 
-/**
- * La página habla de esta empresa: trae su RUT, o el título dice todas las palabras de su nombre.
- * Un nombre de una palabra necesita el RUT: «Boost Sports» no es BOOST SAS.
- */
-function namesCompany(input: ResolverInput, hit: SearchHit, html: string | null): boolean {
-  const rut = input.rut.replace(/\D/g, "");
-  if (rut.length >= 8 && new RegExp(`(?<!\\d)${[...rut].join("[\\s.-]?")}(?!\\d)`).test(`${hit.title} ${hit.snippet} ${hit.url} ${html ?? ""}`)) return true;
-  const title = new Set(contentTokens(hit.title));
-  const words = contentTokens(input.name);
-  return words.length >= 2 && words.every(w => title.has(w));
+/** El título dice todo el nombre: dos palabras o más, y al menos una que identifica. */
+function titleNamesCompany(name: string, title: string, identifies: (word: string) => boolean = () => true): boolean {
+  const inTitle = new Set(contentTokens(title));
+  const words = contentTokens(name);
+  return words.length >= 2 && words.some(identifies) && words.every(w => inTitle.has(w));
 }
+
+const EMAIL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
+const ANY_RUT = /(?<!\d)(?:\d{12}|\d{2}[ .-]\d{6}[ .-]\d{4}|\d{2}[ .-]\d{3}[ .-]\d{3}[ .-]\d{4})(?!\d)/g;
+/** En un listado, el correo de una empresa está en su misma fila. */
+const BESIDE = 200;
+
+/**
+ * El correo que acompaña al RUT de la empresa. Un listado trae muchas empresas: cuenta sólo el correo
+ * más cercano a ese RUT, y sólo si ningún otro RUT le queda más cerca.
+ */
+function emailsBesideRut(rawRut: string, sources: string[]): Set<string> {
+  const found = new Set<string>();
+  const rut = rawRut.replace(/\D/g, "");
+  if (rut.length < 8) return found;
+  const own = new RegExp(`(?<!\\d)${[...rut].join("[ .-]?")}(?!\\d)`, "g");
+  for (const source of sources) {
+    const text = source.replace(/<a\b[^>]*?href=["']mailto:([^"'?]+)[^>]*>/gi, " $1 ").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+    const emails = [...text.matchAll(EMAIL)].map(m => ({ email: m[0].toLowerCase(), from: m.index, to: m.index + m[0].length }));
+    const ruts = [...text.matchAll(ANY_RUT)].filter(m => m[0].replace(/\D/g, "") !== rut).map(m => ({ from: m.index, to: m.index + m[0].length }));
+    for (const m of text.matchAll(own)) {
+      const at = { from: m.index, to: m.index + m[0].length };
+      const nearest = emails.sort((a, b) => gap(a, at) - gap(b, at))[0];
+      if (nearest && gap(nearest, at) <= BESIDE && !ruts.some(r => gap(r, nearest) < gap(at, nearest))) found.add(nearest.email);
+    }
+  }
+  return found;
+}
+
+interface Span { from: number; to: number }
+const gap = (a: Span, b: Span): number => Math.max(a.from - b.to, b.from - a.to, 0);
 
 /**
  * Person-level addresses from third-party listings need a country anchor. A
