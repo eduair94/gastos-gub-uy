@@ -5,7 +5,7 @@ import { extractEmailsFromHtml } from "./website";
 
 export interface SearchHit { url: string; title: string; snippet: string }
 export interface WebSearchDeps {
-  /** `null`: el buscador está bloqueado y no se preguntó. */
+  /** `null`: no hubo búsqueda. */
   search: (query: string) => Promise<SearchHit[] | null>;
   fetchHtml: (url: string) => Promise<string | null>;
   /**

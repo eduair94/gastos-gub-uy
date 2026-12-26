@@ -72,7 +72,7 @@ export interface Crawl4aiOptions {
 
 export interface Crawl4aiTransport {
   fetchHtml: (url: string) => Promise<string | null>;
-  /** `null`: no se buscó, porque DuckDuckGo pidió un captcha hace menos de una hora. */
+  /** `null`: no hubo búsqueda, porque el pedido falló o DuckDuckGo pidió un captcha hace menos de una hora. */
   search: (query: string) => Promise<SearchHit[] | null>;
   /**
    * Lee una página conocida. Devuelve `null` si el rastreador anda y el motivo si no anda.
@@ -81,14 +81,20 @@ export interface Crawl4aiTransport {
   check: () => Promise<string | null>;
   /** La última prueba falló, o el rastreador rechazó la clave después de ella. */
   down: () => boolean;
-  /** Cuántos pedidos fallaron hasta ahora. Anotalo antes de leer una empresa. */
-  failures: () => number;
+  /** Las fallas hasta ahora. Anotalas antes de leer una empresa. */
+  mark: () => ReadMark;
   /**
-   * ¿Un vacío leído desde `failuresBefore` significa «sin datos»? Un pedido fallido puede ser un sitio
-   * roto o el rastreador caído. Lo decide una prueba. Con `false`, no guardes la ficha como revisada.
+   * ¿Un vacío leído desde `mark` significa «sin datos»? Con `false`, no guardes la ficha como revisada.
+   * Un corte del rastreador da `false` aunque ya se haya recuperado. Un 500 o una espera agotada puede
+   * ser un sitio roto: lo decide una prueba.
    */
-  trusted: (failuresBefore: number) => Promise<boolean>;
+  trusted: (mark: ReadMark) => Promise<boolean>;
 }
+
+export interface ReadMark { failures: number; outages: number }
+
+/** El rastreador contesta así cuando el problema es suyo y no del sitio que lee. */
+const OUTAGE_STATUS = new Set([401, 403, 502, 503]);
 
 const CHECK_URL = "https://example.com/";
 const SEARCH_PAUSE_MS = 60 * 60_000;
@@ -135,10 +141,12 @@ export function createCrawl4aiTransport(opts: Crawl4aiOptions): Crawl4aiTranspor
 
   let down = false;
   let failures = 0;
+  let outages = 0;
   let searchPausedUntil = 0;
   let lastFailure = "";
-  function failed(reason: string): null {
+  function failed(reason: string, outage: boolean): null {
     failures++;
+    if (outage) outages++;
     lastFailure = reason;
     return null;
   }
@@ -155,11 +163,12 @@ export function createCrawl4aiTransport(opts: Crawl4aiOptions): Crawl4aiTranspor
       });
       if (!res.ok) {
         if (res.status === 401) down = true;
-        return failed(`HTTP ${res.status}`);
+        return failed(`HTTP ${res.status}`, OUTAGE_STATUS.has(res.status));
       }
       return await res.json();
     } catch (error) {
-      return failed(error instanceof Error ? error.message : String(error));
+      const timedOut = error instanceof Error && error.name === "TimeoutError";
+      return failed(error instanceof Error ? error.message : String(error), !timedOut);
     }
   }
 
@@ -183,17 +192,17 @@ export function createCrawl4aiTransport(opts: Crawl4aiOptions): Crawl4aiTranspor
     fetchHtml,
     check,
     down: () => down,
-    failures: () => failures,
-    async trusted(failuresBefore: number): Promise<boolean> {
-      if (down) return false;
-      return failures === failuresBefore || (await check()) === null;
+    mark: () => ({ failures, outages }),
+    async trusted(mark: ReadMark): Promise<boolean> {
+      if (down || outages > mark.outages) return false;
+      return failures === mark.failures || (await check()) === null;
     },
     async search(query: string): Promise<SearchHit[] | null> {
       const ddg = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
       // `raw`: el filtro por defecto borra el texto del captcha y deja una página vacía.
       const j = await paced(async () => Date.now() < searchPausedUntil ? "paused" : post("/md", { url: ddg, f: "raw" }));
-      if (j === "paused") return null;
-      const md = j && typeof j.markdown === "string" ? j.markdown : "";
+      if (!j || j === "paused") return null;
+      const md = typeof j.markdown === "string" ? j.markdown : "";
       if (DDG_CHALLENGE.test(md)) {
         searchPausedUntil = Date.now() + SEARCH_PAUSE_MS;
         console.warn("⚠️ DuckDuckGo pidió un captcha: una hora sin buscar sitios nuevos");

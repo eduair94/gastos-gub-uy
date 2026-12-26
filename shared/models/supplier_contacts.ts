@@ -105,7 +105,7 @@ export interface ISupplierContact {
   /** Independent Google Maps checkpoint so fast Maps passes do not skip Crawl4AI work. */
   mapsEnrichedAt: Date | null;
   mapsEnrichmentVersion: number;
-  /** El buscador pidió un captcha en la última pasada: la empresa quedó sin búsqueda web. */
+  /** El buscador falló o pidió un captcha en la última pasada: la empresa quedó sin búsqueda web. */
   webSearchBlockedAt?: Date | null | undefined;
   /** Contacto de otra empresa, apartado por clean-foreign-contacts. Nunca se publica. */
   foreignContact?: Record<string, unknown>[] | null | undefined;

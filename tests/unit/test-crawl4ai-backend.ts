@@ -95,14 +95,14 @@ async function main() {
 
   // Un pedido fallido no es «sin datos» hasta que una prueba muestre que el rastreador anda.
   {
-    let site: any = "THROW";
+    let site: any = { __status: 500 };
     let known: any = { results: [{ html: "x" }] };
     const recs: Rec[] = [];
     const t = createCrawl4aiTransport({
       baseUrl: "https://c4.test", minIntervalMs: 0,
       fetchImpl: fakeFetch(recs, (_u, b) => b.urls[0] === "https://example.com/" ? known : site),
     });
-    let before = t.failures();
+    let before = t.mark();
     assert.equal(await t.trusted(before), true);
     assert.equal(recs.length, 0, "sin fallas no gasta una prueba");
     await t.fetchHtml("https://foo.uy");
@@ -112,13 +112,23 @@ async function main() {
       known = { results: [{ html: "x" }] };
       assert.equal(await t.check(), null);
       assert.equal(t.down(), false);
-      before = t.failures();
+      before = t.mark();
       site = known = broken;
       await t.fetchHtml("https://foo.uy");
       assert.equal(await t.trusted(before), false, JSON.stringify(broken));
-      assert.equal(t.down(), true, "la tanda se corta");
     }
     assert.equal(await t.check(), "HTTP 503");
+    assert.equal(t.down(), true, "la tanda se corta");
+
+    // El corte ya terminó cuando la ficha se guarda: lo leído en el medio sigue sin valer.
+    for (const [broken, expected] of [["THROW", false], [{ __status: 503 }, false], [{ __status: 500 }, true]] as const) {
+      known = { results: [{ html: "x" }] };
+      assert.equal(await t.check(), null);
+      before = t.mark();
+      site = broken;
+      await t.fetchHtml("https://foo.uy");
+      assert.equal(await t.trusted(before), expected, JSON.stringify(broken));
+    }
   }
 
   // Un 401 corta la tanda sin otra prueba.
@@ -157,6 +167,8 @@ async function main() {
     assert.equal(recs[0].body.f, "raw");
     const empty = createCrawl4aiTransport({ baseUrl: "https://c4.test", minIntervalMs: 0, fetchImpl: fakeFetch([], () => ({ markdown: "No results." })) });
     assert.deepEqual(await empty.search("a"), []);
+    const failing = createCrawl4aiTransport({ baseUrl: "https://c4.test", minIntervalMs: 0, fetchImpl: fakeFetch([], () => ({ __status: 500 })) });
+    assert.equal(await failing.search("a"), null, "una búsqueda fallida no es «sin resultados»");
     const resolver = createWebSearchResolver(t);
     const input = { supplierId: "R1", rut: "1", name: "X" };
     assert.equal((await resolver.resolve(input)).searchBlocked, true, "la ficha sabe que no hubo búsqueda");
