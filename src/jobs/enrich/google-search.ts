@@ -11,7 +11,21 @@ export function googleSearchUrl(): string | null {
   return (process.env.GOOGLE_SEARCH_URL ?? "").trim().replace(/\/+$/, "") || null;
 }
 
-type Fetch = (url: string, init: { signal: AbortSignal }) => Promise<{ status: number; json: () => Promise<any> }>;
+type Fetch = (url: string, init: RequestInit) => Promise<Pick<Response, "status" | "json" | "headers">>;
+
+/** Google esconde algunos resultados detrás de un enlace propio: 108 de 1.402 en la medición del 26-12-2026. */
+const HIDDEN_LINK = /^https:\/\/www\.google\.com\/goto\?url=/;
+
+async function realUrl(url: string, fetchImpl: Fetch): Promise<string | null> {
+  if (!HIDDEN_LINK.test(url)) return url;
+  try {
+    const res = await fetchImpl(url, { redirect: "manual", signal: AbortSignal.timeout(10_000) });
+    const target = res.headers.get("location") ?? "";
+    return /^https?:\/\//i.test(target) && !HIDDEN_LINK.test(target) ? target : null;
+  } catch {
+    return null;
+  }
+}
 
 /** `[]` es «Google no tiene resultados». `null` es «no hubo búsqueda»: el buscador falló. */
 export function createGoogleSearch(baseUrl: string, fetchImpl: Fetch = fetch, timeoutMs = 45_000) {
@@ -22,9 +36,14 @@ export function createGoogleSearch(baseUrl: string, fetchImpl: Fetch = fetch, ti
       const body = await res.json();
       if (res.status === 404 && body?.error === "NO_RESULTS") return [];
       if (res.status !== 200 || !Array.isArray(body?.results) || !body.results.length) return null;
-      return body.results
+      const hits: (SearchHit | null)[] = await Promise.all(body.results
         .filter((r: any) => typeof r?.url === "string")
-        .map((r: any) => ({ url: r.url, title: String(r.title ?? ""), snippet: String(r.description ?? "") }));
+        .map(async (r: any) => {
+          const url = await realUrl(r.url, fetchImpl);
+          return url && { url, title: String(r.title ?? ""), snippet: String(r.description ?? "") };
+        }));
+      const found = hits.filter((h): h is SearchHit => !!h);
+      return found.length ? found : null;
     } catch {
       return null;
     }

@@ -139,15 +139,28 @@ export function scoreWebsiteCandidate(name: string, hit: SearchHit): number {
   return Math.max(titleScore, domScore);
 }
 
+/** Words that a company adds to or drops from its name in the domain without being another company. */
+const DOMAIN_FILLER = /^(?:uruguay|uy|sa|srl|sas|ltda)$/;
+
+/** True when the domain says the whole name and nothing else: «goodlife.com.uy» for GOODLIFE SAS. */
+function domainIsWholeName(name: string, label: string): boolean {
+  const words = contentTokens(name).filter((t) => !DOMAIN_FILLER.test(t));
+  if (!words.length || !words.every((t) => label.includes(t))) return false;
+  const rest = words.sort((a, b) => b.length - a.length).reduce((left, t) => left.replace(t, ""), label);
+  return rest.length <= 2 || DOMAIN_FILLER.test(rest);
+}
+
 /**
- * The company's own words in a `.uy` domain: a strong enough ownership signal to skip the judge.
+ * The whole company name in a `.uy` domain: a strong enough ownership signal to skip the judge.
+ * One word of the name proves little: «roble.com.uy» is not ESTANCIA EL ROBLE. The judge decides those.
  * A word that many companies carry proves nothing: «cooperativas.com.uy» matched three cooperatives.
  * On `.gub.uy` the host is shared, so the judge decides.
  */
 function strongUyOwnership(name: string, url: string, identifies?: (word: string) => boolean): boolean {
   const host = hostOf(url);
-  return isUyDomain(url) && !/(^|\.)gub\.uy$/.test(host) && nameTokenInDomain(name, domainLabel(url), 5)
-    && nameMatchesSite(name, host, identifies);
+  const label = domainLabel(url);
+  return isUyDomain(url) && !/(^|\.)gub\.uy$/.test(host) && nameTokenInDomain(name, label, 5)
+    && domainIsWholeName(name, label) && nameMatchesSite(name, host, identifies);
 }
 
 export interface WebsiteVerifierDeps {

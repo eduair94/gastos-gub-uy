@@ -64,14 +64,26 @@ function recordingJudge(verdicts: Record<number, { match: boolean; conf: number 
 }
 
 async function main() {
-  // strong ownership (.uy domain carrying the name) → accept WITHOUT calling the judge
+  // the whole name in a .uy domain → accept WITHOUT calling the judge
   {
     const verify = createWebsiteVerifier({ judge: throwingJudge });
     const url = await verify(
       { name: "CIEMSA CONSTRUCCIONES", rut: "210001234567" },
+      [hit("CIEMSA Construcciones SA", "https://www.ciemsaconstrucciones.com.uy")],
+    );
+    assert.equal(url, "https://www.ciemsaconstrucciones.com.uy");
+  }
+
+  // one word of the name in a .uy domain → the judge decides, both ways.
+  // Measured on 146 suppliers (26-12-2026): accepted without a judge, 6 of 17 belonged to someone else.
+  for (const match of [true, false]) {
+    const { fn, calls } = recordingJudge({ 0: { match, conf: 0.9 } });
+    const url = await createWebsiteVerifier({ judge: fn })(
+      { name: "CIEMSA CONSTRUCCIONES", rut: "210001234567" },
       [hit("CIEMSA Construcciones SA", "https://www.ciemsa.com.uy")],
     );
-    assert.equal(url, "https://www.ciemsa.com.uy");
+    assert.equal(url, match ? "https://www.ciemsa.com.uy" : null);
+    assert.equal(calls.length, 1);
   }
 
   // among strong .uy candidates prefer the canonical (shortest label) domain, no judge
@@ -139,7 +151,14 @@ async function main() {
     assert.equal(calls.length, 1);
     assert.equal(await verify({ name: "GRAFICA MONTEVIDEO SA", rut: "1" }, [hit("Montevideo", "https://montevideo.gub.uy/")]), null);
     assert.equal(calls.length, 2, "un dominio del Estado nunca se acepta sin juez");
-    assert.equal(await verify({ name: "TALLER SALHON", rut: "1" }, [hit("Salhon", "https://www.salhon.com.uy/contacto")]), "https://www.salhon.com.uy/contacto");
+    assert.equal(await verify({ name: "SALHON S A", rut: "1" }, [hit("Salhon", "https://www.salhon.com.uy/contacto")]), "https://www.salhon.com.uy/contacto");
+    assert.equal(calls.length, 2, "el dominio que dice el nombre completo no gasta juez");
+    assert.equal(await verify({ name: "VALGO URUGUAY S.A.", rut: "1" }, [hit("Valgo", "https://valgo.uy/")]), "https://valgo.uy/");
+    assert.equal(calls.length, 2);
+    assert.equal(await verify({ name: "ESTANCIA EL ROBLE S.R.L.", rut: "1" }, [hit("Roble", "https://roble.com.uy/")]), null);
+    assert.equal(calls.length, 3, "una palabra del nombre no alcanza: decide el juez");
+    assert.equal(await verify({ name: "BOOST SAS", rut: "1" }, [hit("Boost", "https://boostsports.com.uy/")]), null);
+    assert.equal(calls.length, 4, "un dominio que dice otra cosa además del nombre: decide el juez");
   }
 
   // Un modelo que no responde no es un «no».
