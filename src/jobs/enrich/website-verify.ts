@@ -163,6 +163,9 @@ function strongUyOwnership(name: string, url: string, identifies?: (word: string
     && domainIsWholeName(name, label, identifies) && nameMatchesSite(name, host, identifies);
 }
 
+/** Below this, a "yes" from the judge does not count. */
+const MIN_CONFIDENCE = 0.5;
+
 export interface WebsiteVerifierDeps {
   judge: JudgeFn;
   /** Minimum judge confidence to accept a match. Default 0.5. */
@@ -179,7 +182,7 @@ export interface VerifyInput { name: string; rut: string }
  * scores never reach it.
  */
 export function createWebsiteVerifier(deps: WebsiteVerifierDeps) {
-  const minConf = deps.minConf ?? 0.5;
+  const minConf = deps.minConf ?? MIN_CONFIDENCE;
   return async function verify(input: VerifyInput, hits: SearchHit[]): Promise<string | null> {
     const scored = hits
       .filter((h) => /^https?:\/\//i.test(h.url) && !isDirectoryUrl(h.url))
@@ -269,7 +272,7 @@ export function createWebsiteJudge(deps: WebsiteJudgeDeps): JudgeFn {
       }
       // A pair without a verdict is not a "no". It does not matter once another pair is the site.
       const missing = group.filter((p) => !out.has(p.i)).length;
-      if (missing && !group.some((p) => out.get(p.i)?.match)) throw new Error(`website judge: ${missing} of ${group.length} candidates without a verdict`);
+      if (missing && !group.some((p) => out.get(p.i)?.match && out.get(p.i)!.conf >= MIN_CONFIDENCE)) throw new Error(`website judge: ${missing} of ${group.length} candidates without a verdict`);
     }
     return out;
   };

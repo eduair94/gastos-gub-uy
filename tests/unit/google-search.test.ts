@@ -27,12 +27,12 @@ async function main(): Promise<void> {
   const hidden = (token: string) => `https://www.google.com/goto?url=${token}`;
   const withHidden = (...tokens: string[]) => createGoogleSearch("https://g.test", async (url) => {
     if (url === hidden("roto")) throw new Error("red");
-    const target: Record<string, string> = { [hidden("bien")]: "https://real.uy/", [hidden("freno")]: "https://www.google.com.uy/sorry/index", [hidden("sites")]: "https://sites.google.com/view/real" };
+    const target: Record<string, string> = { [hidden("bien")]: "https://real.uy/", [hidden("freno")]: "https://www.google.com.uy/sorry/index", [hidden("ipv4")]: "https://ipv4.google.com/sorry/index", [hidden("consent")]: "https://consent.google.com/ml", [hidden("sites")]: "https://sites.google.com/view/real" };
     const headers = new Headers(target[url] ? { location: target[url]! } : {});
     return { status: 200, json: async () => ({ results: tokens.map(t => ({ url: hidden(t), title: t })) }), headers };
   })("x");
-  assert.deepEqual((await withHidden("bien", "roto", "vacio", "freno", "sites"))?.map(h => h.url),
-    ["https://real.uy/", hidden("roto"), hidden("vacio"), hidden("freno"), "https://sites.google.com/view/real"]);
+  assert.deepEqual((await withHidden("bien", "roto", "vacio", "freno", "ipv4", "consent", "sites"))?.map(h => h.url),
+    ["https://real.uy/", hidden("roto"), hidden("vacio"), hidden("freno"), hidden("ipv4"), hidden("consent"), "https://sites.google.com/view/real"]);
   console.log("google-search: OK");
 }
 

@@ -36,76 +36,47 @@ async function main() {
     assert.deepEqual(res.emails.map(e => e.email), ["contacto@real.com.uy"], "directory role accounts are rejected");
   }
 
-  // Verifier returns null (nothing verified) → website is null, not a wrong guess.
+  // Nada verificado → ni sitio ni correos. El correo de una página ajena puede ser de cualquiera.
   {
-    const resolver = createWebSearchResolver({
-      search: async () => HITS,
-      fetchHtml: async () => "<p>RUT 21 000123 4567 x@y.uy</p>",
-      verifyWebsite: async () => null,
-    });
-    const res = await resolver.resolve({ supplierId: "1", rut: "210001234567", name: "REAL SA" });
-    assert.equal(res.website ?? null, null);
-    assert.deepEqual(res.emails.map(e => e.email), ["x@y.uy"], "person-level directory evidence is retained with low confidence");
-    assert.equal(res.emails[0]?.confidence, 0.25);
-    assert.equal(res.emails[0]?.sourceUrl, "https://first-directory.uy");
+    const row = (name: string, rut: string, email: string) => `<tr><td>${rut}</td><td>${name}</td><td>${email}</td></tr>`;
+    const list = row("ACME", "217000000018", "acme.srl@gmail.com") + row("BOOST SAS", "218000000019", "") + row("PINTURAS X", "216000000017", "pinturasx@hotmail.com");
+    for (const [name, title, html] of [
+      ["BOOST SAS", "Listado de proveedores 2025", list],
+      ["BOOST SAS", "Boost Sports Uruguay", "boostsports.uy@gmail.com"],
+      ["SERVICIOS INTEGRALES S.R.L.", "Gomez Servicios Integrales de Limpieza", "gomezlimpieza@gmail.com"],
+      ["ENTRE LAGOS SA", "Entre Lagos", "fmontecinos@entrelagos.cl"],
+    ] as const) {
+      const res = await createWebSearchResolver({
+        search: async () => [{ url: "https://pagina-ajena.com.uy/", title, snippet: html }],
+        fetchHtml: async () => html, verifyWebsite: async () => null,
+      }).resolve({ supplierId: "1", rut: "218000000019", name });
+      assert.deepEqual([res.website, res.emails, res.searchBlocked], [null, [], undefined], title);
+    }
   }
 
-  // A verified corporate inbox and a person-level directory contact coexist;
-  // each retains the exact page where it was observed.
+  // Con sitio verificado: sólo sus correos, con la página exacta, y sin leer las páginas ajenas.
   {
-    const hits: SearchHit[] = [
-      { url: "https://uy.todosnegocios.com/entre-lagos", title: "Entre Lagos SA", snippet: "Mariano: mariano.y@gmail.com" },
-      { url: "https://entrelagos.uy/contacto", title: "Entre Lagos", snippet: "entrelagos@gmail.com" },
-    ];
-    const resolver = createWebSearchResolver({
-      search: async () => hits,
-      fetchHtml: async url => url.includes("todosnegocios")
-        ? "<p>mariano.y@gmail.com</p>"
-        : "<p>entrelagos@gmail.com</p>",
-      verifyWebsite: async () => "https://entrelagos.uy/contacto",
-    });
-    const res = await resolver.resolve({ supplierId: "1", rut: "214811130013", name: "ENTRE LAGOS SA" });
-    assert.deepEqual(res.emails.map(e => e.email).sort(), ["entrelagos@gmail.com", "mariano.y@gmail.com"]);
-    assert.equal(res.emails.find(e => e.email === "mariano.y@gmail.com")?.sourceUrl, "https://uy.todosnegocios.com/entre-lagos");
+    const read: string[] = [];
+    const res = await createWebSearchResolver({
+      search: async () => [
+        { url: "https://uy.todosnegocios.com/entre-lagos", title: "Entre Lagos SA", snippet: "mariano.y@gmail.com" },
+        { url: "https://www.entrelagos.uy/contacto", title: "Entre Lagos", snippet: "entrelagos@gmail.com" },
+      ],
+      fetchHtml: async url => { read.push(url); return "<p>ventas@entrelagos.uy</p>"; },
+      verifyWebsite: async () => "https://entrelagos.uy/",
+    }).resolve({ supplierId: "1", rut: "214811130013", name: "ENTRE LAGOS SA" });
+    assert.deepEqual(res.emails.map(e => e.email).sort(), ["entrelagos@gmail.com", "ventas@entrelagos.uy"]);
+    assert.ok(res.emails.every(e => e.sourceUrl === "https://www.entrelagos.uy/contacto" && e.source === "webSearch" && e.confidence <= 0.5));
+    assert.deepEqual(read, ["https://www.entrelagos.uy/contacto"]);
   }
 
-  // A data broker mentioning the supplier must not contribute its own inbox.
+  // En «gub.uy» el sitio puede ser del organismo, pero sus correos son de cualquier oficina.
   {
-    const resolver = createWebSearchResolver({
-      search: async () => [{ url: "https://databasesets.com/company/real", title: "REAL SA", snippet: "contact@databasesets.com" }],
-      fetchHtml: async () => "<p>contact@databasesets.com</p>",
-      verifyWebsite: async () => null,
-    });
-    const res = await resolver.resolve({ supplierId: "1", rut: "210001", name: "REAL SA" });
-    assert.deepEqual(res.emails, []);
-  }
-
-  // A foreign homonym is not valid person-level evidence merely because the
-  // company name matches the query.
-  {
-    const resolver = createWebSearchResolver({
-      search: async () => [{
-        url: "http://dev.red-conecta.com/empresas/6633",
-        title: "Entre Lagos",
-        snippet: "fmontecinos@entrelagos.cl",
-      }],
-      fetchHtml: async () => "<p>fmontecinos@entrelagos.cl</p>",
-      verifyWebsite: async () => null,
-    });
-    const res = await resolver.resolve({ supplierId: "1", rut: "214811130013", name: "ENTRE LAGOS SA" });
-    assert.deepEqual(res.emails, [], "a non-Uruguay homonym must be rejected");
-  }
-
-  // Una página que no nombra a la empresa en el título, una oficial o la nuestra no prueban un correo.
-  for (const hit of [
-    { url: "https://otro-directorio.uy/lista", title: "Directorio", snippet: "" },
-    { url: "https://www.gub.uy/ministerio/resolucion", title: "Resolución - REAL SA", snippet: "" },
-    { url: "https://conlatuya.checkleaked.cc/suppliers/R1", title: "REAL SA", snippet: "Uruguay" },
-  ]) {
-    const resolver = createWebSearchResolver({
-      search: async () => [hit], fetchHtml: async () => "<p>ana.perez@gmail.com</p>", verifyWebsite: async () => null,
-    });
-    assert.deepEqual((await resolver.resolve({ supplierId: "1", rut: "210001", name: "REAL SA" })).emails, [], hit.url);
+    const res = await createWebSearchResolver({
+      search: async () => [{ url: "https://www.gub.uy/ministerio-x/", title: "Ministerio X", snippet: "ana.perez@gmail.com" }],
+      fetchHtml: async () => "ana.perez@gmail.com", verifyWebsite: async () => "https://www.gub.uy/ministerio-x/",
+    }).resolve({ supplierId: "1", rut: "1", name: "MINISTERIO X" });
+    assert.deepEqual([res.website, res.emails], ["https://www.gub.uy/ministerio-x/", []]);
   }
 
   // El juez que no responde deja la búsqueda sin terminar. Un «no» del juez la termina.
@@ -115,44 +86,6 @@ async function main() {
     const failed = await createWebSearchResolver({ ...base, verifyWebsite: async () => { throw new Error("429"); } }).resolve(input);
     assert.deepEqual([failed.website, failed.searchBlocked], [null, true]);
     assert.equal((await createWebSearchResolver({ ...base, verifyWebsite: async () => null }).resolve(input)).searchBlocked, undefined);
-  }
-
-  // Un nombre de una palabra necesita el RUT en la página. Con dos palabras alcanza el título.
-  {
-    const emails = async (name: string, title: string, html: string) => (await createWebSearchResolver({
-      search: async () => [{ url: "https://boostsports.com.uy/", title, snippet: "" }],
-      fetchHtml: async () => html, verifyWebsite: async () => null,
-    }).resolve({ supplierId: "1", rut: "218000000019", name })).emails.length;
-    assert.equal(await emails("BOOST SAS", "Boost Sports Uruguay", "ana.perez@gmail.com"), 0, "otra empresa con la misma palabra");
-    assert.equal(await emails("BOOST SAS", "Boost Sports Uruguay", "RUT 218000000019 ana.perez@gmail.com"), 1);
-    assert.equal(await emails("BOOST SAS", "Boost Sports Uruguay", "tel 92180000000195 ana.perez@gmail.com"), 0, "un número más largo no es el RUT");
-    assert.equal(await emails("BOOST COMUNICACION SAS", "Boost Sports Uruguay", "ana.perez@gmail.com"), 0);
-    assert.equal(await emails("BOOST COMUNICACION SAS", "Boost Comunicación", "ana.perez@gmail.com"), 1);
-  }
-
-  // Un listado trae muchas empresas: cada RUT se lleva sólo el correo de su fila.
-  {
-    const row = (name: string, rut: string, email: string) => `<tr><td>${name}</td><td>${rut}</td><td><a href="mailto:${email}">${email}</a></td></tr>`;
-    const emails = async (html: string) => (await createWebSearchResolver({
-      search: async () => [{ url: "https://listado.com.uy/", title: "Listado de proveedores 2025", snippet: "" }],
-      fetchHtml: async () => html, verifyWebsite: async () => null,
-    }).resolve({ supplierId: "1", rut: "218000000019", name: "BOOST SAS" })).emails.map(e => e.email);
-    const mine = row("BOOST SAS", "218000000019", "boost.sas@gmail.com");
-    const others = [row("ACME SRL", "217000000018", "acme.srl@gmail.com"), row("PINTURAS X", "216000000017", "pinturasx@hotmail.com")];
-    assert.deepEqual(await emails(others[0] + mine + others[1]), ["boost.sas@gmail.com"]);
-    assert.deepEqual(await emails(mine + "<tr><td>SIN RUT SA</td><td>sinrut.sa@gmail.com</td></tr>"), ["boost.sas@gmail.com"]);
-    assert.deepEqual(await emails("<tr><td>BOOST SAS</td><td>218000000019</td><td></td></tr>" + others[0]), [], "la fila sin correo no toma el de la siguiente");
-    assert.deepEqual(await emails(`218000000019 ${"texto ".repeat(60)} lejos.gomez@gmail.com`), []);
-  }
-
-  // Dos palabras comunes en el título no identifican a la empresa.
-  {
-    const common = new Set(["servicios", "integrales"]);
-    const res = await createWebSearchResolver({
-      search: async () => [{ url: "https://gomez.com.uy/", title: "Gomez Servicios Integrales de Limpieza", snippet: "" }],
-      fetchHtml: async () => "gomezlimpieza@gmail.com", verifyWebsite: async () => null, identifies: word => !common.has(word),
-    }).resolve({ supplierId: "1", rut: "218000000019", name: "SERVICIOS INTEGRALES S.R.L." });
-    assert.deepEqual(res.emails, []);
   }
 
   // Un enlace escondido sin resolver puede ser el sitio propio: sin sitio verificado, la búsqueda queda sin terminar.

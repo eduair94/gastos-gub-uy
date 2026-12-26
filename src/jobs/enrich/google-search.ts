@@ -24,8 +24,8 @@ async function realUrl(url: string, fetchImpl: Fetch): Promise<string> {
   try {
     const res = await fetchImpl(url, { redirect: "manual", signal: AbortSignal.timeout(10_000) });
     const target = res.headers.get("location") ?? "";
-    // Un destino en google.com o google.com.uy es la página que frena a los robots, no el sitio.
-    return /^https?:\/\/(?!(www\.)?google\.[a-z.]+(\/|$))/i.test(target) ? target : url;
+    // Un destino en Google es una página que frena a los robots. Sólo Google Sites aloja sitios de empresas.
+    return /^https?:\/\/(?!(?!sites\.)([^/]+\.)?google\.[a-z.]+(\/|$))/i.test(target) ? target : url;
   } catch {
     return url;
   }

@@ -30,7 +30,7 @@ const COMMON_WORD = 40;
 export function identifyingWord(names: Iterable<string>): (word: string) => boolean {
   const spread = new Map<string, number>();
   for (const name of names) for (const t of new Set(ownTokens(name))) spread.set(t, (spread.get(t) ?? 0) + 1);
-  return word => (spread.get(word) ?? 0) < COMMON_WORD;
+  return word => !GENERIC.has(word) && (spread.get(word) ?? 0) < COMMON_WORD;
 }
 
 /** Palabras de cualquier oficina del Estado. */

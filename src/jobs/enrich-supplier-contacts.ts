@@ -172,7 +172,6 @@ async function main() {
     resolvers.push(createWebSearchResolver({
       search: searchX,
       fetchHtml: fetchHtmlX,
-      identifies,
       ...(verifyWebsite ? { verifyWebsite } : {}),
     }));
   }

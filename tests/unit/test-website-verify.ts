@@ -1,6 +1,7 @@
 // tests/unit/test-website-verify.ts
 import assert from "node:assert";
 import type { SearchHit } from "../../src/jobs/enrich/resolvers/web-search";
+import { identifyingWord } from "../../src/jobs/enrich/ownership";
 import type { MatchPair, MatchVerdict, JudgeFn } from "../../src/jobs/enrich/match-judge";
 import {
   scoreWebsiteCandidate,
@@ -171,7 +172,7 @@ async function main() {
   {
     const answer = (verdicts: unknown) => createWebsiteJudge({ apiKey: "k", call: async () => ({ data: { verdicts } }) as any });
     const pairs = [{ i: 0, name: "X", candidate: "x" }, { i: 1, name: "X", candidate: "y" }];
-    for (const bad of [[], undefined, [{ i: 0, match: false, conf: 1 }]]) await assert.rejects(answer(bad)(pairs));
+    for (const bad of [[], undefined, [{ i: 0, match: false, conf: 1 }], [{ i: 0, match: true, conf: 0.3 }]]) await assert.rejects(answer(bad)(pairs));
     assert.equal((await answer([{ i: 0, match: true, conf: 0.99 }])(pairs)).get(0)?.match, true, "un sitio ya aceptado no se pierde");
     const ok = await answer([{ i: "0", match: true, conf: 0.9 }, { i: 1, match: false, conf: 0.9 }])(pairs);
     assert.deepEqual([ok.get(0)?.match, ok.get(1)?.match], [true, false]);
@@ -182,6 +183,16 @@ async function main() {
     const { fn, calls } = recordingJudge({});
     const verify = createWebsiteVerifier({ judge: fn, identifies: word => word !== "castro" });
     assert.equal(await verify({ name: "CASTRO HNOS S.R.L.", rut: "1" }, [hit("Castro", "https://castro.com.uy/")]), null);
+    assert.equal(calls.length, 1);
+  }
+
+  // Con la función real: una palabra de rubro no identifica, aunque la lleve una sola empresa.
+  {
+    const identifies = identifyingWord(["SERVICIOS INTEGRALES S.R.L.", "SALHON S A", ...Array.from({ length: 40 }, (_, i) => `INTEGRALES E${i}XYZ`)]);
+    assert.deepEqual(["servicios", "integrales", "salhon"].map(identifies), [false, false, true]);
+    const { fn, calls } = recordingJudge({});
+    const verify = createWebsiteVerifier({ judge: fn, identifies });
+    assert.equal(await verify({ name: "SERVICIOS INTEGRALES S.R.L.", rut: "1" }, [hit("Servicios", "https://serviciosintegrales.com.uy/")]), null);
     assert.equal(calls.length, 1);
   }
 
