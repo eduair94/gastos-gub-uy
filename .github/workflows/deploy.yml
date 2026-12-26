@@ -7,7 +7,12 @@ name: Deploy dashboard (167)
 on:
   push:
     branches: [master]
-  workflow_dispatch: {}   # allow manual re-deploy from the Actions tab
+  workflow_dispatch:      # allow manual re-deploy from the Actions tab
+    inputs:
+      probar_pedidos:
+        description: Mandar al dueño la carta de prueba de los pedidos automáticos
+        type: boolean
+        default: false
 
 # Serialize deploys: never two builds at once. cancel-in-progress:false queues
 # a newer push behind the running deploy rather than killing it mid-swap.
@@ -26,15 +31,38 @@ jobs:
       # code — the deploy reports "healthy" while the live site never changes
       # (observed 2026-07-20). deploy-dashboard.mjs resolves REPO from its own
       # path, so running it out of /root/gastos-gub-uy makes it build+swap the
-      # very dir pm2 runs. The live repo already holds app/.env (never
-      # committed), so no secret materialization is needed.
-      - name: Deploy the live repo
+      # very dir pm2 runs. The live repo already holds .env and app/.env
+      # (never committed). Only the settings of the information requests come from
+      # GitHub secrets, in their own step.
+      - name: Update the live repo
         shell: bash
         run: |
           set -euo pipefail
           cd /root/gastos-gub-uy
           git fetch origin master
           git reset --hard origin/master
+
+      # Los datos del dueño van sólo en este paso: `npm install` corre código de terceros.
+      # El script usa dotenv, que ya está instalado del deploy anterior.
+      - name: Write the settings of the information requests
+        shell: bash
+        env:
+          INFO_REQUESTS_ENABLED: ${{ vars.INFO_REQUESTS_ENABLED }}
+          INFO_REQUESTS_OWNER_NAME: ${{ secrets.INFO_REQUESTS_OWNER_NAME }}
+          INFO_REQUESTS_OWNER_ID: ${{ secrets.INFO_REQUESTS_OWNER_ID }}
+          INFO_REQUESTS_OWNER_ADDRESS: ${{ secrets.INFO_REQUESTS_OWNER_ADDRESS }}
+          INFO_REQUESTS_OWNER_CONTACT: ${{ secrets.INFO_REQUESTS_OWNER_CONTACT }}
+          INFO_REQUESTS_SMTP_USER: ${{ secrets.INFO_REQUESTS_SMTP_USER }}
+          INFO_REQUESTS_SMTP_PASS: ${{ secrets.INFO_REQUESTS_SMTP_PASS }}
+          INFO_REQUESTS_NOTICE_EMAIL: ${{ secrets.INFO_REQUESTS_NOTICE_EMAIL }}
+          INFO_REQUESTS_LINK_SECRET: ${{ secrets.INFO_REQUESTS_LINK_SECRET }}
+        run: node /root/gastos-gub-uy/scripts/sync-info-requests-env.mjs
+
+      - name: Deploy the live repo
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /root/gastos-gub-uy
           # The root lockfile is intentionally gitignored in this repository;
           # install reconciles the runner's local lock instead of failing on it.
           npm install --include=dev --no-audit --no-fund
@@ -68,3 +96,12 @@ jobs:
           pm2 show gastos-gub-google-maps-enrichment
           pm2 logs gastos-gub-contact-enrichment --lines 20 --nostream
           pm2 logs gastos-gub-google-maps-enrichment --lines 20 --nostream
+
+      # Falla si la carta no sale o si el sitio no acepta los enlaces del dueño.
+      - name: Send the test letter to the owner
+        if: ${{ inputs.probar_pedidos }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /root/gastos-gub-uy
+          npm run info-requests -- --test-to-owner
