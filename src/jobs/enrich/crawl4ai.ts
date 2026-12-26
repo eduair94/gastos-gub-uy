@@ -22,6 +22,11 @@ export function crawl4aiBaseUrl(): string | null {
   return raw.length ? raw.replace(/\/+$/, "") : null;
 }
 
+/** La clave del rastreador. Desde el 04-09-2026 responde 401 a todo pedido sin ella, salvo `/health`. */
+export function crawl4aiToken(): string | null {
+  return (process.env.CRAWL4AI_API_TOKEN ?? "").trim() || null;
+}
+
 /**
  * Parse crawl4ai's `/md` rendering of the DuckDuckGo HTML endpoint into hits.
  * DDG wraps every result as `[title](https://duckduckgo.com/l/?uddg=<ENCODED
@@ -53,6 +58,8 @@ export type FetchLike = (
 
 export interface Crawl4aiOptions {
   baseUrl: string;
+  /** Va en `Authorization: Bearer`. Sin clave no se manda el encabezado. */
+  token?: string | null | undefined;
   /** Minimum ms between any two crawl4ai calls. Default CRAWL4AI_MIN_INTERVAL_MS or 1500. */
   minIntervalMs?: number;
   /** Per-request timeout. Default 30 s (crawl4ai renders a page, so it is slow). */
@@ -66,7 +73,23 @@ export interface Crawl4aiOptions {
 export interface Crawl4aiTransport {
   fetchHtml: (url: string) => Promise<string | null>;
   search: (query: string) => Promise<SearchHit[]>;
+  /**
+   * Lee una página conocida. Devuelve `null` si el rastreador anda y el motivo si no anda.
+   * `/health` no sirve para esto: responde 200 aunque rechace todos los pedidos.
+   */
+  check: () => Promise<string | null>;
+  /**
+   * El rastreador rechazó la clave después del último `check()` bueno. Los vacíos que devolvieron
+   * `fetchHtml` y `search` no significan «sin datos»: no guardes la ficha como revisada.
+   */
+  refused: () => boolean;
+  /** DuckDuckGo pidió un captcha hace menos de una hora. En ese plazo `search` no pregunta y devuelve `[]`. */
+  searchBlocked: () => boolean;
 }
+
+const CHECK_URL = "https://example.com/";
+const SEARCH_PAUSE_MS = 60 * 60_000;
+const DDG_CHALLENGE = /bots use DuckDuckGo too|\/anomaly\/images\/challenge\//;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -107,35 +130,63 @@ export function createCrawl4aiTransport(opts: Crawl4aiOptions): Crawl4aiTranspor
     });
   }
 
+  let refused = false;
+  let searchPausedUntil = 0;
+  let lastFailure = "";
   async function post(path: string, body: Record<string, unknown>): Promise<any | null> {
     try {
       const res = await doFetch(`${baseUrl}${path}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}),
+        },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        if (res.status === 401) refused = true;
+        lastFailure = `HTTP ${res.status}`;
+        return null;
+      }
       return await res.json();
-    } catch {
+    } catch (error) {
+      lastFailure = error instanceof Error ? error.message : String(error);
       return null;
     }
   }
 
+  async function fetchHtml(url: string): Promise<string | null> {
+    // `/crawl` returns the rendered raw HTML (including href/src attributes),
+    // unlike `/html`, whose schema-oriented sanitizer removes social links.
+    // Keeping this behind the same transport preserves pacing and lets the
+    // resolver extract first-party profiles without a direct-site fallback.
+    const j = await paced(() => post("/crawl", { urls: [url] }));
+    const result = Array.isArray(j?.results) ? j.results[0] : null;
+    return result && typeof result.html === "string" ? result.html : null;
+  }
+
   return {
-    async fetchHtml(url: string): Promise<string | null> {
-      // `/crawl` returns the rendered raw HTML (including href/src attributes),
-      // unlike `/html`, whose schema-oriented sanitizer removes social links.
-      // Keeping this behind the same transport preserves pacing and lets the
-      // resolver extract first-party profiles without a direct-site fallback.
-      const j = await paced(() => post("/crawl", { urls: [url] }));
-      const result = Array.isArray(j?.results) ? j.results[0] : null;
-      return result && typeof result.html === "string" ? result.html : null;
+    fetchHtml,
+    refused: () => refused,
+    searchBlocked: () => Date.now() < searchPausedUntil,
+    async check(): Promise<string | null> {
+      lastFailure = "";
+      const html = await fetchHtml(CHECK_URL);
+      if (!html) return lastFailure || "respuesta sin página";
+      refused = false;
+      return null;
     },
     async search(query: string): Promise<SearchHit[]> {
       const ddg = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
-      const j = await paced(() => post("/md", { url: ddg }));
+      // `raw`: el filtro por defecto borra el texto del captcha y deja una página vacía.
+      const j = await paced(async () => Date.now() < searchPausedUntil ? null : post("/md", { url: ddg, f: "raw" }));
       const md = j && typeof j.markdown === "string" ? j.markdown : "";
+      if (DDG_CHALLENGE.test(md)) {
+        searchPausedUntil = Date.now() + SEARCH_PAUSE_MS;
+        console.warn("⚠️ DuckDuckGo pidió un captcha: una hora sin buscar sitios nuevos");
+        return [];
+      }
       return parseDdgMarkdown(md);
     },
   };

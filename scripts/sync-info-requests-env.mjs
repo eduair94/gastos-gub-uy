@@ -9,10 +9,10 @@
  * servidor y apaga los pedidos. El resto de cada archivo no cambia.
  * TRAMPA: el log del deploy es público. Nunca imprimas un valor, sólo el nombre de la variable.
  */
-import { chmodSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parse } from 'dotenv'
+import { read, rewrite, save } from './lib/env-file.mjs'
 
 const LINK_SECRET = 'INFO_REQUESTS_LINK_SECRET'
 const REQUIRED = [
@@ -22,20 +22,6 @@ const REQUIRED = [
 ]
 
 const clean = value => value?.replace(/\s+/g, ' ').trim() ?? ''
-
-function line(name, value) {
-  // dotenv no tiene escapes: el valor va entre la primera comilla que no contiene.
-  const quote = ['\'', '"', '`'].find(q => !value.includes(q))
-  if (!quote) throw new Error(`${name}: tiene los tres tipos de comillas, sacale uno`)
-  return `${name}=${quote}${value}${quote}`
-}
-
-/** Saca toda línea de `names`, también las repetidas, y agrega al final las de `values`. */
-function rewrite(text, names, values) {
-  const rest = text.replace(new RegExp(`^(?:${names.join('|')})=.*(?:\\r?\\n|$)`, 'gm'), '')
-  const lines = Object.entries(values).map(([name, value]) => `${line(name, value)}\n`)
-  return `${rest}${lines.length && rest && !rest.endsWith('\n') ? '\n' : ''}${lines.join('')}`
-}
 
 /** @returns {{ root: string, app: string, enabled: boolean, missing: string[] }} */
 export function syncEnvs(source, rootText, appText) {
@@ -55,20 +41,6 @@ export function syncEnvs(source, rootText, appText) {
     enabled,
     missing,
   }
-}
-
-function read(file) {
-  const bytes = readFileSync(file)
-  const text = bytes.toString('utf8')
-  if (!Buffer.from(text).equals(bytes)) throw new Error(`${file} no es UTF-8: no lo reescribo`)
-  return text
-}
-
-function save(file, text) {
-  const next = `${file}.next`
-  writeFileSync(next, text, { mode: 0o600 })
-  chmodSync(next, 0o600)
-  renameSync(next, file)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

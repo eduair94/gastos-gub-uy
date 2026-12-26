@@ -4,6 +4,7 @@ import { promises as dns } from "node:dns";
 import { connectToDatabase, disconnectFromDatabase, mongoose } from "../../shared/connection/database";
 import { SupplierContactModel } from "../../shared/models/supplier_contacts";
 import { disableCoreDumps } from "../../shared/utils/core-dumps";
+import { alertJobFailure } from "../services/job-alert";
 import { geoPoint } from "../../shared/utils/geo-point";
 import type { ContactResolver, ContactCandidate, ResolverResult } from "./enrich/types";
 import { existingEmailCandidates, mergeCandidates, pickPrimary, CONNECTIVITY_DNS_ERROR_CODES } from "./enrich/hygiene";
@@ -16,7 +17,7 @@ import { createImpoResolver } from "./enrich/resolvers/impo";
 import { createGoogleMapsResolver } from "./enrich/resolvers/google-maps";
 import { createGeminiJudge } from "./enrich/match-judge";
 import { fetchHtml, search, searchGazette, findPlace, placeDetails } from "./enrich/backends";
-import { crawl4aiBaseUrl, createCrawl4aiTransport } from "./enrich/crawl4ai";
+import { crawl4aiBaseUrl, crawl4aiToken, createCrawl4aiTransport } from "./enrich/crawl4ai";
 import { createWebsiteVerifier, createWebsiteJudge, isDirectoryUrl, websiteSourceRank } from "./enrich/website-verify";
 import {
   CONTACT_ENRICHMENT_VERSION,
@@ -39,6 +40,7 @@ const digits = (s: string) => (s || "").replace(/\D/g, "");
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const POPULATION_STATE_ID = "supplier-contact-enrichment-population-v1";
 const MAPS_POPULATION_STATE_ID = "supplier-contact-enrichment-maps-population-v1";
+const CRAWLER_RETRY_MS = 5 * 60_000;
 
 async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
   let next = 0;
@@ -116,7 +118,7 @@ async function main() {
   const usesCrawl4ai = wanted.has("website") || wanted.has("webSearch");
   const c4Base = usesCrawl4ai ? crawl4aiBaseUrl() : null;
   if (requireCrawl4ai && !c4Base) throw new Error("CRAWL4AI_BASE_URL is required for this enrichment worker");
-  const transport = c4Base ? createCrawl4aiTransport({ baseUrl: c4Base }) : null;
+  const transport = c4Base ? createCrawl4aiTransport({ baseUrl: c4Base, token: crawl4aiToken() }) : null;
   const fetchHtmlX = transport?.fetchHtml ?? fetchHtml;
   const searchX = transport?.search ?? search;
   if (c4Base) console.log(`🕷️  crawl4ai transport: ${c4Base} (min interval ${process.env.CRAWL4AI_MIN_INTERVAL_MS ?? 1500}ms)`);
@@ -155,6 +157,7 @@ async function main() {
     }
   }
 
+  let crawlerFailures = 0;
   do {
   let processRegistry = registryOnly;
   if (allPopulations && !registryOnly) {
@@ -221,12 +224,29 @@ async function main() {
         totalContracts: Number(s.totalContracts ?? 0),
       }));
 
+  // Un rastreador que no anda devuelve vacío en todo. Sin esta prueba, el job marcó 2.826 fichas como
+  // revisadas entre septiembre y diciembre de 2026 sin haber leído un solo sitio.
+  if (transport && suppliers.length) {
+    const failure = await transport.check();
+    if (failure) {
+      const message = `crawl4ai no responde (${failure}); ninguna ficha se marca como revisada`;
+      if (!loop) throw new Error(message);
+      console.error(`❌ ${message}; reintento en ${CRAWLER_RETRY_MS / 60_000} min`);
+      if (++crawlerFailures >= 2) await alertJobFailure("enrich-supplier-contacts", 1, message);
+      await sleep(CRAWLER_RETRY_MS);
+      continue;
+    }
+    crawlerFailures = 0;
+  }
+
   let processed = 0;
   let errors = 0;
+  let unread = 0;
   await mapLimit(suppliers, concurrency, async (s) => {
     const supplierId = String(s.supplierId);
     const priorityScore = Number(s.totalValue ?? 0) / Math.max(1, Number(s.totalContracts ?? 1));
     if (priorityScore < minPriority) return;
+    if (transport?.refused()) { unread++; return; }
 
     // Resolvers are already individually guarded (the .catch below); this
     // guards the DB ops so a transient Mongo error on ONE supplier doesn't
@@ -352,6 +372,8 @@ async function main() {
         // bounds the remaining backends, so no completed-request delay is needed.
       }
 
+      if (transport?.refused()) { unread++; return; }
+
       const emails = mapsOnly ? (existing?.emails ?? []) : await mergeCandidates(all);
       const primaryEmail = mapsOnly ? (existing?.primaryEmail ?? pickPrimary(emails)) : pickPrimary(emails);
       const rubros = mapsOnly ? (existing?.rubros ?? []) : await deriveRubros(db, supplierId, 5).catch(() => []);
@@ -388,6 +410,7 @@ async function main() {
           rupeEstado,
           ...storedPlace,
           location,
+          webSearchBlockedAt: wanted.has("webSearch") && transport?.searchBlocked() ? now : null,
           rubros, status, priorityScore, enrichedAt: now, enrichmentVersion: CONTACT_ENRICHMENT_VERSION,
         };
       await SupplierContactModel.updateOne({ supplierId }, { $set: set }, { upsert: true });
@@ -406,6 +429,7 @@ async function main() {
 
   const withEmail = await SupplierContactModel.countDocuments({ primaryEmail: { $ne: null } });
   console.log(`✅ processed ${processed} ${processRegistry ? "RUPE-only" : "awarded"}; supplier_contacts with a primary email: ${withEmail}; errors: ${errors}`);
+  if (unread) console.error(`❌ crawl4ai rechazó la clave: ${unread} fichas quedan pendientes`);
   if (allPopulations && !registryOnly) {
     await db.collection("contact_enrichment_state").updateOne(
       { _id: populationStateId as any },

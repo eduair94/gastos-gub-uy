@@ -105,6 +105,8 @@ export interface ISupplierContact {
   /** Independent Google Maps checkpoint so fast Maps passes do not skip Crawl4AI work. */
   mapsEnrichedAt: Date | null;
   mapsEnrichmentVersion: number;
+  /** El buscador pidió un captcha en la última pasada: la empresa quedó sin búsqueda web. */
+  webSearchBlockedAt?: Date | null | undefined;
   /** Contacto de otra empresa, apartado por clean-foreign-contacts. Nunca se publica. */
   foreignContact?: Record<string, unknown>[] | null | undefined;
 }
@@ -190,6 +192,7 @@ const SupplierContactSchema = new Schema<ISupplierContact>({
   rupeEstado: { type: String, default: null },
   enrichmentVersion: { type: Number, default: 0 },
   mapsEnrichedAt: { type: Date, default: null },
+  webSearchBlockedAt: { type: Date },
   mapsEnrichmentVersion: { type: Number, default: 0 },
   foreignContact: { type: Schema.Types.Mixed, default: null },
 }, { timestamps: true, collection: "supplier_contacts" });

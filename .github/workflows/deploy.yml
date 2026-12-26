@@ -32,8 +32,8 @@ jobs:
       # (observed 2026-07-20). deploy-dashboard.mjs resolves REPO from its own
       # path, so running it out of /root/gastos-gub-uy makes it build+swap the
       # very dir pm2 runs. The live repo already holds .env and app/.env
-      # (never committed). Only the settings of the information requests come from
-      # GitHub secrets, in their own step.
+      # (never committed). Only the settings of the information requests and
+      # the crawler key come from GitHub secrets, each in its own step.
       - name: Update the live repo
         shell: bash
         run: |
@@ -57,6 +57,12 @@ jobs:
           INFO_REQUESTS_NOTICE_EMAIL: ${{ secrets.INFO_REQUESTS_NOTICE_EMAIL }}
           INFO_REQUESTS_LINK_SECRET: ${{ secrets.INFO_REQUESTS_LINK_SECRET }}
         run: node /root/gastos-gub-uy/scripts/sync-info-requests-env.mjs
+
+      - name: Write the crawler key
+        shell: bash
+        env:
+          CRAWL4AI_API_TOKEN: ${{ secrets.CRAWL4AI_API_TOKEN }}
+        run: node /root/gastos-gub-uy/scripts/sync-crawler-env.mjs
 
       - name: Deploy the live repo
         shell: bash

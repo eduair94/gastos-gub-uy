@@ -42,11 +42,11 @@ if (savedEnv === undefined) delete process.env.CRAWL4AI_BASE_URL;
 else process.env.CRAWL4AI_BASE_URL = savedEnv;
 
 // --- transport over an injected fetch ---
-interface Rec { url: string; body: any; at: number }
+interface Rec { url: string; body: any; at: number; headers?: any }
 function fakeFetch(records: Rec[], respond: (url: string, body: any) => any) {
   return async (url: string, init: any) => {
     const body = init?.body ? JSON.parse(init.body) : null;
-    records.push({ url, body, at: Date.now() });
+    records.push({ url, body, at: Date.now(), headers: init?.headers });
     const payload = respond(url, body);
     if (payload === "THROW") throw new Error("network");
     if (payload && payload.__status && payload.__status >= 400) {
@@ -80,6 +80,41 @@ async function main() {
     assert.equal(await t2.fetchHtml("https://foo.uy"), null);
   }
 
+  // La clave viaja en todo pedido. Sin clave no se manda el encabezado.
+  {
+    const recs: Rec[] = [];
+    const fetchImpl = fakeFetch(recs, () => ({ results: [{ html: "x" }], markdown: "" }));
+    const t = createCrawl4aiTransport({ baseUrl: "https://c4.test", token: "k1", minIntervalMs: 0, fetchImpl });
+    await t.fetchHtml("https://foo.uy");
+    await t.search("foo");
+    assert.deepEqual(recs.map(r => r.headers.Authorization), ["Bearer k1", "Bearer k1"]);
+    await createCrawl4aiTransport({ baseUrl: "https://c4.test", minIntervalMs: 0, fetchImpl }).fetchHtml("https://foo.uy");
+    assert.equal("Authorization" in recs[2].headers, false);
+  }
+
+  // Un 401 no es «sin datos». Queda anotado hasta que una prueba salga bien.
+  {
+    let status = 401;
+    const t = createCrawl4aiTransport({
+      baseUrl: "https://c4.test", minIntervalMs: 0,
+      fetchImpl: fakeFetch([], () => status === 200 ? { results: [{ html: "x" }] } : { __status: status }),
+    });
+    assert.equal(t.refused(), false);
+    assert.equal(await t.fetchHtml("https://foo.uy"), null);
+    assert.equal(t.refused(), true);
+    assert.equal(await t.check(), "HTTP 401");
+    assert.equal(t.refused(), true, "una prueba fallida no lo borra");
+    status = 200;
+    assert.equal(await t.check(), null);
+    assert.equal(t.refused(), false);
+    status = 500;
+    await t.fetchHtml("https://foo.uy");
+    assert.equal(t.refused(), false, "un sitio que no carga no es un rechazo");
+    assert.equal(await t.check(), "HTTP 500");
+    const down = createCrawl4aiTransport({ baseUrl: "https://c4.test", minIntervalMs: 0, fetchImpl: fakeFetch([], () => "THROW") });
+    assert.equal(await down.check(), "network");
+  }
+
   // search posts to /md and parses the DDG markdown
   {
     const recs: Rec[] = [];
@@ -94,6 +129,24 @@ async function main() {
     assert.ok(recs[0].url.endsWith("/md"), `posted to ${recs[0].url}`);
     // query encoded into the DDG url inside the posted body
     assert.ok(String(recs[0].body.url).includes("duckduckgo.com"));
+  }
+
+  // Un captcha del buscador no es «sin resultados»: se anota y no se insiste.
+  {
+    const recs: Rec[] = [];
+    const t = createCrawl4aiTransport({
+      baseUrl: "https://c4.test", minIntervalMs: 0,
+      fetchImpl: fakeFetch(recs, () => ({ markdown: "Unfortunately, bots use DuckDuckGo too." })),
+    });
+    assert.equal(t.searchBlocked(), false);
+    assert.deepEqual(await t.search("a"), []);
+    assert.equal(t.searchBlocked(), true);
+    assert.deepEqual(await t.search("b"), []);
+    assert.equal(recs.length, 1, "bloqueado, no vuelve a preguntar");
+    assert.equal(recs[0].body.f, "raw");
+    const empty = createCrawl4aiTransport({ baseUrl: "https://c4.test", minIntervalMs: 0, fetchImpl: fakeFetch([], () => ({ markdown: "No results." })) });
+    assert.deepEqual(await empty.search("a"), []);
+    assert.equal(empty.searchBlocked(), false);
   }
 
   // pacer: two calls spaced by >= minIntervalMs
