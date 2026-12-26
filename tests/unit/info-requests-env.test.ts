@@ -44,9 +44,20 @@ async function main(): Promise<void> {
   assert.deepEqual(noId.missing, ["INFO_REQUESTS_OWNER_ID"]);
   assert.equal(parse(noId.root).INFO_REQUESTS_ENABLED, "false");
 
-  const kept = syncEnvs({ ...FULL, INFO_REQUESTS_OWNER_ID: "" }, full.root, full.app);
-  assert.equal(parse(kept.root).INFO_REQUESTS_OWNER_ID, FULL.INFO_REQUESTS_OWNER_ID, "un secreto vacío no borra el dato del servidor");
-  assert.equal(kept.enabled, true);
+  const removed = syncEnvs({ ...FULL, INFO_REQUESTS_SMTP_PASS: "" }, full.root, full.app);
+  assert.equal(removed.enabled, false, "borrar un secreto apaga los pedidos");
+  assert.equal(parse(removed.root).INFO_REQUESTS_SMTP_PASS, undefined, "y borra el dato del servidor");
+  const unsigned = syncEnvs({ ...FULL, INFO_REQUESTS_LINK_SECRET: "" }, full.root, full.app);
+  assert.equal(unsigned.app, "A=1\n");
+
+  const moved = parse(syncEnvs({ ...FULL, INFO_REQUESTS_SMTP_USER: "otra@example.com" }, full.root, full.app).root);
+  assert.equal(moved.INFO_REQUESTS_NOTICE_EMAIL, "otra@example.com", "al cambiar el buzón, el aviso no sigue yendo al viejo");
+  const apart = parse(syncEnvs({ ...FULL, INFO_REQUESTS_NOTICE_EMAIL: "avisos@example.com" }, full.root, full.app).root);
+  assert.equal(apart.INFO_REQUESTS_NOTICE_EMAIL, "avisos@example.com");
+
+  const twice = syncEnvs({ ...FULL, INFO_REQUESTS_ENABLED: "" }, `${ROOT}INFO_REQUESTS_ENABLED=false\nINFO_REQUESTS_ENABLED=true\n`, "");
+  assert.equal(parse(twice.root).INFO_REQUESTS_ENABLED, "false", "una línea repetida no lo deja encendido");
+  assert.equal(syncEnvs(FULL, ROOT.replace("APP_BASE_URL", "OTRA"), "").enabled, false, "sin la dirección del sitio queda apagado");
 
   const off = syncEnvs({ ...FULL, INFO_REQUESTS_ENABLED: "" }, full.root, full.app);
   assert.equal(parse(off.root).INFO_REQUESTS_ENABLED, "false", "sin la variable queda apagado");

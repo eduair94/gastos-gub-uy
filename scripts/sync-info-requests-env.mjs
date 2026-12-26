@@ -5,10 +5,11 @@
  * Lo corre el deploy. Los valores vienen de los secretos `INFO_REQUESTS_*` del repo y van a `.env`.
  * El secreto de los enlaces va también a `app/.env`: el job firma y la web comprueba.
  *
- * Un secreto vacío no borra lo que ya está. Con un dato de menos, los pedidos quedan apagados.
+ * Los secretos mandan: cada corrida reescribe estas variables. Borrar un secreto borra el dato del
+ * servidor y apaga los pedidos. El resto de cada archivo no cambia.
  * TRAMPA: el log del deploy es público. Nunca imprimas un valor, sólo el nombre de la variable.
  */
-import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { chmodSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parse } from 'dotenv'
@@ -17,7 +18,7 @@ const LINK_SECRET = 'INFO_REQUESTS_LINK_SECRET'
 const REQUIRED = [
   'INFO_REQUESTS_OWNER_NAME', 'INFO_REQUESTS_OWNER_ID', 'INFO_REQUESTS_OWNER_ADDRESS', 'INFO_REQUESTS_OWNER_CONTACT',
   'INFO_REQUESTS_SMTP_HOST', 'INFO_REQUESTS_SMTP_USER', 'INFO_REQUESTS_SMTP_PASS',
-  'INFO_REQUESTS_NOTICE_EMAIL', LINK_SECRET, 'APP_BASE_URL',
+  'INFO_REQUESTS_NOTICE_EMAIL', LINK_SECRET,
 ]
 
 const clean = value => value?.replace(/\s+/g, ' ').trim() ?? ''
@@ -29,37 +30,38 @@ function line(name, value) {
   return `${name}=${quote}${value}${quote}`
 }
 
-function upsert(text, values) {
-  let out = text
-  for (const [name, value] of Object.entries(values)) {
-    const next = line(name, value)
-    const existing = new RegExp(`^${name}=.*$`, 'm')
-    if (existing.test(out)) out = out.replace(existing, () => next)
-    else out += `${out && !out.endsWith('\n') ? '\n' : ''}${next}\n`
-  }
-  return out
+/** Saca toda línea de `names`, también las repetidas, y agrega al final las de `values`. */
+function rewrite(text, names, values) {
+  const rest = text.replace(new RegExp(`^(?:${names.join('|')})=.*(?:\\r?\\n|$)`, 'gm'), '')
+  const lines = Object.entries(values).map(([name, value]) => `${line(name, value)}\n`)
+  return `${rest}${lines.length && rest && !rest.endsWith('\n') ? '\n' : ''}${lines.join('')}`
 }
 
 /** @returns {{ root: string, app: string, enabled: boolean, missing: string[] }} */
 export function syncEnvs(source, rootText, appText) {
-  const given = Object.fromEntries(Object.keys(source)
-    .filter(name => REQUIRED.includes(name) && name.startsWith('INFO_REQUESTS_') && clean(source[name]))
-    .map(name => [name, clean(source[name])]))
-  const now = { INFO_REQUESTS_SMTP_HOST: 'smtp.gmail.com', ...parse(rootText), ...given }
+  const all = Object.fromEntries(REQUIRED.map(name => [name, clean(source[name])]))
+  all.INFO_REQUESTS_SMTP_HOST ||= 'smtp.gmail.com'
   // El aviso va al buzón que firma: el envío de prueba ya demuestra que ese buzón es del dueño.
-  if (!now.INFO_REQUESTS_NOTICE_EMAIL && now.INFO_REQUESTS_SMTP_USER) now.INFO_REQUESTS_NOTICE_EMAIL = now.INFO_REQUESTS_SMTP_USER
+  all.INFO_REQUESTS_NOTICE_EMAIL ||= all.INFO_REQUESTS_SMTP_USER
 
-  const missing = REQUIRED.filter(name => !now[name])
+  const values = Object.fromEntries(Object.entries(all).filter(([, value]) => value))
+  const missing = REQUIRED.filter(name => !values[name])
+  if (!parse(rootText).APP_BASE_URL) missing.push('APP_BASE_URL')
   const enabled = source.INFO_REQUESTS_ENABLED === 'true' && missing.length === 0
-  const values = Object.fromEntries(REQUIRED
-    .filter(name => name.startsWith('INFO_REQUESTS_') && now[name])
-    .map(name => [name, now[name]]))
+  const secret = values[LINK_SECRET]
   return {
-    root: upsert(rootText, { ...values, INFO_REQUESTS_ENABLED: String(enabled) }),
-    app: now[LINK_SECRET] ? upsert(appText, { [LINK_SECRET]: now[LINK_SECRET] }) : appText,
+    root: rewrite(rootText, [...REQUIRED, 'INFO_REQUESTS_ENABLED'], { ...values, INFO_REQUESTS_ENABLED: String(enabled) }),
+    app: rewrite(appText, [LINK_SECRET], secret ? { [LINK_SECRET]: secret } : {}),
     enabled,
     missing,
   }
+}
+
+function read(file) {
+  const bytes = readFileSync(file)
+  const text = bytes.toString('utf8')
+  if (!Buffer.from(text).equals(bytes)) throw new Error(`${file} no es UTF-8: no lo reescribo`)
+  return text
 }
 
 function save(file, text) {
@@ -72,8 +74,7 @@ function save(file, text) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const repo = dirname(dirname(fileURLToPath(import.meta.url)))
   const files = [join(repo, '.env'), join(repo, 'app/.env')]
-  for (const file of files) if (!existsSync(file)) throw new Error(`falta ${file}`)
-  const before = files.map(file => readFileSync(file, 'utf8'))
+  const before = files.map(read)
   const { root, app, enabled, missing } = syncEnvs(process.env, before[0], before[1])
   if (root !== before[0]) save(files[0], root)
   if (app !== before[1]) save(files[1], app)
