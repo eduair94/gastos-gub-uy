@@ -94,14 +94,16 @@ export function mergeStoredPlace(
   stored: StoredPlace,
   mapsEvidence: PlaceInfo | null = null,
 ) {
+  // El job que no consulta Maps conserva el punto que Maps ya verificó.
+  const storedMaps = !mapsEvidence && stored.mapsUrl && stored.lat != null && stored.lng != null ? stored : null;
   return {
     address: place?.address ?? stored.address ?? null,
     locality: place?.locality ?? stored.locality ?? null,
-    lat: mapsEvidence?.lat ?? place?.lat ?? stored.lat ?? null,
-    lng: mapsEvidence?.lng ?? place?.lng ?? stored.lng ?? null,
+    lat: mapsEvidence?.lat ?? storedMaps?.lat ?? place?.lat ?? stored.lat ?? null,
+    lng: mapsEvidence?.lng ?? storedMaps?.lng ?? place?.lng ?? stored.lng ?? null,
     hours: mapsEvidence?.hours ?? place?.hours ?? stored.hours ?? null,
     mapsUrl: mapsEvidence?.mapsUrl ?? place?.mapsUrl ?? stored.mapsUrl ?? null,
-    placeId: mapsEvidence?.placeId ?? place?.placeId ?? stored.placeId ?? null,
+    placeId: mapsEvidence?.placeId ?? storedMaps?.placeId ?? place?.placeId ?? stored.placeId ?? null,
     placeSource: place?.source ?? stored.placeSource ?? null,
   };
 }

@@ -487,7 +487,8 @@ async function main() {
       if (!mapsOnly) {
         await SupplierContactModel.updateOne(
           { supplierId },
-          { $set: { status: "error", enrichedAt: new Date() } },
+          // La marca de búsqueda la trae de vuelta a los 7 días: sin ella no volvería por un año.
+          { $set: { status: "error", enrichedAt: new Date(), webSearchBlockedAt: new Date() } },
         ).catch(() => undefined);
       }
       console.error(`   ⚠️ supplier ${supplierId} failed, skipping:`, e instanceof Error ? e.message : e);
@@ -520,8 +521,10 @@ async function main() {
     confirmAlerted = await alertJobFailure("enrich-supplier-contacts", 1, confirmWatch.outage()!);
   }
   if (loop) {
-    console.log(`⏳ next enrichment batch in ${Math.round(pauseMs / 1000)}s`);
-    await sleep(pauseMs);
+    // Una ficha sin leer vuelve en el próximo lote y su búsqueda se paga otra vez: se espera al rastreador.
+    const waitMs = unread ? CRAWLER_RETRY_MS : pauseMs;
+    console.log(`⏳ next enrichment batch in ${Math.round(waitMs / 1000)}s`);
+    await sleep(waitMs);
   }
   } while (loop);
   await disconnectFromDatabase();

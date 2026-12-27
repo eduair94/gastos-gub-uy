@@ -62,6 +62,16 @@ assert.deepEqual(
   },
 );
 
+// Sin consultar Maps, el punto que Maps verificó gana sobre el del registro. La dirección oficial se conserva.
+{
+  const registry = { address: "Nueva 456", locality: "Canelones", lat: -34.5, lng: -56.3, placeId: "rupe-1", hours: null, mapsUrl: null, source: "rupe" as const };
+  const fromMaps = { address: "Vieja 1", lat: -34.9, lng: -56.2, placeId: "maps-1", mapsUrl: "https://maps.google.com/?cid=1" };
+  const kept = mergeStoredPlace(registry, fromMaps);
+  assert.deepEqual([kept.address, kept.lat, kept.lng, kept.placeId], ["Nueva 456", -34.9, -56.2, "maps-1"]);
+  const moved = mergeStoredPlace(registry, { ...fromMaps, mapsUrl: null });
+  assert.deepEqual([moved.lat, moved.lng, moved.placeId], [-34.5, -56.3, "rupe-1"]);
+}
+
 assert.deepEqual(
   mergeStoredPlace(null, {
     address: "18 de Julio 123",
