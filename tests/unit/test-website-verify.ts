@@ -233,6 +233,17 @@ async function main() {
   assert.equal(isDirectoryUrl("http://www.ceprotur.com.uy/"), false);
   assert.equal(isDirectoryUrl("https://www.impo.com.uy/"), false);
 
+  // Una etiqueta o una noticia habla de la empresa: no es su sitio. En el dominio propio sí vale.
+  {
+    const yes = createWebsiteVerifier({ judge: async pairs => new Map(pairs.map(p => [p.i, { i: p.i, match: true, conf: 0.9 }])) });
+    const site = (name: string, url: string, shown?: string) => yes({ name, rut: "1" }, [{ ...hit(name, url), ...(shown ? { shown } : {}) }]);
+    assert.equal(await site("GAMESA URUGUAY SRL", "https://temac.com.uy/", "https://temac.com.uy/tag/siemens-gamesa/"), null);
+    assert.equal(await site("COOPERATIVA CEMPAN", "https://fcpu.coop.uy/", "https://fcpu.coop.uy/Noticias/"), null);
+    assert.equal(await site("COOPERATIVA CEMPAN", "https://fcpu.coop.uy/noticias/cempan"), null);
+    assert.equal(await site("AXIOFORCE INC", "https://axioforce.com/", "https://axioforce.com/blog/"), "https://axioforce.com/");
+    assert.equal(await site("PUIG Y CIA S A", "https://otramarca.com/", "https://otramarca.com/contacto/"), "https://otramarca.com/");
+  }
+
   // empty hits → null
   {
     const verify = createWebsiteVerifier({ judge: throwingJudge });

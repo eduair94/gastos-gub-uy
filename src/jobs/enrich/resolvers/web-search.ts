@@ -3,7 +3,13 @@ import type { ContactResolver, ResolverInput, ResolverResult, ContactCandidate }
 import { isHiddenLink } from "../google-search";
 import { extractEmailsFromHtml } from "./website";
 
-export interface SearchHit { url: string; title: string; snippet: string }
+export interface SearchHit {
+  url: string;
+  title: string;
+  snippet: string;
+  /** La dirección con su ruta, si `url` la perdió: Google mostró «temac.com.uy › tag › siemens-gamesa». */
+  shown?: string;
+}
 export interface WebSearchDeps {
   /** `null`: no hubo búsqueda. */
   search: (query: string) => Promise<SearchHit[] | null>;

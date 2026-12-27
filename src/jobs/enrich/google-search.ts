@@ -28,6 +28,10 @@ function shownSite(displayedLink: unknown): string | null {
   return site && !/\.\.|…/.test(site) && URL.canParse(site) ? site : null;
 }
 
+/** «https://temac.com.uy › tag › gamesa» como dirección. Sirve para juzgar la página, no para abrirla. */
+const shownPage = (displayedLink: string, site: string): string =>
+  `${site}/${displayedLink.split("›").slice(1).map(part => `${part.trim()}/`).join("")}`;
+
 /** En estos sitios la ruta dice quién es el dueño: el dominio solo no alcanza. */
 const needsPath = (hostname: string): boolean => isSharedPlatform(hostname) || /(^|\.)wixsite\.com$/.test(hostname);
 
@@ -46,7 +50,7 @@ async function realUrl(url: string, displayedLink: unknown, fetchImpl: Fetch): P
     return /seguidores|reacciones|followers|me gusta/i.test(text) ? null : askGoogle(url, fetchImpl);
   }
   // «camara.uy › directorio › acme» es la página de un socio, no el sitio de la empresa.
-  if (isDirectoryUrl(`${shown}/${text.split("›").slice(1).map(part => `${part.trim()}/`).join("")}`)) return null;
+  if (isDirectoryUrl(shownPage(text, shown))) return null;
   const { hostname } = new URL(shown);
   // Sin la ruta no se sabe qué organismo es, y para una empresa una página de gub.uy nunca es su sitio.
   if (/(^|\.)gub\.uy$/.test(hostname)) return null;
@@ -77,7 +81,12 @@ export function createGoogleSearch(baseUrl: string, fetchImpl: Fetch = fetch, ti
       if (!known.length) return null;
       const hits: (SearchHit | null)[] = await Promise.all(known.map(async (r: any) => {
         const url = await realUrl(r.url, r.displayedLink, fetchImpl);
-        return url && { url, title: String(r.title ?? ""), snippet: String(r.description ?? "") };
+        if (!url) return null;
+        const site = isHiddenLink(r.url) && !isHiddenLink(url) ? shownSite(r.displayedLink) : null;
+        return {
+          url, title: String(r.title ?? ""), snippet: String(r.description ?? ""),
+          ...(site ? { shown: shownPage(String(r.displayedLink), site) } : {}),
+        };
       }));
       return hits.filter(h => h !== null);
     } catch {

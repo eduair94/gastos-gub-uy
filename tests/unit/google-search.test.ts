@@ -48,6 +48,8 @@ async function main(): Promise<void> {
   })("x");
   // Sin la ruta no se sabe de quién es la página: el enlace queda sin resolver. Una dirección rota no tira la búsqueda.
   assert.deepEqual((await search(shown))?.map(h => h.url), ["https://corin.com.uy/", hidden("p6"), hidden("p7"), hidden("p8"), hidden("p9"), "https://acmelab.com.uy/"]);
+  assert.equal((await search(shown))?.[0]?.shown, "https://corin.com.uy/contacto/", "la ruta perdida queda para juzgar la página");
+  assert.equal(asked.splice(4).length, 4);
   assert.deepEqual(asked, [hidden("p6"), hidden("p7"), hidden("p8"), hidden("p9")]);
   assert.deepEqual(await search(["Más de 270 seguidores"]), [], "hubo búsqueda, y nada puede ser el sitio");
   console.log("google-search: OK");

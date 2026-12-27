@@ -76,6 +76,16 @@ const AGGREGATOR_SUFFIXES = [
 // a directory page, not the firm's own site).
 const DIRECTORY_PATH_RX = /\/(business-directory|company-profiles?|service-directory|directorio|companies|company_profile|empresa-)/i;
 
+// A tag or a news page is ABOUT somebody: «temac.com.uy/tag/siemens-gamesa» is not GAMESA's site.
+const ABOUT_PATH_RX = /\/(tags?|etiquetas?|noticias?|novedades|news|blog|prensa|category|categorias?|clientes?|marcas?|proveedores)(\/|$)/i;
+
+/** True for a page about the supplier on a site whose domain does not carry the supplier's name. */
+function isAboutPage(name: string, hit: SearchHit): boolean {
+  let path = "";
+  try { path = new URL(hit.shown ?? hit.url).pathname; } catch { return false; }
+  return ABOUT_PATH_RX.test(path) && !nameTokenInDomain(name, domainLabel(hit.url), 4) && !nameMatchesSite(name, domainLabel(hit.url));
+}
+
 function hostOf(url: string): string {
   try { return new URL(url).hostname.replace(/^www\./i, "").toLowerCase(); } catch { return ""; }
 }
@@ -211,7 +221,7 @@ export function createWebsiteVerifier(deps: WebsiteVerifierDeps) {
   const minConf = deps.minConf ?? MIN_CONFIDENCE;
   return async function verify(input: VerifyInput, hits: SearchHit[]): Promise<string | null> {
     const scored = hits
-      .filter((h) => /^https?:\/\//i.test(h.url) && !isDirectoryUrl(h.url))
+      .filter((h) => /^https?:\/\//i.test(h.url) && !isDirectoryUrl(h.url) && !isAboutPage(input.name, h))
       .map((h) => ({ h, score: scoreWebsiteCandidate(input.name, h) }))
       .filter((x) => x.score >= LOW_SCORE || namedElsewhere(input.name, x.h))
       .sort((a, b) => b.score - a.score);
