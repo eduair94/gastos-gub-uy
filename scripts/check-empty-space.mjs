@@ -162,7 +162,12 @@ async function openPage(address) {
       if (at !== new URL(url).pathname) throw new Error(`terminó en ${at}`)
     },
     /** Desde una página en blanco: ir a un `#` de la misma dirección no vuelve a cargarla. */
-    blank: () => send('Page.navigate', { url: 'about:blank' }),
+    async blank() {
+      // Sin esperar esta carga, `open` toma su aviso por el de la página que sigue.
+      const loaded = cdp.event('Page.loadEventFired', sessionId, LOAD_MS)
+      await send('Page.navigate', { url: 'about:blank' })
+      if (!await loaded) throw new Error('la página en blanco no cargó')
+    },
     /** Hace clic en cada paso y espera que aparezca el panel. */
     async show({ steps, panel }) {
       const missing = await evaluate(`(async () => {
