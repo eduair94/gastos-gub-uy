@@ -1,6 +1,6 @@
 /**
  * La franja «Uruguay a la vista»: la lista es la misma, y en el mismo orden, en los repos de Cambio
- * Uruguay y Trama. Va antes de la barra, que es la que queda fija, y no sale al imprimir.
+ * Uruguay, Trama y Antojo. Va antes de la barra, que es la que queda fija, y no sale al imprimir.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -11,7 +11,8 @@ assert.deepEqual([FAMILY_NAME, FAMILY_PAGE], ['Uruguay a la vista', 'https://cam
 assert.deepEqual(FAMILY_SITES.map(site => [site.name, site.href]), [
   ['Cambio Uruguay', 'https://cambio-uruguay.com/'],
   ['Con la tuya', 'https://conlatuya.checkleaked.cc/'],
-  ['Trama', 'https://trama.cambio-uruguay.com/'],
+  ['Trama', 'https://tramasalud.uy/'],
+  ['Antojo', 'https://antojate.uy/'],
 ])
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')

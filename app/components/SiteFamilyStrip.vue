@@ -1,6 +1,6 @@
 <!--
-  «Uruguay a la vista»: una línea arriba de la barra que dice que este sitio es uno de tres y lleva a
-  los otros dos. Mismas palabras, orden y símbolo en los tres; la letra y los colores son de cada uno
+  «Uruguay a la vista»: una línea arriba de la barra que dice que este sitio es uno de cuatro y lleva
+  a los otros tres. Mismas palabras, orden y símbolo en los cuatro; la letra y los colores son de cada uno
   (utils/siteFamily.ts). No queda fija y sale en el HTML del servidor, así que no mueve nada. Son
   nombres propios: no se traducen.
 -->
@@ -61,7 +61,7 @@ import { FAMILY_NAME, FAMILY_PAGE, FAMILY_SITES } from '~/utils/siteFamily'
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  /* Con 8px la fila pedía 339px y un teléfono de 360 tiene 336: «Trama» caía a otro renglón. */
+  /* Un teléfono de 360 tiene 336px: con 8px el último nombre caía a otro renglón. */
   gap: 0 var(--s-1);
   margin-block: 0;
   padding-inline: var(--s-3);
@@ -91,6 +91,14 @@ a.family__item:hover {
 /* El sitio actual: una marca además del color. */
 .family__item--current {
   box-shadow: inset 0 -3px 0 var(--celeste-deep);
+}
+
+/* Con cuatro nombres la fila no entra en un teléfono, y otro renglón arriba de todo le saca 44px a la
+   página. El que se va es el sitio actual, que la barra nombra justo debajo. */
+@media (max-width: 599.98px) {
+  li:has(> .family__item--current) {
+    display: none;
+  }
 }
 
 svg {
