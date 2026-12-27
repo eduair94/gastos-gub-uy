@@ -204,6 +204,21 @@ export const INDEX_SPECS: IndexSpec[] = [
     key: { 'awards.items.classification.id': 1, 'amount.primaryAmount': -1 },
     rationale: 'Catalogue-code filter + amount sort',
   },
+  // Artículo + organismo: así enlazan la ficha de artículo y la de un llamado a sus compras. Sin este
+  // índice Mongo leía todas las compras del artículo y descartaba las de otros organismos: 139 MB por
+  // consulta (mediana) y 471 GB de disco en 17 h el 27-12-2026. En los picos vencía el tiempo y la
+  // lista contestaba 500. Los enlaces nuevos usan el id. Los buscadores todavía recorren los de nombre.
+  // Artículo + proveedor no puede tenerlo: son dos listas dentro de `awards` y Mongo no las combina.
+  {
+    name: 'awards.items.classification.id_1_buyer.id_1_date_-1',
+    key: { 'awards.items.classification.id': 1, 'buyer.id': 1, 'date': -1 },
+    rationale: 'Artículo + organismo por id + orden por fecha (enlaces de /products y /llamados)',
+  },
+  {
+    name: 'awards.items.classification.id_1_buyer.name_1_date_-1',
+    key: { 'awards.items.classification.id': 1, 'buyer.name': 1, 'date': -1 },
+    rationale: 'Artículo + organismo por nombre + orden por fecha (enlaces anteriores al id)',
+  },
   // El nombre del artículo, tal como lo filtra `category`: así enlaza la ficha de organismo a sus
   // rubros. Sin este índice Mongo leía todas las compras del organismo. El 25-12-2026 fueron 1.022
   // consultas lentas en 16 h (p90 4,2 s) y sin organismo la página tardaba 19 s y no daba cifras.

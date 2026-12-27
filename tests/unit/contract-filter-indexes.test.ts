@@ -29,4 +29,18 @@ for (const [param, value] of Object.entries(FILTERS)) {
   assert.ok(leading.has(field), `${param}: ningún índice de INDEX_SPECS empieza por ${field}`)
 }
 
+/** Los pares que el sitio enlaza juntos. Con un índice por campo suelto, Mongo lee de más y descarta. */
+const PAIRS: Record<string, string>[] = [
+  { categoryId: FILTERS.categoryId!, buyerIds: FILTERS.buyerIds! },
+  { categoryId: FILTERS.categoryId!, buyers: FILTERS.buyers! },
+]
+for (const pair of PAIRS) {
+  const fields = buildContractFilters(pair).and.map(clause => Object.keys(clause)[0]!).sort()
+  const served = INDEX_SPECS.some((spec) => {
+    const keys = Object.keys(spec.key)
+    return keys.slice(0, 2).sort().join() === fields.join() && keys[2] === 'date'
+  })
+  assert.ok(served, `${Object.keys(pair).join(' + ')}: ningún índice cubre ${fields.join(' + ')} con el orden por fecha`)
+}
+
 console.log(`✓ ${Object.keys(FILTERS).length} filtros con índice propio`)
