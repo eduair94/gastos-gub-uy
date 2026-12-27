@@ -330,6 +330,60 @@ export const PLATFORMS: Platform[] = [
     sources: ['https://data.org.uy/', 'https://data.org.uy/proyectos/', 'https://quesabes.uy/', 'https://uruguayleaks.uy/'],
     verifiedOn: '2026-08-12',
   },
+  {
+    id: 'monitor',
+    name: 'Monitor de Compras Públicas',
+    url: 'https://shiny.fcea.udelar.edu.uy/compras_publicas/',
+    group: 'ciudadana',
+    tagline: {
+      es: 'El visualizador de compras públicas de la Udelar y CÍVICO.',
+      en: 'The public-procurement explorer by Udelar and CÍVICO.',
+    },
+    operator: {
+      es: 'Investigadores del Departamento de Economía de la Facultad de Ciencias Económicas (Udelar) y la asociación civil CÍVICO. Lo financió el Fondo María Viñas de la ANII.',
+      en: 'Researchers from the Economics Department of Udelar’s School of Economics and the non-profit CÍVICO. ANII’s María Viñas fund paid for it.',
+    },
+    scope: {
+      es: 'Compras adjudicadas por organismo, proveedor y artículo, desde 2002. Su portada anuncia datos hasta 2023. Los gráficos usan pesos constantes de 2010 y dejan excluir las obras.',
+      en: 'Awarded purchases by body, supplier and item, since 2002. Its home page announces data up to 2023. The charts use constant 2010 pesos and let you leave out public works.',
+    },
+    access: 'libre',
+    priceText: { es: 'Gratis.', en: 'Free.' },
+    capabilities: {
+      perContract: 'no',
+      ownAnalysis: 'si',
+      freeExport: 'si',
+      publicApi: 'desconocido',
+      openSource: 'si',
+      alerts: 'no',
+      beyondProcurement: 'no',
+    },
+    metrics: [],
+    bestFor: {
+      es: 'Estudiar cómo compra el Estado a lo largo de los años con una base ya limpia. El equipo unificó productos y presentaciones para comparar precios, y publica la base y el código.',
+      en: 'Studying how the State buys over the years with an already clean dataset. The team unified products and package sizes to compare prices, and publishes the dataset and the code.',
+    },
+    limits: [
+      {
+        es: 'No sirve para seguir compras recientes: la portada llega a 2023 y la base completa que ofrece para bajar cubre de 2002 a 2021.',
+        en: 'It is no use for following recent purchases: the home page stops at 2023 and the full dataset it offers for download covers 2002 to 2021.',
+      },
+      {
+        es: 'Muestra gráficos y tablas, no una página por compra con enlace al expediente oficial.',
+        en: 'It shows charts and tables, not one page per purchase with a link to the official record.',
+      },
+      {
+        es: 'El repositorio público no recibe cambios desde noviembre de 2023.',
+        en: 'The public repository has had no changes since November 2023.',
+      },
+    ],
+    sources: [
+      'https://shiny.fcea.udelar.edu.uy/compras_publicas/',
+      'https://github.com/calcita/compras_publicas',
+      'https://catalogodatos.gub.uy/showcase/monitor-de-compras-publicas',
+    ],
+    verifiedOn: '2026-12-27',
+  },
 
   // ─── Estado ──────────────────────────────────────────────────────────────────
   {
@@ -553,7 +607,7 @@ export const DECISION_GUIDE: { need: Bi, platformId: string, why: Bi }[] = [
   {
     need: { es: 'Quiero saber cuánto pagó un organismo por un artículo, y si es caro', en: 'I want to know what a body paid for an item, and whether that is expensive' },
     platformId: 'conlatuya',
-    why: { es: 'Es lo único que compara ese precio contra las otras compras del mismo artículo y te dice si se sale de la vaina.', en: 'It is the only one that compares that price against other purchases of the same item and tells you if it is out of line.' },
+    why: { es: 'Compara ese precio contra las otras compras del mismo artículo y te dice si se sale de la vaina, en cada artículo con compras suficientes. El Monitor de la Udelar lo muestra para cinco productos.', en: 'It compares that price against other purchases of the same item and tells you if it is out of line, for every item with enough purchases. Udelar’s Monitor shows it for five products.' },
   },
   {
     need: { es: 'Quiero cruzar una empresa contra aduanas, declaraciones juradas y expedientes', en: 'I want to cross-check a company against customs, asset declarations and court files' },
@@ -581,6 +635,11 @@ export const DECISION_GUIDE: { need: Bi, platformId: string, why: Bi }[] = [
     why: { es: 'QueSabes.uy te arma el pedido formal de acceso a la información pública.', en: 'QueSabes.uy helps you file the formal freedom-of-information request.' },
   },
   {
+    need: { es: 'Quiero investigar veinte años de compras con una base ya limpia', en: 'I want to research twenty years of purchases with a clean dataset' },
+    platformId: 'monitor',
+    why: { es: 'La Udelar publica las tablas limpias, los gráficos en pesos constantes y el código.', en: 'Udelar publishes the clean tables, the charts in constant pesos and the code.' },
+  },
+  {
     need: { es: 'Quiero construir mi propia herramienta', en: 'I want to build my own tool' },
     platformId: 'catalogodatos',
     why: { es: 'Materia prima con API abierta. Y si querés arrancar de algo hecho, nuestro código y nuestra API también son públicos.', en: 'Raw material with an open API. And if you would rather start from something built, our code and API are public too.' },
@@ -597,8 +656,8 @@ export const METHODOLOGY: Bi[] = [
     en: 'Prices are shown exactly as each site publishes them, with their currency and unconverted. What is unlabelled is marked as unlabelled, not guessed.',
   },
   {
-    es: 'Todo se verificó el 12 de agosto de 2026. Las plataformas cambian: si algo quedó viejo o mal, se corrige — escribinos.',
-    en: 'Everything was verified on 12 August 2026. Platforms change: if something is stale or wrong, it gets corrected — write to us.',
+    es: 'Todo se verificó el 12 de agosto de 2026, salvo el Monitor de Compras Públicas, que se agregó y se verificó el 27 de diciembre. Las plataformas cambian: si algo quedó viejo o mal, se corrige — escribinos.',
+    en: 'Everything was verified on 12 August 2026, except the Monitor de Compras Públicas, added and verified on 27 December. Platforms change: if something is stale or wrong, it gets corrected — write to us.',
   },
   {
     es: 'No hay acuerdo comercial, publicidad ni vínculo de ningún tipo con ninguna de las plataformas listadas.',

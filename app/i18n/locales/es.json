@@ -2641,7 +2641,7 @@
     },
     "plataformas": {
       "title": "Quién más vigila al Estado uruguayo: comparativa de plataformas de transparencia",
-      "description": "Comparativa con fuentes de las plataformas que publican datos sobre el Estado uruguayo: Control Ciudadano, datospublicos.uy, DATA Uruguay, ARCE, OPP, JUTEP y este sitio. Qué cubre cada una, qué cuesta y para qué sirve."
+      "description": "Comparativa con fuentes de las plataformas que publican datos sobre el Estado uruguayo: Control Ciudadano, datospublicos.uy, DATA Uruguay, el Monitor de la Udelar, ARCE, OPP, JUTEP y este sitio. Qué cubre cada una, qué cuesta y para qué sirve."
     },
     "canalesYt": {
       "title": "Canales de YouTube uruguayos sobre gasto público y política",
@@ -3322,7 +3322,7 @@
   "plataformas": {
     "eyebrow": "Comparativa",
     "title": "Quién más vigila al Estado uruguayo",
-    "lead": "Nueve plataformas que publican datos sobre el Estado uruguayo, comparadas con la fuente y la fecha de cada dato. La nuestra incluida — y por eso arranca con un aviso.",
+    "lead": "Diez plataformas que publican datos sobre el Estado uruguayo, comparadas con la fuente y la fecha de cada dato. La nuestra incluida — y por eso arranca con un aviso.",
     "verifiedLabel": "Verificado el {date}",
     "disclosureTitle": "Somos parte interesada",
     "guideTitle": "¿Qué necesitás?",

@@ -2641,7 +2641,7 @@
     },
     "plataformas": {
       "title": "Who else watches the Uruguayan State: transparency platforms compared",
-      "description": "A sourced comparison of the platforms publishing data about the Uruguayan State: Control Ciudadano, datospublicos.uy, DATA Uruguay, ARCE, OPP, JUTEP and this site. What each covers, what it costs and what it is for."
+      "description": "A sourced comparison of the platforms publishing data about the Uruguayan State: Control Ciudadano, datospublicos.uy, DATA Uruguay, Udelar’s Monitor, ARCE, OPP, JUTEP and this site. What each covers, what it costs and what it is for."
     },
     "canalesYt": {
       "title": "Uruguayan YouTube channels on public spending and politics",
@@ -3322,7 +3322,7 @@
   "plataformas": {
     "eyebrow": "Comparison",
     "title": "Who else is watching the Uruguayan State",
-    "lead": "Nine platforms publishing data about the Uruguayan State, compared with the source and date behind every figure. Ours included — which is why it opens with a disclosure.",
+    "lead": "Ten platforms publishing data about the Uruguayan State, compared with the source and date behind every figure. Ours included — which is why it opens with a disclosure.",
     "verifiedLabel": "Verified on {date}",
     "disclosureTitle": "We are an interested party",
     "guideTitle": "What do you need?",
