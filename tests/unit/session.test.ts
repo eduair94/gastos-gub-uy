@@ -95,6 +95,13 @@ async function main() {
   assert.equal(idTokenError({ code: 'auth/id-token-expired' }).statusCode, 401)
   assert.equal(idTokenError({ code: 'auth/argument-error', message: 'Error fetching public keys for Google certs: x' }).statusCode, 503)
   assert.equal(idTokenError({ code: 'app/network-error' }).statusCode, 503)
+  // Con el servidor en otro proyecto, todo token bueno falla: es una falla nuestra y Sentry la tiene que ver.
+  const audience = { code: 'auth/argument-error', message: 'Firebase ID token has incorrect "aud" (audience) claim.' }
+  const mismatch = idTokenError(audience, { web: 'uno', admin: 'otro' })
+  assert.equal(mismatch.statusCode, 503)
+  assert.equal(mismatch.cause, audience)
+  assert.equal(idTokenError(audience, { web: 'uno', admin: 'uno' }).statusCode, 401)
+  assert.equal(idTokenError(audience, { web: '', admin: 'uno' }).statusCode, 401)
   const asks = (context: object) => () => requireUser({ context } as Parameters<typeof requireUser>[0])
   assert.throws(asks({ user: null }), { statusCode: 401 })
   assert.throws(asks({ user: null, sessionUnknown: true }), { statusCode: 503 })

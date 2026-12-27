@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { createError, defineEventHandler, readBody, setCookie } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { UserModel } from '../../../../shared/models/user'
-import { adminAuth, isFirebaseAdminConfigured, SESSION_COOKIE, SESSION_MAX_AGE_MS } from '../../utils/firebase-admin'
+import { adminAuth, adminProjectId, isFirebaseAdminConfigured, SESSION_COOKIE, SESSION_MAX_AGE_MS } from '../../utils/firebase-admin'
 import { assertSameOrigin, toPublicUser } from '../../utils/auth'
 import { releaseEmail } from '../../utils/delete-account'
 import { bodyText } from '../../utils/body-text'
@@ -33,7 +33,9 @@ export default defineEventHandler(async (event) => {
   }
 
   const auth = adminAuth()
-  const decoded = await auth.verifyIdToken(idToken, true).catch((cause: unknown) => { throw idTokenError(cause) })
+  const decoded = await auth.verifyIdToken(idToken, true).catch((cause: unknown) => {
+    throw idTokenError(cause, { web: useRuntimeConfig(event).public.firebase?.projectId, admin: adminProjectId() })
+  })
 
   const sessionCookie = await auth.createSessionCookie(idToken, { expiresIn: SESSION_MAX_AGE_MS })
 

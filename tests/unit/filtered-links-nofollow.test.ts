@@ -21,7 +21,7 @@ const FICHAS = [
 ]
 
 /** Un destino que siempre, o a veces, es el explorador con filtro. */
-const FILTERED = /ContractsTo\(|comparablesLink\(|explorerLink|explorerTo\(|'\/contracts', query|\/contracts\?|supplierTo\(s\.name\)/
+const FILTERED = /ContractsTo\(|comparablesLink\(|explorerLink|explorerTo\(|'\/contracts', query|\/contracts\?|supplierTo\(s\.name\)|contractSupplierTo\(/
 
 let checked = 0
 for (const file of FICHAS) {

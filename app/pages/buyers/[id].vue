@@ -687,6 +687,7 @@ useSeo(() => ({
                       v-for="s in contractSuppliers(c)"
                       :key="s.name"
                       :to="contractSupplierTo(s)"
+                      :rel="s.id ? undefined : 'nofollow'"
                       class="ctable__sup u-clamp-2"
                     >
                       {{ s.name }}

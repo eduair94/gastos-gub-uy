@@ -508,6 +508,7 @@ async function main() {
       { upsert: true },
     );
   }
+  const pause = nextPause(processed + errors + unread);
   if (outage) {
     const message = `${outage}; ${unread} fichas quedan pendientes`;
     if (!loop) throw new Error(message);
@@ -524,7 +525,6 @@ async function main() {
   }
   if (loop) {
     // Una ficha sin leer vuelve en el próximo lote y su búsqueda se paga otra vez: se espera al rastreador.
-    const pause = nextPause(processed + errors + unread);
     const waitMs = unread ? CRAWLER_RETRY_MS : pause;
     console.log(`⏳ next enrichment batch in ${Math.round(waitMs / 1000)}s`);
     await sleep(waitMs);

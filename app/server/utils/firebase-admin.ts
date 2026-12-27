@@ -99,6 +99,11 @@ export function isFirebaseAdminConfigured(): boolean {
   return loadServiceAccount() !== null
 }
 
+/** El proyecto de Firebase de la cuenta de servicio. El navegador tiene el suyo en la config pública. */
+export function adminProjectId(): string | null {
+  return loadServiceAccount()?.projectId ?? null
+}
+
 export const SESSION_COOKIE = '__session'
 // 14 days, in milliseconds (Firebase createSessionCookie expects ms).
 export const SESSION_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000
