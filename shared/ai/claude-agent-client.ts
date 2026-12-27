@@ -150,6 +150,11 @@ export function isClaudeAgentExhausted(err: Error): boolean {
   return err instanceof ClaudeAgentHttpError && EXHAUSTION_CODES.has(err.code);
 }
 
+/** La cuota o la cola llena: Claude anda, sólo hay que esperar. Un túnel caído no entra acá. */
+export function isClaudeBusy(err: unknown): boolean {
+  return err instanceof Error && isClaudeAgentExhausted(err) && (err as ClaudeAgentHttpError).code !== "unreachable";
+}
+
 /**
  * Anula el modo caveman por request.
  *

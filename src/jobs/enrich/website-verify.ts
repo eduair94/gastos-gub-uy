@@ -79,11 +79,20 @@ const DIRECTORY_PATH_RX = /\/(business-directory|company-profiles?|service-direc
 // A tag or a news page is ABOUT somebody: «temac.com.uy/tag/siemens-gamesa» is not GAMESA's site.
 const ABOUT_PATH_RX = /\/(tags?|etiquetas?|noticias?|novedades|news|blog|prensa|category|categorias?|clientes?|marcas?|proveedores)(\/|$)/i;
 
+/** The domain is the supplier's name or acronym. «incosa» is «inco» plus the legal form. */
+function domainSaysName(name: string, url: string): boolean {
+  const label = domainLabel(url);
+  // The whole host only matters on .gub.uy, where the place identifies: montevideo.gub.uy.
+  return [label, label.replace(/(?:srl|sas|sa)$/, ""), hostOf(url)].some((l) => nameMatchesSite(name, l));
+}
+
+function pathOf(hit: SearchHit): string {
+  try { return new URL(hit.shown ?? hit.url).pathname; } catch { return ""; }
+}
+
 /** True for a page about the supplier on a site whose domain does not carry the supplier's name. */
 function isAboutPage(name: string, hit: SearchHit): boolean {
-  let path = "";
-  try { path = new URL(hit.shown ?? hit.url).pathname; } catch { return false; }
-  return ABOUT_PATH_RX.test(path) && !nameTokenInDomain(name, domainLabel(hit.url), 4) && !nameMatchesSite(name, domainLabel(hit.url));
+  return ABOUT_PATH_RX.test(pathOf(hit)) && !domainSaysName(name, hit.url);
 }
 
 function hostOf(url: string): string {
@@ -182,9 +191,7 @@ const MIN_CONFIDENCE = 0.5;
  * the whole name. That only earns a look by the judge.
  */
 function namedElsewhere(name: string, hit: SearchHit): boolean {
-  // «incosa» is «inco» plus the legal form.
-  const label = domainLabel(hit.url);
-  if ([label, label.replace(/(?:srl|sas|sa)$/, "")].some((l) => nameMatchesSite(name, l))) return true;
+  if (domainSaysName(name, hit.url)) return true;
   const words = contentTokens(name);
   const said = new Set(contentTokens(`${hit.title} ${hit.snippet}`));
   return words.length >= 2 && words.every((w) => said.has(w));
@@ -240,7 +247,7 @@ export function createWebsiteVerifier(deps: WebsiteVerifierDeps) {
     const pairs = scored.map((x, i) => ({
       i,
       name: input.name,
-      candidate: `${domainLabel(x.h.url)} (${hostOf(x.h.url)}) — ${x.h.title}${x.h.snippet ? ` | ${x.h.snippet.replace(/\s+/g, " ").slice(0, 200)}` : ""}`,
+      candidate: `${domainLabel(x.h.url)} (${hostOf(x.h.url)}${pathOf(x.h).slice(0, 80)}) — ${x.h.title}${x.h.snippet ? ` | ${x.h.snippet.replace(/\s+/g, " ").slice(0, 200)}` : ""}`,
     }));
     const verdicts = await deps.judge(pairs);
     const accepted = scored
@@ -282,34 +289,60 @@ const WEBSITE_SCHEMA: GeminiSchema = {
   required: ["verdicts"],
 };
 
+/** The stronger model did not answer. The first judge did, so this is not a dead judge. */
+export class ConfirmationError extends Error {
+  constructor(readonly reason: unknown) {
+    super(`website judge: no confirmation: ${reason instanceof Error ? reason.message : String(reason)}`);
+    this.name = "ConfirmationError";
+  }
+}
+
 export interface WebsiteJudgeDeps {
   apiKey: string;
   model?: string;
   call?: typeof callStructured;
+  /**
+   * A stronger model that must repeat a "yes" of a weaker one. On 2026-12-27 Gemini Lite accepted 59 sites
+   * and Sonnet refused 24 of them, every wrong one included. A "yes" is rare, so this costs few calls.
+   */
+  confirm?: typeof callStructured | null;
   batchSize?: number;
 }
 
 /** Build a website-ownership judge bound to a Gemini key. Empty input → empty map (no call). Throws when no model answers or when a pair has no verdict and no other pair matches. */
 export function createWebsiteJudge(deps: WebsiteJudgeDeps): JudgeFn {
   const model = deps.model ?? "gemini-2.5-flash-lite";
-  const call = deps.call ?? callStructured;
   const batchSize = deps.batchSize ?? 25;
+  const accepted = (v: MatchVerdict | undefined): boolean => !!v?.match && v.conf >= MIN_CONFIDENCE;
+
+  const ask = async (call: typeof callStructured, group: MatchPair[]) => {
+    const verdicts = new Map<number, MatchVerdict>();
+    const prompt = group.map((p) => `${p.i}. razon_social="${p.name}" | candidato="${p.candidate}"`).join("\n");
+    const res = await call<{ verdicts: MatchVerdict[] }>({
+      apiKey: deps.apiKey, model, systemInstruction: WEBSITE_SYSTEM, prompt, schema: WEBSITE_SCHEMA, temperature: 0,
+    });
+    for (const v of res.data?.verdicts ?? []) {
+      const i = Number(v?.i ?? NaN);
+      if (Number.isInteger(i)) verdicts.set(i, { i, match: v.match === true, conf: Number(v.conf) || 0 });
+    }
+    // A pair without a verdict is not a "no". It does not matter once another pair is the site.
+    const missing = group.filter((p) => !verdicts.has(p.i)).length;
+    if (missing && !group.some((p) => accepted(verdicts.get(p.i)))) throw new Error(`website judge: ${missing} of ${group.length} candidates without a verdict`);
+    return { verdicts, modelUsed: res.modelUsed };
+  };
+
   return async (pairs: MatchPair[]): Promise<Map<number, MatchVerdict>> => {
     const out = new Map<number, MatchVerdict>();
-    if (!pairs.length) return out;
     for (let i = 0; i < pairs.length; i += batchSize) {
       const group = pairs.slice(i, i + batchSize);
-      const prompt = group.map((p) => `${p.i}. razon_social="${p.name}" | candidato="${p.candidate}"`).join("\n");
-      const res = await call<{ verdicts: MatchVerdict[] }>({
-        apiKey: deps.apiKey, model, systemInstruction: WEBSITE_SYSTEM, prompt, schema: WEBSITE_SCHEMA, temperature: 0,
-      });
-      for (const v of res.data?.verdicts ?? []) {
-        const i = Number(v?.i ?? NaN);
-        if (Number.isInteger(i)) out.set(i, { i, match: v.match === true, conf: Number(v.conf) || 0 });
-      }
-      // A pair without a verdict is not a "no". It does not matter once another pair is the site.
-      const missing = group.filter((p) => !out.has(p.i)).length;
-      if (missing && !group.some((p) => out.get(p.i)?.match && out.get(p.i)!.conf >= MIN_CONFIDENCE)) throw new Error(`website judge: ${missing} of ${group.length} candidates without a verdict`);
+      const { verdicts, modelUsed } = await ask(deps.call ?? callStructured, group);
+      for (const p of group) { const v = verdicts.get(p.i); if (v) out.set(p.i, v); }
+      const yes = group.filter((p) => accepted(verdicts.get(p.i)));
+      if (!yes.length || !deps.confirm || modelUsed?.startsWith("claude:")) continue;
+      const second = await ask(deps.confirm, yes).catch((error) => { throw new ConfirmationError(error); });
+      for (const p of yes) out.set(p.i, second.verdicts.get(p.i) ?? { i: p.i, match: false, conf: 0 });
+      // The first judge may skip a pair once it accepts another. If that other falls, the skipped one is unknown.
+      if (!group.some((p) => accepted(out.get(p.i))) && group.some((p) => !out.has(p.i))) throw new Error("website judge: a candidate without a verdict after the confirmation");
     }
     return out;
   };

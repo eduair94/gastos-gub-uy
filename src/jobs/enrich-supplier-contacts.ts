@@ -2,6 +2,8 @@
 // src/jobs/enrich-supplier-contacts.ts
 import { promises as dns } from "node:dns";
 import { connectToDatabase, disconnectFromDatabase, mongoose } from "../../shared/connection/database";
+import { isClaudeBusy } from "../../shared/ai/claude-agent-client";
+import { claudeOnlyFromEnv } from "../../shared/ai/structured";
 import { SupplierContactModel } from "../../shared/models/supplier_contacts";
 import { disableCoreDumps } from "../../shared/utils/core-dumps";
 import { alertJobFailure } from "../services/job-alert";
@@ -21,7 +23,7 @@ import { fetchHtml, search, searchGazette, findPlace, placeDetails } from "./enr
 import { crawl4aiBaseUrl, crawl4aiToken, createCrawl4aiTransport } from "./enrich/crawl4ai";
 import { createGoogleSearch, googleSearchUrl } from "./enrich/google-search";
 import { identifyingWord } from "./enrich/ownership";
-import { createWebsiteVerifier, createWebsiteJudge, isDirectoryUrl, websiteSourceRank } from "./enrich/website-verify";
+import { ConfirmationError, createWebsiteVerifier, createWebsiteJudge, isDirectoryUrl, websiteSourceRank } from "./enrich/website-verify";
 import {
   CONTACT_ENRICHMENT_VERSION,
   MAPS_ENRICHMENT_VERSION,
@@ -51,6 +53,8 @@ const SEARCH_FAILURES = 10;
 const SEARCH_RETRY_MS = 60 * 60_000;
 /** Este job no termina nunca. Deja 400 de las 600 llamadas diarias de Claude para los demás y sigue con Gemini. */
 const CLAUDE_RESERVE = 400;
+/** Confirmar un sitio que aceptó Gemini usa la reserva común: son pocas llamadas, una cada trece fichas. */
+const CONFIRM_RESERVE = 150;
 
 async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
   let next = 0;
@@ -133,6 +137,9 @@ async function main() {
   const fetchHtmlX = transport?.fetchHtml ?? fetchHtml;
   const googleUrl = wanted.has("webSearch") ? googleSearchUrl() : null;
   const watch = createServiceWatch(SEARCH_FAILURES);
+  // Aparte: sin la confirmación de Claude el resto del trabajo sigue. Avisa una vez y no pausa.
+  const confirmWatch = createServiceWatch(SEARCH_FAILURES);
+  let confirmAlerted = false;
   const google = googleUrl ? createGoogleSearch(googleUrl) : null;
   // DuckDuckGo pide un captcha por horas: no cuenta como caído, el resto de las fuentes sigue trabajando.
   const searchX: typeof search | NonNullable<typeof google> = google
@@ -154,7 +161,13 @@ async function main() {
     // (first hit that loads) rather than silently accepting a wrong domain.
     const apiKey = process.env.GEMINI_API_KEY;
     const identifies = identifyingWord((await SupplierContactModel.find({}, { name: 1, _id: 0 }).lean()).map(c => c.name ?? ""));
-    const judge = apiKey ? createWebsiteJudge({ apiKey }) : null;
+    const claude = claudeOnlyFromEnv(CONFIRM_RESERVE);
+    const confirm: typeof claude = claude && (async options => {
+      const answer = await claude<any>(options);
+      confirmWatch.report("confirmación de Claude", true);
+      return answer;
+    });
+    const judge = apiKey ? createWebsiteJudge({ apiKey, confirm }) : null;
     const verifyWebsite = judge ? createWebsiteVerifier({
       judge: async pairs => {
         try {
@@ -162,7 +175,10 @@ async function main() {
           watch.report("juez", true);
           return verdicts;
         } catch (error) {
-          watch.report("juez", false);
+          // Con la cuota agotada la ficha queda sin terminar y se reintenta: no es una falla.
+          const unconfirmed = error instanceof ConfirmationError;
+          watch.report("juez", unconfirmed);
+          if (unconfirmed && !isClaudeBusy(error.reason)) confirmWatch.report("confirmación de Claude", false);
           throw error;
         }
       },
@@ -488,6 +504,11 @@ async function main() {
     watch.reset();
     await sleep(SEARCH_RETRY_MS);
     continue;
+  }
+  if (confirmWatch.outage() && !confirmAlerted) {
+    console.error(`❌ ${confirmWatch.outage()}: los sitios nuevos quedan sin terminar`);
+    // Otro aviso del mismo job en las últimas 12 horas lo calla: se prueba de nuevo en la próxima tanda.
+    confirmAlerted = await alertJobFailure("enrich-supplier-contacts", 1, confirmWatch.outage()!);
   }
   if (loop) {
     console.log(`⏳ next enrichment batch in ${Math.round(pauseMs / 1000)}s`);

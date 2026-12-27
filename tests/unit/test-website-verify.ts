@@ -8,9 +8,11 @@ import {
   isAggregatorHost,
   isDirectoryUrl,
   websiteSourceRank,
+  ConfirmationError,
   createWebsiteJudge,
   createWebsiteVerifier,
 } from "../../src/jobs/enrich/website-verify";
+import { ClaudeAgentHttpError, isClaudeBusy } from "../../shared/ai/claude-agent-client";
 
 // provenance ranking: official registry > crawl4ai-verified > places > unverified seed
 assert.ok(websiteSourceRank("dei") > websiteSourceRank("webSearch"));
@@ -178,6 +180,27 @@ async function main() {
     assert.deepEqual([ok.get(0)?.match, ok.get(1)?.match], [true, false]);
   }
 
+  // Un «sí» de un modelo débil necesita el de Claude. Un «no» no se consulta, y sin Claude la búsqueda queda sin terminar.
+  {
+    const seen: string[] = [];
+    const says = (modelUsed: string, verdicts: unknown) => async (o: any) => { seen.push(`${modelUsed}:${o.prompt.split("\n").length}`); return { data: { verdicts }, modelUsed } as any; };
+    const pairs = [{ i: 0, name: "X", candidate: "x" }, { i: 1, name: "X", candidate: "y" }];
+    const first = [{ i: 0, match: true, conf: 0.9 }, { i: 1, match: false, conf: 0.9 }];
+    const run = (call: any, confirm: any) => createWebsiteJudge({ apiKey: "k", call, confirm })(pairs);
+    assert.equal((await run(says("gemini", first), says("claude:sonnet", [{ i: 0, match: false, conf: 0.9 }]))).get(0)?.match, false);
+    assert.deepEqual(seen.splice(0), ["gemini:2", "claude:sonnet:1"], "sólo se confirma lo aceptado");
+    assert.equal((await run(says("gemini", first), says("claude:sonnet", [{ i: 0, match: true, conf: 0.8 }]))).get(0)?.match, true);
+    const never = async () => { throw new Error("sin cuota"); };
+    await assert.rejects(run(says("gemini", first), never), ConfirmationError);
+    await assert.rejects(run(says("gemini", [first[0]]), says("claude:sonnet", [{ i: 0, match: false, conf: 0.9 }])),
+      (e: Error) => !(e instanceof ConfirmationError), "Gemini omitió uno y Claude rechazó el otro: falta un veredicto");
+    assert.equal(isClaudeBusy(new ClaudeAgentHttpError(0, "reserved_for_interactive", "")), true);
+    assert.equal(isClaudeBusy(new ClaudeAgentHttpError(0, "unreachable", "")), false);
+    assert.equal(isClaudeBusy(new ClaudeAgentHttpError(401, "http_401", "")), false);
+    assert.equal((await run(says("claude:sonnet", first), never)).get(0)?.match, true, "Claude no se confirma a sí mismo");
+    assert.equal((await run(says("gemini", [{ i: 0, match: false, conf: 0.9 }, { i: 1, match: false, conf: 0.9 }]), never)).size, 2);
+  }
+
   // Un apellido común solo no evita al juez.
   {
     const { fn, calls } = recordingJudge({});
@@ -240,6 +263,9 @@ async function main() {
     assert.equal(await site("GAMESA URUGUAY SRL", "https://temac.com.uy/", "https://temac.com.uy/tag/siemens-gamesa/"), null);
     assert.equal(await site("COOPERATIVA CEMPAN", "https://fcpu.coop.uy/", "https://fcpu.coop.uy/Noticias/"), null);
     assert.equal(await site("COOPERATIVA CEMPAN", "https://fcpu.coop.uy/noticias/cempan"), null);
+    for (const [name, page] of [["GAMESA URUGUAY SRL", "https://energiauruguay.com/tag/gamesa/"], ["ACME SERVICIOS", "https://portalservicios.com/noticias/acme"]] as const) assert.equal(await site(name, page), null, page);
+    assert.equal(await site("INTENDENCIA DE MONTEVIDEO", "https://montevideo.gub.uy/noticias/obra"), "https://montevideo.gub.uy/noticias/obra");
+    assert.equal(await site("INTERAMERICANA DE COMPUTOS S A", "https://incosa.com.uy/novedades/"), "https://incosa.com.uy/");
     assert.equal(await site("AXIOFORCE INC", "https://axioforce.com/", "https://axioforce.com/blog/"), "https://axioforce.com/");
     assert.equal(await site("PUIG Y CIA S A", "https://otramarca.com/", "https://otramarca.com/contacto/"), "https://otramarca.com/");
   }

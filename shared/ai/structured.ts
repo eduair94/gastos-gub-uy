@@ -17,6 +17,7 @@
  */
 import type { GeminiCallOptions, GeminiResult } from "./gemini-client";
 import { callGeminiStructured } from "./gemini-client";
+import { callClaudeAgentStructured } from "./claude-agent-client";
 import { claudeRungFromEnv, ProviderRotator } from "./rotator";
 
 export interface StructuredResult<T> extends GeminiResult<T> {
@@ -83,6 +84,24 @@ export async function callStructured<T>(options: GeminiCallOptions): Promise<Str
   });
 
   return { data: result.data, usage: result.usage, modelUsed: result.modelUsed };
+}
+
+/**
+ * Sólo Claude, sin escalera: falla si no hay cuota sobre `minRemaining`. Sirve para confirmar lo que
+ * aceptó un modelo más débil. `null` si Claude no está configurado.
+ */
+export function claudeOnlyFromEnv(minRemaining: number): typeof callStructured | null {
+  const { claudeAgentUrl, claudeAgentApiKey, claudeModels, claudeTimeoutMs } = claudeRungFromEnv();
+  if (!claudeAgentUrl || !claudeAgentApiKey) return null;
+  const model = claudeModels?.[0] ?? "sonnet";
+  return async <T>(options: GeminiCallOptions): Promise<StructuredResult<T>> => {
+    const { data, usage } = await callClaudeAgentStructured<T>({
+      baseUrl: claudeAgentUrl, apiKey: claudeAgentApiKey, model, minRemaining,
+      systemInstruction: options.systemInstruction, prompt: options.prompt, schema: options.schema,
+      ...(claudeTimeoutMs ? { timeoutMs: claudeTimeoutMs } : {}),
+    });
+    return { data, usage, modelUsed: `claude:${model}` };
+  };
 }
 
 /** Modelos bancados en lo que va del proceso. Para diagnóstico y tests. */
