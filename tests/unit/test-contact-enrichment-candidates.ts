@@ -1,10 +1,13 @@
 // Run: npx tsx tests/unit/test-contact-enrichment-candidates.ts
 import assert from "node:assert/strict";
 import {
+  awardedReviewedTodayQuery,
   mergeStoredPlace,
   mapsContactQuery,
   registryContactQuery,
   registryContactToSupplier,
+  searchBacklogDue,
+  searchBacklogQuery,
   searchRetryDue,
 } from "../../src/jobs/enrich/candidates";
 
@@ -26,6 +29,18 @@ assert.equal(searchRetryDue({ website: null, webSearchBlockedAt: blocked }, now)
 assert.equal(searchRetryDue({ website: "https://x.uy", webSearchBlockedAt: blocked }, now), false);
 assert.equal(searchRetryDue({ website: null, webSearchBlockedAt: new Date("2026-12-29T00:00:00.000Z") }, now), false);
 assert.equal(searchRetryDue({ website: null }, now), false);
+
+const beforeGoogle = new Date("2026-12-25T23:59:59.000Z");
+const withGoogle = new Date("2026-12-26T00:00:00.000Z");
+assert.equal(searchBacklogDue({ website: null, enrichedAt: beforeGoogle }), true);
+assert.equal(searchBacklogDue({ website: null, enrichedAt: withGoogle }), false);
+assert.equal(searchBacklogDue({ website: "https://x.uy", enrichedAt: beforeGoogle }), false);
+assert.equal(searchBacklogDue({ website: null, enrichedAt: null }), false);
+assert.deepEqual(searchBacklogQuery(), { website: null, enrichedAt: { $lt: withGoogle } });
+assert.deepEqual(awardedReviewedTodayQuery(Date.parse("2026-12-30T17:45:00.000Z")), {
+  neverAwarded: { $ne: true },
+  enrichedAt: { $gte: new Date("2026-12-30T00:00:00.000Z") },
+});
 
 assert.deepEqual(mapsContactQuery(staleBefore), {
   neverAwarded: true,

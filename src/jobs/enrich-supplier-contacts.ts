@@ -25,11 +25,14 @@ import { createGoogleSearch, googleSearchUrl } from "./enrich/google-search";
 import { identifyingWord } from "./enrich/ownership";
 import { ConfirmationError, createWebsiteVerifier, createWebsiteJudge, isDirectoryUrl, websiteSourceRank } from "./enrich/website-verify";
 import {
+  awardedReviewedTodayQuery,
   CONTACT_ENRICHMENT_VERSION,
   MAPS_ENRICHMENT_VERSION,
   mapsContactQuery,
   mergeStoredPlace,
   registryContactQuery,
+  searchBacklogDue,
+  searchBacklogQuery,
   searchRetryDue,
   searchRetryQuery,
   registryContactToSupplier,
@@ -141,6 +144,8 @@ async function main() {
   const confirmWatch = createServiceWatch(SEARCH_FAILURES);
   let confirmAlerted = false;
   const google = googleUrl ? createGoogleSearch(googleUrl) : null;
+  // Cada búsqueda puede ser paga y cada sitio nuevo gasta una llamada de Claude: la cola avanza con tope.
+  const backlogPerDay = google ? Math.max(0, Number(arg("backlog-per-day") ?? "0")) : 0;
   // DuckDuckGo pide un captcha por horas: no cuenta como caído, el resto de las fuentes sigue trabajando.
   const searchX: typeof search | NonNullable<typeof google> = google
     ? async query => { const hits = await google(query); watch.report("buscador", hits !== null); return hits; }
@@ -237,6 +242,9 @@ async function main() {
   // read directly from supplier_contacts because they have no supplier_pattern.
   const staleBefore = new Date(Date.now() - staleDays * 864e5);
   const retry = searchRetryQuery();
+  const backlogOpen = !processRegistry && backlogPerDay > 0
+    && await db.collection("supplier_contacts").countDocuments(awardedReviewedTodayQuery()) < backlogPerDay;
+  const backlog = searchBacklogQuery();
   const suppliers: EnrichmentSupplier[] = processRegistry
     ? (await db.collection("supplier_contacts")
       .find({
@@ -264,6 +272,7 @@ async function main() {
           { "contact.enrichedAt": { $exists: false } },
           { "contact.enrichedAt": { $lt: staleBefore } },
           { "contact.website": null, "contact.webSearchBlockedAt": retry.webSearchBlockedAt },
+          ...(backlogOpen ? [{ "contact.website": null, "contact.enrichedAt": backlog.enrichedAt }] : []),
         ] } },
       { $project: { supplierId: 1, name: 1, totalValue: 1, totalContracts: 1 } },
       { $limit: limit },
@@ -317,7 +326,7 @@ async function main() {
             && existing.mapsEnrichedAt && existing.mapsEnrichedAt > staleBefore
           : existing.enrichmentVersion === CONTACT_ENRICHMENT_VERSION
             && existing.status !== "pending" && existing.enrichedAt && existing.enrichedAt > staleBefore
-            && !searchRetryDue(existing);
+            && !searchRetryDue(existing) && !(backlogOpen && searchBacklogDue(existing));
         if (fresh) return;
       }
 

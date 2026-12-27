@@ -146,7 +146,7 @@ module.exports = {
     // rendering can no longer hold up the high-concurrency Maps pass.
     contactEnrichmentApp(
       'gastos-gub-contact-enrichment',
-      'src/jobs/enrich-supplier-contacts.ts --all-populations --sources=dei,rupe,website,webSearch,impo --loop --limit=100 --concurrency=10 --stale-days=365 --pause-ms=10000 --require-crawl4ai',
+      'src/jobs/enrich-supplier-contacts.ts --all-populations --sources=dei,rupe,website,webSearch,impo --loop --limit=100 --concurrency=10 --stale-days=365 --backlog-per-day=2000 --pause-ms=10000 --require-crawl4ai',
       'crawl',
     ),
     contactEnrichmentApp(

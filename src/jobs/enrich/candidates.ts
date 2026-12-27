@@ -33,6 +33,23 @@ export function searchRetryDue(row: { website?: string | null | undefined; webSe
   return !row.website && !!row.webSearchBlockedAt && row.webSearchBlockedAt.getTime() < now - SEARCH_RETRY_MS;
 }
 
+/** Antes de ese día la búsqueda salía por DuckDuckGo, que pide un captcha y devolvía vacío. */
+const GOOGLE_SEARCH_SINCE = new Date("2026-12-26T00:00:00.000Z");
+
+/** Un proveedor sin sitio cuya única búsqueda web es anterior a Google. Procesarlo lo saca de la cola. */
+export function searchBacklogQuery() {
+  return { website: null, enrichedAt: { $lt: GOOGLE_SEARCH_SINCE } };
+}
+
+export function searchBacklogDue(row: { website?: string | null | undefined; enrichedAt?: Date | null | undefined }): boolean {
+  return !row.website && !!row.enrichedAt && row.enrichedAt < GOOGLE_SEARCH_SINCE;
+}
+
+/** Los proveedores adjudicados que el job ya revisó en el día UTC: con ellos se mide el tope diario de la cola. */
+export function awardedReviewedTodayQuery(now = Date.now()) {
+  return { neverAwarded: { $ne: true }, enrichedAt: { $gte: new Date(new Date(now).setUTCHours(0, 0, 0, 0)) } };
+}
+
 export function registryContactQuery(staleBefore: Date, enrichmentVersion = CONTACT_ENRICHMENT_VERSION, now = Date.now()) {
   return {
     neverAwarded: true,
