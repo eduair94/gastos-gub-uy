@@ -1,3 +1,5 @@
+import type { SiteApi } from './api.js'
+
 export interface GastosClientOptions {
   apiKey?: string
   baseUrl?: string
@@ -9,13 +11,18 @@ export interface GastosClientOptions {
  * key is optional for reads (it raises the rate limit) and required with the
  * `write` scope for account tools.
  */
-export class GastosClient {
+export class GastosClient implements SiteApi {
   private apiKey: string | undefined
   private baseUrl: string
 
   constructor(opts: GastosClientOptions = {}) {
     this.apiKey = opts.apiKey ?? process.env.GASTOS_GUB_API_KEY
     this.baseUrl = (opts.baseUrl ?? process.env.GASTOS_GUB_BASE_URL ?? 'https://conlatuya.checkleaked.cc').replace(/\/$/, '')
+  }
+
+  /** The origin of the site, without a trailing slash. */
+  get site(): string {
+    return this.baseUrl
   }
 
   async request(method: string, path: string, params?: Record<string, unknown>, body?: unknown): Promise<unknown> {

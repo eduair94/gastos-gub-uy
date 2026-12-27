@@ -80,6 +80,8 @@ Cada contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 ## Sobre el proyecto
 
 - [Cómo funciona](${site}/about): la fuente de los datos, sus límites y quién está detrás.
+- [Asistente con IA](${site}/asistente): contesta preguntas con los datos del sitio y enlaza cada ficha.
+- Servidor MCP: ${site}/api/mcp (Streamable HTTP, sin clave). Llega a todas las lecturas públicas.
 - [Plataforma de desarrolladores](${site}/developers) y [documentación de la API pública](${site}/docs).
 - [Especificación OpenAPI](${site}/openapi.json).
 - [Comparativa de plataformas de transparencia](${site}/comparativa-transparencia): quién más vigila al Estado uruguayo, con nuestros propios límites declarados primero.

@@ -561,12 +561,12 @@ button.chip:disabled { cursor: default; }
 // Un campo dibujado por su contenedor (icono + input sin borde + botón) lleva el
 // anillo en el contenedor. Va en la clase y no en cada página: donde se copió a
 // mano quedó en un cambio de tono del borde, o en nada.
-.u-fieldring:has(input:focus-visible) {
+.u-fieldring:has(:is(input, textarea):focus-visible) {
   border-color: var(--focus);
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 
-  input:focus-visible { outline: none; }
+  :is(input, textarea):focus-visible { outline: none; }
 }
 
 .u-skip {

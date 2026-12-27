@@ -96,5 +96,5 @@ ls .superpowers/sdd/
 | [../app/context.md](../app/context.md) | Nuxt frontend. |
 | [../app/server/context.md](../app/server/context.md) | Nitro API routes. |
 | [../scripts/context.md](../scripts/context.md) | Ops scripts incl. `capture-screenshots.mjs` and `deploy-dashboard.mjs`. |
-| [../packages/mcp/README.md](../packages/mcp/README.md) | The `@gastos-gub/mcp` stdio server. |
+| [../packages/mcp/README.md](../packages/mcp/README.md) | The MCP server: hosted at `/api/mcp` and as the `@gastos-gub/mcp` stdio package. |
 | [../app/DESIGN.md](../app/DESIGN.md) | Binding UI/design contract referenced by most plans' Global Constraints. |

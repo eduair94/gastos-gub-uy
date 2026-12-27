@@ -34,7 +34,7 @@ export interface CookieRow {
   kind: 'necessary' | 'measure'
 }
 
-const UPDATED = { es: '25 de diciembre de 2026', en: 'December 25, 2026' }
+const UPDATED = { es: '26 de diciembre de 2026', en: 'December 26, 2026' }
 const CONTACT = 'shellixs750@gmail.com'
 
 // ── The real client-side storage inventory ─────────────────────────────────
@@ -45,6 +45,9 @@ const CONTACT = 'shellixs750@gmail.com'
 //   gg:pendingVote        components/AnomalyFeedback.vue
 //   monitor:magicEmail    composables/useAuth.ts
 //   cltc-consent          composables/useConsent.ts
+//   conlatuya:assistant:* composables/useAssistant.ts, utils/assistant/engine.ts
+//   conlatuya-assistant   IndexedDB, utils/assistant/chat-db.ts
+//   puter.*               written by js.puter.com, only after the visitor connects Puter
 //   session cookie        httpOnly, set by the server on login
 //   _ga / _ga_*           Google Analytics, only after consent is granted
 //   _clck / _clsk         Microsoft Clarity (plugins/clarity.client.ts), only after consent is granted
@@ -59,6 +62,8 @@ const COOKIE_ROWS: Record<Locale, CookieRow[]> = {
     { name: 'gg.audience', purpose: 'Recuerda si te interesa la mirada de ciudadano o de empresa.', duration: 'Permanente', kind: 'necessary' },
     { name: 'gg:pendingVote', purpose: 'Guarda un voto sobre una anomalía mientras iniciás sesión, para no perderlo.', duration: 'Temporal', kind: 'necessary' },
     { name: 'monitor:magicEmail', purpose: 'Guarda tu correo mientras completás el ingreso por enlace mágico.', duration: 'Temporal', kind: 'necessary' },
+    { name: 'conlatuya-assistant, conlatuya:assistant:*', purpose: 'Asistente con IA: tus conversaciones, el modelo elegido y, si pediste recordarla, tu clave del proveedor. Sólo si lo usás.', duration: 'Conversaciones 180 días sin uso; el resto, hasta que lo borres', kind: 'necessary' },
+    { name: 'puter.*', purpose: 'Las escribe Puter si lo conectás al asistente: mantienen tu sesión con ese servicio. Se borran al desconectarlo.', duration: 'Hasta que lo desconectes', kind: 'necessary' },
     { name: '_ga, _ga_*', purpose: 'Google Analytics: distingue visitantes para medir el uso del sitio. Solo se escriben si aceptás.', duration: 'Hasta 2 años', kind: 'measure' },
     { name: '_clck, _clsk', purpose: 'Microsoft Clarity: une las páginas de una misma visita para los mapas de calor y las grabaciones. Solo se escriben si aceptás.', duration: '_clck 1 año, _clsk 1 día', kind: 'measure' },
     { name: 'CLID, MUID, SM, MR, SRM_B, ANONCHK', purpose: 'Las deja Microsoft en sus dominios (clarity.ms y bing.com) cuando carga Clarity. MUID y SRM_B identifican al navegador ante Microsoft. Solo se escriben si aceptás.', duration: 'MUID y SRM_B 13 meses, CLID 1 año, el resto hasta 7 días', kind: 'measure' },
@@ -71,6 +76,8 @@ const COOKIE_ROWS: Record<Locale, CookieRow[]> = {
     { name: 'gg.audience', purpose: 'Remembers whether you prefer the citizen or the supplier view.', duration: 'Persistent', kind: 'necessary' },
     { name: 'gg:pendingVote', purpose: 'Holds a vote on an anomaly while you sign in, so it is not lost.', duration: 'Temporary', kind: 'necessary' },
     { name: 'monitor:magicEmail', purpose: 'Holds your email while you complete a magic-link sign-in.', duration: 'Temporary', kind: 'necessary' },
+    { name: 'conlatuya-assistant, conlatuya:assistant:*', purpose: 'AI assistant: your conversations, the chosen model and, if you asked to remember it, your provider key. Only if you use it.', duration: 'Conversations 180 days without use; the rest, until you clear it', kind: 'necessary' },
+    { name: 'puter.*', purpose: 'Written by Puter if you connect it to the assistant: they keep your session with that service. Removed when you disconnect it.', duration: 'Until you disconnect it', kind: 'necessary' },
     { name: '_ga, _ga_*', purpose: 'Google Analytics: distinguishes visitors to measure site usage. Written only if you accept.', duration: 'Up to 2 years', kind: 'measure' },
     { name: '_clck, _clsk', purpose: 'Microsoft Clarity: links the pages of one visit for heatmaps and session recordings. Written only if you accept.', duration: '_clck 1 year, _clsk 1 day', kind: 'measure' },
     { name: 'CLID, MUID, SM, MR, SRM_B, ANONCHK', purpose: 'Set by Microsoft on its own domains (clarity.ms and bing.com) when Clarity loads. MUID and SRM_B identify the browser to Microsoft. Written only if you accept.', duration: 'MUID and SRM_B 13 months, CLID 1 year, the rest up to 7 days', kind: 'measure' },
@@ -115,6 +122,16 @@ const PRIVACY: Record<Locale, LegalDoc> = {
           'Nuestro proveedor de correo transaccional envía los avisos de alertas y los correos de tu cuenta.',
           'Telegram recibe datos únicamente si vos vinculás tu cuenta con nuestro bot, y solo para poder enviarte los avisos por ese canal.',
           'El resto de tus datos se guarda en nuestra propia base de datos. No los cedemos a terceros salvo obligación legal.',
+        ],
+      },
+      {
+        heading: 'El asistente con IA',
+        body: [
+          'El asistente contesta con el proveedor que conectás: Puter, Google Gemini, Groq, OpenRouter, OpenAI o Anthropic. Tu navegador le manda directo la pregunta, las imágenes que adjuntás, la conversación, la dirección de la página que mirás y los datos del sitio que encontró. Cada proveedor aplica su propia política. Puter le pasa el pedido al proveedor del modelo.',
+          'Si usás tu propia clave, queda en tu navegador. Nuestro servidor no la recibe.',
+          'Nuestro servidor recibe las búsquedas que el asistente hace en los datos del sitio, no la conversación. Al abrir el chat se carga la librería de Puter desde js.puter.com, que ve tu dirección IP.',
+          'Las conversaciones se guardan en tu navegador. Si activás «Guardarlas también en mi cuenta», guardamos en nuestra base las conversaciones y sus imágenes para mostrarlas en tus otros aparatos. Se borran a los 180 días sin uso, cuando las borrás o cuando borrás tu cuenta. No las usamos para otra cosa.',
+          'No escribas datos personales de otras personas en el chat.',
         ],
       },
       {
@@ -191,6 +208,16 @@ const PRIVACY: Record<Locale, LegalDoc> = {
           'Our transactional email provider sends alert notices and your account emails.',
           'Telegram receives data only if you link your account to our bot, and only so we can deliver notices through that channel.',
           'The rest of your data is kept in our own database. We do not hand it to third parties except where legally required.',
+        ],
+      },
+      {
+        heading: 'The AI assistant',
+        body: [
+          'The assistant answers with the provider you connect: Puter, Google Gemini, Groq, OpenRouter, OpenAI or Anthropic. Your browser sends it directly the question, the pictures you attach, the conversation, the address of the page you are on and the site data it found. Each provider applies its own policy. Puter passes the request on to the provider of the model.',
+          'If you use your own key, it stays in your browser. Our server does not receive it.',
+          'Our server receives the searches the assistant makes in the site data, not the conversation. Opening the chat loads the Puter library from js.puter.com, which sees your IP address.',
+          'Conversations are saved in your browser. If you turn on “Save them to my account too”, we keep the conversations and their pictures in our database to show them on your other devices. They are deleted after 180 days without use, when you delete them or when you delete your account. We do not use them for anything else.',
+          'Do not write other people’s personal data in the chat.',
         ],
       },
       {

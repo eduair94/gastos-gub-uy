@@ -844,6 +844,17 @@ async function main(): Promise<void> {
       await savedCalls.createIndex({ userId: 1, createdAt: -1 }, { background: true })
       console.log('✅ saved_calls indexes ensured (userId+compraId unique, userId+createdAt)')
 
+      // assistant_chats / assistant_images: las charlas de quien las guarda en su cuenta.
+      // `expiresAt` las borra a los 180 días sin uso.
+      const assistantChats = db.collection('assistant_chats')
+      await assistantChats.createIndex({ userId: 1, chatId: 1 }, { unique: true, background: true })
+      await assistantChats.createIndex({ userId: 1, activityAt: -1 }, { background: true })
+      await assistantChats.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, background: true })
+      const assistantImages = db.collection('assistant_images')
+      await assistantImages.createIndex({ userId: 1, imageId: 1 }, { unique: true, background: true })
+      await assistantImages.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, background: true })
+      console.log('✅ assistant_chats + assistant_images indexes ensured (userId+id unique, expiresAt TTL)')
+
       // anomaly_feedback: a user's up/down verdict (+ optional comment) on one anomaly
       // flag. userId+anomalyId unique makes re-voting an idempotent upsert; anomalyId
       // backs the public count aggregate; userId+createdAt backs the "my feedback" list.
@@ -1018,6 +1029,7 @@ async function main(): Promise<void> {
       console.log('   plan: notifications.{dedupeKey unique, status+type, userId+createdAt, status+scheduledFor, userId+channel+createdAt, status+channel}')
       console.log('   plan: push_subscriptions.{endpoint unique, userId}')
       console.log('   plan: saved_calls.{userId+compraId unique, userId+createdAt}')
+      console.log('   plan: assistant_chats.{userId+chatId unique, userId+activityAt, expiresAt TTL}, assistant_images.{userId+imageId unique, expiresAt TTL}')
       console.log('   plan: anomaly_feedback.{userId+anomalyId unique, anomalyId+vote, userId+createdAt}')
       console.log('   plan: site_feedback.{ticketId unique, status+createdAt}')
       console.log('   plan: info_requests.{purchases.compraId unique, status+sendAfter, authorityKey+createdAt}')

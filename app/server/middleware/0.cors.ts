@@ -5,6 +5,13 @@ import { undocumentedParams } from '../utils/undocumented-params'
 const READ_METHODS = 'GET, HEAD, OPTIONS'
 
 /**
+ * El servidor MCP recibe sus lecturas por `POST`. Sin credenciales, un sitio ajeno sólo ve datos
+ * públicos: el navegador no manda la cookie con el origen `*`.
+ */
+const MCP_PATH = /^\/api\/mcp(?:$|\?)/
+const MCP_HEADERS = 'content-type, accept, authorization, x-api-key, mcp-protocol-version, mcp-session-id, last-event-id'
+
+/**
  * Deja leer la API pública desde el navegador de cualquier sitio.
  *
  * El origen `*` no habilita credenciales: el navegador no entrega la respuesta de un pedido con
@@ -16,7 +23,8 @@ const READ_METHODS = 'GET, HEAD, OPTIONS'
 export default defineEventHandler((event) => {
   if (!event.path.startsWith('/api/')) return
   const method = event.method
-  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') return
+  const isMcp = MCP_PATH.test(event.path)
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && !(isMcp && method === 'POST')) return
 
   setResponseHeaders(event, {
     'access-control-allow-origin': '*',
@@ -27,8 +35,8 @@ export default defineEventHandler((event) => {
   if (method !== 'OPTIONS') return
 
   setResponseHeaders(event, {
-    'access-control-allow-methods': READ_METHODS,
-    'access-control-allow-headers': 'x-api-key, authorization',
+    'access-control-allow-methods': isMcp ? 'POST, OPTIONS' : READ_METHODS,
+    'access-control-allow-headers': isMcp ? MCP_HEADERS : 'x-api-key, authorization',
     'access-control-max-age': 86400,
   })
   return sendNoContent(event, 204)

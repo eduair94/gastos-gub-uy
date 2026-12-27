@@ -11,7 +11,7 @@ import { createServer } from 'node:http'
 import { Socket } from 'node:net'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { isInProcessRequest } from '../../app/server/utils/request-origin'
+import { isInProcessRequest, MCP_READ_HEADER } from '../../app/server/utils/request-origin'
 import rateLimit from '../../app/server/middleware/rateLimit'
 
 const appRequire = createRequire(join(process.cwd(), 'app', 'package.json'))
@@ -35,7 +35,7 @@ assert.equal(isInProcessRequest(undefined), false, 'sin pedido → de afuera')
 
 const app = h3.createApp()
 app.use(rateLimit)
-app.use('/api/ping', h3.eventHandler(() => 'ok'))
+for (const path of ['/api/ping', '/api/search', '/api/mcp']) app.use(path, h3.eventHandler(() => 'ok'))
 const listener = h3.toNodeListener(app)
 
 async function main(): Promise<void> {
@@ -61,6 +61,16 @@ async function main(): Promise<void> {
 
   // 1b. Un subpedido sin IP del visitante (un job del propio servidor) no tiene límite.
   for (let i = 0; i < 310; i++) assert.equal(await internalCall({}), 200, 'subpedido sin IP limitado')
+
+  // 1c. Una lectura del servidor MCP gasta el cupo de su ruta, aunque nazca adentro del proceso.
+  const allowed = async (path: string, headers: Record<string, string>): Promise<number> => {
+    for (let i = 0; i < 100; i++) if ((await fetchNodeRequestHandler(listener, path, { headers })).status !== 200) return i
+    return 100
+  }
+  const mcpReader = { 'cf-connecting-ip': '203.0.113.8', [MCP_READ_HEADER]: '1' }
+  assert.equal(await allowed('/api/search', mcpReader), 30, 'búsquedas por MCP')
+  assert.equal(await allowed('/api/ping', mcpReader), 60, 'lecturas por MCP')
+  assert.equal(await allowed('/api/mcp', mcpReader), 60, 'mensajes MCP, aparte de las lecturas')
 
   // 2. Un pedido de afuera sigue limitado: el pedido 61 de la misma IP en un minuto da 429.
   const server = createServer(listener)

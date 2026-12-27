@@ -1,6 +1,8 @@
 import type { Auth } from 'firebase-admin/auth'
 import { AnomalyFeedbackModel } from '../../../shared/models/anomaly_feedback'
 import { ApiKeyModel } from '../../../shared/models/api_key'
+import { AssistantChatModel } from '../../../shared/models/assistant_chat'
+import { AssistantImageModel } from '../../../shared/models/assistant_image'
 import { NewsletterDeliveryModel } from '../../../shared/models/newsletter_delivery'
 import { NotificationModel } from '../../../shared/models/notification'
 import { PushSubscriptionModel } from '../../../shared/models/push_subscription'
@@ -17,7 +19,7 @@ import { sessionEnded } from './session'
 
 /** Las colecciones con filas de una persona. Una colección nueva con `userId` va en esta lista: lo exige el test. */
 const OWNED = [
-  AnomalyFeedbackModel, ApiKeyModel, NewsletterDeliveryModel, NotificationModel,
+  AnomalyFeedbackModel, ApiKeyModel, AssistantChatModel, AssistantImageModel, NewsletterDeliveryModel, NotificationModel,
   PushSubscriptionModel, SavedCallModel, WatchModel,
 ]
 

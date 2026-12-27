@@ -45,7 +45,11 @@ The table covers the load-bearing files. It does not list all 137 files in `unit
 | [unit/webhook.test.ts](unit/webhook.test.ts) | `shared/webhooks/sign`: signPayload shape/determinism, generateWebhookSecret. `shared/net/public-host`: URL e IP bloqueadas, y un nombre que resuelve a loopback no conecta. |
 | [unit/api-key.test.ts](unit/api-key.test.ts) | `app/server/utils/api-key`: gk_live_ format, parsePrefix, hashToken, verifyToken. |
 | [unit/cursor.test.ts](unit/cursor.test.ts) | `app/server/utils/cursor` encode/decode round-trip + malformed input. |
+| [integration/test-assistant-chats.ts](integration/test-assistant-chats.ts) | Las conversaciones del asistente en la cuenta: dueño, imágenes, dos aparatos, borrado y tope. Pide un Mongo descartable en `TEST_MONGO_URI`. |
+| [unit/assistant-turn.test.ts](unit/assistant-turn.test.ts), [assistant-chats.test.ts](unit/assistant-chats.test.ts), [assistant-cards.test.ts](unit/assistant-cards.test.ts) | El asistente: el ciclo de herramientas con cada proveedor simulado, el historial y su sincronización, las tarjetas y los textos con clave armada. |
+| [unit/mcp-tools.test.ts](unit/mcp-tools.test.ts), [mcp-rpc.test.ts](unit/mcp-rpc.test.ts), [site-pages.test.ts](unit/site-pages.test.ts) | Las herramientas del MCP contra el documento OpenAPI, el protocolo de `/api/mcp` y la lista de páginas escritas. |
 | [unit/openapi.test.ts](unit/openapi.test.ts) | Structural validation of `app/server/utils/openapi` (3.1.0, securitySchemes, every op has responses). |
+| [unit/openapi-coverage.test.ts](unit/openapi-coverage.test.ts) | Every `*.get.ts` of the API is in the OpenAPI document or in its `INTERNAL` list, and every documented read has a file. |
 | [unit/item-features.test.ts](unit/item-features.test.ts) | `shared/utils/item-features` parseItemFeatures / parseBuyObject over inline HTML. |
 | [unit/variants-rollup.test.ts](unit/variants-rollup.test.ts) | `rollupVariants` and `variantVerdict` from `shared/utils/variants-rollup`. |
 | [unit/test-rubro-watch.ts](unit/test-rubro-watch.ts) | `buildRubroWatchPayload` from `app/utils/rubro-watch` — the ONLY test of Nuxt front-end code. |

@@ -20,10 +20,12 @@ const siteUrl = useRuntimeConfig().public.siteUrl as string
 const curlExample = `curl -H "x-api-key: gk_live_xxx" \\
   "${siteUrl}/api/open-calls?limit=5"`
 
+const mcpUrl = `${siteUrl.replace(/\/$/, '')}/api/mcp`
+
 const integrations = computed(() => [
   { icon: 'mdi-lightning-bolt-outline', title: t('developers.zapierTitle'), body: t('developers.zapierBody') },
   { icon: 'mdi-webhook', title: t('developers.webhooksTitle'), body: t('developers.webhooksBody') },
-  { icon: 'mdi-robot-outline', title: t('developers.mcpTitle'), body: t('developers.mcpBody') },
+  { icon: 'mdi-robot-outline', title: t('developers.mcpTitle'), body: t('developers.mcpBody'), address: mcpUrl },
 ])
 </script>
 
@@ -120,6 +122,17 @@ const integrations = computed(() => [
             {{ card.title }}
           </h3>
           <p>{{ card.body }}</p>
+          <p
+            v-if="card.address"
+            class="dev__address"
+          >
+            <code>{{ card.address }}</code>
+            <CopyButton
+              :value="card.address"
+              :label="t('assistantPage.mcpLabel')"
+              field="mcp_url"
+            />
+          </p>
         </div>
       </div>
     </section>
@@ -149,4 +162,6 @@ const integrations = computed(() => [
 .dev__cardIcon { color: var(--celeste-deep); margin-bottom: var(--s-2); }
 .dev__cardTitle { margin: 0 0 var(--s-2); font-size: var(--t-base); font-weight: 700; }
 .dev__card p { margin: 0; color: var(--text-muted); font-size: var(--t-sm); }
+.dev__card .dev__address { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-3); color: var(--text); }
+.dev__address code { overflow-wrap: anywhere; font-family: var(--font-mono); }
 </style>

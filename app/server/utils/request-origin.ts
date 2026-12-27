@@ -1,5 +1,8 @@
 import { Socket } from 'node:net'
 
+/** Marca la lectura que hace una herramienta de `/api/mcp`: gasta el cupo de su ruta y no el del render. */
+export const MCP_READ_HEADER = 'x-mcp-read'
+
 /**
  * `true` cuando el pedido nació dentro del mismo proceso: un `$fetch` del render SSR.
  *

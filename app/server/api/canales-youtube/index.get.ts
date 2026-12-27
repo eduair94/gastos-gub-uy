@@ -136,7 +136,7 @@ function narrow(data: Payload, channelId: string | null): Payload {
 
 export default defineEventHandler(async (event) => {
   const raw = getQuery(event).channel
-  const channelId = typeof raw === 'string' && CHANNELS.some(c => c.id === raw) ? raw : null
+  const channelId = typeof raw === 'string' && raw ? raw : null
 
   if (cache && Date.now() - cache.at < TTL_MS) {
     return { success: true, data: narrow(cache.data, channelId), stale: false }

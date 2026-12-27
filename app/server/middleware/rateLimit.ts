@@ -1,5 +1,5 @@
 import { defineEventHandler, getHeader } from 'h3'
-import { isInProcessRequest } from '../utils/request-origin'
+import { isInProcessRequest, MCP_READ_HEADER } from '../utils/request-origin'
 import { tooManyRequests } from '../utils/too-many-requests'
 
 // Simple in-memory rate limiter
@@ -63,6 +63,9 @@ class RateLimiter {
 // Create different rate limiters for different types of endpoints
 const apiLimiter = new RateLimiter(60, 60000) // 60 requests per minute for API endpoints
 const searchLimiter = new RateLimiter(30, 60000) // 30 requests per minute for search endpoints
+// `/api/mcp` cuenta acá sus mensajes. Cada lectura que hace una herramienta cuenta además en el cupo
+// de siempre de esa ruta: ver `MCP_READ_HEADER`.
+const mcpLimiter = new RateLimiter(60, 60000)
 const exportLimiter = new RateLimiter(5, 60000) // 5 requests per minute for export endpoints
 // Authenticated API-key callers get a much higher ceiling, keyed on the key id
 // (not IP) so one integration can't exhaust another's budget. Reads are cheap;
@@ -83,6 +86,7 @@ function startCleanup() {
   cleanupInterval = setInterval(() => {
     apiLimiter.cleanup()
     searchLimiter.cleanup()
+    mcpLimiter.cleanup()
     exportLimiter.cleanup()
     keyedReadLimiter.cleanup()
     keyedWriteLimiter.cleanup()
@@ -137,9 +141,10 @@ function getRateLimiter(path: string): RateLimiter {
   // silently got the loose 60/min bucket instead of 30/min.
   const route = path.split('?')[0].replace(/\/+$/, '')
 
-  if (route === '/api/search' || route.startsWith('/api/search/')) {
+  if (route === '/api/search' || route.startsWith('/api/search/') || route === '/api/site/search') {
     return searchLimiter
   }
+  if (route === '/api/mcp') return mcpLimiter
   // Any export route — the legacy `/api/export*` and per-resource ones like
   // `/api/contacts/export` — gets the strict export bucket (heavy full-set pull).
   if (route === '/api/export' || route.startsWith('/api/export/') || route.endsWith('/export')) {
@@ -191,7 +196,9 @@ export default defineEventHandler(async (event) => {
   // Los subpedidos del render SSR van a su propio cupo. Llevan la IP del visitante, así que
   // antes cada página gastaba de 2 a 5 lugares del cupo de 60 por minuto. Un rastreador a 20
   // páginas por minuto lo agotaba. El 18-12-2026 unas 8.600 páginas por día contestaron 429.
-  if (isInProcessRequest(event.node.req)) {
+  // Una lectura del servidor MCP no es un render: sin esto, un lote de 5 daba 300 búsquedas por minuto.
+  // Un visitante que mande el encabezado sólo consigue el cupo más bajo.
+  if (isInProcessRequest(event.node.req) && !getHeader(event, MCP_READ_HEADER)) {
     if (clientId !== null && !renderLimiter.isAllowed(clientId)) {
       // Frenar a un buscador le cuesta páginas indexadas al sitio, y no hay registro de accesos que
       // lo muestre. La IP va recortada: alcanza para reconocer la red de un rastreador.

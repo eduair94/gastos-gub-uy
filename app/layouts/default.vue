@@ -1120,6 +1120,9 @@ const exploreLinks = computed<NavLeaf[]>(() => {
     <!-- Floating "love" card: star on GitHub or donate. Fixed-positioned,
          self-contained, persists its own minimized state. -->
     <DonationCard />
+    <ClientOnly>
+      <AssistantBubble />
+    </ClientOnly>
     <TourHost />
     <LazyFeedbackDialog v-if="feedbackDialog.state.value.mounted" />
     <v-snackbar
@@ -1745,6 +1748,11 @@ const exploreLinks = computed<NavLeaf[]>(() => {
   justify-content: space-between;
   gap: var(--s-2) var(--s-5);
   padding-block: var(--s-4);
+}
+
+/* El botón del asistente queda fijo abajo a la derecha: los enlaces legales terminan arriba de él. */
+@media (width <= 768px) {
+  .foot__bottominner { padding-bottom: calc(52px + var(--s-6)); }
 }
 
 .foot__disclaimer {

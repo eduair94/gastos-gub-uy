@@ -85,6 +85,7 @@
     "erroresCarga": "Errores de carga",
     "colaboradores": "Colaboradores",
     "apoyar": "Apoyá el proyecto",
+    "asistente": "Asistente con IA",
     "comoReportar": "Reportar un error",
     "invCasinos": "Casinos del Estado",
     "invCasinosCortesia": "Casino: cortesía",
@@ -3883,7 +3884,7 @@
     "step2Title": "2. Hacé tu primera consulta",
     "step2Body": "Enviá la clave en el header x-api-key o como Authorization: Bearer.",
     "step3Title": "3. Integrá",
-    "step3Body": "Conectá triggers de polling, webhooks o el servidor MCP oficial.",
+    "step3Body": "Conectá triggers de polling, webhooks o el servidor MCP.",
     "docsCta": "Ver la documentación completa",
     "sectionIntegrations": "Formas de integrar",
     "zapierTitle": "Zapier y no-code",
@@ -3891,7 +3892,7 @@
     "webhooksTitle": "Webhooks",
     "webhooksBody": "Suscribí una URL HTTPS para recibir eventos push: nueva licitación que coincide, nueva anomalía, nueva adjudicación. Firmados con HMAC.",
     "mcpTitle": "Servidor MCP",
-    "mcpBody": "Conectá la API a Claude u otros clientes MCP con el paquete oficial, autenticado con tu API key."
+    "mcpBody": "Agregá esta dirección en Claude, ChatGPT, Cursor u otro cliente MCP. No pide clave ni instalación, y llega a todas las lecturas públicas."
   },
   "secret": {
     "copy": "Copiar",
@@ -4334,5 +4335,195 @@
     "investigations": "investigaciones",
     "cases": "fichas de caso",
     "sources": "fuentes citadas en las fichas"
+  },
+  "assistant": {
+    "title": "Asistente",
+    "ask": "Preguntar",
+    "open": "Abrir el asistente",
+    "close": "Cerrar",
+    "expand": "Pantalla completa",
+    "shrink": "Achicar",
+    "back": "Volver",
+    "newChat": "Nueva conversación",
+    "model": "Modelo",
+    "changeModel": "Cambiar de modelo. Ahora: {model}",
+    "leave": "Desconectar",
+    "placeholder": "Escribí tu pregunta",
+    "send": "Enviar",
+    "stop": "Detener",
+    "retry": "Reintentar",
+    "dismiss": "Cerrar el aviso",
+    "thinking": "Pensando qué buscar",
+    "writing": "Leyendo lo que encontró",
+    "copy": "Copiar la respuesta",
+    "byYear": "Total por año, en pesos de cada año",
+    "byYearReal": "Total por año, sin la inflación",
+    "lookedIn": "Buscó en: {places}.",
+    "readAt": "Leído el {date}.",
+    "disclaimer": "La IA puede equivocarse. Verificá cada dato en su ficha.",
+    "welcome": {
+      "title": "¿Qué querés saber del gasto público?",
+      "lead": "Busca en los contratos, las empresas, los organismos, las alertas, el Parlamento y las investigaciones del sitio. Cada dato lleva a su ficha."
+    },
+    "start": {
+      "page": "Explicame esta página con palabras simples.",
+      "spend": "¿Qué organismos gastaron más en {year}?",
+      "calls": "¿Qué llamados abiertos hay para empresas de limpieza?",
+      "supplier": "¿Qué empresas le vendieron más a la Intendencia de Montevideo en {year}?",
+      "alerts": "¿Qué precios fuera de lo común se detectaron esta semana?",
+      "parliament": "¿Qué se votó en la última sesión de Diputados?",
+      "cases": "¿Qué casos investigados hay sobre ASSE?"
+    },
+    "engine": {
+      "gemini": "Google Gemini",
+      "groq": "Groq",
+      "openrouter": "OpenRouter",
+      "openai": "OpenAI",
+      "claude": "Claude"
+    },
+    "connect": {
+      "title": "Elegí con qué IA contestar",
+      "waiting": "Tu pregunta sale cuando te conectes.",
+      "puter": "Empezar gratis",
+      "puterNote": "Puter abre su propia ventana y usa tu cuota gratis de cada mes.",
+      "own": "Usar mi clave",
+      "provider": "Proveedor",
+      "free": "Tiene plan gratis",
+      "paid": "Se paga por uso",
+      "key": "Clave de {name}",
+      "keyNote": "La clave queda en tu navegador y va directo a {name}. Nunca pasa por este sitio.",
+      "getKey": "Crear una clave",
+      "keep": "Recordarla en este navegador",
+      "submit": "Conectar",
+      "privacy": "Tu pregunta y lo que el sitio encuentra van al proveedor que elijas. No escribas datos personales."
+    },
+    "attach": {
+      "add": "Adjuntar una imagen",
+      "picture": "Imagen {n}",
+      "remove": "Sacar la imagen {n}",
+      "enlarge": "Ampliar la imagen {n}",
+      "enlarged": "Imagen ampliada",
+      "gone": "Ya no está guardada",
+      "type": "Ese archivo no es una imagen JPG, PNG, WebP o GIF.",
+      "size": "Esa imagen es demasiado grande.",
+      "unreadable": "No pudimos abrir esa imagen.",
+      "many": "Van hasta {max} imágenes por pregunta."
+    },
+    "step": {
+      "calls": "Llamados",
+      "alerts": "Alertas",
+      "contacts": "Contactos",
+      "parliament": "Parlamento",
+      "pages": "Páginas del sitio",
+      "suppliers": "Empresas",
+      "buyers": "Organismos",
+      "totals": "Totales e informes",
+      "prices": "Artículos y precios",
+      "contracts": "Contratos",
+      "api": "Datos de la API",
+      "search": "Buscador"
+    },
+    "card": {
+      "contract": "Contrato",
+      "supplier": "Empresa",
+      "buyer": "Organismo",
+      "call": "Llamado",
+      "product": "Artículo",
+      "session": "Sesión",
+      "page": "Página"
+    },
+    "next": {
+      "contract": {
+        "a": "¿Quién más le vendió esto al Estado y a qué precio? «{name}»",
+        "b": "¿Qué dice la documentación de «{name}»?"
+      },
+      "supplier": {
+        "a": "¿A qué organismos le vende más {name}?",
+        "b": "¿Con quién compite {name}?"
+      },
+      "buyer": {
+        "a": "¿A quién le compra más {name}?",
+        "b": "¿Cómo cambió el gasto de {name} por año?"
+      },
+      "call": {
+        "a": "¿Quién ganó antes compras como «{name}»?",
+        "b": "¿Qué pide el pliego de «{name}»?"
+      },
+      "product": {
+        "a": "¿Qué organismos compran más {name}?",
+        "b": "¿Cuánto varía el precio de {name}?"
+      },
+      "session": {
+        "a": "¿Qué se votó en «{name}» y con qué resultado?",
+        "b": "¿Qué dijeron sobre el presupuesto en «{name}»?"
+      }
+    },
+    "fail": {
+      "stopped": "Detuviste la respuesta.",
+      "interrupted": "La respuesta se cortó: la página se cerró o se recargó antes de que llegara.",
+      "timeout": "La IA tardó demasiado. Reintentá o elegí otro modelo.",
+      "connection": "Se cortó la conexión. Revisá tu internet y reintentá.",
+      "key": "El proveedor no aceptó la clave. Revisala o creá otra.",
+      "credit": "Se terminó tu cuota con este proveedor. Probá con otro o esperá a que se renueve.",
+      "busy": "Hubo demasiados pedidos seguidos. Esperá un minuto y reintentá.",
+      "model": "Ese modelo no está disponible para tu cuenta. Elegí otro.",
+      "session": "Tu sesión de Puter venció. Volvé a conectarte y la pregunta sale sola.",
+      "popup": "No se completó el ingreso a Puter. Si el navegador bloqueó la ventana, permitila y probá de nuevo.",
+      "load": "No pudimos cargar Puter. Un bloqueador puede estar frenándolo. También podés usar tu propia clave.",
+      "long": "La conversación es demasiado larga para este modelo. Empezá una nueva o elegí otro.",
+      "blocked": "El modelo no dio una respuesta. Probá con otras palabras.",
+      "tools": "El buscador del sitio no contestó. Probá de nuevo en un momento.",
+      "rounds": "La búsqueda fue demasiado larga. Hacé una pregunta más concreta.",
+      "failed": "Algo falló del lado de la IA. Reintentá o elegí otro modelo.",
+      "open": "No pudimos abrir esa conversación. Revisá tu conexión.",
+      "noRoom": "Este navegador no tiene lugar para guardar la imagen. La ves ahora, pero no cuando vuelvas."
+    },
+    "history": {
+      "title": "Conversaciones",
+      "name": "Nombre",
+      "untitled": "Con una imagen",
+      "rename": "Cambiar el nombre de «{title}»",
+      "delete": "Borrar «{title}»",
+      "empty": "Todavía no hay conversaciones guardadas.",
+      "sync": "Guardarlas también en mi cuenta",
+      "home": {
+        "browser": "Se guardan sólo en este navegador, hasta 180 días.",
+        "account": "Se guardan en tu cuenta. Las ves en tus otros aparatos, hasta 180 días.",
+        "nowhere": "Este navegador no deja guardar: se pierden al cerrar la página."
+      },
+      "signIn": "Entrá a tu cuenta para verlas en otros aparatos.",
+      "clear": "Borrar todas",
+      "clearHere": "¿Borrar las {n} conversaciones de este navegador? No se puede deshacer.",
+      "clearAccount": "¿Borrar las {n} conversaciones de tu cuenta, en todos tus aparatos? No se puede deshacer.",
+      "clearYes": "Borrar",
+      "clearNo": "Cancelar",
+      "failed": "No pudimos guardar el cambio. Revisá tu conexión.",
+      "deleted": "Conversación borrada.",
+      "undo": "Deshacer"
+    }
+  },
+  "assistantPage": {
+    "eyebrow": "Asistente con IA",
+    "title": "Preguntale al gasto público",
+    "lead": "Escribí una pregunta y el asistente busca en los datos del sitio. Cada cifra enlaza la ficha de donde salió.",
+    "description": "Asistente con IA para consultar las compras del Estado uruguayo: contratos, empresas, organismos, llamados, alertas de precio, Parlamento e investigaciones.",
+    "whatTitle": "Qué puede consultar",
+    "what": {
+      "records": "Más de 2 millones de registros de compra desde 2002, con su monto, su organismo y su proveedor.",
+      "calls": "Los llamados abiertos, sus pliegos resumidos y los precios que ganaron antes.",
+      "analysis": "Las alertas de precio, la competencia, las sanciones, el Tribunal de Cuentas y las cuentas públicas.",
+      "written": "Las investigaciones, las fichas de caso, las notas diarias y lo que se dijo en el Parlamento."
+    },
+    "howTitle": "Cómo funciona",
+    "how": {
+      "engine": "Contesta un modelo de IA que elegís vos: con tu cuenta gratis de Puter o con tu clave de Gemini, Groq, OpenRouter, OpenAI o Claude. El sitio no cobra y no guarda tu clave.",
+      "data": "El modelo no contesta de memoria. Pide los datos al sitio, los lee y arma la respuesta. Abajo ves qué consultó.",
+      "history": "Las conversaciones quedan en tu navegador. Si tenés cuenta, podés elegir guardarlas también ahí.",
+      "limits": "Puede equivocarse al leer o al resumir. Una alerta no prueba un delito. Abrí la ficha antes de citar un dato."
+    },
+    "mcpTitle": "Usalo desde Claude, ChatGPT o Cursor",
+    "mcpBody": "El mismo buscador es un servidor MCP público. Agregá esta dirección en tu asistente. No pide clave ni instalación.",
+    "mcpLabel": "Copiar la dirección del servidor MCP",
+    "mcpMore": "Ver la documentación de la API"
   }
 }

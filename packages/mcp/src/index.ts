@@ -2,46 +2,22 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
+import { callTool, describeTools } from './call.js'
 import { GastosClient } from './client.js'
-import { missingArgument, tools } from './tools.js'
+import { INSTRUCTIONS, SERVER_INFO } from './instructions.js'
 
 // Stdio MCP server that exposes the conlatuya.checkleaked.cc public API as tools. Configure
-// with GASTOS_GUB_API_KEY (optional for reads, required with the `write` scope
-// for account tools) and optional GASTOS_GUB_BASE_URL.
+// with GASTOS_GUB_API_KEY (optional for reads, required for account tools) and
+// optional GASTOS_GUB_BASE_URL. The site serves the same tools over HTTP at /api/mcp.
 const client = new GastosClient()
 
-const server = new Server(
-  { name: 'gastos-gub', version: '0.1.0' },
-  { capabilities: { tools: {} } },
-)
+const server = new Server(SERVER_INFO, { capabilities: { tools: {} }, instructions: INSTRUCTIONS })
 
-server.setRequestHandler(ListToolsRequestSchema, async () => ({
-  tools: tools.map(t => ({
-    name: t.name,
-    description: t.description,
-    inputSchema: t.inputSchema,
-  })),
+server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: describeTools() }))
+
+server.setRequestHandler(CallToolRequestSchema, async req => ({
+  ...await callTool(client, req.params.name, req.params.arguments, { site: client.site }),
 }))
-
-server.setRequestHandler(CallToolRequestSchema, async (req) => {
-  const tool = tools.find(t => t.name === req.params.name)
-  if (!tool) {
-    return { isError: true, content: [{ type: 'text', text: `Unknown tool: ${req.params.name}` }] }
-  }
-  const args = (req.params.arguments ?? {}) as Record<string, any>
-  const missing = missingArgument(tool, args)
-  if (missing) {
-    return { isError: true, content: [{ type: 'text', text: `${tool.name} needs the argument "${missing}".` }] }
-  }
-  try {
-    const result = await tool.run(client, args)
-    return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] }
-  }
-  catch (e) {
-    const message = e instanceof Error ? e.message : String(e)
-    return { isError: true, content: [{ type: 'text', text: message }] }
-  }
-})
 
 async function main(): Promise<void> {
   const transport = new StdioServerTransport()

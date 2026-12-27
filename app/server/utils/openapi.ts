@@ -4,8 +4,12 @@
  * This documents the real, deployed Nitro endpoints under `/api`. It is served as JSON at
  * `/openapi.json` and rendered with Scalar at `/docs`.
  *
- * Keep this in sync when adding or changing endpoints in `server/api/**`.
+ * Keep this in sync when adding or changing endpoints in `server/api/**`. The reads that are not here
+ * live in `openapi-reads.ts`. `tests/unit/openapi-coverage.test.ts` fails when one is missing.
  */
+
+import { assistantPaths, assistantTag } from './openapi-assistant'
+import { readPaths, readSchemas } from './openapi-reads'
 
 const APP_NAME = 'Con la tuya contribuyente'
 
@@ -86,8 +90,8 @@ This API republishes source data as-is. Five things matter if you plan to comput
 ### Rate limits
 
 - **60 requests/minute** per IP across \`/api\`.
-- **30 requests/minute** per IP for \`/api/contracts\`, enforced by that endpoint on top of the
-  global limit.
+- **30 requests/minute** per IP for \`/api/search\`.
+- **5 requests/minute** for \`/api/contacts/export\` and \`/api/contactos/export\`, also with an API key.
 
 Exceeding the limit returns **429 Too Many Requests** — please slow down and retry after ~60s.
 Limits are held in memory per server process, so the effective ceiling scales with the number of
@@ -97,7 +101,10 @@ processes serving traffic.
 
 \`/api/contracts/filters\` answers from an in-process cache: \`filter_data\`-backed facets for 15 min,
 the derived \`procurementMethodDetails\` and \`currencies\` facets refreshed by a background scan every
-6h, and \`amountBounds\` for 15 min. Every other endpoint queries the database on each request.
+6h, and \`amountBounds\` for 15 min.
+
+The server also keeps most public answers for a short time: 1 to 2 minutes for lists and profiles, 5 to 30
+minutes for analytics, and 1 hour for the yearly series. Asking again sooner returns the same answer.
 
 ### Authentication (API keys)
 
@@ -122,7 +129,14 @@ A revoked or malformed key returns **401**; a read key used on a write endpoint 
 This spec is the contract for third-party integrations. Point any OpenAPI-aware tool (Zapier, a custom
 GPT, an MCP-from-OpenAPI generator) at \`/openapi.json\`. For polling triggers ("new tender", "new
 anomaly") use the cursor endpoints under \`/api/v1/*/changes\`. For push, subscribe a webhook at
-\`/api/v1/webhooks\`. An official **MCP server** wraps these endpoints as tools — see the developer page.
+\`/api/v1/webhooks\`.
+
+For AI assistants the site runs an **MCP server** at \`/api/mcp\` (Streamable HTTP, no key, no installation). Its tools reach
+every public read of this document:
+
+\`\`\`bash
+claude mcp add --transport http conlatuya https://conlatuya.checkleaked.cc/api/mcp
+\`\`\`
 `
 
 const okWrapper = (dataRef: object) => ({
@@ -161,11 +175,6 @@ const CHANGES_RESPONSES = {
   503: errorResponse('The filter needs too much time. Use a more recent `since`.'),
 }
 
-const paginationParams = [
-  { name: 'page', in: 'query', description: 'Page number (1-based).', schema: { type: 'integer', minimum: 1, default: 1 } },
-  { name: 'limit', in: 'query', description: 'Items per page.', schema: { type: 'integer', minimum: 1, maximum: 50, default: 20 } },
-]
-
 export const openApiDocument = {
   openapi: '3.1.0',
   info: {
@@ -191,9 +200,17 @@ export const openApiDocument = {
     { name: 'Catalog', description: 'SICE/CUBS article catalog used to categorise tenders and build alerts.' },
     { name: 'Account', description: 'Your alerts (watches), saved calls, preferences and API keys. Requires a write-scoped key or the web session.' },
     { name: 'Integration', description: 'Cursor "changes since" endpoints designed for Zapier-style polling triggers.' },
+    { name: 'Contacts', description: 'Contact directories: suppliers (`/api/contacts`) and purchasing offices of public organisms (`/api/contactos`).' },
+    { name: 'Investigations', description: 'Case files, daily notes, event spending and information requests, each one with its sources.' },
+    { name: 'Parliament', description: 'Plenary sessions: AI summaries, votes and automatic captions.' },
+    { name: 'Media', description: 'Newsletters, State advertising and YouTube channels about public affairs.' },
+    assistantTag,
     { name: 'Webhooks', description: 'Subscribe HTTPS endpoints to receive push events (REST Hooks): tender.matched, anomaly.detected, award.created.' },
   ],
   paths: {
+    ...readPaths,
+    ...assistantPaths,
+
     '/api/health': {
       get: {
         tags: ['System'],
@@ -251,10 +268,15 @@ export const openApiDocument = {
           { name: 'currency', in: 'query', description: 'Currency present on the release (matches `amount.currencies`). Case-insensitive. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['USD'] },
           { name: 'category', in: 'query', description: 'Award item classification description. Exact description, index-backed; a `*` pattern reads the whole index and is slow on its own. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'minItems', in: 'query', description: 'Only releases with at least this many items (`amount.totalItems`).', schema: { type: 'integer', minimum: 1 } },
+          { name: 'categoryId', in: 'query', description: 'Catalogue code of an awarded item. Exact, and safer than `category`. Find codes in `/api/analytics/products`. Repeat for multiple. With exactly one code, each row also carries `focusItem` (the matched line) and `compraId`.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['8172'] },
+          { name: 'hasReiteracion', in: 'query', description: '`true`: only purchases that the organism repeated after the Court of Accounts objected to them. Other values are ignored.', schema: { type: 'string', enum: ['true', '1'] } },
+          { name: 'ocids', in: 'query', description: 'Exact `ocid`. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['ocds-yfs5dr-1396151'] },
           TAG_PARAMETER,
           { name: 'hasAmount', in: 'query', description: 'Only contracts with a calculated amount.', schema: { type: 'boolean' } },
-          { name: 'sortBy', in: 'query', description: '`relevance` sorts by full-text score and only applies when `search` is present; without `search` it silently falls back to `date`. `totalAmount` is an alias for `amount`. An unknown value falls back to `date`.', schema: { type: 'string', enum: ['date', 'year', 'status', 'ocid', 'title', 'buyer', 'supplier', 'amount', 'totalAmount', 'relevance'], default: 'date' } },
+          { name: 'sortBy', in: 'query', description: '`relevance` sorts by full-text score and only applies when `search` is present; without `search` it silently falls back to `date`. `totalAmount` is an alias for `amount`. An unknown value falls back to `date`. `itemUnitPrice` and `itemQuantity` need exactly one `categoryId`.', schema: { type: 'string', enum: ['date', 'year', 'status', 'ocid', 'title', 'buyer', 'supplier', 'amount', 'totalAmount', 'relevance', 'itemUnitPrice', 'itemQuantity'], default: 'date' } },
           { name: 'sortOrder', in: 'query', description: 'Ignored when `sortBy=relevance` (always highest score first).', schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' } },
+          { name: 'slim', in: 'query', description: '`true`: return only the main fields of each contract, for a smaller answer.', schema: { type: 'string', enum: ['true'] } },
+          { name: 'count', in: 'query', description: '`false`: skip the count. It is faster and `total` can be null.', schema: { type: 'string', enum: ['false'] } },
         ],
         responses: {
           200: {
@@ -286,7 +308,7 @@ export const openApiDocument = {
           'Aggregate summary of the contracts matching a filter set. Accepts **exactly the same filter '
           + 'params as `/api/contracts`** (`search`, `year`, `yearFrom`/`yearTo`, `amountFrom`/`amountTo`, '
           + '`status`, `buyers`, `buyerIds`, `suppliers`, `supplierIds`, `procurementMethod`, '
-          + '`procurementMethodDetails`, `currency`, `category`, `minItems`, `hasAmount`) and builds the '
+          + '`procurementMethodDetails`, `currency`, `category`, `categoryId`, `minItems`, `tag`, `hasReiteracion`, `ocids`, `hasAmount`) and builds the '
           + 'match with the same code, so this always describes the same contracts the list returns. '
           + 'Pagination and sort params are accepted but ignored.\n\n'
           + '### Read this before using the numbers\n\n'
@@ -332,6 +354,9 @@ export const openApiDocument = {
           { name: 'currency', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'category', in: 'query', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'minItems', in: 'query', schema: { type: 'integer', minimum: 1 } },
+          { name: 'categoryId', in: 'query', description: 'Catalogue code of an awarded item. Exact, and safer than `category`. Find codes in `/api/analytics/products`. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['8172'] },
+          { name: 'hasReiteracion', in: 'query', description: '`true`: only purchases that the organism repeated after the Court of Accounts objected to them. Other values are ignored.', schema: { type: 'string', enum: ['true', '1'] } },
+          { name: 'ocids', in: 'query', description: 'Exact `ocid`. Repeat for multiple.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['ocds-yfs5dr-1396151'] },
           TAG_PARAMETER,
           { name: 'hasAmount', in: 'query', schema: { type: 'boolean' } },
         ],
@@ -500,10 +525,15 @@ export const openApiDocument = {
         summary: 'List suppliers',
         description: 'Companies awarded contracts, ranked by total awarded value.',
         parameters: [
-          ...paginationParams,
-          { name: 'search', in: 'query', schema: { type: 'string' } },
-          { name: 'sortBy', in: 'query', schema: { type: 'string', enum: ['totalValue', 'totalContracts', 'name'], default: 'totalValue' } },
+          { name: 'page', in: 'query', description: 'Page number (1-based).', schema: { type: 'integer', minimum: 1, default: 1 } },
+          { name: 'limit', in: 'query', description: 'Items per page. A larger value is reduced to the maximum.', schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 } },
+          { name: 'search', in: 'query', description: 'Name (every word, any order, case and accents do not matter) or 12-digit RUT.', schema: { type: 'string', maxLength: 120 }, example: 'antel' },
+          { name: 'sortBy', in: 'query', schema: { type: 'string', enum: ['totalValue', 'totalContracts', 'buyerCount', 'avgContractValue', 'name'], default: 'totalValue' } },
           { name: 'sortOrder', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' } },
+          { name: 'categoria', in: 'query', description: 'Kind of supplier. An AI model assigned it from the name, so it can be wrong. Suppliers without a kind are left out.', schema: { type: 'string', enum: ['medio-tv', 'medio-radio', 'medio-prensa', 'medio-digital', 'medio-via-publica', 'agencia-publicidad', 'productora', 'organismo-publico', 'empresa', 'cooperativa', 'persona'] } },
+          { name: 'dei', in: 'query', description: '`1`: only companies in the industrial registry of the Ministry of Industry (MIEM).', schema: { type: 'string', enum: ['1', 'true'] } },
+          { name: 'tamano', in: 'query', description: 'Company size in the industrial registry. Only registered companies have it.', schema: { type: 'string', enum: ['micro', 'pequena', 'mediana', 'gran'] } },
+          { name: 'departamento', in: 'query', description: 'Department in the industrial registry. Exact name, case-insensitive.', schema: { type: 'string' }, example: 'MONTEVIDEO' },
         ],
         responses: {
           200: {
@@ -542,8 +572,9 @@ export const openApiDocument = {
         summary: 'Supplier autocomplete',
         description: 'Lightweight `{ value, label }` list for typeaheads, ordered by total value.',
         parameters: [
-          { name: 'search', in: 'query', schema: { type: 'string' } },
-          { name: 'limit', in: 'query', schema: { type: 'integer', default: 10 } },
+          { name: 'search', in: 'query', description: 'Name or 12-digit RUT.', schema: { type: 'string', maxLength: 120 }, example: 'antel' },
+          { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50, default: 10 } },
+          { name: 'ids', in: 'query', description: 'Supplier ids separated with commas, at most 100, to get their names. `search` and `limit` do not apply.', schema: { type: 'string' }, example: 'R/211003420017' },
         ],
         responses: {
           200: {
@@ -564,8 +595,9 @@ export const openApiDocument = {
         summary: 'List buyers',
         description: 'Government entities, ranked by total spending.',
         parameters: [
-          ...paginationParams,
-          { name: 'search', in: 'query', schema: { type: 'string' } },
+          { name: 'page', in: 'query', description: 'Page number (1-based).', schema: { type: 'integer', minimum: 1, default: 1 } },
+          { name: 'limit', in: 'query', description: 'Items per page. A larger value is reduced to the maximum.', schema: { type: 'integer', minimum: 1, maximum: 1000, default: 20 } },
+          { name: 'search', in: 'query', description: 'Name, ministry or acronym (`ANTEL`, `ASSE`).', schema: { type: 'string', maxLength: 120 }, example: 'ANTEL' },
           { name: 'sortBy', in: 'query', schema: { type: 'string', enum: ['totalSpending', 'totalContracts', 'name'], default: 'totalSpending' } },
           { name: 'sortOrder', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' } },
         ],
@@ -606,11 +638,26 @@ export const openApiDocument = {
       get: {
         tags: ['Analytics'],
         summary: 'List detected anomalies',
+        description: 'Unit prices far above the usual price of the same article, unit and currency. An AI model then looks for an innocent explanation (`aiVerdict`). '
+          + '**`ai=unexplained` is the useful view**: the rest has a likely explanation, often a data-entry error. An anomaly is a statistical signal, not proof of overpricing.\n\n'
+          + '`supplier`, `buyer`, `rubroName` and `product` take exact values. **Repeat the key for more than one**: a comma is part of the value. `/api/analytics/anomalies/facets` lists the values.',
         parameters: [
-          ...paginationParams,
+          { name: 'page', in: 'query', description: 'Page number (1-based).', schema: { type: 'integer', minimum: 1, maximum: 1000, default: 1 } },
+          { name: 'limit', in: 'query', description: 'Items per page. A larger value is reduced to the maximum.', schema: { type: 'integer', minimum: 1, maximum: 200, default: 20 } },
           { name: 'type', in: 'query', schema: { type: 'string', enum: ['price_spike', 'unusual_supplier', 'high_frequency', 'suspicious_amount', 'outlier_quantity'] } },
           { name: 'severity', in: 'query', schema: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] } },
-          { name: 'sortBy', in: 'query', schema: { type: 'string', enum: ['createdAt', 'confidence', 'severity'], default: 'createdAt' } },
+          { name: 'ai', in: 'query', description: 'Result of the AI review. `scored`: any result. `unscored`: not reviewed yet.', schema: { type: 'string', enum: ['unexplained', 'explainable', 'uncertain', 'scored', 'unscored'] } },
+          { name: 'category', in: 'query', description: 'Reason that the AI review gave. Repeat or separate with commas for multiple. An unknown value is ignored.', schema: { type: 'array', items: { type: 'string', enum: ['cantidad-baja', 'producto-distinto', 'marca-especializado', 'urgencia', 'servicio-incluido', 'error-carga', 'moneda-erronea', 'sin-explicacion', 'otro'] } }, style: 'form', explode: true },
+          { name: 'supplier', in: 'query', description: 'Exact supplier **name**. Anomalies do not carry the RUT.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
+          { name: 'buyer', in: 'query', description: 'Exact buyer **name**.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['Hospital Español'] },
+          { name: 'product', in: 'query', description: 'Catalogue code of the article.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['24347'] },
+          { name: 'rubroName', in: 'query', description: 'Exact name of the top-level catalogue branch.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['MATERIALES Y SUMINISTROS'] },
+          { name: 'rubro', in: 'query', description: 'Catalogue branch token (`F3`, `SF3.7`, `C3.7.1`). It matches everything below it. See `/api/categories`.', schema: { type: 'string' }, example: 'F3' },
+          { name: 'year', in: 'query', description: 'Year of the contract.', schema: { type: 'integer' }, example: 2025 },
+          { name: 'currency', in: 'query', description: 'Currency of the unit price. Set it before you sort by price: prices are not converted.', schema: { type: 'string' }, example: 'UYU' },
+          { name: 'minZ', in: 'query', description: 'Minimum distance to the usual price (`metadata.zScore`).', schema: { type: 'number' }, example: 25 },
+          { name: 'releaseId', in: 'query', description: 'Anomalies of one contract.', schema: { type: 'string' }, example: 'adjudicacion-1260921' },
+          { name: 'sortBy', in: 'query', description: '`createdAt` and `firstDetectedAt`: when the site found it. `sourceDate`: date of the purchase. `amount` is an alias of `detectedValue`, the unit price. `divergence` is an alias of `zScore`.', schema: { type: 'string', enum: ['createdAt', 'firstDetectedAt', 'sourceDate', 'confidence', 'severity', 'severityRank', 'detectedValue', 'amount', 'divergence', 'zScore'], default: 'createdAt' } },
           { name: 'sortOrder', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' } },
         ],
         responses: {
@@ -618,7 +665,7 @@ export const openApiDocument = {
             description: 'A page of anomalies.',
             content: {
               'application/json': {
-                schema: okWrapper({ type: 'object', properties: { anomalies: { type: 'array', items: { $ref: '#/components/schemas/Anomaly' } }, pagination: { $ref: '#/components/schemas/Pagination' } } }),
+                schema: okWrapper({ type: 'object', properties: { anomalies: { type: 'array', items: { $ref: '#/components/schemas/Anomaly' } }, pagination: { $ref: '#/components/schemas/Pagination' }, triage: { type: 'object', properties: { pending: { type: 'integer', description: 'Anomalies that the AI has not reviewed yet.' } } } } }),
               },
             },
           },
@@ -643,6 +690,7 @@ export const openApiDocument = {
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
           200: { description: 'Anomaly detail.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { anomaly: { $ref: '#/components/schemas/Anomaly' }, contract: { $ref: '#/components/schemas/Contract' }, relatedAnomalies: { type: 'array', items: { $ref: '#/components/schemas/Anomaly' } } } }) } } },
+          400: errorResponse('The id is not valid.'),
           404: { $ref: '#/components/responses/NotFound' },
         },
       },
@@ -653,8 +701,8 @@ export const openApiDocument = {
         tags: ['Analytics'],
         summary: 'Spending by category',
         parameters: [
-          { name: 'year', in: 'query', schema: { type: 'integer' } },
-          { name: 'limit', in: 'query', schema: { type: 'integer', default: 15 } },
+          { name: 'year', in: 'query', description: 'Default: all time. A year without data returns an error.', schema: { type: 'integer' }, example: 2024 },
+          { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 15 } },
         ],
         responses: { 200: { description: 'Category distribution.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { $ref: '#/components/schemas/CategoryDistribution' } }) } } } },
       },
@@ -665,8 +713,8 @@ export const openApiDocument = {
         tags: ['Analytics'],
         summary: 'Top buyers',
         parameters: [
-          { name: 'limit', in: 'query', schema: { type: 'integer', default: 10 } },
-          { name: 'year', in: 'query', schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 10 } },
+          { name: 'year', in: 'query', description: 'Default: all time. A year without data returns an error.', schema: { type: 'integer' }, example: 2024 },
         ],
         responses: { 200: { description: 'Ranked buyers.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { $ref: '#/components/schemas/TopEntity' } }) } } } },
       },
@@ -677,8 +725,8 @@ export const openApiDocument = {
         tags: ['Analytics'],
         summary: 'Top suppliers',
         parameters: [
-          { name: 'limit', in: 'query', schema: { type: 'integer', default: 10 } },
-          { name: 'year', in: 'query', schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 10 } },
+          { name: 'year', in: 'query', description: 'Default: all time. A year without data returns an error.', schema: { type: 'integer' }, example: 2024 },
         ],
         responses: { 200: { description: 'Ranked suppliers.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { $ref: '#/components/schemas/TopEntity' } }) } } } },
       },
@@ -716,12 +764,13 @@ export const openApiDocument = {
           + 'deadline or newest. Keyed on `compraId`. For a machine poller that wants only what is new since last '
           + 'run, prefer `/api/v1/tenders/changes`.',
         parameters: [
-          { name: 'status', in: 'query', description: 'Repeatable. Defaults to the live set (open, clarification, amended). Pass `all` for every status.', schema: { type: 'array', items: { type: 'string', enum: ['open', 'clarification', 'amended', 'closed', 'awarded', 'cancelled', 'all'] } }, style: 'form', explode: true },
+          { name: 'status', in: 'query', description: 'Repeatable. Defaults to the live set (open, clarification, amended). Pass `all` for every status, also with a past deadline.', schema: { type: 'array', items: { type: 'string', enum: ['open', 'clarification', 'amended', 'closed', 'awarded', 'cancelled', 'all'] } }, style: 'form', explode: true },
           { name: 'category', in: 'query', description: 'SICE/OCDS classification id(s) — matches `classificationSet`. Repeatable.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'buyer', in: 'query', description: 'Buyer id(s) — matches `buyer.id`. Repeatable.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true },
           { name: 'method', in: 'query', description: 'procurementMethodDetails value(s). Repeatable.', schema: { type: 'array', items: { type: 'string' } }, style: 'form', explode: true, example: ['Licitación Abreviada'] },
           { name: 'q', in: 'query', description: 'Keyword over the call text (normalized, ≤120 chars).', schema: { type: 'string', maxLength: 120 } },
           { name: 'endsBefore', in: 'query', description: 'Only calls whose reception deadline (`tenderPeriod.endDate`) is on or before this date. A date without a time includes the whole day.', schema: { type: 'string', format: 'date' } },
+          { name: 'includeExpired', in: 'query', description: '`1`: also calls whose deadline passed. By default they are hidden, even when their status is still `open`.', schema: { type: 'string', enum: ['1', 'true'] } },
           { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200, default: 1 } },
           { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50, default: 24 } },
           { name: 'sort', in: 'query', schema: { type: 'string', enum: ['deadline', 'newest'], default: 'deadline' } },
@@ -754,7 +803,7 @@ export const openApiDocument = {
           + 'guarantees, evaluation criteria). **Advisory only** — always defer to the official pliego and the OCDS '
           + '`tenderPeriod` for real deadlines. Returns `{available:false, hasPliego}` when no summary exists yet.',
         parameters: [{ name: 'compraId', in: 'path', required: true, schema: { type: 'string' }, example: '1352393' }],
-        responses: { 200: { description: 'Summary (or availability flag).', content: { 'application/json': { schema: okWrapper({ $ref: '#/components/schemas/OpenCallSummary' }) } } } },
+        responses: { 200: { description: 'Summary (or availability flag).', content: { 'application/json': { schema: okWrapper({ $ref: '#/components/schemas/OpenCallSummary' }) } } }, 404: { $ref: '#/components/responses/NotFound' } },
       },
     },
     '/api/open-calls/{compraId}/benchmarks': {
@@ -764,7 +813,7 @@ export const openApiDocument = {
         description: 'Historical award-price context per rubro for the items in this call — percentiles (p25/p50/p75/p95) '
           + 'by currency and unit, from past awards of the same catalogue code.',
         parameters: [{ name: 'compraId', in: 'path', required: true, schema: { type: 'string' }, example: '1352393' }],
-        responses: { 200: { description: 'Per-classification benchmarks.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { benchmarks: { type: 'array', items: { $ref: '#/components/schemas/PriceBenchmark' } } } }) } } } },
+        responses: { 200: { description: 'Per-classification benchmarks.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { benchmarks: { type: 'array', items: { $ref: '#/components/schemas/PriceBenchmark' } } } }) } } }, 404: { $ref: '#/components/responses/NotFound' } },
       },
     },
 
@@ -777,10 +826,10 @@ export const openApiDocument = {
           + '`?q=<text>` → search rubros + articles; `?resolve=<tokens csv>` → resolve tokens to labels. '
           + 'The `token` of a node is what alerts store in `categories` and what `/api/open-calls?category=` expects.',
         parameters: [
-          { name: 'parent', in: 'query', schema: { type: 'string' } },
-          { name: 'q', in: 'query', schema: { type: 'string' } },
-          { name: 'resolve', in: 'query', description: 'Comma-separated tokens to resolve to labels.', schema: { type: 'string' } },
-          { name: 'limit', in: 'query', schema: { type: 'integer', default: 30 } },
+          { name: 'parent', in: 'query', description: 'Token of the branch to open.', schema: { type: 'string' }, example: 'F3' },
+          { name: 'q', in: 'query', description: 'Text in the branch or article name.', schema: { type: 'string', maxLength: 80 }, example: 'neumatico' },
+          { name: 'resolve', in: 'query', description: 'Comma-separated tokens to resolve to labels, at most 400.', schema: { type: 'string' } },
+          { name: 'limit', in: 'query', description: 'Maximum articles with `q`. Up to 20 branches come first, on top of this number.', schema: { type: 'integer', minimum: 1, maximum: 60, default: 30 } },
         ],
         responses: { 200: { description: 'Catalog nodes.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { $ref: '#/components/schemas/Category' } }) } } } },
       },
@@ -791,13 +840,16 @@ export const openApiDocument = {
       get: {
         tags: ['Analytics'],
         summary: 'Product analytics by catalogue code',
-        description: 'Per catalogue-code (classification id) spend rollups — top buyers/suppliers, by-year, SICE-enriched name.',
+        description: 'Total spending, contracts, buyers and suppliers of each catalogue code. For the buyers, the suppliers, the yearly series and the price range of one code use `/api/analytics/products/{code}`.',
         parameters: [
-          ...paginationParams,
-          { name: 'q', in: 'query', schema: { type: 'string' } },
-          { name: 'sortBy', in: 'query', schema: { type: 'string', enum: ['spend', 'lines'], default: 'spend' } },
+          { name: 'page', in: 'query', description: 'Page number (1-based).', schema: { type: 'integer', minimum: 1, maximum: 400, default: 1 } },
+          { name: 'limit', in: 'query', description: 'Items per page. A larger value is reduced to the maximum.', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },
+          { name: 'search', in: 'query', description: 'Words in the article name, or the exact catalogue code.', schema: { type: 'string', maxLength: 120 }, example: 'neumatico' },
+          { name: 'sort', in: 'query', description: 'Most first. `spend` is the total in UYU.', schema: { type: 'string', enum: ['spend', 'lines', 'contracts', 'buyers', 'suppliers'], default: 'spend' } },
+          { name: 'rubro', in: 'query', description: 'Catalogue branch token (`F3`, `SF3.7`, `C3.7.1`). It matches everything below it. See `/api/categories`.', schema: { type: 'string' }, example: 'F3' },
+          { name: 'codes', in: 'query', description: 'Catalogue codes separated with commas, at most 100, to get their names. The other filters do not apply.', schema: { type: 'string' }, example: '10233,24347' },
         ],
-        responses: { 200: { description: 'A page of product analytics.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { products: { type: 'array', items: { $ref: '#/components/schemas/ProductAnalytics' } }, pagination: { $ref: '#/components/schemas/Pagination' } } }) } } } },
+        responses: { 200: { description: 'A page of product analytics.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { products: { type: 'array', items: { $ref: '#/components/schemas/ProductAnalytics' } }, pagination: { $ref: '#/components/schemas/Pagination' }, meta: { type: 'object', properties: { sort: { type: 'string' }, totalProducts: { type: 'integer' } } } } }) } } } },
       },
     },
     '/api/analytics/products/{code}': {
@@ -815,10 +867,16 @@ export const openApiDocument = {
         description: 'Cross-reference of providers against unexplained anomaly flags — flag count, per-currency overprice, '
           + 'worst z-score, captive-buyer signal. Precomputed daily.',
         parameters: [
-          ...paginationParams,
-          { name: 'sortBy', in: 'query', schema: { type: 'string', enum: ['flagCount', 'overprice', 'worstZ'], default: 'flagCount' } },
+          { name: 'page', in: 'query', description: 'Page number (1-based).', schema: { type: 'integer', minimum: 1, default: 1 } },
+          { name: 'limit', in: 'query', description: 'Items per page. A larger value is reduced to the maximum.', schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 } },
+          { name: 'sortBy', in: 'query', description: '`overprice` compares in pesos of today.', schema: { type: 'string', enum: ['flagCount', 'overprice', 'worstZ'], default: 'flagCount' } },
+          { name: 'sortOrder', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' } },
+          { name: 'minFlags', in: 'query', description: 'Only providers with at least this many flags.', schema: { type: 'integer', minimum: 1 } },
+          { name: 'rubro', in: 'query', description: 'Exact name of the top-level catalogue branch.', schema: { type: 'string' }, example: 'MATERIALES Y SUMINISTROS' },
+          { name: 'currency', in: 'query', description: 'Only providers with a flag in this currency.', schema: { type: 'string' }, example: 'UYU' },
+          { name: 'captive', in: 'query', description: '`true`: only providers whose flags all come from one buyer.', schema: { type: 'string', enum: ['true', '1'] } },
         ],
-        responses: { 200: { description: 'Ranked providers + summary.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { providers: { type: 'array', items: { $ref: '#/components/schemas/ProviderAnomaly' } }, pagination: { $ref: '#/components/schemas/Pagination' } } }) } } } },
+        responses: { 200: { description: 'Ranked providers + summary.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { providers: { type: 'array', items: { $ref: '#/components/schemas/ProviderAnomaly' } }, pagination: { $ref: '#/components/schemas/Pagination' }, summary: { type: 'object', description: 'Totals of the whole list, without the filters.' } } }) } } } },
       },
     },
     '/api/analytics/provider-load-errors': {
@@ -829,10 +887,16 @@ export const openApiDocument = {
           + 'moneda-erronea) — error count, per-type split, per-currency mis-loaded amount, worst z-score, concentrated-agency '
           + 'signal. Precomputed daily. A load error is a data-entry mistake to report at the source, not corruption.',
         parameters: [
-          ...paginationParams,
-          { name: 'sortBy', in: 'query', schema: { type: 'string', enum: ['flagCount', 'overprice', 'worstZ'], default: 'flagCount' } },
+          { name: 'page', in: 'query', description: 'Page number (1-based).', schema: { type: 'integer', minimum: 1, default: 1 } },
+          { name: 'limit', in: 'query', description: 'Items per page. A larger value is reduced to the maximum.', schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 } },
+          { name: 'sortBy', in: 'query', description: '`overprice` compares in pesos of today.', schema: { type: 'string', enum: ['flagCount', 'overprice', 'worstZ'], default: 'flagCount' } },
+          { name: 'sortOrder', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' } },
+          { name: 'minFlags', in: 'query', description: 'Only providers with at least this many flags.', schema: { type: 'integer', minimum: 1 } },
+          { name: 'rubro', in: 'query', description: 'Exact name of the top-level catalogue branch.', schema: { type: 'string' }, example: 'MATERIALES Y SUMINISTROS' },
+          { name: 'currency', in: 'query', description: 'Only providers with a flag in this currency.', schema: { type: 'string' }, example: 'UYU' },
+          { name: 'captive', in: 'query', description: '`true`: only providers whose flags all come from one buyer.', schema: { type: 'string', enum: ['true', '1'] } },
         ],
-        responses: { 200: { description: 'Ranked providers + summary.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { providers: { type: 'array', items: { $ref: '#/components/schemas/ProviderLoadError' } }, pagination: { $ref: '#/components/schemas/Pagination' } } }) } } } },
+        responses: { 200: { description: 'Ranked providers + summary.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { providers: { type: 'array', items: { $ref: '#/components/schemas/ProviderLoadError' } }, pagination: { $ref: '#/components/schemas/Pagination' }, summary: { type: 'object', description: 'Totals of the whole list, without the filters.' } } }) } } } },
       },
     },
     '/api/analytics/organism-groups': {
@@ -1011,6 +1075,7 @@ export const openApiDocument = {
           { name: 'severity', in: 'query', schema: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] } },
           { name: 'minAmount', in: 'query', description: 'Minimum `detectedValue`.', schema: { type: 'number' } },
           { name: 'currency', in: 'query', schema: { type: 'string' } },
+          { name: 'category', in: 'query', description: 'Reason that the AI review gave. Repeat or separate with commas for multiple.', schema: { type: 'array', items: { type: 'string', enum: ['cantidad-baja', 'producto-distinto', 'marca-especializado', 'urgencia', 'servicio-incluido', 'error-carga', 'moneda-erronea', 'sin-explicacion', 'otro'] } }, style: 'form', explode: true },
         ],
         responses: CHANGES_RESPONSES,
       },
@@ -1097,6 +1162,7 @@ export const openApiDocument = {
       RateLimited: { description: 'Too many requests — slow down and retry after ~60s.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
     },
     schemas: {
+      ...readSchemas,
       Error: {
         type: 'object',
         properties: {
@@ -1445,6 +1511,11 @@ export const openApiDocument = {
           directAwardCount: { type: 'integer' },
           tenderAwardCount: { type: 'integer' },
           onlyDirectAward: { type: 'boolean' },
+          buyerCount: { type: 'integer' },
+          years: { type: 'array', items: { type: 'integer' } },
+          category: { type: 'string', description: 'Kind of supplier, assigned by an AI model from the name.' },
+          dei: { type: ['object', 'null'], description: 'Record in the industrial registry (MIEM).' },
+          rupe: { type: ['object', 'null'], description: 'Record in RUPE, the State supplier registry.' },
         },
       },
       BuyerPattern: {
@@ -1479,7 +1550,17 @@ export const openApiDocument = {
           severity: { type: 'string', example: 'high' },
           confidence: { type: 'number', example: 0.87 },
           description: { type: 'string' },
-          metadata: { type: 'object' },
+          detectedValue: { type: 'number', description: 'Unit price paid, in `currency`.' },
+          expectedRange: { type: 'object', description: 'Usual unit price.', properties: { min: { type: 'number' }, max: { type: 'number' } } },
+          currency: { type: 'string', example: 'UYU' },
+          sourceYear: { type: 'integer', description: 'Year of the contract.' },
+          metadata: { type: 'object', description: '`supplierName`, `buyerName`, `itemClassification` (`id`, `canonicalName`, `rubro`), `itemQuantity`, `zScore` and `baselineN` (past prices compared).' },
+          aiVerdict: {
+            type: 'object',
+            description: 'AI review. Absent when it is pending.',
+            properties: { explainable: { type: 'string', enum: ['yes', 'no', 'uncertain'] }, category: { type: 'string' }, reason: { type: 'string', description: 'In Spanish.' }, confidence: { type: 'number' } },
+          },
+          firstDetectedAt: { type: 'string', format: 'date-time', description: 'When the site first found it.' },
           createdAt: { type: 'string', format: 'date-time' },
         },
       },
@@ -1594,7 +1675,7 @@ export const openApiDocument = {
         properties: {
           page: { type: 'integer', example: 1 },
           limit: { type: 'integer', example: 24 },
-          total: { type: 'integer', example: 312 },
+          total: { type: ['integer', 'null'], description: 'Null when the count took too long. Use `hasMore`.', example: 312 },
           hasMore: { type: 'boolean', example: true },
         },
       },
@@ -1668,9 +1749,22 @@ export const openApiDocument = {
         properties: {
           code: { type: 'string', description: 'Catalogue code == OCDS classification id.' },
           canonicalName: { type: 'string' },
-          topBuyers: { type: 'array', items: { type: 'object' } },
-          topSuppliers: { type: 'array', items: { type: 'object' } },
-          byYear: { type: 'array', items: { type: 'object' } },
+          description: { type: 'string' },
+          totalUYU: { type: 'number' },
+          lineCount: { type: 'integer' },
+          contractCount: { type: 'integer' },
+          buyerCount: { type: 'integer' },
+          supplierCount: { type: 'integer' },
+          lastYear: { type: 'integer' },
+          currencies: { type: 'array', items: { type: 'string' } },
+          unitName: { type: 'string' },
+          rubroPath: { type: 'string', example: '2.4.7.1' },
+          topBuyers: { type: 'array', description: 'Only for one code.', items: { type: 'object', properties: { id: { type: 'string' }, name: { type: 'string' }, spendUYU: { type: 'number' }, lines: { type: 'integer' } } } },
+          topSuppliers: { type: 'array', description: 'Only for one code.', items: { type: 'object', properties: { id: { type: 'string' }, name: { type: 'string' }, spendUYU: { type: 'number' }, lines: { type: 'integer' } } } },
+          byYear: { type: 'array', description: 'Only for one code.', items: { type: 'object', properties: { year: { type: 'integer' }, spendUYU: { type: 'number' }, lines: { type: 'integer' } } } },
+          priceUnits: { type: 'array', description: 'Only for one code. Unit price range by currency and unit. Never compare two rows.', items: { type: 'object', properties: { currency: { type: 'string' }, unitName: { type: 'string' }, n: { type: 'integer' }, min: { type: 'number' }, p25: { type: 'number' }, p50: { type: 'number' }, p75: { type: 'number' }, p95: { type: 'number' }, max: { type: 'number' } } } },
+          variants: { type: ['object', 'null'], description: 'Only for one code. Whether the code mixes different products.' },
+          related: { type: 'array', description: 'Only for one code. Similar codes.', items: { type: 'object', properties: { code: { type: 'string' }, name: { type: 'string' }, contractCount: { type: 'integer' } } } },
         },
       },
       ProviderAnomaly: {

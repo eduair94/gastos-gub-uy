@@ -85,6 +85,7 @@
     "erroresCarga": "Data-load errors",
     "colaboradores": "Contributors",
     "apoyar": "Support the project",
+    "asistente": "AI assistant",
     "comoReportar": "Report an error",
     "invCasinos": "State casinos",
     "invCasinosCortesia": "Casino: comps",
@@ -3883,7 +3884,7 @@
     "step2Title": "2. Make your first request",
     "step2Body": "Send the key in the x-api-key header or as Authorization: Bearer.",
     "step3Title": "3. Integrate",
-    "step3Body": "Wire up polling triggers, webhooks, or the official MCP server.",
+    "step3Body": "Wire up polling triggers, webhooks, or the MCP server.",
     "docsCta": "See the full documentation",
     "sectionIntegrations": "Ways to integrate",
     "zapierTitle": "Zapier & no-code",
@@ -3891,7 +3892,7 @@
     "webhooksTitle": "Webhooks",
     "webhooksBody": "Subscribe an HTTPS URL to receive push events: a new matching tender, a new anomaly, a new award. HMAC-signed.",
     "mcpTitle": "MCP server",
-    "mcpBody": "Connect the API to Claude or other MCP clients with the official package, authenticated with your API key."
+    "mcpBody": "Add this address to Claude, ChatGPT, Cursor or another MCP client. It needs no key and no installation, and it reaches every public read."
   },
   "secret": {
     "copy": "Copy",
@@ -4334,5 +4335,195 @@
     "investigations": "investigations",
     "cases": "case files",
     "sources": "sources cited in the case files"
+  },
+  "assistant": {
+    "title": "Assistant",
+    "ask": "Ask",
+    "open": "Open the assistant",
+    "close": "Close",
+    "expand": "Full screen",
+    "shrink": "Shrink",
+    "back": "Back",
+    "newChat": "New conversation",
+    "model": "Model",
+    "changeModel": "Change model. Now: {model}",
+    "leave": "Disconnect",
+    "placeholder": "Type your question",
+    "send": "Send",
+    "stop": "Stop",
+    "retry": "Try again",
+    "dismiss": "Close the notice",
+    "thinking": "Working out what to look up",
+    "writing": "Reading what it found",
+    "copy": "Copy the answer",
+    "byYear": "Total per year, in pesos of each year",
+    "byYearReal": "Total per year, adjusted for inflation",
+    "lookedIn": "Looked in: {places}.",
+    "readAt": "Read on {date}.",
+    "disclaimer": "AI can make mistakes. Check each figure on its record.",
+    "welcome": {
+      "title": "What do you want to know about public spending?",
+      "lead": "It searches the contracts, companies, public bodies, alerts, Parliament and investigations on this site. Every figure links to its record."
+    },
+    "start": {
+      "page": "Explain this page to me in simple words.",
+      "spend": "Which public bodies spent the most in {year}?",
+      "calls": "Which open calls are there for cleaning companies?",
+      "supplier": "Which companies sold the most to the Montevideo city government in {year}?",
+      "alerts": "Which unusual prices were detected this week?",
+      "parliament": "What was voted in the last session of the House?",
+      "cases": "Which investigated cases are there about ASSE?"
+    },
+    "engine": {
+      "gemini": "Google Gemini",
+      "groq": "Groq",
+      "openrouter": "OpenRouter",
+      "openai": "OpenAI",
+      "claude": "Claude"
+    },
+    "connect": {
+      "title": "Choose which AI answers",
+      "waiting": "Your question goes out when you connect.",
+      "puter": "Start for free",
+      "puterNote": "Puter opens its own window and uses your free monthly allowance.",
+      "own": "Use my own key",
+      "provider": "Provider",
+      "free": "Has a free plan",
+      "paid": "Pay per use",
+      "key": "{name} key",
+      "keyNote": "The key stays in your browser and goes straight to {name}. It never passes through this site.",
+      "getKey": "Create a key",
+      "keep": "Remember it in this browser",
+      "submit": "Connect",
+      "privacy": "Your question and what the site finds go to the provider you choose. Do not write personal data."
+    },
+    "attach": {
+      "add": "Attach a picture",
+      "picture": "Picture {n}",
+      "remove": "Remove picture {n}",
+      "enlarge": "Enlarge picture {n}",
+      "enlarged": "Enlarged picture",
+      "gone": "No longer saved",
+      "type": "That file is not a JPG, PNG, WebP or GIF picture.",
+      "size": "That picture is too big.",
+      "unreadable": "We could not open that picture.",
+      "many": "Up to {max} pictures per question."
+    },
+    "step": {
+      "calls": "Open calls",
+      "alerts": "Alerts",
+      "contacts": "Contacts",
+      "parliament": "Parliament",
+      "pages": "Site pages",
+      "suppliers": "Companies",
+      "buyers": "Public bodies",
+      "totals": "Totals and reports",
+      "prices": "Items and prices",
+      "contracts": "Contracts",
+      "api": "API data",
+      "search": "Search"
+    },
+    "card": {
+      "contract": "Contract",
+      "supplier": "Company",
+      "buyer": "Public body",
+      "call": "Open call",
+      "product": "Item",
+      "session": "Session",
+      "page": "Page"
+    },
+    "next": {
+      "contract": {
+        "a": "Who else sold this to the State, and at what price? “{name}”",
+        "b": "What do the documents of “{name}” say?"
+      },
+      "supplier": {
+        "a": "Which public bodies buy the most from {name}?",
+        "b": "Who does {name} compete with?"
+      },
+      "buyer": {
+        "a": "Who does {name} buy the most from?",
+        "b": "How did the spending of {name} change by year?"
+      },
+      "call": {
+        "a": "Who won purchases like “{name}” before?",
+        "b": "What do the terms of “{name}” ask for?"
+      },
+      "product": {
+        "a": "Which public bodies buy the most {name}?",
+        "b": "How much does the price of {name} vary?"
+      },
+      "session": {
+        "a": "What was voted in “{name}”, and with what result?",
+        "b": "What did they say about the budget in “{name}”?"
+      }
+    },
+    "fail": {
+      "stopped": "You stopped the answer.",
+      "interrupted": "The answer was cut off: the page was closed or reloaded before it arrived.",
+      "timeout": "The AI took too long. Try again or choose another model.",
+      "connection": "The connection dropped. Check your internet and try again.",
+      "key": "The provider did not accept the key. Check it or create another one.",
+      "credit": "Your allowance with this provider ran out. Try another one or wait for it to renew.",
+      "busy": "Too many requests in a row. Wait a minute and try again.",
+      "model": "That model is not available for your account. Choose another one.",
+      "session": "Your Puter session expired. Connect again and the question goes out by itself.",
+      "popup": "The Puter sign-in was not completed. If the browser blocked the window, allow it and try again.",
+      "load": "We could not load Puter. A blocker may be stopping it. You can also use your own key.",
+      "long": "The conversation is too long for this model. Start a new one or choose another model.",
+      "blocked": "The model gave no answer. Try other words.",
+      "tools": "The site search did not answer. Try again in a moment.",
+      "rounds": "The search went on too long. Ask something more specific.",
+      "failed": "Something failed on the AI side. Try again or choose another model.",
+      "open": "We could not open that conversation. Check your connection.",
+      "noRoom": "This browser has no room to save the picture. You see it now, but not when you come back."
+    },
+    "history": {
+      "title": "Conversations",
+      "name": "Name",
+      "untitled": "With a picture",
+      "rename": "Rename “{title}”",
+      "delete": "Delete “{title}”",
+      "empty": "There are no saved conversations yet.",
+      "sync": "Save them to my account too",
+      "home": {
+        "browser": "They are saved only in this browser, for up to 180 days.",
+        "account": "They are saved to your account. You see them on your other devices, for up to 180 days.",
+        "nowhere": "This browser does not allow saving: they are lost when the page closes."
+      },
+      "signIn": "Sign in to see them on other devices.",
+      "clear": "Delete all",
+      "clearHere": "Delete the {n} conversations in this browser? This cannot be undone.",
+      "clearAccount": "Delete the {n} conversations in your account, on all your devices? This cannot be undone.",
+      "clearYes": "Delete",
+      "clearNo": "Cancel",
+      "failed": "We could not save the change. Check your connection.",
+      "deleted": "Conversation deleted.",
+      "undo": "Undo"
+    }
+  },
+  "assistantPage": {
+    "eyebrow": "AI assistant",
+    "title": "Ask about public spending",
+    "lead": "Type a question and the assistant searches the data on this site. Every figure links to the record it came from.",
+    "description": "AI assistant for Uruguay's public procurement: contracts, companies, public bodies, open calls, price alerts, Parliament and investigations.",
+    "whatTitle": "What it can look up",
+    "what": {
+      "records": "More than 2 million procurement records since 2002, with their amount, public body and supplier.",
+      "calls": "Open calls, summaries of their terms and the prices that won before.",
+      "analysis": "Price alerts, competition, sanctions, the Tribunal de Cuentas and the public accounts.",
+      "written": "The investigations, case files, daily notes and what was said in Parliament."
+    },
+    "howTitle": "How it works",
+    "how": {
+      "engine": "An AI model of your choice answers: with your free Puter account or with your own key for Gemini, Groq, OpenRouter, OpenAI or Claude. The site does not charge and does not keep your key.",
+      "data": "The model does not answer from memory. It asks the site for the data, reads it and writes the answer. You see below what it looked up.",
+      "history": "Conversations stay in your browser. If you have an account, you can choose to save them there too.",
+      "limits": "It can misread or summarise wrongly. An alert does not prove a crime. Open the record before you quote a figure."
+    },
+    "mcpTitle": "Use it from Claude, ChatGPT or Cursor",
+    "mcpBody": "The same search is a public MCP server. Add this address to your assistant. It needs no key and no installation.",
+    "mcpLabel": "Copy the address of the MCP server",
+    "mcpMore": "See the API documentation"
   }
 }

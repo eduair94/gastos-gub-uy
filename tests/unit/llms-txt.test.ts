@@ -18,7 +18,7 @@ const source = readFileSync("app/server/routes/llms.txt.get.ts", "utf8");
 const paths = [...source.matchAll(/\$\{site\}(\/[\w./-]+)/g)].map((m) => m[1]!.replace(/\.$/, ""));
 assert.ok(paths.length > 35, `sólo ${paths.length} enlaces`);
 for (const path of paths) {
-  const isRoute = existsSync(`app/server/routes${path}.get.ts`);
+  const isRoute = existsSync(`app/server/routes${path}.get.ts`) || existsSync(`app/server${path}.ts`);
   assert.ok(isRoute || patterns.some((p) => p.test(path)), `${path} no tiene página`);
 }
 for (const section of ["/gastos", "/parlamento", "/llamados", "/suppliers", "/contracts"]) assert.ok(paths.includes(section), `falta ${section}`);

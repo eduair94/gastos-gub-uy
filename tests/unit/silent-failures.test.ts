@@ -18,6 +18,7 @@ const ROOTS = ['pages', 'components', 'composables', 'layouts', 'plugins']
 const ALLOWED: Record<string, { count: number, why: string }> = {
   'components/NotificationBell.vue': { count: 1, why: 'marcar una como leída mientras se abre el llamado' },
   'pages/app/notificaciones.vue': { count: 1, why: 'marcar una como leída mientras se abre el llamado' },
+  'composables/useAssistant.ts': { count: 3, why: 'la copia en la cuenta va por detrás: la charla ya está en el navegador, y la sincronización se repite al volver a la pestaña' },
   'composables/useAuth.ts': { count: 2, why: 'el aviso de cuenta sin confirmar ofrece reenviar el correo; y una cuenta ya borrada que Firebase recuerda se cierra en la próxima carga, cuando `resume` recibe un 401' },
   'plugins/firebase.client.ts': { count: 1, why: 'sin almacenamiento la sesión dura la visita' },
 }

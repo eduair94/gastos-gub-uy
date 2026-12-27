@@ -86,6 +86,16 @@ export type AnalyticsEvent =
   | 'webhook_secret_copy'
   | 'docs_open' //           { source }
 
+  // ── AI assistant. Never the question, the answer or a name ─────────────
+  | 'assistant_open' //      { source: 'bubble' | 'page' }
+  | 'assistant_connect' //   { engine }
+  | 'assistant_ask' //       { engine, turn, images }
+  | 'assistant_answer' //    { engine, tools, cards, cut, seconds }
+  | 'assistant_error' //     { engine, reason }
+  | 'assistant_result_open' // { kind, source: 'card' | 'text' }
+  | 'assistant_sync' //      { enabled }
+  | 'assistant_leave'
+
   // ── Engagement & trust ─────────────────────────────────────────────────
   | 'outbound_click' //      { link_domain, link_url, kind }
   | 'document_open' //       { kind }
@@ -120,4 +130,5 @@ export const KEY_EVENTS: readonly AnalyticsEvent[] = [
   'pwa_installed',
   'newsletter_subscribe',
   'donate_click',
+  'assistant_answer',
 ] as const

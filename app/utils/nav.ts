@@ -235,6 +235,7 @@ export function buildNav(localePath: (path: string) => string): NavNode[] {
         {
           key: 'ayuda',
           items: [
+            { key: 'asistente', to: localePath('/asistente'), icon: 'mdi-creation' },
             { key: 'about', to: localePath('/about'), icon: 'mdi-information-outline' },
             { key: 'colaboradores', to: localePath('/colaboradores'), icon: 'mdi-account-group-outline' },
             { key: 'apoyar', to: localePath('/apoyar'), icon: 'mdi-heart-outline' },

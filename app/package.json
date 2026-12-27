@@ -40,6 +40,7 @@
     "ioredis": "^6.2.0",
     "leaflet": "^1.9.4",
     "lodash-es": "^4.18.1",
+    "marked": "^18.4.4",
     "mongodb": "~7.9.0",
     "mongoose": "^9.13.6",
     "nuxt": "4.7.1",

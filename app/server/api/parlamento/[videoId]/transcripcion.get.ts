@@ -1,5 +1,6 @@
-import { createError, defineEventHandler, getRouterParam, setHeader } from 'h3'
+import { createError, defineEventHandler, getQuery, getRouterParam, setHeader } from 'h3'
 import { connectToDatabase, mongoose } from '../../../utils/database'
+import { findPassages, type TranscriptSegment } from '../../../utils/transcript-search'
 
 /**
  * La transcripción de una sesión, tal como la subtituló YouTube: `[{ t, txt }]`, con `t` en segundos.
@@ -10,6 +11,8 @@ import { connectToDatabase, mongoose } from '../../../utils/database'
  * Existe para los programas que buscan un asunto en la sesión entera. El resumen cuenta
  * unos ocho temas: la sesión de Diputados del 15/12/2026 cambió la Ley de Salud Mental
  * y ese tema no figura.
+ *
+ * `?q=` devuelve sólo los pasajes que tienen esas palabras. La transcripción entera pesa 190 KB.
  */
 export default defineEventHandler(async (event) => {
   const videoId = getRouterParam(event, 'videoId')
@@ -36,5 +39,13 @@ export default defineEventHandler(async (event) => {
   }
 
   setHeader(event, 'Cache-Control', 'public, max-age=3600')
+  const q = String(getQuery(event).q ?? '').trim().slice(0, 120)
+  if (q) {
+    const { passages, total } = findPassages(transcript.segments as TranscriptSegment[], q)
+    return {
+      success: true,
+      data: { ...session, q, total, passages: passages.map(p => ({ ...p, videoUrl: `https://www.youtube.com/watch?v=${videoId}&t=${Math.floor(p.t)}s` })) },
+    }
+  }
   return { success: true, data: { ...session, segments: transcript.segments } }
 })
