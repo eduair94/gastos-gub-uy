@@ -14,12 +14,18 @@ const own = ref(false)
 const by = ref<ProviderId>('gemini')
 const key = ref('')
 const keep = ref(true)
+const card = useTemplateRef<HTMLElement>('card')
 const button = useTemplateRef<{ $el: HTMLElement }>('button')
 const provider = computed(() => PROVIDERS[by.value])
 const choices = computed(() => PROVIDER_IDS.map(id => ({ value: id, title: t(`assistant.engine.${id}`), props: { subtitle: t(PROVIDERS[id].free ? 'assistant.connect.free' : 'assistant.connect.paid') } })))
 
-// Quien ya preguntó sigue con un Enter.
-watch(() => props.waiting, on => on && button.value?.$el.focus())
+// Quien ya preguntó ve qué falta y sigue con un Enter. La tarjeta puede estar fuera de la vista.
+watch(() => props.waiting, async (on) => {
+  if (!on) return
+  await nextTick()
+  button.value?.$el.focus({ preventScroll: true })
+  card.value?.scrollIntoView({ block: 'nearest' })
+})
 
 function submit() {
   if (key.value.trim() && !engine.connecting) void connectKey(by.value, key.value.trim(), keep.value)
@@ -28,6 +34,7 @@ function submit() {
 
 <template>
   <section
+    ref="card"
     class="connect"
     :aria-label="t('assistant.connect.title')"
   >
@@ -84,21 +91,22 @@ function submit() {
         density="compact"
         autofocus
       />
-      <p class="connect__note connect__wide">
-        {{ t('assistant.connect.keyNote', { name: provider.name }) }}
-        <a
-          :href="provider.keys"
-          target="_blank"
-          rel="noopener"
-        >{{ t('assistant.connect.getKey') }}</a>
-      </p>
-      <v-checkbox
-        v-model="keep"
-        class="connect__wide"
-        :label="t('assistant.connect.keep')"
-        density="compact"
-        hide-details
-      />
+      <div class="connect__wide">
+        <p class="connect__note">
+          {{ t('assistant.connect.keyNote', { name: provider.name }) }}
+          <a
+            :href="provider.keys"
+            target="_blank"
+            rel="noopener"
+          >{{ t('assistant.connect.getKey') }}</a>
+        </p>
+        <v-checkbox
+          v-model="keep"
+          :label="t('assistant.connect.keep')"
+          density="compact"
+          hide-details
+        />
+      </div>
       <div class="connect__actions connect__wide">
         <v-btn
           type="submit"
@@ -158,6 +166,9 @@ function submit() {
   gap: var(--s-2);
   margin-top: var(--s-1);
 }
+
+/* La casilla ya trae su propio aire. */
+.connect__form .connect__actions { margin-top: calc(var(--s-2) * -1); }
 
 /* Con el dedo, un botón chico se erra. */
 @media (pointer: coarse) {

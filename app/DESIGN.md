@@ -167,6 +167,14 @@ screen. When a side column is shorter than the main one, give it `.u-follow`: it
 travels with the reader. When two blocks side by side differ in length, stack
 them or flow them in CSS columns. A map takes its height from `--map-max`.
 
+The same command clicks open every menu and dialog of `scripts/lib/page-panels.mjs`.
+Inside them the band limit is 36px, and a scrolling area keeps at least half of its
+column. **A fixed header or footer holds only what must always stay in view.** Anything
+that can grow (a form, a notice, a list) goes in the scrolling area. The assistant's
+connect card shipped in the footer: opening its form cut the welcome text short and hid
+the sample questions. A new component with a dialog goes in that list, or in
+`UNMEASURED` with its reason. `tests/unit/empty-space.test.ts` enforces it.
+
 **The scale stops at `--s-9`.** Naming `var(--s-10)` or higher makes the whole
 declaration invalid, so the browser drops it and the element silently loses that
 padding, margin or gap. Nothing errors; the page just opens welded to the bottom

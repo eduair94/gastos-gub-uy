@@ -192,7 +192,7 @@ function onDrop(event: DragEvent) {
         </div>
         <div
           ref="scroller"
-          class="chat__scroll"
+          :class="['chat__scroll', 'chat__flow', { 'chat__flow--welcome': !turns.length }]"
         >
           <div
             v-if="!turns.length"
@@ -204,24 +204,6 @@ function onDrop(event: DragEvent) {
             <p class="chat__lead">
               {{ t('assistant.welcome.lead') }}
             </p>
-            <ul class="chat__starters">
-              <li
-                v-for="starter in starters"
-                :key="starter.key"
-              >
-                <button
-                  type="button"
-                  class="chat__starter"
-                  :disabled="Boolean(engine.connecting)"
-                  @click="assistant.send(starter.text)"
-                >
-                  <v-icon size="18">
-                    {{ starter.icon }}
-                  </v-icon>
-                  <span>{{ starter.text }}</span>
-                </button>
-              </li>
-            </ul>
           </div>
 
           <div
@@ -304,6 +286,33 @@ function onDrop(event: DragEvent) {
               </li>
             </ul>
           </div>
+
+          <!-- Va acá y no en el pie: el pie no se desplaza, y al crecer aplastaba lo de arriba. -->
+          <AssistantConnect
+            v-if="!connected"
+            :waiting="Boolean(waiting)"
+          />
+          <ul
+            v-if="!turns.length"
+            class="chat__starters"
+          >
+            <li
+              v-for="starter in starters"
+              :key="starter.key"
+            >
+              <button
+                type="button"
+                class="chat__starter"
+                :disabled="Boolean(engine.connecting)"
+                @click="assistant.send(starter.text)"
+              >
+                <v-icon size="18">
+                  {{ starter.icon }}
+                </v-icon>
+                <span>{{ starter.text }}</span>
+              </button>
+            </li>
+          </ul>
         </div>
 
         <footer class="chat__foot">
@@ -318,10 +327,6 @@ function onDrop(event: DragEvent) {
           >
             {{ t(`assistant.fail.${problem}`) }}
           </v-alert>
-          <AssistantConnect
-            v-if="!connected"
-            :waiting="Boolean(waiting)"
-          />
           <form
             class="chat__composer u-fieldring"
             @submit.prevent="assistant.submit()"
@@ -505,6 +510,15 @@ function onDrop(event: DragEvent) {
   overscroll-behavior: contain;
 }
 
+.chat__flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+/* Lo de adentro no se encoge: se desplaza. */
+.chat__flow > * { flex-shrink: 0; }
+
 .chat__hello {
   margin: 0 0 var(--s-1);
   font-family: var(--font-display);
@@ -515,7 +529,7 @@ function onDrop(event: DragEvent) {
 }
 
 .chat__lead {
-  margin: 0 0 var(--s-5);
+  margin: 0;
   color: var(--text-muted);
   font-size: var(--chat-text);
 }
@@ -551,7 +565,7 @@ function onDrop(event: DragEvent) {
 
 .chat__starter .v-icon { color: var(--text-muted); }
 
-.chat__turn + .chat__turn { margin-top: var(--s-6); }
+.chat__turn + .chat__turn { margin-top: var(--s-4); }
 
 .chat__asked {
   display: flex;
@@ -665,14 +679,16 @@ function onDrop(event: DragEvent) {
 
 /* La barra de desplazamiento no corre la columna respecto de la caja de escribir. */
 .chat:not(.chat--panel) .chat__scroll { scrollbar-gutter: stable both-edges; }
+.chat:not(.chat--panel) .chat__flow { padding-inline: var(--s-4); }
 
-/* La bienvenida queda en el centro, cerca de donde se escribe. */
-.chat__welcome {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 100%;
+.chat:not(.chat--panel) .chat__flow > * {
+  width: 100%;
+  max-width: var(--chat-measure);
+  margin-inline: auto;
 }
+
+/* Con lugar, la bienvenida queda en el centro. `safe`: si no entra, empieza arriba. */
+.chat--page .chat__flow--welcome { justify-content: safe center; }
 
 @container (width >= 560px) {
   .chat__starters { grid-template-columns: repeat(2, minmax(0, 1fr)); }

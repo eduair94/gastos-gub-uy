@@ -6,9 +6,11 @@
  *   npm run check:empty-space -- --base http://localhost:3600   # dev server
  *   npm run check:empty-space -- --cdp http://127.0.0.1:19222   # un Chrome ya abierto
  *   npm run check:empty-space -- --only analytics --part 1/3    # un recorte de rutas
+ *   npm run check:empty-space -- --panels                       # sólo menús y diálogos
  *
  * Recorre TODAS las rutas de `app/pages`. Una ruta nueva entra sola. Una ruta nueva
  * con parámetro necesita un ejemplo en `scripts/lib/page-routes.mjs`: sin él, falla.
+ * Después abre los menús y los diálogos de `scripts/lib/page-panels.mjs` y mide cada uno.
  * Las páginas con sesión no se miden: sin cuenta, el sitio muestra el ingreso.
  * Los topes viven en `scripts/lib/empty-space-limits.mjs`.
  */
@@ -18,6 +20,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { measureEmptySpace } from './lib/empty-space.mjs'
 import { LIMITS, SCREENS } from './lib/empty-space-limits.mjs'
+import { PANELS } from './lib/page-panels.mjs'
 import { listPageRoutes } from './lib/page-routes.mjs'
 
 const argv = process.argv.slice(2)
@@ -158,6 +161,30 @@ async function openPage(address) {
       const at = await evaluate('decodeURIComponent(location.pathname)')
       if (at !== new URL(url).pathname) throw new Error(`terminó en ${at}`)
     },
+    /** Desde una página en blanco: ir a un `#` de la misma dirección no vuelve a cargarla. */
+    blank: () => send('Page.navigate', { url: 'about:blank' }),
+    /** Hace clic en cada paso y espera que aparezca el panel. */
+    async show({ steps, panel }) {
+      const missing = await evaluate(`(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms))
+        const find = async (selector) => {
+          for (let n = 0; n < 40; n++) {
+            const el = [...document.querySelectorAll(selector)].find(e => e.checkVisibility({ visibilityProperty: true }))
+            if (el) return el
+            await wait(250)
+          }
+        }
+        for (const selector of ${JSON.stringify(steps)}) {
+          const el = await find(selector)
+          if (!el) return selector
+          el.click()
+          await wait(300)
+        }
+        if (!await find(${JSON.stringify(panel)})) return ${JSON.stringify(panel)}
+        await wait(${SETTLE_MS})
+      })()`)
+      if (missing) throw new Error(`no apareció ${missing}`)
+    },
     async close() {
       await cdp.send('Target.disposeBrowserContext', { browserContextId }).catch(() => {})
       cdp.close()
@@ -170,14 +197,27 @@ const only = arg('only', '')
 const all = listPageRoutes()
 const skipped = all.filter(r => r.session)
 const routes = all
-  .filter(r => !r.session)
+  .filter(r => !r.session && !argv.includes('--panels'))
   .filter(r => r.path.includes(only))
   .filter((_, i) => i % parts === part - 1)
-if (!routes.length) throw new Error(`Ninguna ruta coincide con --only ${only}`)
+const panels = PANELS
+  .flatMap(p => SCREENS.filter(s => !p.screens || p.screens.includes(s.name)).map(screen => ({ ...p, screen })))
+  .filter(p => p.path.includes(only) || p.name.includes(only))
+  .filter((_, i) => i % parts === part - 1)
+if (!routes.length && !panels.length) throw new Error(`Nada coincide con --only ${only}`)
 
 const chrome = arg('cdp') ? { address: arg('cdp').replace(/\/$/, ''), stop: async () => {} } : await launchChrome()
 let page
 let bad = 0
+const measure = async (label, screen, panel = '') => {
+  const r = await page.evaluate(`(${measureEmptySpace})(${JSON.stringify(LIMITS)}, ${JSON.stringify(panel)})`)
+  if (!r.ink) throw new Error(`en ${screen.name} no pintó nada`)
+  if (argv.includes('--verbose')) console.log(`${label} ${screen.name} alto=${r.height}`)
+  for (const f of r.found) {
+    bad++
+    console.error(`${label}  ${screen.name}  ${f.kind} ${f.size}px (tope ${f.limit})  ${f.where}  y=${f.at}`)
+  }
+}
 try {
   page = await openPage(chrome.address)
   for (const { file, path } of routes) {
@@ -187,18 +227,26 @@ try {
       for (const s of SCREENS) {
         await page.screen(s)
         await sleep(700)
-        const r = await page.evaluate(`(${measureEmptySpace})(${JSON.stringify(LIMITS)})`)
-        if (!r.ink) throw new Error(`en ${s.name} la página no pintó nada`)
-        if (argv.includes('--verbose')) console.log(`${path} ${s.name} alto=${r.height}`)
-        for (const f of r.found) {
-          bad++
-          console.error(`${path}  ${s.name}  ${f.kind} ${f.size}px (tope ${f.limit})  ${f.where}  y=${f.at}`)
-        }
+        await measure(path, s)
       }
     }
     catch (error) {
       bad++
       console.error(`${path}  no se pudo medir (${file}): ${error.message}`)
+    }
+    await sleep(PAUSE_MS)
+  }
+  for (const p of panels) {
+    try {
+      await page.screen(p.screen)
+      await page.blank()
+      await page.open(BASE + p.path)
+      await page.show(p)
+      await measure(`${p.path} [${p.name}]`, p.screen, p.panel)
+    }
+    catch (error) {
+      bad++
+      console.error(`${p.path} [${p.name}]  ${p.screen.name}  no se pudo medir (${p.file}): ${error.message}`)
     }
     await sleep(PAUSE_MS)
   }
@@ -208,8 +256,8 @@ finally {
   await chrome.stop()
 }
 if (bad) {
-  console.error(`\n${bad} hueco(s) sobre el tope en ${routes.length} páginas. Los topes: scripts/lib/empty-space-limits.mjs`)
+  console.error(`\n${bad} hueco(s) sobre el tope en ${routes.length} páginas y ${panels.length} paneles. Los topes: scripts/lib/empty-space-limits.mjs`)
   process.exit(1)
 }
 if (skipped.length) console.log(`Sin medir, piden sesión: ${skipped.map(r => r.path).join(' ')}`)
-console.log(`Espacio vacío bajo el tope en ${routes.length} páginas × ${SCREENS.length} pantallas.`)
+console.log(`Espacio vacío bajo el tope en ${routes.length} páginas × ${SCREENS.length} pantallas y ${panels.length} paneles.`)

@@ -1,17 +1,18 @@
 /**
- * Mide el espacio vacío de una página ya cargada.
+ * Mide el espacio vacío de una página ya cargada, o de un panel abierto (`panel`, un selector).
  *
  * `measureEmptySpace` corre DENTRO del navegador. El script la manda como texto,
  * así que no puede usar nada de afuera de su propio cuerpo.
  *
- * Devuelve tres clases de defecto, siempre en píxeles CSS:
+ * Devuelve cinco clases de defecto, siempre en píxeles CSS:
  *  - `franja`: una banda del contenido sin nada pintado de lado a lado.
  *  - `columna`: una columna que termina mucho antes que la de al lado.
  *  - `mapa`: un mapa o un dibujo más alto que la pantalla.
+ *  - `aplastado`: una zona que se desplaza a la que lo fijo de al lado le comió el lugar.
  *  - `vacio`: un ítem de lista que ocupa lugar y no muestra nada.
  */
-export function measureEmptySpace(limits) {
-  const root = document.querySelector('main') ?? document.body
+export function measureEmptySpace(limits, panel = '') {
+  const root = panel ? [...document.querySelectorAll(panel)].at(-1) : document.querySelector('main') ?? document.body
   const seen = new Map()
   const style = (el) => {
     if (!seen.has(el)) seen.set(el, getComputedStyle(el))
@@ -67,6 +68,15 @@ export function measureEmptySpace(limits) {
     }
     const media = node.matches(MEDIA)
     const filled = !node.firstChild && style(node).backgroundColor !== 'rgba(0, 0, 0, 0)'
+    // En un panel se ve el borde de cada tarjeta: el hueco se corta ahí, no en su primer texto.
+    if (panel && node.firstChild && node.checkVisibility({ visibilityProperty: true })) {
+      const s = style(node)
+      const r = node.getBoundingClientRect()
+      const edge = (y) => { add(node, { top: y, bottom: y + 2, left: r.left, right: r.right }, clipOf(node.parentElement)) }
+      const fill = s.backgroundColor !== 'rgba(0, 0, 0, 0)'
+      if (fill || parseFloat(s.borderTopWidth) > 0) edge(r.top)
+      if (fill || parseFloat(s.borderBottomWidth) > 0) edge(r.bottom - 2)
+    }
     if (!media && !filled) continue
     if (!node.checkVisibility({ visibilityProperty: true })) continue
     add(node, node.getBoundingClientRect(), clipOf(node.parentElement))
@@ -85,12 +95,20 @@ export function measureEmptySpace(limits) {
   // cuenta sólo si la página pasa de una pantalla: en una corta, el pie va abajo.
   const main = box(root.getBoundingClientRect())
   const pad = parseFloat(style(root).paddingTop) || 0
+  const band = panel ? limits.panelBand : limits.band
+  // Un panel de alto fijo con poco adentro deja aire al final de la zona que crece. No es un hueco.
+  for (const el of panel ? root.querySelectorAll('*') : []) {
+    if (!/auto|scroll/.test(style(el).overflowY) || Number(style(el).flexGrow) === 0 || el.scrollHeight > el.clientHeight + 1) continue
+    const zone = box(el.getBoundingClientRect())
+    const last = Math.max(zone.top, ...ink.filter(i => el.contains(i.el)).map(i => i.bottom))
+    ink.push({ el, ...zone, top: last })
+  }
   let y = main.top + pad
   for (const i of [...ink].sort((a, b) => a.top - b.top)) {
-    if (i.top > y) report('franja', i.top - y, limits.band, i.el, y)
+    if (i.top > y) report('franja', i.top - y, band, i.el, y)
     y = Math.max(y, i.bottom)
   }
-  if (main.bottom > innerHeight * 1.2) report('franja', main.bottom - y, limits.band, root, y)
+  if (!panel && main.bottom > innerHeight * 1.2) report('franja', main.bottom - y, limits.band, root, y)
 
   // 3. Columnas: por cada elemento, hasta dónde llega lo que pinta adentro.
   const extent = new Map()
@@ -139,7 +157,19 @@ export function measureEmptySpace(limits) {
     report('mapa', r.height, innerHeight * limits.map, el, r.top + scrollY)
   }
 
-  // 5. Ítems de lista en blanco: el dato llegó con otro nombre y no se pinta.
+  // 5. Zonas aplastadas: en una columna, lo fijo creció y a lo que se desplaza le quedó una
+  // rendija que corta el contenido en cualquier lado.
+  for (const el of [root, ...root.querySelectorAll('*')]) {
+    const s = style(el)
+    if (!/auto|scroll/.test(s.overflowY) || Number(s.flexGrow) === 0 || el.scrollHeight <= el.clientHeight + 1) continue
+    const outer = el.parentElement
+    const column = style(outer)
+    if (!column.display.includes('flex') || !column.flexDirection.startsWith('column') || !el.checkVisibility()) continue
+    const lost = outer.clientHeight - el.offsetHeight
+    report('aplastado', lost, outer.clientHeight * (1 - limits.scroller), el, el.getBoundingClientRect().top + scrollY)
+  }
+
+  // 6. Ítems de lista en blanco: el dato llegó con otro nombre y no se pinta.
   for (const el of root.querySelectorAll('li')) {
     if (extent.has(el) || !el.checkVisibility({ visibilityProperty: true })) continue
     const clip = clipOf(el.parentElement)

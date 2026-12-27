@@ -5,10 +5,12 @@
  * La medición en navegador es `npm run check:empty-space`.
  */
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { vpSources } from "../../app/data/investigaciones-vivienda";
 import { pressSourceItem } from "../../app/utils/press-source";
 import { LIMITS, SCREENS } from "../../scripts/lib/empty-space-limits.mjs";
+import { PANELS, UNMEASURED } from "../../scripts/lib/page-panels.mjs";
 import { EXAMPLES, listPageRoutes, routeOf } from "../../scripts/lib/page-routes.mjs";
 
 assert.equal(routeOf("index.vue"), "/");
@@ -33,7 +35,18 @@ assert.deepEqual(Object.keys(EXAMPLES).filter(e => !routes.some(r => r.route ===
 
 // Los topes no suben: el que los suba tiene que pasar por acá.
 assert.ok(LIMITS.band <= 160 && LIMITS.column <= 320 && LIMITS.map <= 0.75, JSON.stringify(LIMITS));
+assert.ok(LIMITS.panelBand <= 36 && LIMITS.scroller >= 0.5, JSON.stringify(LIMITS));
 assert.ok(SCREENS.some(s => s.width >= 1400) && SCREENS.some(s => s.width <= 400));
+
+// Lo que se abre con un clic también se mide. El formulario de clave del asistente se publicó
+// aplastando la charla porque el control miraba sólo la página recién cargada.
+const withPanel = ["components", "layouts", "pages"].flatMap(dir =>
+  readdirSync(join("app", dir), { recursive: true, encoding: "utf8" })
+    .filter(f => f.endsWith(".vue") && /<(Lazy)?(SiteDialog|v-dialog|v-navigation-drawer|v-bottom-sheet)\b/.test(readFileSync(join("app", dir, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")))
+    .map(f => `${dir}/${f.replaceAll("\\", "/")}`));
+const listed = new Set([...PANELS.map(p => p.file), ...Object.keys(UNMEASURED)]);
+assert.deepEqual(withPanel.filter(f => !listed.has(f)), [], "agregalo a scripts/lib/page-panels.mjs");
+assert.deepEqual([...listed].filter(f => !withPanel.includes(f)), [], "sobra en scripts/lib/page-panels.mjs");
 
 // Un envoltorio `display: contents` no tiene caja: su texto cuenta por el primer ancestro que la tiene.
 // Sin esto, las tablas de /investigaciones/suicidios se medían como un hueco de 336px.

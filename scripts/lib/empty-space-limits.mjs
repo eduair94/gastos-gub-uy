@@ -12,6 +12,10 @@ export const SCREENS = [
 export const LIMITS = {
   /** Franja del contenido sin nada pintado de lado a lado. */
   band: 160,
+  /** Lo mismo adentro de un menú, un diálogo o el asistente: ahí todo está más junto. */
+  panelBand: 36,
+  /** Parte mínima de su caja que le queda a una zona que se desplaza y tiene más para mostrar. */
+  scroller: 0.5,
   /** Hueco debajo de una columna mientras la de al lado sigue. */
   column: 320,
   /** Una columna más angosta que esto es una etiqueta, no una columna. */
