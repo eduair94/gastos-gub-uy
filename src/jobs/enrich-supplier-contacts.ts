@@ -15,6 +15,7 @@ import { createDeiResolver } from "./enrich/resolvers/dei";
 import { createRupeResolver } from "./enrich/resolvers/rupe";
 import { createWebsiteResolver } from "./enrich/resolvers/website";
 import { createServiceWatch } from "./enrich/service-watch";
+import { createBatchPause } from "./enrich/batch-pause";
 import { createWebSearchResolver } from "./enrich/resolvers/web-search";
 import { createImpoResolver } from "./enrich/resolvers/impo";
 import { createGoogleMapsResolver } from "./enrich/resolvers/google-maps";
@@ -211,6 +212,7 @@ async function main() {
   }
 
   let crawlerFailures = 0;
+  const nextPause = createBatchPause(allPopulations && !registryOnly ? 2 : 1, pauseMs);
   do {
   let processRegistry = registryOnly;
   if (allPopulations && !registryOnly) {
@@ -522,7 +524,8 @@ async function main() {
   }
   if (loop) {
     // Una ficha sin leer vuelve en el próximo lote y su búsqueda se paga otra vez: se espera al rastreador.
-    const waitMs = unread ? CRAWLER_RETRY_MS : pauseMs;
+    const pause = nextPause(processed + errors + unread);
+    const waitMs = unread ? CRAWLER_RETRY_MS : pause;
     console.log(`⏳ next enrichment batch in ${Math.round(waitMs / 1000)}s`);
     await sleep(waitMs);
   }
