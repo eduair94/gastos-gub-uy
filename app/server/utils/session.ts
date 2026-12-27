@@ -1,3 +1,4 @@
+import { createError } from 'h3'
 import type { Auth } from 'firebase-admin/auth'
 import { adminAuth } from './firebase-admin'
 import { UserModel } from '../../../shared/models/user'
@@ -55,6 +56,18 @@ export function sessionEnded(error: unknown): boolean {
 export function sessionRefused(error: unknown): boolean {
   const { code, message } = (error ?? {}) as { code?: string, message?: string }
   return sessionEnded(error) || (code === 'auth/argument-error' && !/public keys|making request/i.test(message ?? ''))
+}
+
+/**
+ * La respuesta cuando Firebase no acepta el token de un inicio de sesión.
+ *
+ * Con un 401 el navegador olvida la cuenta: vale para una sesión terminada y para un token que no es
+ * de Firebase. Una caída de Firebase no es motivo para eso y contesta 503.
+ */
+export function idTokenError(cause: unknown) {
+  return sessionRefused(cause)
+    ? createError({ statusCode: 401, statusMessage: 'La sesión terminó' })
+    : createError({ statusCode: 503, cause, statusMessage: 'No pudimos confirmar tu cuenta. Probá de nuevo en un minuto.' })
 }
 
 const VERIFIED_MS = 60_000

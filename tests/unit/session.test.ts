@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { sessionEnded, sessionRefused, sessionUid, usesSession } from '../../app/server/utils/session'
+import { idTokenError, sessionEnded, sessionRefused, sessionUid, usesSession } from '../../app/server/utils/session'
 import { requireUser } from '../../app/server/utils/auth'
 import { renderVerifyEmail } from '../../src/emails/templates'
 
@@ -89,6 +89,12 @@ async function main() {
     { code: 'auth/argument-error', message: 'Error while making request: getaddrinfo ENOTFOUND' },
     { code: 'app/network-error' }, new Error('Firebase no contesta'), new Error('Server selection timed out'), null,
   ]) assert.ok(!sessionRefused(failure), JSON.stringify(failure))
+  // Un texto que no es un token de Firebase es un pedido inválido, no una caída nuestra (GASTOS-GUB-V).
+  const decode = 'Decoding Firebase ID token failed. Make sure you passed the entire string JWT which represents an ID token.'
+  assert.equal(idTokenError({ code: 'auth/argument-error', message: decode }).statusCode, 401)
+  assert.equal(idTokenError({ code: 'auth/id-token-expired' }).statusCode, 401)
+  assert.equal(idTokenError({ code: 'auth/argument-error', message: 'Error fetching public keys for Google certs: x' }).statusCode, 503)
+  assert.equal(idTokenError({ code: 'app/network-error' }).statusCode, 503)
   const asks = (context: object) => () => requireUser({ context } as Parameters<typeof requireUser>[0])
   assert.throws(asks({ user: null }), { statusCode: 401 })
   assert.throws(asks({ user: null, sessionUnknown: true }), { statusCode: 503 })

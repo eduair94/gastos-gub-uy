@@ -6,7 +6,7 @@ import { adminAuth, isFirebaseAdminConfigured, SESSION_COOKIE, SESSION_MAX_AGE_M
 import { assertSameOrigin, toPublicUser } from '../../utils/auth'
 import { releaseEmail } from '../../utils/delete-account'
 import { bodyText } from '../../utils/body-text'
-import { sessionEnded } from '../../utils/session'
+import { idTokenError } from '../../utils/session'
 
 // Exchanges a freshly-obtained Firebase ID token for an httpOnly SSR session
 // cookie, and upserts the Mongo user (the system of record). Called by the client
@@ -33,11 +33,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const auth = adminAuth()
-  const decoded = await auth.verifyIdToken(idToken, true).catch((cause: unknown) => {
-    // Con un 401 el navegador olvida la cuenta. Una caída de Firebase no es motivo para eso.
-    if (sessionEnded(cause)) throw createError({ statusCode: 401, statusMessage: 'La sesión terminó' })
-    throw createError({ statusCode: 503, cause, statusMessage: 'No pudimos confirmar tu cuenta. Probá de nuevo en un minuto.' })
-  })
+  const decoded = await auth.verifyIdToken(idToken, true).catch((cause: unknown) => { throw idTokenError(cause) })
 
   const sessionCookie = await auth.createSessionCookie(idToken, { expiresIn: SESSION_MAX_AGE_MS })
 
