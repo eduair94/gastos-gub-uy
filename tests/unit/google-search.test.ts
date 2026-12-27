@@ -30,9 +30,37 @@ async function main(): Promise<void> {
     const target: Record<string, string> = { [hidden("bien")]: "https://real.uy/", [hidden("freno")]: "https://www.google.com.uy/sorry/index", [hidden("ipv4")]: "https://ipv4.google.com/sorry/index", [hidden("consent")]: "https://consent.google.com/ml", [hidden("sites")]: "https://sites.google.com/view/real" };
     const headers = new Headers(target[url] ? { location: target[url]! } : {});
     return { status: 200, json: async () => ({ results: tokens.map(t => ({ url: hidden(t), title: t })) }), headers };
-  })("x");
+  }, 1_000, 0)("x");
   assert.deepEqual((await withHidden("bien", "roto", "vacio", "freno", "ipv4", "consent", "sites"))?.map(h => h.url),
     ["https://real.uy/", hidden("roto"), hidden("vacio"), hidden("freno"), hidden("ipv4"), hidden("consent"), "https://sites.google.com/view/real"]);
+
+  // Los enlaces se piden de a uno. Una red social no se pide, y si Google no contesta vale el dominio que mostró.
+  const asked: string[] = [];
+  let open = 0;
+  const results = [
+    { url: hidden("a"), displayedLink: "https://corin.com.uy › contacto" },
+    { url: hidden("b"), displayedLink: "https://real.uy › empresa" },
+    { url: hidden("c"), displayedLink: "https://www.facebook.com › empresa" },
+    { url: hidden("d"), displayedLink: "Más de 270 seguidores" },
+  ];
+  const paced = await createGoogleSearch("https://g.test", async (url) => {
+    if (!url.startsWith("https://www.google.com/goto")) return { status: 200, json: async () => ({ results }), headers: new Headers() };
+    asked.push(url);
+    assert.equal(++open, 1, "dos pedidos a la vez: Google los frena");
+    await new Promise(done => setTimeout(done, 5));
+    open--;
+    return { status: 200, json: async () => null, headers: new Headers(url === hidden("b") ? { location: "https://real.uy/empresa/contacto" } : {}) };
+  }, 1_000, 0)("x");
+  assert.deepEqual(paced?.map(h => h.url), ["https://corin.com.uy/", "https://real.uy/empresa/contacto", "https://www.facebook.com/", hidden("d")]);
+  assert.deepEqual(asked, [hidden("a"), hidden("b"), hidden("d")]);
+
+  // Sin la ruta no se sabe de quién es la página: el enlace queda sin resolver. Una dirección rota no tira la búsqueda.
+  const pathless = ["https://www.gub.uy › direccion-general-casinos", "https://www.uruguayxxi.gub.uy › service-directory › acme", "https://linktr.ee › acme", "https://ana.wixsite.com › estudio", "https://foo|bar.uy › x", "https://a%b › x"];
+  const refused = await createGoogleSearch("https://g.test", async () => ({
+    status: 200, headers: new Headers(),
+    json: async () => ({ results: [{ url: "https://real.uy/" }, ...pathless.map((displayedLink, i) => ({ url: hidden(`p${i}`), displayedLink }))] }),
+  }), 1_000, 0)("x");
+  assert.deepEqual(refused?.map(h => h.url), ["https://real.uy/", ...pathless.map((_, i) => hidden(`p${i}`))]);
   console.log("google-search: OK");
 }
 

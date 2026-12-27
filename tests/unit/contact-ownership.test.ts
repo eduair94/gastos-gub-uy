@@ -223,4 +223,18 @@ const wix = ['ALFA SA', 'BETA SA', 'GAMMA SA'].map((n, i) => doc(String(i), n, {
 }))
 assert.deepEqual(splitContact(wix[1]!, new ContactSharing(wix)).own.socialLinks.map(l => l.url), ['https://www.instagram.com/betauy'])
 
+// AGESIC hace los sitios de gub.uy: su correo del pie de página no es del organismo que publica la página.
+const footer = (name: string) => splitContact(doc('70', name, { website: 'https://www.gub.uy/direccion-general-casinos', emails: [mail('info@agesic.gub.uy')] }), sharing).own
+assert.equal(footer('DIRECCION GENERAL DE CASINOS').primaryEmail, null)
+assert.equal(footer('DIRECCION GENERAL DE CASINOS').website, 'https://www.gub.uy/direccion-general-casinos')
+assert.equal(footer('AGESIC').primaryEmail, 'info@agesic.gub.uy')
+
+// Ese correo no retiene un bloque que ya es de la empresa.
+const casinos = doc('70', 'DIRECCION GENERAL DE CASINOS')
+const casinoBlock = { website: 'https://www.gub.uy/direccion-general-casinos', websiteSource: 'webSearch' as const, emails: [mail('info@agesic.gub.uy')], phones: [], websitePhone: '2915 0000', websiteAddress: null, contactFormUrl: null, socialLinks: [], mapsUrl: null, hours: null }
+const freed = resplitContact(casinos, [casinoBlock], new ContactSharing([casinos]))
+assert.equal(freed.own.website, 'https://www.gub.uy/direccion-general-casinos')
+assert.equal(freed.own.websitePhone, '2915 0000')
+assert.equal(freed.own.primaryEmail, null)
+
 console.log('contact-ownership: ok')

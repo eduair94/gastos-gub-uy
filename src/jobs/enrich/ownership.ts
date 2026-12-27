@@ -43,6 +43,10 @@ const SHARED_PLATFORM = /^(?:gub\.uy|about\.me|(?:[a-z-]+\.)?(?:facebook|instagr
 
 export const isSharedPlatform = (host: string): boolean => SHARED_PLATFORM.test(host.toLowerCase().replace(/^www\./, ""));
 
+/** AGESIC hace los sitios de gub.uy y su correo está en el pie de página: 15 organismos lo tenían como propio. */
+const isFooterEmail = (name: string, email: string): boolean =>
+  domainOf(email) === "agesic.gub.uy" && !nameMatchesSite(name, "agesic.gub.uy");
+
 /** El sitio de una dirección: el dominio, o el dominio con su ruta en una plataforma compartida. */
 export function siteOf(url: string | null | undefined): string | null {
   const [, host, path] = String(url ?? "").toLowerCase().match(/^(?:https?:\/\/)?(?:www\.)?([^/:?#]+)(?::\d+)?([^?#]*)/) ?? [];
@@ -147,9 +151,9 @@ export function resplitContact(doc: ContactFields, before: ForeignContact[], sha
   foreign: ForeignContact[];
 } {
   const { name, rut } = doc;
-  // Un correo de plantilla no retiene al resto del bloque: al volver a la ficha se aparta solo.
+  // Un correo de plantilla o del pie de página no retiene al resto del bloque: al volver a la ficha se aparta solo.
   const isHeld = (b: ForeignContact): boolean => contradicts(b, doc)
-    || !!splitContact({ ...b, emails: b.emails.filter(e => !isJunkEmail(e.email)), name, rut, phone: null, phoneSource: null }, sharing).foreign;
+    || !!splitContact({ ...b, emails: b.emails.filter(e => !isJunkEmail(e.email) && !isFooterEmail(name, emailKey(e))), name, rut, phone: null, phoneSource: null }, sharing).foreign;
   const held = before.filter(isHeld);
   const joined = before.filter(b => !held.includes(b)).reduce<ContactFields>((d, b) => union(b, d), doc);
 
@@ -266,7 +270,7 @@ export function splitContact(doc: ContactFields, sharing: ContactSharing, held: 
   const dropEmail = (e: IEmailEntry): boolean => isJunkEmail(e.email) || (!OFFICIAL.has(e.source) && (
     (badSite && siteOf(e.sourceUrl) === site) || fromHeldSite(e.sourceUrl)
     || (heldValues.has(emailKey(e)) && !onOwnSite(e.sourceUrl) && !onOwnSite(domainOf(e.email)))
-    || sharing.isForeign(doc, `mail:${emailKey(e)}`, domainOf(e.email))
+    || isFooterEmail(doc.name, emailKey(e)) || sharing.isForeign(doc, `mail:${emailKey(e)}`, domainOf(e.email))
   ));
   // La plantilla de un sitio trae las redes de quien la vende: «instagram.com/wixstudio».
   const dropLink = (l: ISocialLink): boolean => (badSite && (!l.sourceUrl || siteOf(l.sourceUrl) === site)) || fromHeldSite(l.sourceUrl)
@@ -294,7 +298,7 @@ export function splitContact(doc: ContactFields, sharing: ContactSharing, held: 
     website: badSite ? null : doc.website,
     websiteSource: badSite ? null : doc.websiteSource,
     emails: ownEmails,
-    primaryEmail: pickPrimary([...ownEmails]),
+    primaryEmail: pickPrimary([...ownEmails], badSite ? null : doc.website),
     phones: ownPhones,
     phone: phoneDropped ? ownPhones[0]?.phone ?? null : doc.phone,
     phoneSource: phoneDropped ? ownPhones[0]?.source ?? null : doc.phoneSource,

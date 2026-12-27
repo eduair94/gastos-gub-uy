@@ -16,6 +16,9 @@ const JUNK_DOMAINS = new Set([
   "domain.com", "yourdomain.com", "empresa.com", "databasesets.com",
   "dominio.com", "tudominio.com", "mydomain.com", "misitio.com", "mysite.com", "company.com", "company.site",
   "yourcompany.com", "yourbusiness.com", "correo.com", "address.com", "datos.nop",
+  "yourwebsite.com", "sucorreo.com",
+  // Autores de tipografías y de extensiones: su correo viene en el código de la página.
+  "latofonts.com", "micahrich.com", "quadlayers.com",
 ]);
 
 export function normalizeEmail(raw: string): string | null {
@@ -139,14 +142,29 @@ export function existingEmailCandidates(
     }));
 }
 
-export function pickPrimary(entries: IEmailEntry[]): string | null {
+/** Otra oficina de una empresa mundial: «infodenmark@ibm.com», «invoicereception.argentina@kyndryl.com». «francesca@» no lo es. */
+const OTHER_COUNTRY = /(?:argentina|brasil|brazil|chile|paraguay|bolivia|peru|colombia|ecuador|venezuela|mexico|panama|spain|espana|portugal|france|italy|italia|germany|denmark|sweden|norway|finland|poland|slovakia|romania|turkiye|turkey|india|china|japan|thailand|australia|canada)(?![a-z])/;
+
+const CRAWLED = new Set<string>(["website", "webSearch"]);
+
+/** 0: sirve. 1: se leyó en la página pero es de otro dominio. 2: es de otro país. Un registro oficial siempre es 0. */
+function mismatch(entry: IEmailEntry, siteHost: string | null): number {
+  if (!CRAWLED.has(entry.source)) return 0;
+  const domain = domainOf(entry.email);
+  if (OTHER_COUNTRY.test(entry.email.slice(0, -domain.length))) return 2;
+  return !siteHost || siteHost === domain || siteHost.endsWith(`.${domain}`) || domain.endsWith(`.${siteHost}`) ? 0 : 1;
+}
+
+/** `website` es el sitio de la empresa. Un correo de su dominio va antes que otro leído en la misma página. */
+export function pickPrimary(entries: IEmailEntry[], website?: string | null): string | null {
+  const siteHost = String(website ?? "").toLowerCase().match(/^(?:https?:\/\/)?(?:www\.)?([^/:?#]+)/)?.[1] ?? null;
   const valid = entries.filter(e => e.mxValid);
   if (!valid.length) return null;
-  // Two-key comparator: non-role accounts first, then confidence desc. Unlike
-  // the old (isRoleAccount ? 0 : 1) * 10 + confidence packing, this is robust
-  // to any confidence value (the old formula broke once confidence >= 10).
+  // Three-key comparator: mismatch, then non-role accounts first, then confidence desc.
   return valid.sort((a, b) => {
+    const gap = mismatch(a, siteHost) - mismatch(b, siteHost);
+    if (gap) return gap;
     if (a.isRoleAccount !== b.isRoleAccount) return a.isRoleAccount ? 1 : -1;
     return b.confidence - a.confidence;
-  })[0].email;
+  })[0]!.email;
 }

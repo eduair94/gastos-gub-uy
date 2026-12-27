@@ -416,7 +416,7 @@ async function main() {
       if (transport && readMark && !(await transport.trusted(readMark))) { unread++; return; }
 
       const emails = mapsOnly ? (existing?.emails ?? []) : await mergeCandidates(all);
-      const primaryEmail = mapsOnly ? (existing?.primaryEmail ?? pickPrimary(emails)) : pickPrimary(emails);
+      const primaryEmail = mapsOnly ? (existing?.primaryEmail ?? pickPrimary(emails, website)) : pickPrimary(emails, website);
       const rubros = mapsOnly ? (existing?.rubros ?? []) : await deriveRubros(db, supplierId, 5).catch(() => []);
       const hasContact = emails.length > 0 || phones.size > 0 || !!website || !!phone || !!websitePhone || !!websiteAddress || !!contactFormUrl || socialLinks.size > 0;
       const status = hasContact ? "enriched" : "no_contact";

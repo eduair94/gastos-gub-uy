@@ -66,5 +66,19 @@ const stubMx = async (d: string) => d !== "dead.uy";
 
   // primary = non-role, mx-valid, highest confidence → juan
   assert.equal(pickPrimary(merged), "juan@empresa.uy");
+
+  // Un correo de otro dominio o de otro país, leído en la página, va después del propio.
+  const read = (email: string, source: "website" | "rupe" = "website") => ({
+    email, source, sourceUrl: null, confidence: 0.7, isRoleAccount: isRoleAccount(email), mxValid: true, status: "valid" as const,
+  });
+  assert.equal(pickPrimary([read("jose@disenador.uy"), read("info@empresa.com.uy")], "https://www.empresa.com.uy/"), "info@empresa.com.uy");
+  assert.equal(pickPrimary([read("infodenmark@ibm.com"), read("infouy@ibm.com")], "https://ibm.com/uy"), "infouy@ibm.com");
+  assert.equal(pickPrimary([read("ana@ventas.empresa.uy"), read("info@empresa.uy")], "https://empresa.uy/"), "ana@ventas.empresa.uy", "un subdominio es propio");
+  assert.equal(pickPrimary([read("dueno@gmail.com", "rupe"), read("info@empresa.uy")], "https://empresa.uy/"), "dueno@gmail.com", "el registro oficial no baja");
+  assert.equal(pickPrimary([read("empresa@adinet.com.uy")], "https://empresa.uy/"), "empresa@adinet.com.uy", "el único correo sigue siendo el principal");
+  for (const person of ["francesca", "vitaliano", "indiana", "superusados", "machinandiarena"]) {
+    assert.equal(pickPrimary([read("jose@disenador.uy"), read(`${person}@empresa.uy`)], "https://empresa.uy/"), `${person}@empresa.uy`, "un nombre no es un país");
+  }
+  for (const junk of ["team@latofonts.com", "info@yourwebsite.com", "email@sucorreo.com"]) assert.equal(isJunkEmail(junk), true, junk);
   console.log("ok: contact hygiene");
 })();
