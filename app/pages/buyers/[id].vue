@@ -520,6 +520,7 @@ useSeo(() => ({
             >
               <NuxtLink
                 :to="supplierTo(s.name)"
+                :rel="supplierIdByName.has(s.name) ? undefined : 'nofollow'"
                 class="rank__link"
               >
                 <span class="rank__name u-truncate">{{ s.name }}</span>
@@ -590,6 +591,7 @@ useSeo(() => ({
           >
             <NuxtLink
               :to="localePath(`${explorerLink}&category=${toQueryListParam(c.name)}`)"
+              rel="nofollow"
               class="rank__link"
             >
               <span class="rank__name u-truncate">{{ c.name }}</span>
@@ -610,6 +612,7 @@ useSeo(() => ({
           <h2>{{ t('buyers.detail.contractsTitle') }}</h2>
           <NuxtLink
             :to="localePath(explorerLink)"
+            rel="nofollow"
             class="block__all"
           >
             {{ t('common.viewAll') }}

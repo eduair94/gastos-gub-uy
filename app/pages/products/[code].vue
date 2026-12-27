@@ -432,6 +432,7 @@ useSeo(() => ({
             >
               <NuxtLink
                 :to="buyerContractsTo(b)"
+                rel="nofollow"
                 class="rank__link"
               >
                 <span class="rank__name u-truncate">{{ b.name }}</span>
@@ -469,6 +470,7 @@ useSeo(() => ({
             >
               <NuxtLink
                 :to="sellerContractsTo(s)"
+                rel="nofollow"
                 class="rank__link"
               >
                 <span class="rank__name u-truncate">{{ s.name }}</span>
@@ -585,6 +587,7 @@ useSeo(() => ({
       <section class="block">
         <NuxtLink
           :to="localePath(explorerLink)"
+          rel="nofollow"
           class="allcta"
         >
           {{ t('products.detail.viewAllContracts') }}

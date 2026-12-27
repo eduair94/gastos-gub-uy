@@ -706,6 +706,7 @@ useSeo(() => ({
           <NuxtLink
             v-if="contracts.length"
             :to="localePath({ path: '/contracts', query: { suppliers: supplier.supplierId } })"
+            rel="nofollow"
             class="block__all"
           >
             {{ t('common.viewAll') }}

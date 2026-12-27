@@ -172,6 +172,7 @@ const priceUnitLabel = (pb: PriceBaseline) => [pb.currency, pb.unitName].filter(
             >
               <NuxtLink
                 :to="sellerContractsTo(b.classificationId, s.name)"
+                rel="nofollow"
                 class="rb__ranklink"
               >
                 <span class="rb__rankname u-truncate">{{ s.name }}</span>
@@ -208,6 +209,7 @@ const priceUnitLabel = (pb: PriceBaseline) => [pb.currency, pb.unitName].filter(
             >
               <NuxtLink
                 :to="buyerContractsTo(b.classificationId, by)"
+                rel="nofollow"
                 class="rb__ranklink"
               >
                 <span class="rb__rankname u-truncate">{{ organismLabel(by.id, by.name) }}</span>
@@ -241,6 +243,7 @@ const priceUnitLabel = (pb: PriceBaseline) => [pb.currency, pb.unitName].filter(
         </NuxtLink>
         <NuxtLink
           :to="explorerTo(b.classificationId)"
+          rel="nofollow"
           class="rb__cta rb__cta--ghost"
         >
           {{ t('llamados.benchViewContracts') }}

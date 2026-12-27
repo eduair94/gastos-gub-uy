@@ -2140,6 +2140,7 @@ useSeo(() => ({
                     <NuxtLink
                       v-if="comparablesLink(rowReference(row)!)"
                       :to="comparablesLink(rowReference(row)!)!"
+                      rel="nofollow"
                       class="refcell__link"
                     >{{ t('contract.reference.viewComparables') }}</NuxtLink>
                   </template>
@@ -2290,6 +2291,7 @@ useSeo(() => ({
               <NuxtLink
                 v-if="hasBuyer"
                 :to="localePath({ path: '/contracts', query: buyerFilter })"
+                rel="nofollow"
                 class="block__all"
               >
                 {{ t('common.viewAll') }}
