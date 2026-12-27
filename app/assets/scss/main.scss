@@ -569,6 +569,18 @@ button.chip:disabled { cursor: default; }
   :is(input, textarea):focus-visible { outline: none; }
 }
 
+// Un campo de Vuetify con borde ya tiene su anillo: el borde engrosa y deja un hueco para la
+// etiqueta. Un segundo anillo por fuera cruzaba el texto de la etiqueta y no se leía.
+.v-field--variant-outlined:has(:is(input, textarea):focus-visible) {
+  .v-field__outline {
+    --v-field-border-opacity: 1;
+
+    color: var(--focus);
+  }
+
+  :is(input, textarea):focus-visible { outline: none; }
+}
+
 .u-skip {
   position: absolute;
   left: var(--s-4);
