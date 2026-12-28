@@ -133,13 +133,14 @@ function isWinner(b: CallBidder): boolean {
             <span class="bid__name">{{ name }}</span>
           </li>
         </ul>
-        <details
+        <CollapsePanel
           v-if="acta?.excerpt"
           class="bid__excerpt"
+          size="sm"
+          :title="t('contract.biddersSource')"
         >
-          <summary>{{ t('contract.biddersSource') }}</summary>
           <blockquote>{{ acta.excerpt }}</blockquote>
-        </details>
+        </CollapsePanel>
         <p
           v-if="acta?.actaUrl"
           class="bid__src u-muted"
@@ -180,7 +181,7 @@ function isWinner(b: CallBidder): boolean {
 .bid__foreign { flex: 0 0 auto; font-family: var(--font-mono); font-size: var(--t-xs); color: var(--text-muted); }
 .bid__excerpt { margin: 0 0 var(--s-2); font-size: var(--t-sm); }
 .bid__excerpt blockquote {
-  margin: var(--s-2) 0 0; padding-left: var(--s-3);
+  margin: 0; padding-left: var(--s-3);
   border-left: 2px solid var(--rule); color: var(--text-muted); line-height: 1.5;
 }
 .bid__src { font-size: var(--t-xs); margin: 0; }

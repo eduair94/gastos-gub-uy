@@ -744,25 +744,22 @@ const exploreLinks = computed<NavLeaf[]>(() => {
           v-for="n in nav"
           :key="n.key"
         >
-          <!-- Grouped section: a native disclosure so the children are one tap away
+          <!-- Grouped section: a disclosure so the children are one tap away
                without leaving the drawer. Open by default when a child is active. -->
-          <details
+          <CollapsePanel
             v-if="hasChildren(n)"
             class="drawer__group"
             :open="groupActive(n)"
+            plain
           >
-            <summary class="drawer__link drawer__summary">
-              <v-icon size="20">
-                {{ n.icon }}
-              </v-icon>
-              <span>{{ t(`nav.${n.key}`) }}</span>
-              <v-icon
-                size="18"
-                class="drawer__caret"
-              >
-                mdi-chevron-down
-              </v-icon>
-            </summary>
+            <template #title>
+              <span class="drawer__summary">
+                <v-icon size="20">
+                  {{ n.icon }}
+                </v-icon>
+                <span>{{ t(`nav.${n.key}`) }}</span>
+              </span>
+            </template>
             <div class="drawer__children">
               <NuxtLink
                 v-if="n.to"
@@ -805,7 +802,7 @@ const exploreLinks = computed<NavLeaf[]>(() => {
                 </component>
               </template>
             </div>
-          </details>
+          </CollapsePanel>
 
           <!-- Plain section link -->
           <component
@@ -1456,24 +1453,18 @@ const exploreLinks = computed<NavLeaf[]>(() => {
 
 .drawer__ext { margin-left: auto; opacity: 0.6; }
 
-/* Grouped sections in the drawer: a native <details> disclosure. */
-.drawer__group { border-radius: var(--r-md); }
+/* Grouped sections in the drawer: the head looks like any other `.drawer__link`. */
+.drawer__summary { display: flex; align-items: center; gap: var(--s-3); }
 
-.drawer__summary {
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-}
-
-.drawer__summary::-webkit-details-marker { display: none; }
-
-.drawer__caret {
-  margin-left: auto;
+.drawer__group :deep(.collapse__head) {
+  padding: var(--s-3);
+  border-radius: var(--r-md);
   color: var(--text-muted);
-  transition: transform var(--dur) var(--ease);
+  font-weight: 500;
 }
 
-.drawer__group[open] > .drawer__summary .drawer__caret { transform: rotate(180deg); }
+.drawer__group :deep(.collapse__head:hover) { background: var(--surface-sunken); color: var(--text); }
+.drawer__group :deep(.collapse__body) { padding: 0; }
 
 .drawer__children {
   display: flex;

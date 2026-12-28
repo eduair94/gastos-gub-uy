@@ -526,14 +526,13 @@ const filasPropuesta = computed(() => (['cambia', 'norma', 'respaldo', 'riesgo']
     </InvSection>
 
     <InvSection :title="c.fuentesTitulo">
-      <details
+      <CollapsePanel
         v-for="g in inSources(locale)"
         :key="g.title"
-        class="in-src"
+        :title="`${g.title} (${g.items.length})`"
       >
-        <summary>{{ g.title }} ({{ g.items.length }})</summary>
         <InvSources :items="g.items" />
-      </details>
+      </CollapsePanel>
     </InvSection>
   </div>
 </template>
@@ -609,11 +608,6 @@ h3 { margin: 0; font-size: var(--t-md); line-height: 1.3; text-wrap: balance; }
 /* Va después de la lista: el margen de arriba lo pone la última fila. */
 .in-fuente { margin: 0 0 var(--s-6); max-width: var(--inv-measure); font-size: var(--t-sm); color: var(--text-muted); }
 
-.in-src { border-top: 1px solid var(--rule); }
-.in-src + .in-src { margin-top: 0; }
-.in-src summary { display: list-item; padding-block: var(--s-4); font-weight: 600; cursor: pointer; }
-.in-src[open] { padding-bottom: var(--s-5); }
-
 /* Un solo panel con divisiones: las columnas se comparan entre sí. */
 .in-panel {
   display: grid;
@@ -639,25 +633,28 @@ h3 { margin: 0; font-size: var(--t-md); line-height: 1.3; text-wrap: balance; }
 
 .in-countries .is-uy span { color: var(--text); }
 
+/* El número y el título comparten letra, tamaño y línea de base. Todo lo demás sigue el borde del título. */
+.in-prop, .in-steps li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); align-items: baseline; }
+
 .in-num {
   font-family: var(--font-display);
-  font-size: var(--t-2xl);
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.3;
   color: var(--celeste-deep);
 }
 
+.in-prop .in-num { font-size: var(--t-lg); }
+.in-steps .in-num { font-size: var(--t-md); }
+
 .in-prop {
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  gap: var(--s-3) var(--s-4);
+  gap: var(--s-4) var(--s-2);
   padding-block: var(--s-6);
   border-top: 1px solid var(--rule);
 }
 
 .in-prop__head { display: grid; gap: var(--s-2); place-items: start; align-content: start; }
 .in-prop__head h3 { font-size: var(--t-lg); }
-.in-prop dl { display: grid; grid-column: 1 / -1; gap: var(--s-3) var(--s-6); margin: 0; }
+.in-prop dl { display: grid; grid-column: 2; gap: var(--s-3) var(--s-6); margin: 0; }
 .in-prop dt { font-size: var(--t-sm); font-weight: 600; color: var(--text-muted); }
 .in-prop dd { margin: 0; line-height: 1.5; }
 
@@ -665,7 +662,7 @@ h3 { margin: 0; font-size: var(--t-md); line-height: 1.3; text-wrap: balance; }
 .in-hito p { margin: 0; line-height: 1.5; }
 
 .in-steps { display: grid; gap: var(--s-5) var(--s-6); }
-.in-steps li { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: var(--s-4); }
+.in-steps li { column-gap: var(--s-2); }
 .in-steps .in-soft { margin-top: var(--s-1); line-height: 1.5; }
 
 .in-gaps { display: grid; gap: var(--s-4) var(--s-6); }
@@ -677,7 +674,7 @@ h3 { margin: 0; font-size: var(--t-md); line-height: 1.3; text-wrap: balance; }
   .in-panel--2 > section + section { border-top: 0; border-inline-start: 1px solid var(--rule); }
   .in-panel--4 > section:nth-child(2) { border-top: 0; }
   .in-panel--4 > section:nth-child(even) { border-inline-start: 1px solid var(--rule); }
-  .in-prop dl { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-column: 2; }
+  .in-prop dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (min-width: 960px) {
@@ -691,7 +688,7 @@ h3 { margin: 0; font-size: var(--t-md); line-height: 1.3; text-wrap: balance; }
   .in-panel--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .in-panel--4 .in-ans { min-height: 2.7em; }
   .in-panel--4 > section + section { border-top: 0; border-inline-start: 1px solid var(--rule); }
-  .in-prop { grid-template-columns: 2.5rem 18rem minmax(0, 1fr); }
-  .in-prop dl { grid-column: 3; }
+  .in-prop { grid-template-columns: 1.25rem 18rem minmax(0, 1fr); column-gap: var(--s-2); }
+  .in-prop dl { grid-column: 3; margin-inline-start: var(--s-5); }
 }
 </style>

@@ -56,6 +56,29 @@ Required for row-level navigation and trailing-arrow actions.
 Use for finite status vocabularies. Do not put sentences or uncertain
 interpretations in chips.
 
+### CollapsePanel
+
+Required for every collapsible. It wraps `VExpansionPanels`, so it opens with
+animation, and it draws the house title, rule and caret. Each panel opens on its
+own. Repeat the component for a list.
+
+```vue
+<CollapsePanel
+  v-for="g in groups"
+  :key="g.title"
+  :title="g.title"
+>
+  <SourceList :items="g.items" />
+</CollapsePanel>
+```
+
+- `size="sm"` is for secondary detail inside a record.
+- `plain` drops the top rule. Use it when a frame already exists.
+- `:open="true"` starts the panel open. `v-model:open` controls it.
+- `lazy` keeps the closed content out of the server HTML. Use it in long lists.
+- `#title` replaces the text of the title.
+- `--collapse-inset` sets the side padding. Its default is 0.
+
 ### StatePanel and SkeletonList
 
 Do not hand-roll either one. They are the two components every list renders

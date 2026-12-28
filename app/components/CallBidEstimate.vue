@@ -146,13 +146,11 @@ function downloadCsv() {
     </p>
 
     <!-- Per-line breakdown (transparency) -->
-    <details
-      class="est__details"
-      open
+    <CollapsePanel
+      :open="true"
+      size="sm"
+      :title="t('llamados.estimateBreakdown')"
     >
-      <summary class="est__summary">
-        {{ t('llamados.estimateBreakdown') }}
-      </summary>
       <div class="est__exportbar">
         <v-btn
           size="small"
@@ -258,7 +256,7 @@ function downloadCsv() {
           </tbody>
         </table>
       </div>
-    </details>
+    </CollapsePanel>
 
     <p class="est__disc u-muted">
       {{ t('llamados.estimateDisclaimer') }}
@@ -295,16 +293,7 @@ function downloadCsv() {
 .est__coverage { font-size: var(--t-sm); margin: 0 0 var(--s-3); }
 
 /* ---- Breakdown ---- */
-.est__details { border-top: 1px solid var(--rule); padding-top: var(--s-3); }
-.est__summary {
-  cursor: pointer;
-  font-size: var(--t-sm);
-  font-weight: 600;
-  color: var(--celeste-deep);
-  user-select: none;
-}
-.est__summary:hover { text-decoration: underline; }
-.est__exportbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: var(--s-2) 0; }
+.est__exportbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-2); }
 .est__exportnote { font-size: var(--t-xs); }
 .est__tablewrap { overflow-x: auto; margin-top: var(--s-3); }
 .est__table { width: 100%; border-collapse: collapse; min-width: 480px; }

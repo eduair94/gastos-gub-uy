@@ -354,11 +354,13 @@ useSeo(() => ({
           </fieldset>
         </div>
 
-        <details class="optional">
-          <summary>
-            <span>{{ t('rssAnomalies.filters.optional') }}</span>
-            <span class="optional__hint">{{ t('rssAnomalies.filters.optionalHint') }}</span>
-          </summary>
+        <CollapsePanel class="optional">
+          <template #title>
+            <span class="optional__title">
+              <span>{{ t('rssAnomalies.filters.optional') }}</span>
+              <span class="optional__hint">{{ t('rssAnomalies.filters.optionalHint') }}</span>
+            </span>
+          </template>
           <div class="optional__grid">
             <div class="filter">
               <label class="filter__label">{{ t('anomalies.filters.buyerLabel') }}</label>
@@ -379,7 +381,7 @@ useSeo(() => ({
               />
             </div>
           </div>
-        </details>
+        </CollapsePanel>
       </div>
 
       <aside class="subscription">
@@ -730,25 +732,18 @@ useSeo(() => ({
   border-color: var(--focus);
 }
 
-.optional {
-  margin-top: var(--s-6);
-  border-top: 1px solid var(--rule);
-}
+.optional { margin-top: var(--s-6); }
 
-.optional summary {
+.optional__title {
   display: flex;
-  gap: var(--s-3);
+  flex-wrap: wrap;
+  gap: 0 var(--s-3);
   align-items: baseline;
-  padding: var(--s-4) 0 0;
-  font-family: var(--font-mono);
-  font-size: var(--t-sm);
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .optional__hint {
   color: var(--text-muted);
-  font-family: var(--font-body);
+  font-size: var(--t-sm);
   font-weight: 400;
 }
 
@@ -757,6 +752,8 @@ useSeo(() => ({
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s-4);
 }
+
+.optional__grid .filter { margin-top: 0; }
 
 .subscription {
   position: sticky;

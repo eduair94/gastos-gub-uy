@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check-layout-guards — eight mechanical rules the site cannot see
+ * check-layout-guards — nine mechanical rules the site cannot see
  * itself breaking, because each one fails *silently*: the page still renders,
  * it just renders wrong, and only on a phone.
  *
@@ -50,6 +50,11 @@
  *    `minmax(auto, 1fr)`: one unbreakable name inside widens the column and the
  *    page scrolls sideways. Write `minmax(0, 1fr)`. This shipped on the supplier
  *    page of ANTEL, 14px too wide on a 360px phone.
+ *
+ * 9. HAND-MADE COLLAPSIBLE — a native `<details>` opens with no animation, and
+ *    a page-level `<v-expansion-panel>` brings its own look. The site had eight
+ *    of the first and two of the second, each one different. `<CollapsePanel>`
+ *    is the only collapsible.
  *
  * Every check is a text scan, so it costs nothing and runs without a browser.
  */
@@ -221,6 +226,17 @@ for (const file of files) {
       'numbered-pager',
       '<v-pagination> is one 48px button per page — it overflows a 390px viewport',
       'use <DataPager v-model:page="page" :total-pages="n" scroll-target-id="…" />',
+    )
+  }
+
+  // ---- 9. collapsible outside the house component -----------------------
+  const collapsible = markup.match(/<(details|v-expansion-panels?|VExpansionPanels?)\b/)
+  if (collapsible && path.basename(file) !== 'CollapsePanel.vue') {
+    add(
+      rel(file),
+      'hand-made-collapsible',
+      `<${collapsible[1]}> is a collapsible outside <CollapsePanel>`,
+      'use <CollapsePanel :title="…">…</CollapsePanel>',
     )
   }
 }

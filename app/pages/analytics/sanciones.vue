@@ -231,20 +231,19 @@ useSeo(() => ({
             <!-- The sanctions themselves. The counts above say how many; this says which — when,
                  what kind, for what and how much. A reader checking the claim needs the acts, not
                  the aggregate. Collapsed by default so a firm with 18 does not bury the next row. -->
-            <details
+            <!-- Spanish needs the singular: "las 1 sanciones" reads as broken copy. -->
+            <CollapsePanel
               v-if="f.detail?.length"
               class="acts"
+              size="sm"
+              plain
+              :title="f.detail.length === 1
+                ? t('sanciones.detailToggleOne')
+                : t('sanciones.detailToggle', f.detail.length)"
             >
-              <summary class="acts__toggle">
-                <!-- Spanish needs the singular: "las 1 sanciones" reads as broken copy. -->
-                {{ f.detail.length === 1
-                  ? t('sanciones.detailToggleOne')
-                  : t('sanciones.detailToggle', f.detail.length) }}
-              </summary>
               <!-- `<DataTable>`, not a raw table: four columns of act detail only
                    fit a phone as one card per act. -->
               <DataTable
-                class="acts__table"
                 :columns="actCols"
                 :rows="f.detail"
                 :row-key="(_s: any, i: number) => `${f.rut}-${i}`"
@@ -271,7 +270,7 @@ useSeo(() => ({
                   {{ row.montoUr > 0 ? `${Math.round(row.montoUr)} UR` : '—' }}
                 </template>
               </DataTable>
-            </details>
+            </CollapsePanel>
 
             <!-- Fallback for a firm whose individual acts did not load: the motives are still real. -->
             <ul
@@ -353,16 +352,7 @@ a.firms__name:hover { text-decoration: underline; }
 .motivos { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
 
 /* ---- The individual sanctions ---- */
-.acts { margin-top: var(--s-3); }
-
-.acts__toggle {
-  cursor: pointer;
-  font-size: var(--t-sm);
-  color: var(--celeste-deep);
-}
-
-/* `<DataTable>` owns the frame, the scroll box and the card reflow. */
-.acts__table { margin-top: var(--s-2); }
+.acts { margin-top: var(--s-2); }
 
 /* A fine is marked by the WORD plus weight — never by colour alone. */
 .acts__tipo { color: var(--text-muted); }

@@ -322,6 +322,8 @@ selection never feels lost.
 - Show provenance beside contact and registry facts.
 - Make markers opaque, high-contrast and keyboard-reachable where supported.
 - Use one click to open the complete supplier record.
+- Build every collapsible with `<CollapsePanel>`. It is Vuetify and it is animated.
+- Give a list number the size and the baseline of its title. Align the text below with the title.
 - Respect focus visibility and `prefers-reduced-motion`.
 - Verify public pages at 360px and desktop widths, and confirm
   `document.documentElement.scrollWidth` never exceeds the viewport.
@@ -333,6 +335,7 @@ selection never feels lost.
 - Use gold for anything except money.
 - Hardcode user-facing strings or color literals in components.
 - Turn prose into chips or use numbered markers for unordered content.
+- Write a native `<details>` or a page-level `<v-expansion-panel>`. `check:layout` fails.
 - Create a second popup or “load details” click before the real dialog.
 - Show enrichment scores, provider IDs or internal versions as business facts.
 - Re-derive OCDS extraction or official URLs inside components.

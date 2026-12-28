@@ -679,48 +679,40 @@ useSeo(() => ({
           {{ t('genero.methodLead') }}
         </p>
 
-        <v-expansion-panels variant="accordion">
-          <v-expansion-panel :title="t('genero.termsIncluded', { n: topic.terms.length })">
-            <template #text>
-              <ul class="terms">
-                <li
-                  v-for="term in topic.terms"
-                  :key="term.term"
-                >
-                  <code>{{ term.term }}</code>
-                  <span class="terms__s">{{ t(`genero.strength.${term.strength}`) }}</span>
-                  <span class="terms__n">{{ term.note }}</span>
-                </li>
-              </ul>
-            </template>
-          </v-expansion-panel>
-          <v-expansion-panel :title="t('genero.termsRejected', { n: topic.rejectedTerms.length })">
-            <template #text>
-              <ul class="terms">
-                <li
-                  v-for="term in topic.rejectedTerms"
-                  :key="term.term"
-                >
-                  <code>{{ term.term }}</code>
-                  <span class="terms__n">{{ term.note }}</span>
-                </li>
-              </ul>
-            </template>
-          </v-expansion-panel>
-          <v-expansion-panel :title="t('genero.catalogTitle', { n: topic.catalogCodes.length })">
-            <template #text>
-              <ul class="terms">
-                <li
-                  v-for="c in topic.catalogCodes"
-                  :key="c.code"
-                >
-                  <code>{{ c.code }}</code>
-                  <span class="terms__n">{{ c.name }}</span>
-                </li>
-              </ul>
-            </template>
-          </v-expansion-panel>
-        </v-expansion-panels>
+        <CollapsePanel :title="t('genero.termsIncluded', { n: topic.terms.length })">
+          <ul class="terms">
+            <li
+              v-for="term in topic.terms"
+              :key="term.term"
+            >
+              <code>{{ term.term }}</code>
+              <span class="terms__s">{{ t(`genero.strength.${term.strength}`) }}</span>
+              <span class="terms__n">{{ term.note }}</span>
+            </li>
+          </ul>
+        </CollapsePanel>
+        <CollapsePanel :title="t('genero.termsRejected', { n: topic.rejectedTerms.length })">
+          <ul class="terms">
+            <li
+              v-for="term in topic.rejectedTerms"
+              :key="term.term"
+            >
+              <code>{{ term.term }}</code>
+              <span class="terms__n">{{ term.note }}</span>
+            </li>
+          </ul>
+        </CollapsePanel>
+        <CollapsePanel :title="t('genero.catalogTitle', { n: topic.catalogCodes.length })">
+          <ul class="terms">
+            <li
+              v-for="c in topic.catalogCodes"
+              :key="c.code"
+            >
+              <code>{{ c.code }}</code>
+              <span class="terms__n">{{ c.name }}</span>
+            </li>
+          </ul>
+        </CollapsePanel>
 
         <p class="source u-mono">
           {{ t('genero.sources') }}

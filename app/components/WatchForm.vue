@@ -414,11 +414,13 @@ async function save() {
     </div>
 
     <!-- Refinements -->
-    <details
+    <CollapsePanel
       class="wform__refine"
       data-tour="alert-refine"
+      size="sm"
+      plain
+      :title="t('alerts.refinements')"
     >
-      <summary>{{ t('alerts.refinements') }}</summary>
       <div class="wform__refinebody">
         <v-select
           v-model="form.procurementMethods"
@@ -451,7 +453,7 @@ async function save() {
           {{ t('alerts.valueHint') }}
         </p>
       </div>
-    </details>
+    </CollapsePanel>
 
     <v-switch
       v-model="form.active"
@@ -612,21 +614,13 @@ async function save() {
 .wform__refine {
   border: 1px dashed var(--rule);
   border-radius: var(--r-md);
-  padding: var(--s-3);
-}
-
-.wform__refine summary {
-  cursor: pointer;
-  font-size: var(--t-sm);
-  font-weight: 600;
-  color: var(--text-muted);
+  --collapse-inset: var(--s-3);
 }
 
 .wform__refinebody {
   display: flex;
   flex-direction: column;
   gap: var(--s-3);
-  margin-top: var(--s-3);
 }
 
 .wform__range {

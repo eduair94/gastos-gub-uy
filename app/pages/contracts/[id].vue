@@ -2333,11 +2333,10 @@ useSeo(() => ({
                on a short record and left the lateral column scrolling well
                past the last thing worth reading. One collapsed block, at the
                foot of the evidence it explains, closed by default. -->
-          <details class="techdetails block">
-            <summary class="techdetails__summary">
-              {{ t('contract.sections.technical') }}
-            </summary>
-
+          <CollapsePanel
+            class="block"
+            :title="t('contract.sections.technical')"
+          >
             <section
               v-if="showAmountDetail"
               class="panel block techdetails__block"
@@ -2499,7 +2498,7 @@ useSeo(() => ({
                 </dl>
               </div>
             </section>
-          </details>
+          </CollapsePanel>
         </div>
 
         <!-- ===== Aside ===== -->
@@ -2892,32 +2891,8 @@ useSeo(() => ({
 /* ---- Technical detail (collapsed) ----
    Amount breakdown, provenance and raw JSON — real, but not what a reader
    reaches for first. Each inner section keeps its own .panel card (same
-   look as every other section on the page); <details> only adds the
+   look as every other section on the page); <CollapsePanel> only adds the
    disclosure, closed by default. */
-.techdetails__summary {
-  margin-bottom: var(--s-4);
-  cursor: pointer;
-  list-style: none;
-  font-family: var(--font-mono);
-  font-size: var(--t-sm);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.techdetails__summary::-webkit-details-marker { display: none; }
-
-.techdetails__summary::before {
-  content: '▸';
-  display: inline-block;
-  width: 1em;
-  margin-right: var(--s-1);
-  transition: transform var(--dur) var(--ease);
-}
-
-.techdetails[open] .techdetails__summary::before { transform: rotate(90deg); }
-
 .techdetails__block + .techdetails__block { margin-top: var(--s-4); }
 
 .block__head {
