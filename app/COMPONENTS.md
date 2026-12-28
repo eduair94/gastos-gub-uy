@@ -216,6 +216,13 @@ peer chips.
 Required wrapper for every chart. It contains overflow locally and preserves
 responsive grid behavior.
 
+### SiteReviews
+
+What people say of the site on Trustpilot, or the invitation to be the first. The
+home mounts it only when `/api/site/reviews` has a page. Good and bad opinions show
+alike: never filter by stars and never mark them up as `aggregateRating`. The stars
+are not gold, because gold is money.
+
 ### ContactsDirectoryFilters
 
 The canonical contact-directory filter form. Both list and map routes pass the

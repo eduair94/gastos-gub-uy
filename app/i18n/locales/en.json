@@ -217,6 +217,19 @@
     "yes": "Yes",
     "no": "No"
   },
+  "siteReviews": {
+    "title": "What people say about the site",
+    "count": "{n} review on Trustpilot. | {n} reviews on Trustpilot.",
+    "score": "The score is {score} out of 5.",
+    "latest": "These are the latest, good and bad.",
+    "none": "Nobody has reviewed it yet on Trustpilot, an independent review site. Say how it went, good or bad.",
+    "write": "Write a review",
+    "all": "See all on Trustpilot",
+    "prev": "Previous reviews",
+    "next": "Next reviews",
+    "stars": "{n} out of 5 stars",
+    "nobody": "Anonymous"
+  },
   "home": {
     "eyebrow": "Uruguay's public procurement",
     "title": "Follow the money.",

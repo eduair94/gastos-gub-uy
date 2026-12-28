@@ -217,6 +217,19 @@
     "yes": "Sí",
     "no": "No"
   },
+  "siteReviews": {
+    "title": "Qué opinan del sitio",
+    "count": "{n} opinión en Trustpilot. | {n} opiniones en Trustpilot.",
+    "score": "El puntaje es {score} sobre 5.",
+    "latest": "Acá van las últimas, buenas y malas.",
+    "none": "Todavía nadie opinó en Trustpilot, un sitio de reseñas independiente. Contá cómo te fue, bien o mal.",
+    "write": "Dejar una opinión",
+    "all": "Ver todas en Trustpilot",
+    "prev": "Opiniones anteriores",
+    "next": "Opiniones siguientes",
+    "stars": "{n} de 5 estrellas",
+    "nobody": "Anónimo"
+  },
   "home": {
     "eyebrow": "Compras públicas del Uruguay",
     "title": "Seguí el dinero.",

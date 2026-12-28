@@ -59,6 +59,8 @@ const { data: sancionesRes } = await useFetch<any>('/api/analytics/sanciones', {
   query: { limit: 3, sortBy: 'fines' },
 })
 
+const { data: reviewsRes } = await useFetch<any>('/api/site/reviews')
+
 const metrics = computed(() => metricsRes.value?.data ?? null)
 const stats = computed(() => statsRes.value?.data ?? null)
 const latest = computed<ContractLike[]>(() => latestRes.value?.data?.contracts ?? [])
@@ -452,6 +454,11 @@ useSeo(() => ({
         </li>
       </ul>
     </section>
+
+    <SiteReviews
+      v-if="reviewsRes?.data"
+      :reviews="reviewsRes.data"
+    />
 
     <section class="u-container source">
       <p class="source__note">

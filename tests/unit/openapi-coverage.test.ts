@@ -24,6 +24,7 @@ const INTERNAL: Record<string, string> = {
   '/api/notifications': 'la bandeja de avisos de la web',
   '/api/og.png': 'la imagen que muestran las redes al compartir',
   '/api/push/vapid-key': 'la clave de los avisos del navegador',
+  '/api/site/reviews': 'las opiniones de Trustpilot que muestra la portada: no son datos del sitio',
   '/api/unsubscribe': 'enlace firmado de un correo',
 }
 /** Carpetas enteras: las fuentes del sitemap las lee el propio sitio. */
