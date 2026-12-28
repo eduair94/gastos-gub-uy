@@ -23,7 +23,8 @@ const JUNK_DOMAINS = new Set([
 
 export function normalizeEmail(raw: string): string | null {
   if (!raw) return null;
-  let e = raw.trim().toLowerCase().replace(/^mailto:/, "");
+  // «%20info@…» y «u003eventas@…» son un correo con un pedazo de código pegado adelante.
+  let e = raw.trim().toLowerCase().replace(/^mailto:/, "").replace(/^(?:%[0-9a-f]{2}|\\?u00[0-9a-f]{2})+/, "");
   e = e.replace(/[.,;:)>\]]+$/, "").replace(/^[(<\[]+/, "");
   if (!EMAIL_RE.test(e)) return null;
   return e;
@@ -88,11 +89,18 @@ export async function mxValid(domain: string): Promise<boolean | null> {
   return ok;
 }
 
+export const OFFICIAL = new Set<string>(["dei", "rupe", "impo", "manual"]);
+
+/** Entre dos copias del mismo correo gana la del registro oficial, y después la de más confianza. */
+export function emailRank(e: { source: string; confidence: number }): number {
+  return (OFFICIAL.has(e.source) ? 10 : 0) + e.confidence;
+}
+
 export async function mergeCandidates(
   cands: ContactCandidate[],
   mx: (domain: string) => Promise<boolean | null> = mxValid,
 ): Promise<IEmailEntry[]> {
-  // Normalize + drop junk, then dedupe keeping the highest-confidence source.
+  // Normalize + drop junk, then dedupe keeping the official or highest-confidence source.
   const best = new Map<string, ContactCandidate>();
   const knownValid = new Set<string>();
   for (const c of cands) {
@@ -100,8 +108,8 @@ export async function mergeCandidates(
     if (!email || isJunkEmail(email)) continue;
     if (c.knownValid) knownValid.add(email);
     const prev = best.get(email);
-    if (!prev || c.confidence > prev.confidence
-      || (c.confidence === prev.confidence && !prev.sourceUrl && c.sourceUrl)) {
+    if (!prev || emailRank(c) > emailRank(prev)
+      || (emailRank(c) === emailRank(prev) && !prev.sourceUrl && c.sourceUrl)) {
       best.set(email, { ...c, email });
     }
   }

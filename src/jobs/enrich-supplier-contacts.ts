@@ -3,13 +3,13 @@
 import { promises as dns } from "node:dns";
 import { connectToDatabase, disconnectFromDatabase, mongoose } from "../../shared/connection/database";
 import { isClaudeBusy } from "../../shared/ai/claude-agent-client";
-import { claudeOnlyFromEnv } from "../../shared/ai/structured";
+import { callGeminiOnly, claudeOnlyFromEnv } from "../../shared/ai/structured";
 import { SupplierContactModel } from "../../shared/models/supplier_contacts";
 import { disableCoreDumps } from "../../shared/utils/core-dumps";
 import { alertJobFailure } from "../services/job-alert";
 import { geoPoint } from "../../shared/utils/geo-point";
 import type { ContactResolver, ContactCandidate, ResolverResult } from "./enrich/types";
-import { existingEmailCandidates, mergeCandidates, pickPrimary, CONNECTIVITY_DNS_ERROR_CODES } from "./enrich/hygiene";
+import { existingEmailCandidates, mergeCandidates, OFFICIAL, pickPrimary, CONNECTIVITY_DNS_ERROR_CODES } from "./enrich/hygiene";
 import { deriveRubros } from "./enrich/rubros";
 import { createDeiResolver } from "./enrich/resolvers/dei";
 import { createRupeResolver } from "./enrich/resolvers/rupe";
@@ -23,7 +23,8 @@ import { createGeminiJudge } from "./enrich/match-judge";
 import { fetchHtml, search, searchGazette, findPlace, placeDetails } from "./enrich/backends";
 import { crawl4aiBaseUrl, crawl4aiToken, createCrawl4aiTransport } from "./enrich/crawl4ai";
 import { createGoogleSearch, googleSearchUrl } from "./enrich/google-search";
-import { identifyingWord } from "./enrich/ownership";
+import { identifyingWord, siteOf } from "./enrich/ownership";
+import { isRejectedSite } from "./enrich/rejected-sites";
 import { ConfirmationError, createWebsiteVerifier, createWebsiteJudge, isDirectoryUrl, websiteSourceRank } from "./enrich/website-verify";
 import {
   awardedReviewedTodayQuery,
@@ -55,9 +56,10 @@ const CRAWLER_RETRY_MS = 5 * 60_000;
 /** Tantas fallas seguidas del buscador o del juez son un servicio caído: el lote se corta. */
 const SEARCH_FAILURES = 10;
 const SEARCH_RETRY_MS = 60 * 60_000;
-/** Este job no termina nunca. Deja 400 de las 600 llamadas diarias de Claude para los demás y sigue con Gemini. */
-const CLAUDE_RESERVE = 400;
-/** Confirmar un sitio que aceptó Gemini usa la reserva común: son pocas llamadas, una cada trece fichas. */
+/**
+ * El primer filtro es siempre de Gemini. Claude sólo confirma lo aceptado, hasta la reserva común.
+ * El 28-12-2026 los dos pasos gastaron 450 de las 600 llamadas de Claude en hora y media.
+ */
 const CONFIRM_RESERVE = 150;
 
 async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
@@ -124,7 +126,6 @@ async function main() {
     }
   }
 
-  process.env.CLAUDE_AGENT_MIN_REMAINING = String(Math.max(CLAUDE_RESERVE, Number(process.env.CLAUDE_AGENT_MIN_REMAINING) || 0));
   await connectToDatabase();
   const db = mongoose.connection.db!;
 
@@ -173,7 +174,7 @@ async function main() {
       confirmWatch.report("confirmación de Claude", true);
       return answer;
     });
-    const judge = apiKey ? createWebsiteJudge({ apiKey, confirm }) : null;
+    const judge = apiKey ? createWebsiteJudge({ apiKey, call: callGeminiOnly, confirm }) : null;
     const verifyWebsite = judge ? createWebsiteVerifier({
       judge: async pairs => {
         try {
@@ -207,7 +208,7 @@ async function main() {
       if (requireGoogleMaps) throw new Error("GEMINI_API_KEY is required for Google Maps match verification");
       console.warn("⚠️ googleMaps requested but GEMINI_API_KEY is unset — skipping the match judge would accept false matches; resolver NOT registered.");
     } else {
-      resolvers.push(createGoogleMapsResolver({ findPlace, placeDetails, judge: createGeminiJudge({ apiKey }) }));
+      resolvers.push(createGoogleMapsResolver({ findPlace, placeDetails, judge: createGeminiJudge({ apiKey, call: callGeminiOnly }) }));
     }
   }
 
@@ -334,7 +335,9 @@ async function main() {
 
       const rut = digits(supplierId);
       const name = String(s.name ?? "");
-      const input = { supplierId, rut, name, website: null as string | null };
+      // El juez de sitios los necesita: distinguen a la empresa de otra con el mismo nombre.
+      const rubros = mapsOnly ? (existing?.rubros ?? []) : await deriveRubros(db, supplierId, 5).catch(() => existing?.rubros ?? []);
+      const input = { supplierId, rut, name, website: null as string | null, sells: rubros.map(r => r.label) };
 
       // Website reconciliation by PROVENANCE (see websiteSourceRank): a
       // previously-stored domain is reused as deep-crawl input AND a starting
@@ -409,6 +412,9 @@ async function main() {
             && (status === 429 || !Number.isFinite(status))) throw error;
           res = { emails: [] as ContactCandidate[] };
         }
+        // Google Maps también trae la ficha de la empresa parecida: su teléfono y su horario son tan ajenos como el sitio.
+        // Lo que declaró un registro oficial vale.
+        if (!OFFICIAL.has(res.websiteSource ?? "") && isRejectedSite(rut, siteOf(res.website))) continue;
         const method = enrichmentMethod(r.name);
         if (method && hasResolverEvidence(res)) enrichmentMethods.add(method);
         all.push(...res.emails);
@@ -444,7 +450,6 @@ async function main() {
 
       const emails = mapsOnly ? (existing?.emails ?? []) : await mergeCandidates(all);
       const primaryEmail = mapsOnly ? (existing?.primaryEmail ?? pickPrimary(emails, website)) : pickPrimary(emails, website);
-      const rubros = mapsOnly ? (existing?.rubros ?? []) : await deriveRubros(db, supplierId, 5).catch(() => []);
       const hasContact = emails.length > 0 || phones.size > 0 || !!website || !!phone || !!websitePhone || !!websiteAddress || !!contactFormUrl || socialLinks.size > 0;
       const status = hasContact ? "enriched" : "no_contact";
       // RUPE/DEI remain authoritative for the registered address. A verified

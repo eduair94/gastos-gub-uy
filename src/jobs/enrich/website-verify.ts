@@ -9,16 +9,18 @@
 // Same shape as the Google Maps verification (match-score prefilter → Gemini judge
 // on the ambiguous band, fails CLOSED), with two website-specific twists:
 //   - aggregators/socials/marketplaces are never a company's own site → hard-dropped;
-//   - a name token carried in a `.uy` domain is such a strong ownership signal that
-//     it is auto-accepted without spending a judge call. Everything else — foreign
-//     TLDs, generic .com, title-only matches — goes to the judge, because a name
-//     score alone cannot tell a company from its foreign namesake.
+//   - a name of two or more words carried whole in a `.uy` domain is such a strong
+//     ownership signal that it is auto-accepted without spending a judge call.
+//     Everything else — one-word names, foreign TLDs, generic .com, title-only
+//     matches — goes to the judge with what the supplier sells, because a name
+//     score alone cannot tell a company from its namesake.
 
 import type { SearchHit } from "./resolvers/web-search";
 import type { JudgeFn, MatchPair, MatchVerdict } from "./match-judge";
 import type { WebsiteSource } from "../../../shared/models/supplier_contacts";
 import { scoreMatch, contentTokens, normalizeCompanyName, LOW_SCORE } from "./match-score";
-import { isSharedPlatform, nameMatchesSite } from "./ownership";
+import { isSharedPlatform, nameMatchesSite, siteOf } from "./ownership";
+import { isRejectedSite } from "./rejected-sites";
 import { type GeminiSchema } from "../ai/gemini-client";
 import { callStructured } from "../../../shared/ai/structured";
 
@@ -160,11 +162,12 @@ export function scoreWebsiteCandidate(name: string, hit: SearchHit): number {
 /** Words that a company adds to or drops from its name in the domain without being another company. */
 const DOMAIN_FILLER = /^(?:uruguay|uy|sa|srl|sas|ltda)$/;
 
-/** True when the domain says the whole name and nothing else: «goodlife.com.uy» for GOODLIFE SAS. */
+/** True when the domain says a whole name of two or more words and nothing else: «arnaldocastro.com.uy». */
 function domainIsWholeName(name: string, label: string, identifies: (word: string) => boolean = () => true): boolean {
   const words = contentTokens(name).filter((t) => !DOMAIN_FILLER.test(t));
   // A name made only of common words is a surname or a trade: castro.com.uy is not every CASTRO HNOS.
-  if (!words.some(identifies) || !words.every((t) => label.includes(t))) return false;
+  // One word is a name that others share: scouts.org.uy is not SCOUT S.R.L. On 2026-12-28 four of the 13 wrong sites came in this way.
+  if (words.length < 2 || !words.some(identifies) || !words.every((t) => label.includes(t))) return false;
   const rest = words.sort((a, b) => b.length - a.length).reduce((left, t) => left.replace(t, ""), label);
   return rest.length <= 2 || DOMAIN_FILLER.test(rest);
 }
@@ -216,7 +219,7 @@ export interface WebsiteVerifierDeps {
   /** False for a word that many companies carry (see ownership.ts). Default: every word identifies. */
   identifies?: (word: string) => boolean;
 }
-export interface VerifyInput { name: string; rut: string }
+export interface VerifyInput { name: string; rut: string; sells?: string[] }
 
 /**
  * Returns the verified website URL, or null. Fails CLOSED: an unresolved/uncertain
@@ -228,7 +231,7 @@ export function createWebsiteVerifier(deps: WebsiteVerifierDeps) {
   const minConf = deps.minConf ?? MIN_CONFIDENCE;
   return async function verify(input: VerifyInput, hits: SearchHit[]): Promise<string | null> {
     const scored = hits
-      .filter((h) => /^https?:\/\//i.test(h.url) && !isDirectoryUrl(h.url) && !isAboutPage(input.name, h))
+      .filter((h) => /^https?:\/\//i.test(h.url) && !isDirectoryUrl(h.url) && !isAboutPage(input.name, h) && !isRejectedSite(input.rut, siteOf(h.url)))
       .map((h) => ({ h, score: scoreWebsiteCandidate(input.name, h) }))
       .filter((x) => x.score >= LOW_SCORE || namedElsewhere(input.name, x.h))
       .sort((a, b) => b.score - a.score);
@@ -247,6 +250,7 @@ export function createWebsiteVerifier(deps: WebsiteVerifierDeps) {
     const pairs = scored.map((x, i) => ({
       i,
       name: input.name,
+      ...(input.sells?.length ? { sells: input.sells.join("; ") } : {}),
       candidate: `${domainLabel(x.h.url)} (${hostOf(x.h.url)}${pathOf(x.h).slice(0, 80)}) — ${x.h.title}${x.h.snippet ? ` | ${x.h.snippet.replace(/\s+/g, " ").slice(0, 200)}` : ""}`,
     }));
     const verdicts = await deps.judge(pairs);
@@ -272,7 +276,13 @@ const WEBSITE_SYSTEM =
   "sigla en vez de la razon social, si el resumen o la sigla muestran que es la misma empresa. match=false si es un directorio, " +
   "listado o portal de datos comerciales/aduaneros (dnb, emis, veritradecorp, guias de empresas), una red " +
   "social, un marketplace, una noticia, un organismo distinto, o cualquier pagina de un TERCERO que solo " +
-  "menciona a la empresa. Ante la duda, match=false. Un veredicto por item, con su indice i.";
+  "menciona a la empresa. vende_al_estado dice que le vendio esa empresa al Estado y sirve solo para " +
+  "contradecir: muchas empresas comparten el nombre, y si la actividad del sitio no puede vender eso, es otra empresa y " +
+  "match=false aunque el nombre sea identico. Alcanza con que una parte sea razonable. Si dice 'sin datos', o el candidato " +
+  "no muestra su actividad, eso no es motivo de rechazo: decidi por el nombre. Un dominio con el nombre completo y " +
+  "distintivo, sin nada que lo contradiga, es match=true. El apellido de una persona en el dominio de una marca o de " +
+  "una empresa de otro pais no alcanza. Una empresa de otro pais vale solo si su actividad coincide con lo vendido. " +
+  "Ante la duda, match=false. Un veredicto por item, con su indice i.";
 
 const WEBSITE_SCHEMA: GeminiSchema = {
   type: "OBJECT",
@@ -317,7 +327,7 @@ export function createWebsiteJudge(deps: WebsiteJudgeDeps): JudgeFn {
 
   const ask = async (call: typeof callStructured, group: MatchPair[]) => {
     const verdicts = new Map<number, MatchVerdict>();
-    const prompt = group.map((p) => `${p.i}. razon_social="${p.name}" | candidato="${p.candidate}"`).join("\n");
+    const prompt = group.map((p) => `${p.i}. razon_social="${p.name}" | vende_al_estado="${p.sells ?? "sin datos"}" | candidato="${p.candidate}"`).join("\n");
     const res = await call<{ verdicts: MatchVerdict[] }>({
       apiKey: deps.apiKey, model, systemInstruction: WEBSITE_SYSTEM, prompt, schema: WEBSITE_SCHEMA, temperature: 0,
     });

@@ -8,6 +8,8 @@ function normalizeSiteUrl(raw: unknown): string | null {
   if (!raw) return null;
   const s = String(raw).trim();
   if (!s) return null;
+  // El registro trae «NULL» y «no» como sitio web: sin un punto no es un dominio.
+  if (!/^(?:https?:\/\/)?[^/?#\s]+\.[^/?#\s.]{2,}/i.test(s)) return null;
   return /^https?:\/\//i.test(s) ? s : `https://${s}`;
 }
 

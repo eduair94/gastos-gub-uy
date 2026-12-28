@@ -2,6 +2,7 @@ import { load } from "cheerio";
 import type { ISocialLink, SocialPlatform } from "../../../shared/models/supplier_contacts";
 import { cleanContactText } from "../../../shared/utils/contact-text";
 import { safeSocialLabel } from "../../../shared/utils/social-label";
+import { barePhone, isDate } from "./tidy";
 
 export interface WebsiteContactDetails {
   phone: string | null;
@@ -45,11 +46,9 @@ function cleanText(value: string): string {
   return value.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 }
 
-function cleanPhone(value: string): string {
-  return cleanText(value).replace(/^[\s:|,-]+|[\s:|,-]+$/g, "");
-}
 
 function isUruguayPhone(value: string): boolean {
+  if (isDate(value)) return false;
   const digits = value.replace(/\D/g, "");
   const local = digits.startsWith("598") ? digits.slice(3) : digits;
   return /^(?:0?9\d{7}|[24]\d{7})$/.test(local);
@@ -75,7 +74,7 @@ export function extractWebsiteContactDetails(html: string, pageUrl: string): Web
   const socialLinks = new Map<string, ISocialLink>();
   const phonesByDigits = new Map<string, string>();
   const rememberPhone = (raw: string): void => {
-    const value = cleanPhone(raw);
+    const value = barePhone(cleanText(raw));
     if (!value || !isUruguayPhone(value)) return;
     const key = value.replace(/\D/g, "") || value;
     if (!phonesByDigits.has(key)) phonesByDigits.set(key, value);

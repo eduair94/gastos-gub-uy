@@ -18,6 +18,8 @@ export interface MatchPair {
   candidate: string;
   expectedAddress?: string;
   address?: string;
+  /** What the supplier sold to the State. Only the website judge reads it. */
+  sells?: string;
 }
 export interface MatchVerdict { i: number; match: boolean; conf: number }
 export type JudgeFn = (pairs: MatchPair[]) => Promise<Map<number, MatchVerdict>>;

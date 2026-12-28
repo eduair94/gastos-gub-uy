@@ -154,14 +154,42 @@ async function main() {
     assert.equal(calls.length, 1);
     assert.equal(await verify({ name: "GRAFICA MONTEVIDEO SA", rut: "1" }, [hit("Montevideo", "https://montevideo.gub.uy/")]), null);
     assert.equal(calls.length, 2, "un dominio del Estado nunca se acepta sin juez");
-    assert.equal(await verify({ name: "SALHON S A", rut: "1" }, [hit("Salhon", "https://www.salhon.com.uy/contacto")]), "https://www.salhon.com.uy/");
+    assert.equal(await verify({ name: "ARNALDO CASTRO S A", rut: "1" }, [hit("Arnaldo Castro", "https://www.arnaldocastro.com.uy/contacto")]), "https://www.arnaldocastro.com.uy/");
     assert.equal(calls.length, 2, "el dominio que dice el nombre completo no gasta juez");
-    assert.equal(await verify({ name: "VALGO URUGUAY S.A.", rut: "1" }, [hit("Valgo", "https://valgo.uy/")]), "https://valgo.uy/");
-    assert.equal(calls.length, 2);
     assert.equal(await verify({ name: "ESTANCIA EL ROBLE S.R.L.", rut: "1" }, [hit("Roble", "https://roble.com.uy/")]), null);
     assert.equal(calls.length, 3, "una palabra del nombre no alcanza: decide el juez");
     assert.equal(await verify({ name: "BOOST SAS", rut: "1" }, [hit("Boost", "https://boostsports.com.uy/")]), null);
     assert.equal(calls.length, 4, "un dominio que dice otra cosa además del nombre: decide el juez");
+  }
+
+  // Un nombre de una sola palabra lo tienen varias empresas: decide el juez, con lo que vende el proveedor.
+  // Los cuatro se aceptaron sin juez y eran de otra empresa.
+  for (const [name, url, sells] of [
+    ["SCOUT S.R.L.", "https://scouts.org.uy/", "LIMPIEZA INTEGRAL DE LOCALES"],
+    ["HABITUE SOCIEDAD ANONIMA", "https://habitue.uy/", "SERVICIO DE ALMUERZO/CENA"],
+    ["SOLUTECH SOCIEDAD ANONIMA", "https://www.solutech.uy/", "IMPERMEABILIZACION DE AZOTEA"],
+    ["EMPATIA URUGUAY", "https://empatia.uy/", "SERVICIO DE CONSULTORIA"],
+  ] as const) {
+    const { fn, calls } = recordingJudge({ 0: { match: false, conf: 0.9 } });
+    assert.equal(await createWebsiteVerifier({ judge: fn })({ name, rut: "1", sells: [sells, "OTRA COSA"] }, [hit(name, url)]), null, name);
+    assert.equal(calls[0]![0]!.sells, `${sells}; OTRA COSA`);
+  }
+
+  // Los rubros llegan al texto que lee el modelo. Sin rubros lo dice.
+  {
+    let prompt = "";
+    const judge = createWebsiteJudge({ apiKey: "k", call: async (o: any) => { prompt = o.prompt; return { data: { verdicts: [{ i: 0, match: false, conf: 1 }, { i: 1, match: false, conf: 1 }] } } as any; } });
+    await judge([{ i: 0, name: "SCOUT", candidate: "x", sells: "LIMPIEZA" }, { i: 1, name: "OTRA", candidate: "y" }]);
+    assert.deepEqual(prompt.split("\n").map(l => l.match(/vende_al_estado="([^"]*)"/)?.[1]), ["LIMPIEZA", "sin datos"]);
+  }
+
+  // Un sitio que la revisión descartó no llega al juez. Para otro proveedor sí es candidato.
+  {
+    const { fn, calls } = recordingJudge({ 0: { match: true, conf: 0.9 } });
+    const site = (rut: string) => createWebsiteVerifier({ judge: fn })({ name: "SCOUT S.R.L.", rut }, [hit("Scouts", "https://www.scouts.org.uy/contacto")]);
+    assert.equal(await site("218063900012"), null);
+    assert.equal(calls.length, 0);
+    assert.equal(await site("210000000001"), "https://www.scouts.org.uy/");
   }
 
   // Un modelo que no responde no es un «no».

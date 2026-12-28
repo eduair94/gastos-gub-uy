@@ -53,6 +53,8 @@ export interface ResolverInput {
   rut: string;
   name: string;
   website?: string | null;
+  /** Lo que la empresa le vendió al Estado, por rubro. Vacío si nunca ganó una compra. */
+  sells?: string[];
   /** Best official/stored address known before external lookup (DEI/RUPE first). */
   knownAddress?: string | null;
   /** Best official/stored locality/department known before external lookup. */

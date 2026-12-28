@@ -14,7 +14,9 @@ export function registrableDomain(host: string): string {
 export function extractEmailsFromHtml(html: string, siteDomain: string, sourceUrl: string | null = null): ContactCandidate[] {
   const found = new Map<string, number>();
   const site = registrableDomain(siteDomain);
-  for (const m of html.matchAll(RAW_EMAIL_RE)) {
+  // Un dato dentro de un script trae «\u003econtacto@…»: sin esto el correo queda «u003econtacto@…».
+  const text = html.replace(/\\u00([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+  for (const m of text.matchAll(RAW_EMAIL_RE)) {
     const raw = m[0];
     if (IMG_SUFFIX.test(raw)) continue;
     const email = raw.toLowerCase();

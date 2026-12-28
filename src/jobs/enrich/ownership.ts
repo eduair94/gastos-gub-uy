@@ -10,10 +10,9 @@
  * no se parece al nombre de la empresa. Un dato de un registro oficial no pasa por esta prueba.
  */
 import type { IEmailEntry, IPhoneEntry, ISocialLink, ISupplierContact } from "../../../shared/models/supplier_contacts";
-import { domainOf, isJunkEmail, pickPrimary } from "./hygiene";
+import { domainOf, isJunkEmail, OFFICIAL, pickPrimary } from "./hygiene";
 import { contentTokens, normalizeCompanyName } from "./match-score";
-
-const OFFICIAL = new Set<string>(["dei", "rupe", "impo", "manual"]);
+import { isRejectedSite } from "./rejected-sites";
 
 /** Palabras que no identifican a nadie: están en miles de razones sociales. */
 const GENERIC = new Set((
@@ -250,9 +249,9 @@ export function splitContact(doc: ContactFields, sharing: ContactSharing, held: 
   const mapsSite = !!site && doc.websiteSource === "googleMaps";
   const badPhone = heldMaps.has(doc.mapsUrl) || (phones.some(p => p.source === "googleMaps" && sharing.isForeign(doc, `tel:${phoneKey(p.phone)}`, null))
     && !(mapsSite && nameMatchesSite(doc.name, site)));
-  // El registro industrial trae «null» y «no» como sitio web de 33 empresas: la ficha los enlazaba.
-  const badSite = !!site && (!site.includes(".") || (mapsSite && badPhone)
-    || (!OFFICIAL.has(doc.websiteSource ?? "") && (heldSites.has(site) || sharing.isForeign(doc, `web:${site}`, site))));
+  // El registro industrial trae «null» y «no tiene.» como sitio web de 33 empresas: la ficha los enlazaba.
+  const badSite = !!site && (!/^[^\s/]+\.[^\s/.]{2,}(?:\/|$)/.test(site) || (mapsSite && badPhone)
+    || (!OFFICIAL.has(doc.websiteSource ?? "") && (isRejectedSite(doc.rut, site) || heldSites.has(site) || sharing.isForeign(doc, `web:${site}`, site))));
   const badListing = (mapsSite && badSite) || badPhone;
   const fromBadSite = (source: string): boolean => badSite && (source === "website" || source === "webSearch");
 
@@ -270,7 +269,7 @@ export function splitContact(doc: ContactFields, sharing: ContactSharing, held: 
   const dropEmail = (e: IEmailEntry): boolean => isJunkEmail(e.email) || (!OFFICIAL.has(e.source) && (
     (badSite && siteOf(e.sourceUrl) === site) || fromHeldSite(e.sourceUrl)
     || (heldValues.has(emailKey(e)) && !onOwnSite(e.sourceUrl) && !onOwnSite(domainOf(e.email)))
-    || isFooterEmail(doc.name, emailKey(e)) || sharing.isForeign(doc, `mail:${emailKey(e)}`, domainOf(e.email))
+    || (isRejectedSite(doc.rut, domainOf(e.email)) && !onOwnSite(domainOf(e.email))) || isFooterEmail(doc.name, emailKey(e)) || sharing.isForeign(doc, `mail:${emailKey(e)}`, domainOf(e.email))
   ));
   // La plantilla de un sitio trae las redes de quien la vende: «instagram.com/wixstudio».
   const dropLink = (l: ISocialLink): boolean => (badSite && (!l.sourceUrl || siteOf(l.sourceUrl) === site)) || fromHeldSite(l.sourceUrl)

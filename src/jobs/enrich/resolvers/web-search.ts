@@ -1,6 +1,7 @@
 // src/jobs/enrich/resolvers/web-search.ts
 import type { ContactResolver, ResolverInput, ResolverResult, ContactCandidate } from "../types";
 import { isHiddenLink } from "../google-search";
+import { publishesAnotherRut } from "../published-rut";
 import { extractEmailsFromHtml } from "./website";
 
 export interface SearchHit {
@@ -20,7 +21,7 @@ export interface WebSearchDeps {
    * confirms over ALL hits (or null) — never the naive "first hit that loaded".
    * Absent → the legacy behaviour is kept for backward compatibility.
    */
-  verifyWebsite?: (input: { name: string; rut: string }, hits: SearchHit[]) => Promise<string | null>;
+  verifyWebsite?: (input: { name: string; rut: string; sells?: string[] }, hits: SearchHit[]) => Promise<string | null>;
 }
 
 const CAP = 0.5;
@@ -48,7 +49,7 @@ export function createWebSearchResolver(deps: WebSearchDeps): ContactResolver {
 
       // Si el juez falla, la búsqueda queda sin terminar: no es «no tiene sitio».
       let judgeFailed = false;
-      const verified = await deps.verifyWebsite({ name: input.name, rut: input.rut }, hits)
+      const verified = await deps.verifyWebsite({ name: input.name, rut: input.rut, ...(input.sells ? { sells: input.sells } : {}) }, hits)
         .catch(() => { judgeFailed = true; return null; });
       if (!verified) {
         // El sitio propio puede ser justo el enlace que Google escondió y no se resolvió.
@@ -56,19 +57,24 @@ export function createWebSearchResolver(deps: WebSearchDeps): ContactResolver {
         return { emails: [], website: null, ...(incomplete ? { searchBlocked: true } : {}) };
       }
       const own = readable.filter(h => hostOf(h.url) === hostOf(verified)).slice(0, MAX_PAGES);
+      // La portada se lee aunque no esté entre los resultados: es donde un sitio publica su RUT.
+      const front = own.some(h => h.url === verified) || NOT_EVIDENCE.test(hostOf(verified)) ? [] : [{ url: verified, title: "", snippet: "" }];
+      const { emails, pages } = await readEmails([...own, ...front], deps.fetchHtml);
+      if (publishesAnotherRut(pages, input.rut)) return { emails: [], website: null };
       // `websiteSource` lets the orchestrator rank a verified site above a stale, unverified seed.
-      return { emails: (await readEmails(own, deps.fetchHtml)).emails, website: verified, websiteSource: "webSearch" };
+      return { emails, website: verified, websiteSource: "webSearch" };
     },
   };
 }
 
 /** Lee los correos del resumen y de la página de cada resultado. */
-async function readEmails(hits: SearchHit[], fetchHtml: WebSearchDeps["fetchHtml"]): Promise<{ emails: ContactCandidate[]; firstLoaded: string | null }> {
+async function readEmails(hits: SearchHit[], fetchHtml: WebSearchDeps["fetchHtml"]): Promise<{ emails: ContactCandidate[]; firstLoaded: string | null; pages: string[] }> {
   const best = new Map<string, ContactCandidate>();
   let firstLoaded: string | null = null;
+  const pages: string[] = [];
   for (const hit of hits) {
     const html = await fetchHtml(hit.url).catch(() => null);
-    if (html) firstLoaded ??= hit.url;
+    if (html) { firstLoaded ??= hit.url; pages.push(html); }
     for (const c of [hit.snippet, html ?? ""].flatMap(text => extractEmailsFromHtml(text, hostOf(hit.url), hit.url))) {
       const candidate: ContactCandidate = {
         email: c.email, source: "webSearch", confidence: Math.min(c.confidence, CAP), sourceUrl: c.sourceUrl ?? null,
@@ -76,7 +82,7 @@ async function readEmails(hits: SearchHit[], fetchHtml: WebSearchDeps["fetchHtml
       if (candidate.confidence > (best.get(c.email)?.confidence ?? -1)) best.set(c.email, candidate);
     }
   }
-  return { emails: [...best.values()], firstLoaded };
+  return { emails: [...best.values()], firstLoaded, pages };
 }
 
 function hostOf(url: string): string {

@@ -60,17 +60,11 @@ function rotatorFor(apiKey: string, model: string): ProviderRotator {
 export async function callStructured<T>(options: GeminiCallOptions): Promise<StructuredResult<T>> {
   // El agente de 104 recibe texto, no binarios. Un PDF escaneado va derecho a
   // Gemini: es el único proveedor de la escalera que lee `inlineData`.
-  if (options.inlineData?.length) {
-    const result = await callGeminiStructured<T>(options);
-    return { ...result, modelUsed: options.model };
-  }
+  if (options.inlineData?.length) return callGeminiOnly<T>(options);
 
   expireBench();
   const rotator = rotatorFor(options.apiKey, options.model);
-  if (!rotator.available) {
-    const result = await callGeminiStructured<T>(options);
-    return { ...result, modelUsed: options.model };
-  }
+  if (!rotator.available) return callGeminiOnly<T>(options);
 
   const result = await rotator.generateStructured<T>({
     systemInstruction: options.systemInstruction,
@@ -102,6 +96,11 @@ export function claudeOnlyFromEnv(minRemaining: number): typeof callStructured |
     });
     return { data, usage, modelUsed: `claude:${model}` };
   };
+}
+
+/** Sólo Gemini, sin escalera: para el primer filtro de un job masivo, que si no gasta la cuota diaria de Claude. */
+export async function callGeminiOnly<T>(options: GeminiCallOptions): Promise<StructuredResult<T>> {
+  return { ...await callGeminiStructured<T>(options), modelUsed: options.model };
 }
 
 /** Modelos bancados en lo que va del proceso. Para diagnóstico y tests. */
