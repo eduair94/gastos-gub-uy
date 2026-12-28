@@ -96,8 +96,19 @@ export function isProductionHost(platform: string): boolean {
   return platform !== 'win32'
 }
 
+/**
+ * El visitante cerró la conexión mientras el servidor leía el cuerpo de su pedido (GASTOS-GUB-W).
+ * Node lanza `aborted` con el código `ECONNRESET`. Una respuesta ajena que se corta lanza lo
+ * mismo: `requestComplete` las separa, porque ahí el pedido del visitante llegó entero.
+ */
+function isClientDisconnect(error: unknown, requestComplete: boolean): boolean {
+  const { message, code } = (rootError(error) ?? {}) as { message?: unknown, code?: unknown }
+  return !requestComplete && message === 'aborted' && code === 'ECONNRESET'
+}
+
 /** Decide si Nitro reporta un error: sólo las fallas propias, no los rechazos. */
-export function shouldReportServerError(error: unknown): boolean {
+export function shouldReportServerError(error: unknown, requestComplete = true): boolean {
+  if (isClientDisconnect(error, requestComplete)) return false
   const status = errorStatus(error)
   if (status !== undefined && status < 500) return false
   const message = (error as { message?: unknown } | null | undefined)?.message

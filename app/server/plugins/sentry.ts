@@ -61,7 +61,7 @@ export default defineNitroPlugin((nitroApp) => {
   client.init()
 
   nitroApp.hooks.hook('error', (error, { event }) => {
-    if (!shouldReportServerError(error)) return
+    if (!shouldReportServerError(error, event?.node?.req?.complete ?? true)) return
     captureException(rootError(error), {
       tags: {
         runtime: 'nitro',

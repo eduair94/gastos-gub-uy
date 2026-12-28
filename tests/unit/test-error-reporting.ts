@@ -73,6 +73,13 @@ check('Nitro reporta fallas y calla los rechazos', () => {
   assert.equal(shouldReportServerError(http(503, 'Database connection not ready')), true)
   assert.equal(shouldReportServerError(http(503, 'Another export is already running; retry shortly')), false)
   assert.equal(shouldReportServerError(new Error('sin código')), true)
+  // GASTOS-GUB-W: el visitante cerró la página mientras subía el pedido. Otro corte sí se reporta.
+  const reset = (message: string) => Object.assign(new Error(message), { code: 'ECONNRESET' })
+  assert.equal(shouldReportServerError(reset('aborted'), false), false)
+  assert.equal(shouldReportServerError(http(500, 'envuelto', reset('aborted')), false), false)
+  assert.equal(shouldReportServerError(reset('aborted'), true), true, 'el pedido llegó entero: se cortó otro servidor')
+  assert.equal(shouldReportServerError(reset('read ECONNRESET'), false), true)
+  assert.equal(shouldReportServerError(new Error('aborted'), false), true)
 })
 
 check('el navegador calla la red, los chunks viejos y lo que ya vio Nitro', () => {
