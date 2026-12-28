@@ -34,10 +34,9 @@ const request = computed(() => buildInfoRequest(props.purchase, topics.value))
 const sendUrl = computed(() => infoRequestUrl(props.buyerId, request.value))
 const fullText = computed(() => `${request.value.title}\n\n${request.value.body}`)
 
-function toggle() {
-  open.value = !open.value
-  if (open.value) track('info_request_open')
-}
+watch(open, (value) => {
+  if (value) track('info_request_open')
+})
 </script>
 
 <template>
@@ -70,95 +69,84 @@ function toggle() {
       <p class="ir__p">
         {{ t('infoRequest.dek') }}
       </p>
-      <button
-        type="button"
-        class="ir__btn"
-        :aria-expanded="open"
-        aria-controls="info-request"
-        @click="toggle"
+      <CollapsePanel
+        v-model:open="open"
+        lazy
+        :title="t('infoRequest.open')"
       >
-        <v-icon size="18">
-          {{ open ? 'mdi-chevron-up' : 'mdi-file-document-outline' }}
-        </v-icon>
-        {{ open ? t('infoRequest.close') : t('infoRequest.open') }}
-      </button>
+        <div class="ir">
+          <fieldset class="ir__topics">
+            <legend>{{ t('infoRequest.topicsLabel') }}</legend>
+            <label
+              v-for="k in INFO_REQUEST_TOPIC_KEYS"
+              :key="k"
+              class="ir__topic"
+            >
+              <input
+                v-model="topics"
+                type="checkbox"
+                :value="k"
+              >
+              {{ t(`infoRequest.topic.${k}`) }}
+            </label>
+          </fieldset>
 
-      <div
-        v-if="open"
-        id="info-request"
-        class="ir"
-      >
-        <fieldset class="ir__topics">
-          <legend>{{ t('infoRequest.topicsLabel') }}</legend>
-          <label
-            v-for="k in INFO_REQUEST_TOPIC_KEYS"
-            :key="k"
-            class="ir__topic"
+          <p
+            v-if="!topics.length"
+            class="ir__p"
+            role="status"
           >
-            <input
-              v-model="topics"
-              type="checkbox"
-              :value="k"
-            >
-            {{ t(`infoRequest.topic.${k}`) }}
-          </label>
-        </fieldset>
-
-        <p
-          v-if="!topics.length"
-          class="ir__p"
-          role="status"
-        >
-          {{ t('infoRequest.pickOne') }}
-        </p>
-        <template v-else>
-          <label
-            class="ir__label"
-            for="info-request-text"
-          >{{ t('infoRequest.textLabel') }}</label>
-          <textarea
-            id="info-request-text"
-            class="ir__text"
-            readonly
-            rows="12"
-            lang="es"
-            :value="fullText"
-          />
-
-          <div class="ir__actions">
-            <a
-              v-if="sendUrl"
-              :href="sendUrl"
-              target="_blank"
-              rel="noopener external"
-              class="ir__btn ir__btn--primary u-cta"
-              @click="track('info_request_send')"
-            >
-              <v-icon size="18">mdi-open-in-new</v-icon>
-              {{ t('infoRequest.send') }}
-            </a>
-            <CopyButton
+            {{ t('infoRequest.pickOne') }}
+          </p>
+          <template v-else>
+            <label
+              class="ir__label"
+              for="info-request-text"
+            >{{ t('infoRequest.textLabel') }}</label>
+            <textarea
+              id="info-request-text"
+              class="ir__text"
+              readonly
+              rows="12"
+              lang="es"
               :value="fullText"
-              :label="t('infoRequest.copy')"
-              field="info_request"
-              show-label
-              class="ir__copy"
             />
-          </div>
-          <ul class="ir__notes">
-            <li>{{ sendUrl ? t('infoRequest.noteSend') : t('infoRequest.noteNoPage') }}</li>
-            <li>{{ t('infoRequest.noteIdentity') }}</li>
-            <li>{{ t('infoRequest.noteDeadline') }}</li>
-            <li>
+
+            <div class="ir__actions">
               <a
-                href="https://www.gub.uy/unidad-acceso-informacion-publica/como-solicitar-informacion-publica"
+                v-if="sendUrl"
+                :href="sendUrl"
                 target="_blank"
                 rel="noopener external"
-              >{{ t('infoRequest.official') }}</a>
-            </li>
-          </ul>
-        </template>
-      </div>
+                class="ir__btn ir__btn--primary u-cta"
+                @click="track('info_request_send')"
+              >
+                <v-icon size="18">mdi-open-in-new</v-icon>
+                {{ t('infoRequest.send') }}
+              </a>
+              <CopyButton
+                :value="fullText"
+                :label="t('infoRequest.copy')"
+                field="info_request"
+                show-label
+                class="ir__copy"
+              />
+            </div>
+            <ul class="ir__notes">
+              <li>{{ sendUrl ? t('infoRequest.noteSend') : t('infoRequest.noteNoPage') }}</li>
+              <li>{{ t('infoRequest.noteIdentity') }}</li>
+              <li>{{ t('infoRequest.noteDeadline') }}</li>
+              <li>
+                <a
+                  href="https://www.gub.uy/unidad-acceso-informacion-publica/como-solicitar-informacion-publica"
+                  target="_blank"
+                  rel="noopener external"
+                >{{ t('infoRequest.official') }}</a>
+              </li>
+            </ul>
+          </template>
+        </div>
+      </CollapsePanel>
     </div>
   </section>
 </template>
@@ -180,7 +168,7 @@ function toggle() {
 .ir__site p { margin: 0; }
 .ir__site a { color: var(--celeste-deep); }
 
-.ir { display: grid; gap: var(--s-3); margin-top: var(--s-4); min-width: 0; }
+.ir { display: grid; gap: var(--s-3); min-width: 0; }
 
 .ir__topics { display: grid; gap: var(--s-1); margin: 0; padding: 0; border: 0; }
 .ir__topics legend,

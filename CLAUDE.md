@@ -141,7 +141,7 @@ STE100 removes the padding around the voice, not the voice.
 - **Optional TS props** are written `?: T | undefined` (root tsconfig sets `exactOptionalPropertyTypes`).
 - **UI:** gold = money, one logarithmic magnitude scale site-wide, es/en via i18n.
   [app/DESIGN.md](app/DESIGN.md) holds the full contract and is binding. Mobile layout is part of that
-  contract. `npm run check:layout` enforces the eight rules that have shipped broken (see below).
+  contract. `npm run check:layout` enforces the nine rules that have shipped broken (see below).
 - **Filled buttons** use the global `.u-cta` class (`--cta-fill` + `--cta-fg`). Never pair
   `--celeste-deep` with `#fff`: the fill turns light in the dark theme and the label disappears.
 - **File references in Markdown** use relative links so they stay clickable.
@@ -173,9 +173,11 @@ STE100 removes the padding around the voice, not the voice.
      light in the dark theme. Use `.u-cta`, or `--alerta` + `--alerta-fg`. Shipped on `/apoyar`.
   6. `outline: none` with no `:focus-visible` rule. The keyboard reader loses their place.
   7. A literal vertical padding or margin over 64px, or a `min-height` of 50vh or more.
+  8. `grid-template-columns: 1fr` does not shrink below its content. Use `minmax(0, 1fr)`.
+  9. A `<details>` or a `<v-expansion-panel>` in a page. Use `<CollapsePanel>`: Vuetify, always animated.
 
   `npm run check:layout` ([scripts/check-layout-guards.mjs](scripts/check-layout-guards.mjs)) fails on
-  all seven. It runs in `app`'s `prebuild`, so a regression fails the deploy build. It is a text scan.
+  all nine. It runs in `app`'s `prebuild`, so a regression fails the deploy build. It is a text scan.
   For anything subtler use the 360px check in [Verifying work](#verifying-work-in-a-test-less-repo).
 - **No `npm test` framework.** List `tests/` to discover the standalone `tsx` scripts.
 - **Las fichas de caso vienen de DOS fuentes.** Las curadas están en

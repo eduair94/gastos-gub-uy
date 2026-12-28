@@ -386,11 +386,11 @@ onMounted(() => {
 <style scoped>
 /* Align the feedback zone with the rest of the anomaly card: the same s-5 inset
    as `.flags__link` / `.aidet` (this block sits OUTSIDE the padded NuxtLink, so
-   it needs its own inset) and a dashed top rule echoing `.aidet`, so it reads as
+   it needs its own inset) and the same top rule as `.aidet`, so it reads as
    the card's closing zone with real breathing room above and below. */
 .fb {
   padding: var(--s-4) var(--s-5) var(--s-5);
-  border-top: 1px dashed var(--rule);
+  border-top: 1px solid var(--rule);
 }
 
 /* Base pill spacing/shape comes from the global .chip primitive (main.scss).

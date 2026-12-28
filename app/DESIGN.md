@@ -323,6 +323,7 @@ selection never feels lost.
 - Make markers opaque, high-contrast and keyboard-reachable where supported.
 - Use one click to open the complete supplier record.
 - Build every collapsible with `<CollapsePanel>`. It is Vuetify and it is animated.
+  The two exceptions are a `v-list-group` inside a menu and a “show more” that lengthens a list.
 - Give a list number the size and the baseline of its title. Align the text below with the title.
 - Respect focus visibility and `prefers-reduced-motion`.
 - Verify public pages at 360px and desktop widths, and confirm

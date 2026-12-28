@@ -1256,6 +1256,9 @@ useSeo(() => ({
   font-size: var(--t-sm);
 }
 
+/* `.flags` clips its children: the focus ring goes inside. */
+.aidet :deep(.collapse__head:focus-visible) { outline-offset: -2px; }
+
 .aidet__b {
   display: flex;
   flex-direction: column;
