@@ -3177,6 +3177,13 @@
     },
     "note": "Datos de contacto oficiales publicados por los organismos en comprasestatales.gub.uy."
   },
+  "seatSim": {
+    "eyebrow": "Proyecto de terceros",
+    "title": "Armá tu Parlamento: de los votos a las bancas",
+    "body": "Este simulador parte de una encuesta o de la elección de 2024. Movés los votos de cada partido y ves cómo quedarían los 99 diputados y los 30 senadores.",
+    "credit": "Lo creó Rodrigo Valdez Pagliari para su sitio Voto cantado. No es nuestro. Es un cálculo con las reglas uruguayas de reparto, no un pronóstico.",
+    "cta": "Abrir el simulador en voto-cantado.com"
+  },
   "parl": {
     "eyebrow": "Parlamento",
     "title": "Qué se dijo en el Parlamento",

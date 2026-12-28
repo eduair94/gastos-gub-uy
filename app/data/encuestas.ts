@@ -805,6 +805,76 @@ export const EXCLUSIONS: Exclusion[] = [
 ]
 
 /* ------------------------------------------------------------------ */
+/* Voto por partido, a tres años de la elección                        */
+/* ------------------------------------------------------------------ */
+
+export interface VotePoll {
+  key: string
+  house: L
+  source: string
+  /** Campo, casos y margen, en una línea. */
+  note: L
+  result: L
+  /** Lo que esa medición no permite afirmar. */
+  limit: L
+}
+
+/** Leídas en su fuente el 28/12/2026. No comparten tabla: ni la pregunta ni la muestra son iguales. */
+export const VOTE_POLLS: VotePoll[] = [
+  {
+    key: 'opcion-2026-11',
+    house: { es: 'Opción, vía El Observador', en: 'Opción, via El Observador' },
+    source: 'https://www.elobservador.com.uy/nacional/partido-nacional-supera-al-frente-amplio-preferencias-partidarias-segun-la-ultima-encuesta-opcion-n6065353',
+    note: {
+      es: 'Campo del 1 al 7 de octubre y del 2 al 5 de noviembre de 2026. 803 casos. Margen ±3,5%.',
+      en: 'Fielded 1 to 7 October and 2 to 5 November 2026. 803 cases. Margin ±3.5%.',
+    },
+    result: {
+      es: 'Partido Nacional 35%, Frente Amplio 29%, Partido Colorado 6%, Identidad Soberana 3%. Cabildo Abierto, Partido Independiente y otros tienen 2% cada uno. Un 14% no eligió ninguna opción y un 8% no contestó.',
+      en: 'Partido Nacional 35%, Frente Amplio 29%, Partido Colorado 6%, Identidad Soberana 3%. Cabildo Abierto, Partido Independiente and others have 2% each. 14% chose no option and 8% did not answer.',
+    },
+    limit: {
+      es: 'La casa aclara que esta pregunta no equivale a una estimación integral de la intención de voto: faltan los candidatos.',
+      en: 'The firm states that this question is not a full estimate of voting intention: the candidates are missing.',
+    },
+  },
+  {
+    key: 'equipos-2026-s2',
+    house: { es: 'Equipos', en: 'Equipos' },
+    source: 'https://equipos.com.uy/noticias/Simpatia-politica-al-terminar-2026--PN-30-,-FA-28-,-PC-7-,-PI-2-/700',
+    note: {
+      es: 'Promedio de agosto, octubre y noviembre de 2026. 2.027 casos cara a cara. Margen ±2,2%.',
+      en: 'Average of August, October and November 2026. 2,027 face-to-face cases. Margin ±2.2%.',
+    },
+    result: {
+      es: 'Partido Nacional 30%, Frente Amplio 28%, Partido Colorado 7%, Partido Independiente 2%, Identidad Soberana 1%. Un 2% responde «Coalición Republicana». Un 8% votaría en blanco o anulado y un 22% está indeciso.',
+      en: 'Partido Nacional 30%, Frente Amplio 28%, Partido Colorado 7%, Partido Independiente 2%, Identidad Soberana 1%. 2% answer "Coalición Republicana". 8% would cast a blank or spoiled ballot and 22% are undecided.',
+    },
+    limit: {
+      es: 'La diferencia entre los dos primeros está dentro del margen de error. Equipos publica las fechas exactas sólo de la última medición: del 19 de noviembre al 10 de diciembre.',
+      en: 'The gap between the first two is within the margin of error. Equipos publishes exact dates only for the last survey: 19 November to 10 December.',
+    },
+  },
+  {
+    key: 'observador-udelar-2026-11',
+    house: { es: 'El Observador y Udelar', en: 'El Observador and Udelar' },
+    source: 'https://www.elobservador.com.uy/nacional/uno-cada-cuatro-uruguayos-se-arrepiente-su-voto-2024-resultados-partidos-y-mas-esta-encuesta-n6066093',
+    note: {
+      es: 'Campo del 16 al 26 de noviembre de 2026. 3.739 voluntarios.',
+      en: 'Fielded 16 to 26 November 2026. 3,739 volunteers.',
+    },
+    result: {
+      es: 'Pregunta qué haría cada uno si se repitiera la elección de 2024. El Frente Amplio y el Partido Nacional empatan, con más de un tercio cada uno. El Partido Colorado tiene uno de cada diez votos.',
+      en: 'It asks what each person would do if the 2024 election were held again. Frente Amplio and Partido Nacional tie, with over a third each. Partido Colorado gets one vote in ten.',
+    },
+    limit: {
+      es: 'Contestó quien quiso, no una muestra al azar. Por eso no tiene un margen de error comparable con el de las otras dos.',
+      en: 'Whoever wanted to answer did so; it is not a random sample. It therefore has no margin of error comparable to the other two.',
+    },
+  },
+]
+
+/* ------------------------------------------------------------------ */
 /* Fuentes                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -869,8 +939,8 @@ const CONTENT = {
       pollsSub: 'de marzo de 2025 a agosto de 2026',
       spread: 'desaprobación al presidente en la misma ventana',
       spreadSub: 'cinco mediciones con campo entre el 22 de mayo y el 11 de agosto de 2026',
-      vote: 'mediciones de intención de voto en 2026',
-      voteSub: 'ninguna de las casas publicó una',
+      vote: 'mediciones de voto por partido de fines de 2026',
+      voteSub: 'Opción, Equipos, y El Observador con la Udelar',
     },
     revisedOn: 'Última revisión',
     ownCalc: 'Cálculo nuestro sobre cifras publicadas por terceros. Ninguna encuestadora publica este rango.',
@@ -944,7 +1014,7 @@ const CONTENT = {
     limits: [
       {
         t: 'No mide en quién se va a votar.',
-        d: 'Aprobar la gestión de un presidente y votar a su partido son dos preguntas distintas y dan resultados distintos. Ninguna de las mediciones de esta página pregunta por intención de voto.',
+        d: 'Aprobar la gestión de un presidente y votar a su partido son dos preguntas distintas y dan resultados distintos. Las mediciones de gestión de esta página no preguntan por intención de voto. Las que sí preguntan están en su propia sección.',
       },
       {
         t: 'No mide si un gobierno gobierna bien.',
@@ -1031,15 +1101,13 @@ const CONTENT = {
     expTitle: 'Evaluación contra expectativas',
     expDek: 'Factum, campo del 6 al 20 de junio de 2026, 900 casos, publicado el 24 de julio.',
 
-    voteTag: 'Módulo vacío',
+    voteTag: 'A tres años de la elección',
     voteTitle: 'Intención de voto',
     vote: [
-      'Este módulo está vacío a propósito. En 2026 ninguna de las encuestadoras que seguimos publicó una medición nacional de intención de voto.',
-      'Todo lo que devuelven los buscadores con cifras de intención de voto es del ciclo electoral de 2024. Un caso concreto y verificable: un artículo fechado el 14 de agosto de 2026 republica una medición de Nómade con datos del 8 de agosto de 2024. La fecha de publicación engaña; la del dato, no.',
-      'Otro caso, este de una búsqueda automatizada: un resumidor devolvió un supuesto tercer bimestre de 2026 de intención de voto departamental en Montevideo citando páginas de Factum que en realidad son de 2025. Ese dato no existe.',
-      'Cuando alguna casa publique una medición de 2026 con ficha, va acá. Mientras tanto, esta sección muestra menos y no rellena.',
+      'En agosto de 2026 esta sección estaba vacía. Hoy hay tres mediciones de fines de 2026. Van por separado, porque cada una pregunta a gente distinta y de una manera distinta.',
+      'Ninguna es un pronóstico. La elección es en 2029 y todavía no hay candidatos.',
     ],
-    voteEmpty: 'Sin mediciones publicadas en 2026',
+    voteWarn: 'Mirá la fecha del dato, no la de la nota. Un artículo del 14 de agosto de 2026 republica una medición de Nómade con datos del 8 de agosto de 2024.',
 
     critTag: 'Criterio',
     critTitle: 'Cómo elegimos qué mostrar, y qué dejamos afuera',
@@ -1124,8 +1192,8 @@ const CONTENT = {
       pollsSub: 'from March 2025 to August 2026',
       spread: 'presidential disapproval in the same window',
       spreadSub: 'five surveys fielded between 22 May and 11 August 2026',
-      vote: 'voting-intention surveys in 2026',
-      voteSub: 'not one firm published any',
+      vote: 'party-vote surveys from late 2026',
+      voteSub: 'Opción, Equipos, and El Observador with Udelar',
     },
     revisedOn: 'Last reviewed',
     ownCalc: 'Our calculation over figures published by third parties. No polling firm publishes this range.',
@@ -1199,7 +1267,7 @@ const CONTENT = {
     limits: [
       {
         t: 'It does not measure how people will vote.',
-        d: 'Approving of a president\'s performance and voting for their party are two different questions and give different results. None of the surveys on this page asks about voting intention.',
+        d: 'Approving of a president\'s performance and voting for their party are two different questions and give different results. The approval surveys on this page do not ask about voting intention. The ones that do have their own section.',
       },
       {
         t: 'It does not measure whether a government governs well.',
@@ -1286,15 +1354,13 @@ const CONTENT = {
     expTitle: 'Performance against expectations',
     expDek: 'Factum, fielded 6 to 20 June 2026, 900 cases, published on 24 July.',
 
-    voteTag: 'Empty module',
+    voteTag: 'Three years before the election',
     voteTitle: 'Voting intention',
     vote: [
-      'This module is empty on purpose. In 2026 none of the firms we follow published a national voting-intention survey.',
-      'Everything search engines return with voting-intention figures belongs to the 2024 election cycle. One concrete, checkable case: an article dated 14 August 2026 republishes a Nómade survey with data from 8 August 2024. The publication date deceives; the data date does not.',
-      'Another case, this one from an automated search: a summariser returned a supposed third two-month period of 2026 for departmental voting intention in Montevideo, citing Factum pages that are in fact from 2025. That figure does not exist.',
-      'When some firm publishes a 2026 survey with a technical note, it goes here. In the meantime this section shows less rather than filling the space.',
+      'In August 2026 this section was empty. Today there are three surveys from late 2026. They are shown separately, because each one asks different people in a different way.',
+      'None of them is a forecast. The election is in 2029 and there are no candidates yet.',
     ],
-    voteEmpty: 'No surveys published in 2026',
+    voteWarn: 'Check the date of the data, not the date of the article. A piece dated 14 August 2026 republishes a Nómade survey with data from 8 August 2024.',
 
     critTag: 'Criteria',
     critTitle: 'How we choose what to show, and what we leave out',

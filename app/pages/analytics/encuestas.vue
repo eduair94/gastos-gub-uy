@@ -30,6 +30,7 @@ import {
   POLL_SOURCES,
   REVISED_ON,
   UNIVERSES,
+  VOTE_POLLS,
   WEIGHTS,
   WINDOW_KEYS,
   balance,
@@ -122,7 +123,7 @@ const heroTiles = computed(() => [
   { value: String(houseCount), label: c.value.tiles.houses, sub: c.value.tiles.housesSub },
   { value: String(POLLS.length), label: c.value.tiles.polls, sub: c.value.tiles.pollsSub },
   { value: `${spread.min}% – ${spread.max}%`, label: c.value.tiles.spread, sub: c.value.tiles.spreadSub },
-  { value: '0', label: c.value.tiles.vote, sub: c.value.tiles.voteSub },
+  { value: String(VOTE_POLLS.length), label: c.value.tiles.vote, sub: c.value.tiles.voteSub },
 ])
 
 /* ------------------------------------------------------------------ */
@@ -328,6 +329,17 @@ const orsiImage = computed(() =>
     when: lx(r.when),
     pro: r.pro,
     anti: typeof r.anti === 'number' ? `${r.anti}` : lx(r.anti),
+  })),
+)
+
+const votePolls = computed(() =>
+  VOTE_POLLS.map(p => ({
+    key: p.key,
+    source: p.source,
+    house: lx(p.house),
+    note: lx(p.note),
+    result: lx(p.result),
+    limit: lx(p.limit),
   })),
 )
 
@@ -817,25 +829,51 @@ const sourceGroups = computed(() =>
       </section>
     </InvSection>
 
-    <!-- Intención de voto: el módulo vacío es el hallazgo -->
+    <!-- Intención de voto: cada medición con su límite al lado, y nunca en una misma tabla -->
     <InvSection
       alt
       :eyebrow="c.voteTag"
       :title="c.voteTitle"
     >
-      <StatePanel
-        :title="c.voteEmpty"
-        :body="c.vote[0]"
-        level="p"
-      />
       <div class="inv-prose">
         <p
-          v-for="(p, i) in c.vote.slice(1)"
+          v-for="(p, i) in c.vote"
           :key="i"
         >
           {{ p }}
         </p>
       </div>
+
+      <div class="en-grid">
+        <section
+          v-for="p in votePolls"
+          :key="p.key"
+          class="en-card"
+        >
+          <h3 class="en-card__h">
+            <a
+              :href="p.source"
+              target="_blank"
+              rel="noopener noreferrer"
+            >{{ p.house }}</a>
+          </h3>
+          <p class="en-card__meta">
+            {{ p.note }}
+          </p>
+          <p class="en-card__body">
+            {{ p.result }}
+          </p>
+          <p class="en-card__meta">
+            {{ p.limit }}
+          </p>
+        </section>
+      </div>
+
+      <p class="inv-note">
+        {{ c.voteWarn }}
+      </p>
+
+      <SeatSimulatorCard />
     </InvSection>
 
     <!-- Criterio y exclusiones -->

@@ -20,6 +20,7 @@ import {
   ORSI_IMAGE,
   POLLS,
   UNIVERSES,
+  VOTE_POLLS,
   WEIGHTS,
   WINDOW_KEYS,
   balance,
@@ -62,6 +63,15 @@ check('las claves son únicas', () => {
 
 check('cada fila enlaza a una fuente', () => {
   for (const p of POLLS) assert.match(p.source, /^https:\/\//, `${p.key}: fuente sin URL`)
+})
+
+check('cada medición de voto enlaza su fuente y dice su límite en los dos idiomas', () => {
+  for (const p of VOTE_POLLS) {
+    assert.match(p.source, /^https:\/\//, `${p.key}: fuente sin URL`)
+    for (const v of [p.house, p.note, p.result, p.limit]) {
+      assert.ok(v.es?.length && v.en?.length, `${p.key}: falta un idioma`)
+    }
+  }
 })
 
 console.log('\n=== vocabulario de las fichas ===')
