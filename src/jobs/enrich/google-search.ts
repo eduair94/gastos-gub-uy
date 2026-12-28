@@ -15,7 +15,7 @@ export function googleSearchUrl(): string | null {
 
 type Fetch = (url: string, init: RequestInit) => Promise<Pick<Response, "status" | "json" | "headers">>;
 
-/** Google esconde algunos resultados detrás de un enlace propio: 108 de 1.402 en la medición del 26-12-2026. */
+/** Google esconde resultados detrás de un enlace propio: 10 de 12 páginas en la medición del 28-12-2026. */
 const HIDDEN_LINK = /^https:\/\/www\.google\.com\/goto\?url=/;
 
 /** Un enlace que quedó sin resolver: la búsqueda no está completa. */
@@ -71,7 +71,8 @@ async function askGoogle(url: string, fetchImpl: Fetch): Promise<string> {
 /** `[]` es «Google no tiene resultados». `null` es «no hubo búsqueda»: el buscador falló. */
 export function createGoogleSearch(baseUrl: string, fetchImpl: Fetch = fetch, timeoutMs = 45_000) {
   return async (query: string): Promise<SearchHit[] | null> => {
-    const params = new URLSearchParams({ query, gl: "uy", hl: "es", lr: "lang_es" });
+    // `keep`: el buscador entrega los resultados escondidos. Sin eso paga otra búsqueda para tener el enlace.
+    const params = new URLSearchParams({ query, gl: "uy", hl: "es", lr: "lang_es", hidden_links: "keep" });
     try {
       const res = await fetchImpl(`${baseUrl}/google/?${params}`, { signal: AbortSignal.timeout(timeoutMs) });
       const body: any = await res.json();

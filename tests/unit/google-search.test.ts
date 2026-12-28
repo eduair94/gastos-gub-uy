@@ -15,6 +15,7 @@ async function main(): Promise<void> {
   assert.deepEqual(hits, [{ url: "https://a.uy", title: "A", snippet: "d" }]);
   assert.equal(new URL(seen[0]!).searchParams.get("query"), "GÜELVI & CIA");
   assert.equal(new URL(seen[0]!).searchParams.get("gl"), "uy");
+  assert.equal(new URL(seen[0]!).searchParams.get("hidden_links"), "keep", "sin esto cada página con enlaces escondidos se paga");
 
   assert.deepEqual(await answer(404, { error: "NO_RESULTS", results: [] })("x"), []);
   assert.equal(await answer(404, { error: "Not found" })("x"), null, "otra ruta no es «sin resultados»");
