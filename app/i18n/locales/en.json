@@ -3177,6 +3177,13 @@
     },
     "note": "Official contact data published by the agencies on comprasestatales.gub.uy."
   },
+  "seatSim": {
+    "eyebrow": "Third-party project",
+    "title": "Armá tu Parlamento: from votes to seats",
+    "body": "This simulator starts from a poll or from the 2024 election. Move each party's votes and see how the 99 deputies and 30 senators would be split. The site is in Spanish.",
+    "credit": "Rodrigo Valdez Pagliari created it for the site Voto cantado. It is not ours. It is a calculation under Uruguay's seat-allocation rules, not a forecast.",
+    "cta": "Open the simulator at voto-cantado.com"
+  },
   "parl": {
     "eyebrow": "Parliament",
     "title": "What was said in Parliament",

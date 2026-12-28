@@ -252,6 +252,8 @@ useSeo(() => ({
           {{ t('parl.empty') }}
         </v-card>
       </PaginatedList>
+
+      <SeatSimulatorCard class="block" />
     </div>
   </div>
 </template>
