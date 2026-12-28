@@ -1831,8 +1831,13 @@ const exploreLinks = computed<NavLeaf[]>(() => {
   .brand__tag { display: none; }
 }
 
-@media (max-width: 620px) {
+/* Con el buscador la barra mide 735 px, y el menú lateral ya trae otro. Entre 621 y 735 px el botón
+   «Ingresar» salía cortado y toda página se corría de costado: una tableta chica, o 200 % de zoom. */
+@media (max-width: 768px) {
   .topsearch { display: none; }
+}
+
+@media (max-width: 620px) {
   .brand__name { font-size: 0.875rem; }
   .brand { flex: 1 1 auto; }
   .brand, .brand__text { min-width: 0; }
