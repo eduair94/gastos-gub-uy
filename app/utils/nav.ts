@@ -187,6 +187,7 @@ export function buildNav(localePath: (path: string) => string): NavNode[] {
             { key: 'invMejorPeor', to: localePath('/investigaciones/mejor-o-peor'), icon: 'mdi-chart-timeline-variant' },
             { key: 'invSuicidios', to: localePath('/investigaciones/suicidios'), icon: 'mdi-lifebuoy' },
             { key: 'invSuicidiosRecursos', to: localePath('/investigaciones/suicidios-recursos'), icon: 'mdi-calculator-variant-outline' },
+            { key: 'invIncapacidad', to: localePath('/investigaciones/incapacidad-y-trabajo'), icon: 'mdi-circle-slice-4' },
             { key: 'invDocumentoFa', to: localePath('/investigaciones/documento-fa'), icon: 'mdi-file-document-check-outline' },
             { key: 'invSunca', to: localePath('/investigaciones/sunca'), icon: 'mdi-hard-hat' },
             { key: 'invGenero', to: localePath('/investigaciones/gasto-en-genero'), icon: 'mdi-human-male-female' },

@@ -98,6 +98,7 @@
     "invMejorPeor": "¿Cada vez estamos peor?",
     "invSuicidios": "Siete compras contra el suicidio",
     "invSuicidiosRecursos": "Suicidio: los recursos del Estado",
+    "invIncapacidad": "Incapacidad: cobrar o trabajar",
     "genero": "Gasto en género",
     "invMensajes": "Mensajes del Estado",
     "invNichos": "Nichos para venderle al Estado",
@@ -4328,6 +4329,7 @@
       "sources": "Fuentes:"
   },
   "inv": {
+    "interval": "de {lo} a {hi}",
     "index": {
       "title": "Secciones",
       "aria": "Índice de secciones de la investigación"

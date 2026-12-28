@@ -98,6 +98,7 @@
     "invMejorPeor": "Are we getting worse?",
     "invSuicidios": "Seven purchases against suicide",
     "invSuicidiosRecursos": "Suicide: the State's resources",
+    "invIncapacidad": "Disability: collect or work",
     "genero": "Gender spending",
     "invMensajes": "The State messages",
     "invNichos": "Niches for selling to the State",
@@ -4328,6 +4329,7 @@
       "sources": "Sources:"
   },
   "inv": {
+    "interval": "{lo} to {hi}",
     "index": {
       "title": "Sections",
       "aria": "Index of the investigation sections"
