@@ -2,7 +2,7 @@ import { defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
 import { AnomalyModel } from '../../../../../shared/models/anomaly'
 import { readChanges } from '../../../utils/changes-feed'
-import { toNumberOrNull } from '../../../utils/query'
+import { numberParam } from '../../../utils/query'
 import { parseCategories } from '../../../../../shared/utils/anomaly-categories'
 
 /** Las anomalías detectadas por primera vez después de `since`. Ver utils/changes-feed.ts. */
@@ -12,9 +12,9 @@ export default defineEventHandler(async (event) => {
   const q = getQuery(event)
 
   const filter: Record<string, unknown> = {}
-  const minZ = toNumberOrNull(q.minZ)
+  const minZ = numberParam(q, 'minZ')
   if (minZ !== null) filter['metadata.zScore'] = { $gte: minZ }
-  const minAmount = toNumberOrNull(q.minAmount)
+  const minAmount = numberParam(q, 'minAmount')
   if (minAmount !== null) filter.detectedValue = { $gte: minAmount }
   if (typeof q.severity === 'string' && q.severity) filter.severity = q.severity
   if (typeof q.currency === 'string' && q.currency) filter.currency = q.currency.toUpperCase()

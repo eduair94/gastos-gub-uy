@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { SpendingTrendsModel } from '../../../../shared/models'
 import { connectToDatabase } from '../../utils/database'
-import { toNumberOrNull } from '../../utils/query'
+import { numberParam } from '../../utils/query'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -16,8 +16,8 @@ export default defineEventHandler(async (event) => {
       groupBy: groupBy,
     }
 
-    // Filter by years if specified. Un año que no es un número no filtra: como NaN daba 500.
-    const yearArray = [years].flat().map(toNumberOrNull).filter(year => year !== null)
+    // Filter by years if specified. El parámetro se puede repetir, así que cada valor se lee solo.
+    const yearArray = [years].flat().map(value => numberParam({ years: value }, 'years')).filter(year => year !== null)
     if (yearArray.length) filter.year = { $in: yearArray }
 
     // Get the latest pre-calculated spending trends

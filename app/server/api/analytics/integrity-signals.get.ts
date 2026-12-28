@@ -2,7 +2,7 @@ import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { IntegritySignalModel } from '../../utils/models'
 import { SIGNAL_KEYS } from '../../../../shared/integrity-signals'
-import { ownValue } from '../../utils/query'
+import { numberParam, ownValue } from '../../utils/query'
 
 /**
  * Señales de gestión — the read side.
@@ -40,7 +40,6 @@ export default defineEventHandler(async (event) => {
       signal,
       level,
       buyerId,
-      minContracts,
     } = query
 
     const filter: Record<string, unknown> = {}
@@ -62,10 +61,8 @@ export default defineEventHandler(async (event) => {
       filter.signals = { $elemMatch: { level } }
     }
 
-    const minContractsNum = Number(minContracts)
-    if (Number.isFinite(minContractsNum) && minContractsNum > 0) {
-      filter.contracts = { $gte: minContractsNum }
-    }
+    const minContracts = numberParam(query, 'minContracts')
+    if (minContracts !== null && minContracts > 0) filter.contracts = { $gte: minContracts }
 
     const sortField = ownValue(SORT_FIELDS, sortBy) ?? 'weight'
     const direction = sortOrder === 'asc' ? 1 : -1

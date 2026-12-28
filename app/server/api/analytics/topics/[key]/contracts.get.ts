@@ -1,10 +1,10 @@
-import { ownValue, toInt, toNumberOrNull } from '../../../../utils/query'
 import type { QueryFilter } from 'mongoose'
 import { createError, defineEventHandler, getQuery, getRouterParam } from 'h3'
 import type { ITopicContract } from '../../../../../../shared/models'
 import { getTopic } from '../../../../../../shared/spending-topics'
 import { connectToDatabase } from '../../../../utils/database'
 import { TopicContractModel } from '../../../../utils/models'
+import { numberParam, ownValue, toInt } from '../../../../utils/query'
 
 /**
  * The contract listing behind a spending topic.
@@ -42,8 +42,7 @@ export default defineEventHandler(async (event) => {
     topicKey: topic.key,
     inTopic: !rejected,
   }
-  // Un año que no es un número no filtra. Antes llegaba a Mongo como NaN y daba 500.
-  const year = toNumberOrNull(q.year)
+  const year = numberParam(q, 'year')
   if (year !== null) filter.sourceYear = year
   if (q.buyerId) filter.buyerId = String(q.buyerId)
   if (q.category) filter.category = String(q.category)

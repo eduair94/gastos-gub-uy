@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { JutepOmisoModel } from '../../utils/models'
-import { sanitizeSearch, wordsRegex } from '../../utils/query'
+import { numberParam, sanitizeSearch, wordsRegex } from '../../utils/query'
 import { maskDocument } from '../../../../shared/jutep-incisos'
 
 /**
@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
     await connectToDatabase()
 
     const query = getQuery(event)
-    const { page = 1, limit = 50, incisoCode, organismo, search, sinceYear } = query
+    const { page = 1, limit = 50, incisoCode, organismo, search } = query
 
     const filter: Record<string, unknown> = {}
 
@@ -39,9 +39,9 @@ export default defineEventHandler(async (event) => {
       const rx = wordsRegex(searchText)
       filter.$or = [{ displayName: rx }, { cargo: rx }, { organismo: rx }]
     }
-    const sinceYearNum = Number(sinceYear)
-    if (Number.isInteger(sinceYearNum) && sinceYearNum > 1990) {
-      filter.fechaOmision = { $gte: new Date(Date.UTC(sinceYearNum, 0, 1)) }
+    const sinceYear = numberParam(query, 'sinceYear')
+    if (sinceYear !== null && sinceYear > 1990) {
+      filter.fechaOmision = { $gte: new Date(Date.UTC(sinceYear, 0, 1)) }
     }
 
     const pageNum = Math.max(1, Number(page) || 1)
@@ -107,6 +107,7 @@ export default defineEventHandler(async (event) => {
     }
   }
   catch (error) {
+    if ((error as { statusCode?: number }).statusCode) throw error
     console.error('Error fetching JUTEP omisos:', error)
     throw createError({ statusCode: 500, cause: error, statusMessage: 'Failed to fetch omisos' })
   }

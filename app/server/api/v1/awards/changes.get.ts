@@ -2,7 +2,7 @@ import { defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
 import { ReleaseModel } from '../../../../../shared/models/release'
 import { readChanges } from '../../../utils/changes-feed'
-import { awardUrl, supplierIdSpellings, toNumberOrNull } from '../../../utils/query'
+import { awardUrl, numberParam, supplierIdSpellings } from '../../../utils/query'
 
 /**
  * Las adjudicaciones que el sitio registró después de `since`. Ver utils/changes-feed.ts.
@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
     filter['awards.suppliers.id'] = { $in: supplierIdSpellings(q.supplierId) }
   }
   if (typeof q.buyerId === 'string' && q.buyerId) filter['buyer.id'] = q.buyerId
-  const minAmount = toNumberOrNull(q.minAmount)
+  const minAmount = numberParam(q, 'minAmount')
   if (minAmount !== null) filter['amount.primaryAmount'] = { $gte: minAmount }
 
   await connectToDatabase()

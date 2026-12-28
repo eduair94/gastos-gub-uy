@@ -23,7 +23,7 @@ const { counted } = useCounted()
 const route = useRoute()
 const router = useRouter()
 
-const year = ref(queryText(route.query.year))
+const year = ref(yearFromQuery(route.query.year))
 const category = ref(queryText(route.query.category))
 const page = ref(pageFromQuery(route.query.page))
 const ITEMS_PER_PAGE = 25

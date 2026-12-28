@@ -7,7 +7,9 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ownValue, toInt } from '../../app/server/utils/query'
+import { numberParam, ownValue, toInt } from '../../app/server/utils/query'
+import { buildContractFilters } from '../../app/server/api/contracts/index.get'
+import { buildProcurementFilter } from '../../app/server/utils/procurement-contacts'
 
 const SORTS = { date: 'date' }
 assert.equal(ownValue(SORTS, 'date'), 'date')
@@ -21,11 +23,37 @@ assert.equal(toInt('99999', 20, 1, 100), 100)
 assert.equal(toInt('1.5', 1, 1, 100), 1)
 assert.equal(toInt(['1', '2'], 20, 1, 100), 20)
 
+// Un filtro numérico inválido contesta 400. Ignorarlo devolvía el total del corpus con un 200.
+for (const absent of [undefined, null, '', ' ']) assert.equal(numberParam({ year: absent }, 'year'), null)
+assert.equal(numberParam({ year: '2025' }, 'year'), 2025)
+assert.equal(numberParam({ amountFrom: '-1.5' }, 'amountFrom'), -1.5)
+assert.equal(numberParam({ minItems: 0 }, 'minItems'), 0)
+const isBadRequest = (error: unknown) => (error as { statusCode?: number }).statusCode === 400
+for (const bad of ['abc', '1.000.000', '2020,2021', 'NaN', 'Infinity', ['2020', '2021'], ['2020'], { a: 1 }]) {
+  assert.throws(() => numberParam({ year: bad }, 'year'), isBadRequest, `«${JSON.stringify(bad)}» no es un número`)
+}
+for (const name of ['year', 'yearFrom', 'yearTo', 'amountFrom', 'amountTo', 'minItems']) {
+  assert.throws(() => buildContractFilters({ [name]: 'abc' }), isBadRequest, name)
+}
+assert.throws(() => buildProcurementFilter({ minLlamados: 'abc' }), isBadRequest)
+
 // Ningún handler le pasa a Mongo un `limit` o un `page` sin tope.
 const API = join(__dirname, '../../app/server/api')
 const raw = readdirSync(API, { recursive: true, encoding: 'utf8' })
   .filter(f => f.endsWith('.ts'))
   .filter(f => /\.(limit|skip)\(Number\(|parseInt\(query\.(page|limit)/.test(readFileSync(join(API, f), 'utf8')))
 assert.deepEqual(raw, [], 'page y limit pasan por toInt')
+
+// Ningún handler lee un filtro numérico con `Number()`: NaN se descartaba en silencio.
+const PAGING = new Set(['page', 'limit', 'skip', 'perPage'])
+const loose = readdirSync(API, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts')).flatMap((f) => {
+  const source = readFileSync(join(API, f), 'utf8')
+  const taken = [...source.matchAll(/const \{([^}]*)\} = (?:query|q|getQuery\(event\))\b/g)]
+    .flatMap(m => m[1]!.split(',').map(part => part.split(/[=:]/)[0]!.trim()))
+  const read = [...source.matchAll(/\b(?:Number|parseInt|parseFloat)\((?:String\()?(?:(?:query|q)\.)(\w+)/g)].map(m => m[1]!)
+  const loosely = taken.filter(name => name && new RegExp(`\\b(?:Number|parseInt|parseFloat)\\(${name}\\b`).test(source))
+  return [...read, ...loosely].filter(name => !PAGING.has(name)).map(name => `${f}: ${name}`)
+})
+assert.deepEqual(loose, [], 'los filtros numéricos pasan por numberParam')
 
 console.log('query-guards: OK')

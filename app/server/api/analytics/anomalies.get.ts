@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { AnomalyModel, ReleaseModel } from '../../utils/models'
-import { escapeRegex, toInt, ownValue } from '../../utils/query'
+import { escapeRegex, numberParam, toInt, ownValue } from '../../utils/query'
 import { feedbackSummaries } from '../../utils/anomaly-feedback'
 import { parseToken } from '../../../../shared/utils/rubro-tokens'
 import { parseCategories } from '../../../../shared/utils/anomaly-categories'
@@ -37,7 +37,6 @@ export default defineEventHandler(async (event) => {
       severity,
       ai,
       releaseId,
-      minZ,
       currency,
       sortBy = 'createdAt',
       sortOrder = 'desc',
@@ -96,10 +95,8 @@ export default defineEventHandler(async (event) => {
 
     // One contract year — the drill-down from the recurrence-by-year chart. sourceYear is the
     // contract's year; legacy rows without it are excluded once this is set, which is correct.
-    const yearNum = Number(query.year)
-    if (Number.isInteger(yearNum) && yearNum > 1900) {
-      filter.sourceYear = yearNum
-    }
+    const yearNum = numberParam(query, 'year')
+    if (yearNum !== null) filter.sourceYear = yearNum
 
     // SICE rubro filter: a node token (F/SF/C/SC) narrows to anomalies whose item
     // sits under that rubro (prefix on the enriched itemClassification.rubroPath).
@@ -147,8 +144,8 @@ export default defineEventHandler(async (event) => {
     // you find the worst flags rather than merely the most expensive. Legacy
     // rows have no zScore and so are excluded once this is set, which is
     // correct — this measure only exists for the current detector.
-    const minZNum = Number(minZ)
-    if (Number.isFinite(minZNum) && minZNum > 0) {
+    const minZNum = numberParam(query, 'minZ')
+    if (minZNum !== null && minZNum > 0) {
       filter['metadata.zScore'] = { $gte: minZNum }
     }
 
@@ -290,6 +287,7 @@ export default defineEventHandler(async (event) => {
     }
   }
   catch (error) {
+    if ((error as { statusCode?: number }).statusCode) throw error
     console.error('Error fetching anomalies:', error)
     throw createError({
       statusCode: 500,

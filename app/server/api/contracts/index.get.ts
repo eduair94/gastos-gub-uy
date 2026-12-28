@@ -9,7 +9,7 @@ import { createSharedCache } from '../../utils/shared-cache'
 import { excludesTenderStages } from '../../../../shared/utils/release-stages'
 import { isOrganismId } from '../../../../shared/organism-body'
 import { isSupplierId } from '../../../../shared/utils/supplier-id'
-import { safeRegex, sanitizeSearch, searchPattern, sourceUrl, supplierIdsForRut, toArray, toInt, toNameCandidates, toNumberOrNull, ownValue } from '../../utils/query'
+import { numberParam, safeRegex, sanitizeSearch, searchPattern, sourceUrl, supplierIdsForRut, toArray, toInt, toNameCandidates, ownValue } from '../../utils/query'
 
 /** Fields that may be sorted on. All are indexed except `title`. */
 const SORT_FIELDS: Record<string, string> = {
@@ -151,9 +151,9 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
   // --- Year (indexed: sourceYear_1, sourceYear_1_date_-1) -------------------
   // `sourceYear` is the reliable year field. `date` is a real BSON Date here
   // (a migration already converted it), so no $dateFromString is needed.
-  const year = toNumberOrNull(query.year)
-  const yearFrom = toNumberOrNull(query.yearFrom)
-  const yearTo = toNumberOrNull(query.yearTo)
+  const year = numberParam(query, 'year')
+  const yearFrom = numberParam(query, 'yearFrom')
+  const yearTo = numberParam(query, 'yearTo')
 
   if (year !== null) {
     and.push({ sourceYear: year })
@@ -213,8 +213,8 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
 
   // --- Amount (indexed: amount.primaryAmount_1) -----------------------------
   // Pre-normalised to UYU at ingest, so one range works across currencies.
-  const amountFrom = toNumberOrNull(query.amountFrom)
-  const amountTo = toNumberOrNull(query.amountTo)
+  const amountFrom = numberParam(query, 'amountFrom')
+  const amountTo = numberParam(query, 'amountTo')
   if (amountFrom !== null || amountTo !== null) {
     const range: Record<string, number> = {}
     if (amountFrom !== null) range.$gte = amountFrom
@@ -251,7 +251,7 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
   if (categoryIds.length) and.push({ 'awards.items.classification.id': { $in: categoryIds } })
 
   // --- Minimum item count ---------------------------------------------------
-  const minItems = toNumberOrNull(query.minItems)
+  const minItems = numberParam(query, 'minItems')
   if (minItems !== null && minItems > 0) and.push({ 'amount.totalItems': { $gte: minItems } })
 
   // --- Lifecycle stage ------------------------------------------------------

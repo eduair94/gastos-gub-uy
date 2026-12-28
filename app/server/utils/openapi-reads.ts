@@ -34,6 +34,7 @@ const ok = (description: string, data: Schema, topLevel: Properties = {}) => ({
 const failure = (description: string) => ({
   description, content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
 })
+const BAD_NUMBER = failure('A numeric filter is not a number.')
 const LIMITED = { $ref: '#/components/responses/RateLimited' }
 const NOT_BUILT = 'The precomputed collection is empty. Retry later.'
 
@@ -110,7 +111,7 @@ const exportResponses = {
       'text/vcard': binary,
     },
   },
-  400: failure('`format` is not one of the four formats.'),
+  400: failure('`format` is not one of the four formats, or a numeric filter is not a number.'),
   429: failure('More than 5 export requests in one minute.'),
   503: failure('Another export is running on this server. Wait for the seconds in `Retry-After`.'),
 }
@@ -338,6 +339,7 @@ export const readPaths = {
         query('skip', 'Rows to skip. This endpoint has no `page`.', { type: 'integer', minimum: 0, default: 0 }),
       ],
       responses: {
+        400: BAD_NUMBER,
         200: ok('Forecasts.', object({
           rows: rows({
             buyerId: text(), buyerName: text(), rubroNodeId: text('Catalogue branch token.'), rubroLabel: text(), rubroLevel: integer('Depth in the catalogue: 2 is a subfamily and 3 a class.'), rubroAncestors: list(text()),
@@ -427,6 +429,7 @@ export const readPaths = {
         query('minContracts', 'Only organisms with at least this many contracts in the window.', { type: 'integer', minimum: 0 }),
       ],
       responses: {
+        400: BAD_NUMBER,
         200: ok('Organisms.', object({
           organisms: rows({
             buyerId: text(), buyerName: text(), windowStart: instant(), windowEnd: instant(), contracts: integer(), totalUyu: number(), supplierCount: integer(),
@@ -483,6 +486,7 @@ export const readPaths = {
         query('sinceYear', 'Only omissions from this year on.', { type: 'integer', minimum: 1991 }, 2020),
       ],
       responses: {
+        400: BAD_NUMBER,
         200: ok('Omissions.', object({
           omisos: rows({ displayName: text(), documentoMasked: text(), cargo: text('Position.'), fechaOmision: instant(), organismo: text(), inciso: text(), incisoCode: text() }),
           byOrganism: rows({ organismo: text(), incisoCode: text(), count: integer() }, 'Top 25.'),
@@ -598,6 +602,7 @@ export const readPaths = {
         pageParam(), limitParam(50, 200),
       ],
       responses: {
+        400: BAD_NUMBER,
         200: ok('Judicial spending. Pesos of each year, except the fields that end in `Real`.', object({
           series: rows({
             year: integer(), judicialVigente: number(), judicialVigenteReal: number(), judicialEjecutado: number(), indemnizacionVigente: number(), indemnizacionVigenteReal: number(), indemnizacionEjecutado: number(),
@@ -709,6 +714,7 @@ export const readPaths = {
         query('rejected', '`1`: return the discarded candidates instead of the purchases of the topic.', { type: 'string', enum: ['1', 'true'] }),
       ],
       responses: {
+        400: BAD_NUMBER,
         200: ok('A page of purchases.', object({
           items: rows({
             ...topicContract, suppliers: rows({ id: text(), name: text() }), mandateHolder: maybeText(), isTransition: flag(),
@@ -962,6 +968,7 @@ export const readPaths = {
       description: 'Email and phone of the purchasing office of each organism, as the organism published them in its calls. For the contacts of suppliers use `/api/contacts`.',
       parameters: [...buyerContactFilters, pageParam(), limitParam(25, 50)],
       responses: {
+        400: BAD_NUMBER,
         200: ok('A page of contacts.', object({
           contacts: rows({
             organismId: text('Buyer id.'), organismName: text(), group: maybeText('Label of the organism group.'), contactName: maybeText(), email: maybeText(), emails: list(text(), 'Every address it published.'), telephone: maybeText(), faxNumber: maybeText(), llamadosCount: integer('Published calls.'),

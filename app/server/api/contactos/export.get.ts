@@ -65,6 +65,9 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: `Unsupported format (use ${FORMATS.join(', ')})` })
   }
 
+  // Antes del turno: un filtro inválido contesta 400 sin ocupar la única exportación.
+  const filter = buildProcurementFilter(query)
+
   const release = acquireHeavyExportSlot()
   if (!release) {
     setHeader(event, 'retry-after', '15')
@@ -88,7 +91,6 @@ export default defineEventHandler(async (event) => {
 
   try {
     await connectToDatabase()
-    const filter = buildProcurementFilter(query)
     const total = await ProcurementContactModel.countDocuments(
       filter,
       { maxTimeMS: PROC_CONTACTS_MAX_TIME_MS },

@@ -32,7 +32,7 @@ const router = useRouter()
 const TOPIC = 'genero'
 
 // ---- filters (URL is the state, so every view is shareable) ----------------
-const year = ref(route.query.year ? String(route.query.year) : '')
+const year = ref(yearFromQuery(route.query.year))
 const category = ref(route.query.category ? String(route.query.category) : '')
 const buyerId = ref(route.query.buyerId ? String(route.query.buyerId) : '')
 const party = ref(route.query.party ? String(route.query.party) : '')

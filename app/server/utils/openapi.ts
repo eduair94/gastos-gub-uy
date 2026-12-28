@@ -171,7 +171,7 @@ const errorResponse = (description: string) => ({
 
 const CHANGES_RESPONSES = {
   200: { description: 'A page of changes.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ChangesPage' } } } },
-  400: errorResponse('`since` is not a cursor or an ISO date.'),
+  400: errorResponse('`since` is not a cursor or an ISO date, or a numeric filter is not a number.'),
   503: errorResponse('The filter needs too much time. Use a more recent `since`.'),
 }
 
@@ -361,6 +361,7 @@ export const openApiDocument = {
           { name: 'hasAmount', in: 'query', schema: { type: 'boolean' } },
         ],
         responses: {
+          400: { $ref: '#/components/responses/BadRequest' },
           200: {
             description: 'Summary of the matched contracts.',
             content: {
@@ -661,6 +662,7 @@ export const openApiDocument = {
           { name: 'sortOrder', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' } },
         ],
         responses: {
+          400: { $ref: '#/components/responses/BadRequest' },
           200: {
             description: 'A page of anomalies.',
             content: {
@@ -704,7 +706,7 @@ export const openApiDocument = {
           { name: 'year', in: 'query', description: 'Default: all time. A year without data returns an error.', schema: { type: 'integer' }, example: 2024 },
           { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 15 } },
         ],
-        responses: { 200: { description: 'Category distribution.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { $ref: '#/components/schemas/CategoryDistribution' } }) } } } },
+        responses: { 400: { $ref: '#/components/responses/BadRequest' }, 200: { description: 'Category distribution.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { $ref: '#/components/schemas/CategoryDistribution' } }) } } } },
       },
     },
 
@@ -716,7 +718,7 @@ export const openApiDocument = {
           { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 10 } },
           { name: 'year', in: 'query', description: 'Default: all time. A year without data returns an error.', schema: { type: 'integer' }, example: 2024 },
         ],
-        responses: { 200: { description: 'Ranked buyers.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { $ref: '#/components/schemas/TopEntity' } }) } } } },
+        responses: { 400: { $ref: '#/components/responses/BadRequest' }, 200: { description: 'Ranked buyers.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { $ref: '#/components/schemas/TopEntity' } }) } } } },
       },
     },
 
@@ -728,7 +730,7 @@ export const openApiDocument = {
           { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 10 } },
           { name: 'year', in: 'query', description: 'Default: all time. A year without data returns an error.', schema: { type: 'integer' }, example: 2024 },
         ],
-        responses: { 200: { description: 'Ranked suppliers.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { $ref: '#/components/schemas/TopEntity' } }) } } } },
+        responses: { 400: { $ref: '#/components/responses/BadRequest' }, 200: { description: 'Ranked suppliers.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { $ref: '#/components/schemas/TopEntity' } }) } } } },
       },
     },
 
@@ -750,7 +752,7 @@ export const openApiDocument = {
           { name: 'years', in: 'query', description: 'Year or repeated years to include.', schema: { type: 'array', items: { type: 'integer' } }, style: 'form', explode: true },
           { name: 'groupBy', in: 'query', schema: { type: 'string', enum: ['year', 'month'], default: 'year' } },
         ],
-        responses: { 200: { description: 'Time series of spending.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { $ref: '#/components/schemas/SpendingTrendPoint' } }) } } } },
+        responses: { 400: { $ref: '#/components/responses/BadRequest' }, 200: { description: 'Time series of spending.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { $ref: '#/components/schemas/SpendingTrendPoint' } }) } } } },
       },
     },
 
@@ -876,7 +878,7 @@ export const openApiDocument = {
           { name: 'currency', in: 'query', description: 'Only providers with a flag in this currency.', schema: { type: 'string' }, example: 'UYU' },
           { name: 'captive', in: 'query', description: '`true`: only providers whose flags all come from one buyer.', schema: { type: 'string', enum: ['true', '1'] } },
         ],
-        responses: { 200: { description: 'Ranked providers + summary.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { providers: { type: 'array', items: { $ref: '#/components/schemas/ProviderAnomaly' } }, pagination: { $ref: '#/components/schemas/Pagination' }, summary: { type: 'object', description: 'Totals of the whole list, without the filters.' } } }) } } } },
+        responses: { 400: { $ref: '#/components/responses/BadRequest' }, 200: { description: 'Ranked providers + summary.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { providers: { type: 'array', items: { $ref: '#/components/schemas/ProviderAnomaly' } }, pagination: { $ref: '#/components/schemas/Pagination' }, summary: { type: 'object', description: 'Totals of the whole list, without the filters.' } } }) } } } },
       },
     },
     '/api/analytics/provider-load-errors': {
@@ -896,7 +898,7 @@ export const openApiDocument = {
           { name: 'currency', in: 'query', description: 'Only providers with a flag in this currency.', schema: { type: 'string' }, example: 'UYU' },
           { name: 'captive', in: 'query', description: '`true`: only providers whose flags all come from one buyer.', schema: { type: 'string', enum: ['true', '1'] } },
         ],
-        responses: { 200: { description: 'Ranked providers + summary.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { providers: { type: 'array', items: { $ref: '#/components/schemas/ProviderLoadError' } }, pagination: { $ref: '#/components/schemas/Pagination' }, summary: { type: 'object', description: 'Totals of the whole list, without the filters.' } } }) } } } },
+        responses: { 400: { $ref: '#/components/responses/BadRequest' }, 200: { description: 'Ranked providers + summary.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { providers: { type: 'array', items: { $ref: '#/components/schemas/ProviderLoadError' } }, pagination: { $ref: '#/components/schemas/Pagination' }, summary: { type: 'object', description: 'Totals of the whole list, without the filters.' } } }) } } } },
       },
     },
     '/api/analytics/organism-groups': {

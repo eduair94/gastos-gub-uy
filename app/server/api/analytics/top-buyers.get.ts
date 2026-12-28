@@ -1,14 +1,14 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { TopEntitiesModel } from '../../utils/models'
-import { toInt, toNumberOrNull } from '../../utils/query'
+import { numberParam, toInt } from '../../utils/query'
 
 export default defineEventHandler(async (event) => {
   try {
     await connectToDatabase()
 
     const query = getQuery(event)
-    const year = toNumberOrNull(query.year)
+    const year = numberParam(query, 'year')
     const limit = toInt(query.limit, 10, 1, 100)
 
     // Build query filter for buyers
@@ -65,7 +65,7 @@ export default defineEventHandler(async (event) => {
     }
   }
   catch (error) {
-    if ((error as { statusCode?: number }).statusCode === 404) throw error
+    if ((error as { statusCode?: number }).statusCode) throw error
     console.error('Error fetching top buyers:', error)
     throw createError({
       statusCode: 500,

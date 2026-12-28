@@ -6,11 +6,16 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pageFromQuery, queryText } from '../../app/utils/route-query'
+import { pageFromQuery, queryText, yearFromQuery } from '../../app/utils/route-query'
 import { canonicalUrl, seoPage } from '../../app/utils/seo-page'
 
 assert.deepEqual(seoPage('2', 10), { suffix: '?page=2', beyond: false })
 assert.equal(pageFromQuery('10'), 10)
+
+// Un año inválido no llega a la API, que le contesta 400.
+assert.equal(yearFromQuery('2025'), '2025')
+assert.equal(yearFromQuery(['2024', '2025']), '2024')
+for (const bad of ['abc', '20255', '2025 ', '', null, undefined]) assert.equal(yearFromQuery(bad), '', `«${String(bad)}» no es un año`)
 assert.deepEqual(seoPage('10', 10), { suffix: '?page=10', beyond: false })
 assert.deepEqual(seoPage('11', 10), { suffix: '?page=11', beyond: true })
 assert.deepEqual(seoPage('2', null), { suffix: '?page=2', beyond: false }, 'sin total no se saca del índice')

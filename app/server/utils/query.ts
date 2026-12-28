@@ -4,6 +4,7 @@
  * Everything here is reachable by anonymous callers, so treat every
  * input as hostile.
  */
+import { createError } from 'h3'
 import { bodiesNamedBy } from '../../../shared/organism-body'
 import { parseQueryList, rawQueryListValues } from '../../../shared/utils/query-list'
 import { supplierIdsForRut } from '../../../shared/utils/supplier-id'
@@ -167,10 +168,18 @@ export function ownValue<T>(map: Record<string, T>, key: unknown): T | undefined
   return typeof key === 'string' && Object.hasOwn(map, key) ? map[key] : undefined
 }
 
-export function toNumberOrNull(v: unknown): number | null {
-  if (v === undefined || v === null || v === '') return null
-  const n = Number(v)
-  return Number.isFinite(n) ? n : null
+/**
+ * Un filtro numérico de la URL. Ausente o vacío es `null`: no filtra.
+ *
+ * Un valor que no es un número contesta 400. Hasta el 28-12-2026 se ignoraba, y
+ * `/api/contracts/stats?year=abc` devolvía el total de todo el corpus como si fuera el del filtro.
+ */
+export function numberParam(query: Record<string, unknown>, name: string): number | null {
+  const v = query[name]
+  if (v === undefined || v === null || String(v).trim() === '') return null
+  const n = Array.isArray(v) ? Number.NaN : Number(v)
+  if (Number.isFinite(n)) return n
+  throw createError({ statusCode: 400, statusMessage: `Invalid ${name}: it must be one number` })
 }
 
 /**

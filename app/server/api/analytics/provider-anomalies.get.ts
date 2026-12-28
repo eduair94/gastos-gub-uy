@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { ProviderAnomalyStatsModel, ProviderAnomalySummaryModel } from '../../utils/models'
-import { ownValue } from '../../utils/query'
+import { numberParam, ownValue } from '../../utils/query'
 
 /**
  * Provider × unexplained-anomaly cross-reference — the read side.
@@ -23,7 +23,6 @@ export default defineEventHandler(async (event) => {
       limit = 20,
       sortBy = 'flags',
       sortOrder = 'desc',
-      minFlags,
       rubro,
       currency,
       captive,
@@ -39,10 +38,8 @@ export default defineEventHandler(async (event) => {
     const filter: Record<string, unknown> = {}
 
     // Minimum flag count — isolate the providers that repeat.
-    const minFlagsNum = Number(minFlags)
-    if (Number.isFinite(minFlagsNum) && minFlagsNum > 0) {
-      filter.flagCount = { $gte: minFlagsNum }
-    }
+    const minFlags = numberParam(query, 'minFlags')
+    if (minFlags !== null && minFlags > 0) filter.flagCount = { $gte: minFlags }
 
     // SICE top-level rubro (e.g. "MATERIALES Y SUMINISTROS"); matches any of the provider's rubros.
     if (typeof rubro === 'string' && rubro) {

@@ -2,7 +2,7 @@ import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { JudicialSpendingModel, JudicialSpendingYearModel } from '../../utils/models'
 import { loadRateTable } from '../../utils/rates'
-import { ownValue } from '../../utils/query'
+import { numberParam, ownValue } from '../../utils/query'
 
 /**
  * Lo que el Estado presupuesta y paga por perder juicios — el lado de lectura.
@@ -58,11 +58,11 @@ export default defineEventHandler(async (event) => {
     await connectToDatabase()
 
     const query = getQuery(event)
-    const { year, category, organismo, sortBy = 'vigente', page = 1, limit = 50, view } = query
+    const { category, organismo, sortBy = 'vigente', page = 1, limit = 50, view } = query
 
     const filter: Record<string, unknown> = {}
-    const yearNum = Number(year)
-    if (Number.isInteger(yearNum) && yearNum > 2000) filter.year = yearNum
+    const year = numberParam(query, 'year')
+    if (year !== null) filter.year = year
     if (typeof category === 'string' && category) filter.category = category
     if (typeof organismo === 'string' && organismo) filter.organismo = organismo
 

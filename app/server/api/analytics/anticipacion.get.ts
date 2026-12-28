@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { TenderForecastModel } from '../../utils/models'
-import { organismSearchFilter, sanitizeSearch, toArray, wordsPattern } from '../../utils/query'
+import { numberParam, organismSearchFilter, sanitizeSearch, toArray, wordsPattern } from '../../utils/query'
 import { DISPLAY_THRESHOLD } from '../../../../shared/forecast/constants'
 
 /**
@@ -41,8 +41,7 @@ export default defineEventHandler(async (event) => {
     const rawSkip = Number(q.skip)
     const skip = Math.floor(Math.max(0, Number.isFinite(rawSkip) ? rawSkip : 0))
 
-    const rawMinConfidence = q.minConfidence != null ? Number(q.minConfidence) : NaN
-    const minConfidence = Number.isFinite(rawMinConfidence) ? rawMinConfidence : DISPLAY_THRESHOLD
+    const minConfidence = numberParam(q, 'minConfidence') ?? DISPLAY_THRESHOLD
     const includeElapsed = q.includeElapsed === '1' || q.includeElapsed === 'true'
 
     const filter: Record<string, unknown> = { confidence: { $gte: minConfidence } }

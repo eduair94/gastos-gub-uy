@@ -8,6 +8,7 @@
 import type { IProcurementContact } from '../../../shared/models/procurement_contacts'
 import { splitEmails } from '../../../shared/utils/contact-point'
 import { groupOrganismClause, organismGroupLabel, organismGroupOptions } from '../../../shared/organism-groups'
+import { numberParam } from './query'
 
 export const PROC_CONTACTS_MAX_TIME_MS = 15_000
 export const PROC_EXPORT_CAP = 50_000
@@ -39,8 +40,8 @@ export function buildProcurementFilter(query: ProcQuery): Record<string, unknown
   if (String(query.hasPhone ?? '') === '1') {
     clauses.push({ telephone: { $nin: [null, ''] } })
   }
-  const minLlamados = Number(query.minLlamados ?? 0)
-  if (Number.isFinite(minLlamados) && minLlamados > 0) {
+  const minLlamados = numberParam(query, 'minLlamados')
+  if (minLlamados !== null && minLlamados > 0) {
     clauses.push({ llamadosCount: { $gte: minLlamados } })
   }
 
