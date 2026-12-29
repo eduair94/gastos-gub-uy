@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { organismLabel } from '#shared/organism-body'
+import { organismFilter, organismLabel } from '#shared/organism-body'
 import { supplierPath } from '#shared/utils/supplier-path'
 import { toQueryListParam } from '#shared/utils/query-list'
 
@@ -635,7 +635,11 @@ useSeo(() => ({
               :key="b.name"
               class="rank__row"
             >
-              <div class="rank__link">
+              <NuxtLink
+                :to="localePath({ path: '/contracts', query: { suppliers: supplier.supplierId, tag: '', ...organismFilter(b.id, b.name) } })"
+                rel="nofollow"
+                class="rank__link"
+              >
                 <span class="rank__name u-truncate">{{ b.name }}</span>
                 <span class="rank__meta">{{ counted('contracts', b.count) }}</span>
                 <MoneyAmount
@@ -643,7 +647,7 @@ useSeo(() => ({
                   compact
                   size="sm"
                 />
-              </div>
+              </NuxtLink>
             </li>
           </ol>
         </section>
@@ -1013,6 +1017,8 @@ useSeo(() => ({
 }
 
 a.rank__link:hover { background: var(--surface-sunken); }
+/* La lista recorta lo que sale de su borde: el anillo de foco va hacia adentro. */
+a.rank__link:focus-visible { outline-offset: -2px; }
 
 .rank__name {
   font-size: var(--t-sm);

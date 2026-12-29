@@ -589,6 +589,13 @@ useSeo(() => ({
 .ledger__all:hover,
 .block__all:hover { text-decoration: underline; }
 
+/* El encabezado entero abre la lista. Clarity, 29-12-2026: dos visitas tocaron el título sin efecto. */
+.block__all::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
 .ledger__list {
   margin: 0;
   padding: 0;
@@ -641,6 +648,7 @@ useSeo(() => ({
 .block { margin-top: var(--s-8); }
 
 .block__head {
+  position: relative;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
