@@ -25,7 +25,6 @@ const localePath = useLocalePath()
 const route = useRoute()
 const theme = useTheme()
 const { track } = useAnalytics()
-const { user } = useAuth()
 const feedback = useFeedbackDialog()
 
 const open = computed({
@@ -42,7 +41,8 @@ const kindOptions = [
 
 const kind = ref<FeedbackKind>(feedback.state.value.kind)
 const message = ref('')
-const email = ref(user.value?.email ?? '')
+const email = ref('')
+useAccountEmail(email)
 const includeTech = ref(true)
 const website = ref('')
 const sending = ref(false)
@@ -56,10 +56,6 @@ const thanks = ref<HTMLElement | null>(null)
 watch(() => feedback.state.value.openedAt, () => {
   kind.value = feedback.state.value.kind
   if (ticketId.value) reset()
-})
-// Con sesión iniciada el correo viene cargado, y se puede cambiar o borrar.
-watch(() => user.value?.email, (value) => {
-  if (value && !email.value) email.value = value
 })
 
 const messageError = computed(() => {
