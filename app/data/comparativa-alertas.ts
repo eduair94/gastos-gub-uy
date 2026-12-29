@@ -81,7 +81,7 @@ export interface Provider {
   caveats?: Bi[]
 }
 
-/** El día en que una persona leyó las fichas. */
+/** El día en que se leyeron las fichas. */
 export const VERIFIED_ON = '2026-12-29'
 
 /** Dólar promedio de diciembre de 2026 (BCU). Sólo para el valor APROXIMADO en pesos. */
@@ -331,7 +331,7 @@ export const PROVIDERS: Provider[] = [
     ],
     entryPaid: null,
     features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'desconocido', savedSearches: 'si', bidTooling: 'si', api: 'desconocido', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'desconocido' },
-    coverage: { es: 'Datos abiertos de ARCE, con avisos de aclaraciones.', en: 'ARCE open data, with clarification notices.' },
+    coverage: { es: 'Datos abiertos de ARCE, con avisos de aclaraciones. Monitorea competidores.', en: 'ARCE open data, with clarification notices. Monitors competitors.' },
     legalValidation: { es: 'Ninguna.', en: 'None.' },
     ux: { es: 'Resume pliegos con IA, arma la oferta en Word o Excel y ordena los negocios en un tablero. Suma soporte telefónico y capacitación en ventas.', en: 'Summarizes documents with AI, drafts the offer in Word or Excel and keeps deals on a board. Adds phone support and sales training.' },
     sources: ['https://licitaciones.uy/', 'https://licitaciones.uy/servicios/'],
@@ -593,8 +593,8 @@ export const GUIDE: GuideNeed[] = [
 ]
 
 export const METHODOLOGY: Bi = {
-  es: `Una persona leyó el sitio oficial de cada servicio el ${VERIFIED_ON.split('-').reverse().join('-')}. Lo que un servicio declara sobre su cobertura es su palabra: no la comprobamos. Los precios van en su moneda. Algunos suman IVA y otros cobran por créditos, así que no se comparan peso a peso. Lo no publicado figura como «Consultar». La fecha de alta sale del registro de Dominios UY, de RDAP o de la Wayback Machine. Todos los días un programa abre cada sitio y revisa si responde y si el precio de la ficha sigue publicado. También busca servicios nuevos en Google. Los que encuentra aparecen aparte, con una frase textual de su sitio, hasta que una persona les escribe la ficha.`,
-  en: `A person read each service's official site on ${VERIFIED_ON}. What a service states about its coverage is its own word: we did not verify it. Prices are in their own currency. Some add VAT and others charge by credits, so they do not compare one to one. Unpublished prices read “Contact”. The registration date comes from the Dominios UY registry, RDAP or the Wayback Machine. Every day a program opens each site and checks that it responds and that the listed price is still published. It also searches Google for new services. The ones it finds appear separately, with a literal sentence from their site, until a person writes their entry.`,
+  es: `Leímos el sitio oficial de cada servicio el ${VERIFIED_ON.split('-').reverse().join('-')}, con ayuda de un modelo de IA. Lo que un servicio declara sobre su cobertura es su palabra: no la comprobamos. Los precios van en su moneda. Algunos suman IVA y otros cobran por créditos, así que no se comparan peso a peso. Lo no publicado figura como «Consultar». La fecha de alta sale del registro de Dominios UY, de RDAP o de la Wayback Machine. Todos los días un programa abre cada sitio y revisa si responde y si el precio de la ficha sigue publicado. También busca servicios nuevos en Google. Los que encuentra aparecen aparte, con una frase textual de su sitio, hasta que tienen su ficha.`,
+  en: `We read each service's official site on ${VERIFIED_ON}, with help from an AI model. What a service states about its coverage is its own word: we did not verify it. Prices are in their own currency. Some add VAT and others charge by credits, so they do not compare one to one. Unpublished prices read “Contact”. The registration date comes from the Dominios UY registry, RDAP or the Wayback Machine. Every day a program opens each site and checks that it responds and that the listed price is still published. It also searches Google for new services. The ones it finds appear separately, with a literal sentence from their site, until they have an entry.`,
 }
 
 export const NEUTRALITY: Bi = {

@@ -1252,6 +1252,24 @@ export const readPaths = {
       },
     },
   },
+  '/api/comparativa/estado': {
+    get: {
+      tags: ['Licitaciones'],
+      operationId: 'getTenderServicesStatus',
+      summary: 'Daily check of the private tender-alert services',
+      description: 'Result of the last automatic check of the services compared at `/comparativa`: whether each site answers, whether its published price changed, and services found by the search that nobody has reviewed yet. Answers 503 when the data cannot be read.',
+      responses: {
+        200: ok('Status.', object({
+          checkedAt: maybeInstant(), usdUyu: number('Pesos per dollar, monthly average.'),
+          services: {
+            type: 'object', description: 'Key: service id.',
+            additionalProperties: object({ down: flag('Failed two checks in a row.'), up: flag('Answered in the last check.'), priceChanged: flag(), newPrices: list(text()) }),
+          },
+          found: rows({ host: text(), url: text(), name: text(), quote: text('Sentence copied from its site.'), price: maybeText(), since: instant() }),
+        })),
+      },
+    },
+  },
 
   // ---- Parlamento ----
   '/api/parlamento': {

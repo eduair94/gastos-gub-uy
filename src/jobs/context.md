@@ -320,10 +320,11 @@ Corre 06:25. Abre el sitio de cada servicio de `app/data/comparativa-alertas.ts`
 precios de `priceCheck` con el texto de la página. Después busca servicios nuevos en Google, y
 `callStructured` juzga hasta 15 sitios desconocidos por corrida. Escribe `tender_services`.
 
-**El job no escribe fichas.** Un precio que cambió produce un aviso en la página. La ficha la
-corrige una persona. Un servicio nuevo aparece como «detectado» sólo si su frase está textual en
+**El job no escribe fichas.** Un precio que cambió produce un aviso en la página. La ficha se
+corrige a mano. Un servicio nuevo aparece como «detectado» sólo si su frase está textual en
 su sitio (`acceptFound`, [shared/tender-services.ts](../../shared/tender-services.ts)).
 
+- Un precio que no se pudo leer deja el último resultado. Sólo un 404 dice que la página de precios se mudó.
 - Un sitio pasa a «no responde» después de `DOWN_AFTER` controles fallidos seguidos.
 - Para descartar un sitio detectado, agregá su dominio a `DISMISSED_HOSTS`.
 - Prueba sin escribir: `npm run check-tender-services -- --dry-run --skip-discovery`.

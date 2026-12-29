@@ -1,6 +1,7 @@
 import { createError } from 'h3'
 import type { Auth } from 'firebase-admin/auth'
 import { adminAuth } from './firebase-admin'
+import { TOO_SLOW, within } from './within'
 import { UserModel } from '../../../shared/models/user'
 import type { SessionUser } from './auth'
 
@@ -18,24 +19,8 @@ export function usesSession(url: string): boolean {
   return !path.startsWith('/_') && !/\.[a-z0-9]*[a-z][a-z0-9]*$/i.test(path)
 }
 
+/** El SDK de Firebase espera hasta 25 segundos. */
 const FIREBASE_WAIT_MS = 2000
-const TOO_SLOW = Symbol('too-slow')
-
-/** La respuesta de Firebase, o `TOO_SLOW` si no llega a tiempo. El SDK espera hasta 25 segundos. */
-async function within<T>(work: Promise<T>): Promise<T | typeof TOO_SLOW> {
-  let timer: NodeJS.Timeout | undefined
-  const timeout = new Promise<typeof TOO_SLOW>((resolve) => {
-    timer = setTimeout(resolve, FIREBASE_WAIT_MS, TOO_SLOW)
-  })
-  // Si el tope gana, el rechazo tardío ya no tiene quién lo escuche.
-  work.catch(() => {})
-  try {
-    return await Promise.race([work, timeout])
-  }
-  finally {
-    clearTimeout(timer)
-  }
-}
 
 /** Los códigos con los que Firebase dice que la sesión terminó. Cualquier otro error es una falla de red o suya. */
 const ENDED = new Set([
@@ -99,14 +84,14 @@ export async function sessionUid(
 
   if (use === 'write') return remember(cookie, (await auth.verifySessionCookie(cookie, true)).uid, VERIFIED_MS)
 
-  const confirmed = await within(auth.verifySessionCookie(cookie, true)).catch((error: unknown) => {
+  const confirmed = await within(auth.verifySessionCookie(cookie, true), FIREBASE_WAIT_MS).catch((error: unknown) => {
     if (sessionEnded(error)) throw error
     return TOO_SLOW as typeof TOO_SLOW
   })
   if (confirmed !== TOO_SLOW) return remember(cookie, confirmed.uid, VERIFIED_MS)
 
   // La firma también puede necesitar la red: las claves públicas de Google vencen.
-  const signed = await within(auth.verifySessionCookie(cookie, false))
+  const signed = await within(auth.verifySessionCookie(cookie, false), FIREBASE_WAIT_MS)
   if (signed === TOO_SLOW) throw new Error('Firebase no contesta')
   return remember(cookie, signed.uid, UNCONFIRMED_MS)
 }
@@ -132,7 +117,7 @@ export async function withVerifiedEmail<T extends Pick<SessionUser, 'uid' | 'ema
   if (user.emailVerified || Date.now() - (recheckedAt.get(user.uid) ?? 0) < RECHECK_MS) return user
   recheckedAt.set(user.uid, Date.now())
   try {
-    const account = await within(adminAuth().getUser(user.uid))
+    const account = await within(adminAuth().getUser(user.uid), FIREBASE_WAIT_MS)
     // La marca vale para una dirección: Firebase puede tener otra más nueva que la de esta cuenta.
     if (account === TOO_SLOW || !account.emailVerified || account.email?.toLowerCase() !== user.email) return user
     await UserModel.updateOne({ uid: user.uid, email: user.email }, { $set: { emailVerified: true } })

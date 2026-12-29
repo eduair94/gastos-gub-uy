@@ -30,7 +30,7 @@ export interface ITenderService {
   /** `rejected`: por qué no entró. */
   reason: string | null;
   firstSeenAt: Date;
-  /** `found` y `rejected`: cuándo lo leyó el modelo. */
+  /** `found` y `rejected`: cuándo lo leyó el modelo. Vacío en un `rejected` que no se pudo abrir. */
   judgedAt: Date | null;
 }
 

@@ -21,15 +21,34 @@ export function isKnownHost(host: string, known: Iterable<string>): boolean {
 const NEVER = /(^|\.)(gub\.uy|edu\.uy|checkleaked\.cc|google\.[a-z.]+|facebook\.com|instagram\.com|linkedin\.com|x\.com|twitter\.com|tiktok\.com|youtube\.com|apple\.com|github\.com|medium\.com)$/;
 export const canBeService = (host: string): boolean => host.includes(".") && !NEVER.test(host);
 
-const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const CURRENCY = "USD|US\\$|U\\$S|UYU|\\$U|EUR|€|\\$";
+const NUMBER = "\\d+(?:[.,]\\d+)*";
+const CURRENCY_FIRST = new RegExp(`(?<![\\p{L}$])(${CURRENCY})\\s*(${NUMBER})`, "giu");
+const NUMBER_FIRST = new RegExp(`(?<![\\d.,])(${NUMBER})\\s*(USD|US\\$|U\\$S|UYU|EUR|€)`, "giu");
 
-/**
- * ¿El texto publica este precio? «USD 25» coincide con «USD25» y con «USD\n25», y no con «USD 250»,
- * «USD 25,50» ni «1.USD 25».
- */
+/** «2.500», «2,500» y «2500» son 2500. «25,50» y «25.50» son 25,5: tres cifras al final son miles. */
+function amountOf(written: string): number {
+  const cut = Math.max(written.lastIndexOf("."), written.lastIndexOf(","));
+  if (cut < 0 || written.length - cut === 4) return Number(written.replace(/[.,]/g, ""));
+  return Number(`${written.slice(0, cut).replace(/[.,]/g, "")}.${written.slice(cut + 1)}`);
+}
+
+const currencyOf = (written: string): string =>
+  /^(USD|US\$|U\$S)$/i.test(written) ? "USD" : /^(EUR|€)$/i.test(written) ? "EUR" : "$";
+
+/** Los precios de un texto como moneda y número. */
+function pricesIn(text: string): Set<string> {
+  return new Set([
+    ...[...text.matchAll(CURRENCY_FIRST)].map(m => `${currencyOf(m[1]!)} ${amountOf(m[2]!)}`),
+    ...[...text.matchAll(NUMBER_FIRST)].map(m => `${currencyOf(m[2]!)} ${amountOf(m[1]!)}`),
+  ]);
+}
+
+/** ¿El texto publica este precio? Compara moneda y número: «US$ 25,00» es «USD 25», y «USD 250» no. */
 export function showsPrice(text: string, price: string): boolean {
-  const parts = price.trim().split(/\s+/).map(escaped);
-  return new RegExp(`(?<![\\d.,])${parts.join("\\s*")}(?!\\d|[.,]\\d)`, "i").test(text);
+  const published = pricesIn(text);
+  const wanted = [...pricesIn(price)];
+  return wanted.length > 0 && wanted.some(p => published.has(p));
 }
 
 export const missingPrices = (text: string, prices: string[]): string[] => prices.filter(p => !showsPrice(text, p));
@@ -69,7 +88,8 @@ export function acceptFound(verdict: FoundVerdict, text: string, host: string):
   if (!verdict.coversUruguay || !(/uruguay/i.test(text) || /\.uy$/.test(host))) return { ok: false, reason: "no cubre Uruguay" };
   const name = verdict.name.trim();
   const quote = verdict.quote.replace(/\s+/g, " ").trim();
-  if (name.length < 2 || name.length > 60 || !(quotes(text, name) || host.includes(name.toLowerCase().replace(/[^a-z0-9]/g, "")))) {
+  const letters = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (letters.length < 2 || name.length > 60 || !(quotes(text, name) || host.includes(letters))) {
     return { ok: false, reason: "el nombre no está en la página" };
   }
   if (quote.length < 25 || quote.length > 240 || !quotes(text, quote)) return { ok: false, reason: "la frase no está en la página" };

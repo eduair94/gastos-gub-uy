@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Comparativa de servicios de alertas de licitaciones en Uruguay. Recurso neutral para proveedores del
- * Estado. Las fichas están en ~/data/comparativa-alertas y las escribe una persona. Encima va el control
+ * Estado. Las fichas están en ~/data/comparativa-alertas y no las cambia ningún programa. Encima va el control
  * automático (`/api/comparativa/estado`): qué sitio no responde, qué precio cambió y qué servicios nuevos
  * aparecieron. Si el control no está, la página muestra las fichas con su fecha.
  *
@@ -31,7 +31,7 @@ const byId = new Map(PROVIDERS.map(p => [p.id, p]))
 interface LiveService { down: boolean, up: boolean, priceChanged: boolean, newPrices: string[] }
 interface FoundService { host: string, url: string, name: string, quote: string, price: string | null, since: string }
 const { data: status } = useFetch<{ data: { checkedAt: string | null, usdUyu: number, services: Record<string, LiveService>, found: FoundService[] } }>(
-  '/api/comparativa/estado', { key: 'comparativa-estado' },
+  '/api/comparativa/estado', { key: 'comparativa-estado', retry: 0 },
 )
 const live = computed(() => status.value?.data ?? null)
 const usdRate = computed(() => live.value?.usdUyu ?? USD_UYU_REF)
@@ -39,6 +39,15 @@ const found = computed(() => live.value?.found ?? [])
 /** El último día en que alguien, persona o programa, controló los datos. */
 const checkedOn = computed(() => [VERIFIED_ON, live.value?.checkedAt?.slice(0, 10) ?? ''].sort().at(-1)!)
 const shownDay = (iso: string) => iso.slice(0, 10).split('-').reverse().join('-')
+
+/** El precio de la ficha ya no es el que el servicio publica. */
+const priceChanged = (p: Provider) => live.value?.services[p.id]?.priceChanged ?? false
+
+/** El aviso corto, para la tabla, la guía y el gráfico. El largo va en la ficha. */
+function shortNotice(p: Provider): string {
+  if (live.value?.services[p.id]?.down) return t('comparativa.liveDownShort')
+  return priceChanged(p) ? t('comparativa.liveSee') : ''
+}
 
 /** Lo que el control automático vio distinto de la ficha. Vacío si no hay nada que avisar. */
 function liveNotice(p: Provider): string {
@@ -65,9 +74,10 @@ const unifiedBars = computed(() =>
   core.value
     .filter(p => p.entryPaid)
     .map(p => ({
+      provider: p,
       label: p.name,
       value: toPesos(p.entryPaid!.amount, p.entryPaid!.currency, usdRate.value),
-      sub: p.entryPaid!.text,
+      sub: [p.entryPaid!.text, shortNotice(p)].filter(Boolean).join(' · '),
       color: 'celeste',
     }))
     .sort((a, b) => a.value - b.value),
@@ -118,7 +128,7 @@ function textValue(p: Provider, key: string): string {
     if (!p.entryPaid) return t('comparativa.consultar')
     const approx = pesoText(p.entryPaid.amount, p.entryPaid.currency)
     const text = approx ? `${p.entryPaid.text} (${approx})` : p.entryPaid.text
-    return liveNotice(p) ? `${text} · ${t('comparativa.liveSee')}` : text
+    return [text, shortNotice(p)].filter(Boolean).join(' · ')
   }
   return ''
 }
@@ -144,10 +154,23 @@ const names = (list: Provider[]) =>
   new Intl.ListFormat(locale.value === 'en' ? 'en' : 'es', { type: 'conjunction' }).format(list.map(p => p.name))
 const uruguayan = computed(() => [...core.value, ...opaque.value])
 const having = (feature: keyof Provider['features']) => names(uruguayan.value.filter(p => p.features[feature] === 'si'))
-const faq = computed(() => {
-  const [first, second] = unifiedBars.value
+/** Los uruguayos con precio vigente, del más barato al más caro. */
+const cheapest = computed(() => unifiedBars.value.map(bar => bar.provider).filter(p => !shortNotice(p)))
+const lead = computed(() => {
+  const from = (feature: 'emailAlerts' | 'aiPliego') => cheapest.value.find(p => p.features[feature] === 'si')?.entryPaid?.text
+  const [alerts, ai] = [from('emailAlerts'), from('aiPliego')]
   return [
-    { q: t('comparativa.faq.cheapQ'), a: t('comparativa.faq.cheapA', { first: first!.label, firstPrice: first!.sub, second: second!.label, secondPrice: second!.sub }) },
+    t('comparativa.lead', { n: listedCount }),
+    alerts && ai ? t('comparativa.leadPrices', { alerts, ai }) : '',
+    t('comparativa.leadEnd'),
+  ].filter(Boolean).join(' ')
+})
+const faq = computed(() => {
+  const [first, second] = cheapest.value
+  return [
+    ...(first && second
+      ? [{ q: t('comparativa.faq.cheapQ'), a: t('comparativa.faq.cheapA', { first: first.name, firstPrice: first.entryPaid!.text, second: second.name, secondPrice: second.entryPaid!.text }) }]
+      : []),
     { q: t('comparativa.faq.freeQ'), a: t('comparativa.faq.freeA', { names: names(core.value.filter(p => p.plans.some(plan => plan.amount === 0 && plan.currency !== 'UNKNOWN'))) }) },
     { q: t('comparativa.faq.coverageQ'), a: t('comparativa.faq.coverageA', { names: having('outsideArce') }) },
     { q: t('comparativa.faq.aiQ'), a: t('comparativa.faq.aiA', { names: having('aiPliego') }) },
@@ -195,7 +218,7 @@ useSeo(() => ({
             'url': p.url,
             'description': bi(p.coverage),
             'areaServed': 'UY',
-            ...(p.entryPaid ? { offers: { '@type': 'Offer', 'price': p.entryPaid.amount, 'priceCurrency': p.entryPaid.currency } } : {}),
+            ...(p.entryPaid && !priceChanged(p) ? { offers: { '@type': 'Offer', 'price': p.entryPaid.amount, 'priceCurrency': p.entryPaid.currency } } : {}),
           },
         })),
       },
@@ -216,7 +239,7 @@ useSeo(() => ({
           {{ t('comparativa.title') }}
         </h1>
         <p class="chero__lead">
-          {{ t('comparativa.lead', { n: listedCount }) }}
+          {{ lead }}
         </p>
         <p class="chero__verified">
           <v-icon size="15">
@@ -259,6 +282,10 @@ useSeo(() => ({
                 >
                   <a :href="`#${pick.providerId}`">{{ byId.get(pick.providerId)!.name }}</a>
                   <span>{{ bi(pick.why) }}</span>
+                  <span
+                    v-if="shortNotice(byId.get(pick.providerId)!)"
+                    class="need__live"
+                  >{{ shortNotice(byId.get(pick.providerId)!) }}</span>
                 </li>
               </ul>
             </v-card>
@@ -550,6 +577,13 @@ useSeo(() => ({
               </p>
               <p>{{ bi(p.ux) }}</p>
               <p
+                v-for="(c, i) in p.caveats"
+                :key="i"
+                class="mcard__caveat"
+              >
+                {{ bi(c) }}
+              </p>
+              <p
                 v-if="liveNotice(p)"
                 class="pcard__live"
               >
@@ -735,6 +769,7 @@ useSeo(() => ({
 .need h3 { font-size: var(--t-base); margin: 0 0 var(--s-2); }
 .need ul { list-style: none; margin: 0; padding: 0; }
 .need li { padding: var(--s-2) 0; border-top: 1px solid var(--rule); font-size: var(--t-sm); line-height: 1.45; }
+.need__live { display: block; color: var(--text-muted); font-size: var(--t-xs); }
 .need li a { display: block; color: var(--celeste-deep); font-weight: 600; }
 
 /* Provider cards */
@@ -778,6 +813,7 @@ useSeo(() => ({
 .mcard h3 a { color: var(--text); text-decoration: none; }
 .mcard h3 a:hover { text-decoration: underline; }
 .mcard p { font-size: var(--t-sm); line-height: 1.4; margin: 0 0 var(--s-1); }
+.mcard p.mcard__caveat { font-size: var(--t-xs); color: var(--text-muted); }
 .mcard__price { font-weight: 600; color: var(--celeste-deep); font-size: var(--t-sm); }
 
 /* Notes */

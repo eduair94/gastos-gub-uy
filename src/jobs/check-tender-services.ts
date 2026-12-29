@@ -22,7 +22,7 @@ import { connectToDatabase, disconnectFromDatabase } from "../../shared/connecti
 import { type ITenderService, TenderServiceModel } from "../../shared/models";
 import { assertPublicHttpsUrl, publicLookup } from "../../shared/net/public-host";
 import {
-  acceptFound, canBeService, type FoundVerdict, hostOf, isKnownHost, MIN_PAGE_TEXT, missingPrices, monthlyPrices,
+  acceptFound, canBeService, type FoundVerdict, hostOf, isKnownHost, MIN_PAGE_TEXT, missingPrices, monthlyPrices, quotes,
 } from "../../shared/tender-services";
 import { crawl4aiBaseUrl, crawl4aiToken, createCrawl4aiTransport } from "./enrich/crawl4ai";
 import { createGoogleSearch, googleSearchUrl, isHiddenLink } from "./enrich/google-search";
@@ -34,6 +34,8 @@ const MODEL = "gemini-2.5-flash-lite";
 const MAX_NEW = 15;
 /** Un sitio rechazado se vuelve a leer después de este plazo: puede haber lanzado el servicio. */
 const REJUDGE_MS = 120 * 86_400_000;
+/** Un sitio que no se pudo abrir se reintenta después de este plazo. Sin él ocuparía un lugar cada día. */
+const RETRY_MS = 7 * 86_400_000;
 
 const QUERIES = [
   "alertas de licitaciones uruguay",
@@ -46,7 +48,8 @@ const QUERIES = [
   "comparativa servicios de licitaciones uruguay",
 ];
 
-type Page = { up: true; text: string } | { up: false; why: string };
+/** `gone`: el sitio contestó que la página no existe más. */
+type Page = { up: true; text: string } | { up: false; why: string; gone?: boolean };
 
 /** Lee una página sin salir de internet: cada salto de la redirección se controla. */
 async function readDirect(url: string): Promise<Page> {
@@ -67,7 +70,7 @@ async function readDirect(url: string): Promise<Page> {
         continue;
       }
       // 401, 403 y 429 los contesta un sitio que anda y no quiere robots.
-      if (res.status >= 400 && ![401, 403, 429].includes(res.status)) return { up: false, why: `HTTP ${res.status}` };
+      if (res.status >= 400 && ![401, 403, 429].includes(res.status)) return { up: false, why: `HTTP ${res.status}`, gone: res.status === 404 || res.status === 410 };
       const html = res.ok ? (await res.text()).slice(0, 3_000_000) : "";
       return { up: true, text: htmlToText(html) };
     }
@@ -90,7 +93,8 @@ async function readPage(url: string, complete: (text: string) => boolean): Promi
   return rendered.length > direct.text.length ? { up: true, text: rendered } : direct;
 }
 
-interface Check { up: boolean; why: string; missing: string[]; prices: string[] }
+/** `prices` vacío: hoy no se pudo leer el precio, y vale lo del último control que sí lo leyó. */
+interface Check { up: boolean; why: string; prices: { missing: string[]; published: string[] } | null }
 
 async function checkListed(provider: Provider): Promise<Check> {
   const prices = provider.priceCheck?.prices ?? [];
@@ -101,11 +105,12 @@ async function checkListed(provider: Provider): Promise<Check> {
   if (!page.up) {
     // La página de precios pudo mudarse: el servicio está caído sólo si tampoco abre la portada.
     const home = provider.priceCheck && provider.priceCheck.url !== provider.url ? await readDirect(provider.url) : page;
-    return { up: home.up, why: page.why, missing: home.up ? prices : [], prices: [] };
+    return { up: home.up, why: page.why, prices: home.up && page.gone ? { missing: prices, published: [] } : null };
   }
   // Sin texto no se sabe nada del precio: no es lo mismo que haberlo cambiado.
-  const missing = page.text.length < MIN_PAGE_TEXT ? [] : missingPrices(page.text, prices);
-  return { up: true, why: "", missing, prices: missing.length ? monthlyPrices(page.text) : [] };
+  if (page.text.length < MIN_PAGE_TEXT) return { up: true, why: "", prices: null };
+  const missing = missingPrices(page.text, prices);
+  return { up: true, why: "", prices: { missing, published: missing.length ? monthlyPrices(page.text) : [] } };
 }
 
 const VERDICT: GeminiSchema = {
@@ -176,7 +181,9 @@ async function save(row: Row, now: Date): Promise<void> {
 async function discover(previous: Map<string, ITenderService>, dryRun: boolean, now: Date): Promise<void> {
   const fresh = [...await searchHosts()].filter(([host]) => {
     const seen = previous.get(host);
-    return !seen || (seen.kind === "rejected" && now.getTime() - (seen.judgedAt?.getTime() ?? 0) > REJUDGE_MS);
+    if (!seen) return true;
+    const wait = seen.judgedAt ? REJUDGE_MS : RETRY_MS;
+    return seen.kind === "rejected" && now.getTime() - (seen.judgedAt ?? seen.checkedAt).getTime() > wait;
   });
   for (const [host, hit] of fresh.slice(0, MAX_NEW)) {
     // La página del resultado, no la portada: una empresa con varios productos tiene el servicio adentro.
@@ -184,7 +191,9 @@ async function discover(previous: Map<string, ITenderService>, dryRun: boolean, 
     const url = `${origin}${pathname}`.replace(/^http:/, "https:");
     const page = await readPage(url, text => text.length >= MIN_PAGE_TEXT);
     if (!page.up || page.text.length < MIN_PAGE_TEXT) {
-      console.log(`  ? ${host}: ${page.up ? "sin texto" : page.why}`);
+      const reason = page.up ? "sin texto" : page.why;
+      console.log(`  ? ${host}: ${reason}`);
+      if (!dryRun) await save({ key: host, kind: "rejected", url, reason, judgedAt: null }, now);
       continue;
     }
     let verdict: FoundVerdict;
@@ -220,21 +229,25 @@ async function main(): Promise<void> {
 
   const checks = await Promise.all(PROVIDERS.map(async provider => ({ provider, check: await checkListed(provider) })));
   const found = await Promise.all([...previous.values()].filter(r => r.kind === "found")
-    .map(async row => ({ row, page: await readDirect(row.url) })));
+    .map(async row => ({ row, page: await readPage(row.url, text => !row.price || quotes(text, row.price)) })));
   if (!checks.some(({ check }) => check.up)) throw new Error("ningún servicio respondió: el problema es nuestra red");
 
   for (const { provider, check } of checks) {
     const failedChecks = check.up ? 0 : (previous.get(provider.id)?.failedChecks ?? 0) + 1;
     console.log(`${check.up ? "✓" : "✗"} ${provider.name}${check.why ? ` (${check.why})` : ""}`
-      + (check.missing.length ? ` · ya no publica ${check.missing.join(", ")}; publica ${check.prices.join(", ") || "sin precio legible"}` : ""));
+      + (check.prices?.missing.length ? ` · ya no publica ${check.prices.missing.join(", ")}; publica ${check.prices.published.join(", ") || "sin precio legible"}` : "")
+      + (check.up && !check.prices && provider.priceCheck ? " · precio sin leer" : ""));
     if (!dryRun) await save({
       key: provider.id, kind: "listed", url: provider.url, failedChecks,
-      missingPrices: check.missing, newPrices: check.prices, ...(check.up ? { lastOkAt: now } : {}),
+      ...(check.prices ? { missingPrices: check.prices.missing, newPrices: check.prices.published } : {}),
+      ...(check.up ? { lastOkAt: now } : {}),
     }, now);
   }
   for (const { row, page } of found) await save({
     key: row.key, kind: "found", url: row.url,
     failedChecks: page.up ? 0 : row.failedChecks + 1, ...(page.up ? { lastOkAt: now } : {}),
+    // Un precio que ya no está en su página no se publica más.
+    ...(page.up && page.text.length >= MIN_PAGE_TEXT && row.price && !quotes(page.text, row.price) ? { price: null } : {}),
   }, now);
 
   if (!args.includes("--skip-discovery")) await discover(previous, dryRun, now);

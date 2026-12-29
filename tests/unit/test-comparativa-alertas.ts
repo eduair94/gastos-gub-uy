@@ -14,8 +14,10 @@ for (const provider of PROVIDERS) {
   if (provider.group === 'core') assert.ok(provider.entryPaid && provider.priceCheck, `${provider.id}: la tabla necesita un precio que el job pueda controlar`)
   // El precio que controla el job tiene que ser el que muestra la ficha.
   if (provider.priceCheck && provider.entryPaid) {
-    const digits = provider.priceCheck.prices[0]!.replace(/[^\d.,]/g, '').replace(/,00$/, '')
-    assert.ok(showsPrice(provider.entryPaid.text, digits), `${provider.id}: ${provider.entryPaid.text} no es ${digits}`)
+    const { amount, currency, text } = provider.entryPaid
+    assert.ok(showsPrice(text, `${currency} ${amount}`), `${provider.id}: ${text} no es ${currency} ${amount}`)
+    // Una página escribe sus dólares con «$» a secas.
+    assert.ok([`${currency} ${amount}`, `$ ${amount}`].some(price => showsPrice(provider.priceCheck!.prices[0]!, price)), `${provider.id}: el job controla otro precio`)
   }
 }
 // El sitio es árbitro: no figura en la tabla.
