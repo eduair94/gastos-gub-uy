@@ -29,6 +29,10 @@ assert.match(proveedorUy.ux.es, /precios adjudicados/)
 assert.ok(proveedorUy.plans.every(plan => plan.currencyInferred !== true))
 
 assert.equal(ESTABLISHED.gubly?.year, 2026)
+// Leído en su sitio el 29-12-2026: suma intendencias y organismos que publican fuera de ARCE.
+const gubly = PROVIDERS.find(provider => provider.id === 'gubly')
+assert.match(gubly?.coverage.es ?? '', /19 intendencias/)
+assert.doesNotMatch(gubly?.coverage.es ?? '', /Sólo ARCE/)
 assert.equal(ESTABLISHED.dsoluciones?.year, 2024)
 assert.equal(ESTABLISHED.licitaia?.year, 2026)
 
