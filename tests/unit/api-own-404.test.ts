@@ -23,9 +23,9 @@ function swallowsOwn4xx(source: string): boolean {
     const before = source.slice(0, m.index)
     const tried = before.slice(before.lastIndexOf(`\n${m[1]}try {`))
     const rethrows = /\.statusCode\b/.test(m[2]!)
-    if (/statusCode: 500/.test(m[2]!) && /statusCode: [^\n]*\b4\d\d\b/.test(tried) && !rethrows) return true
+    if (/statusCode: [^\n]*\b500\b/.test(m[2]!) && /statusCode: [^\n]*\b4\d\d\b/.test(tried) && !rethrows) return true
     // `numberParam` y los filtros que lo usan lanzan un 400: un catch que sólo deja pasar el 404 lo convierte en un 500.
-    if (/statusCode: 500/.test(m[2]!) && /\b(?:numberParam|buildProcurementFilter|buildContractFilters)\(/.test(tried) && (!rethrows || /statusCode === 404/.test(m[2]!))) return true
+    if (/statusCode: [^\n]*\b500\b/.test(m[2]!) && /\b(?:numberParam|buildProcurementFilter|buildContractFilters)\(/.test(tried) && (!rethrows || /statusCode === 404/.test(m[2]!))) return true
   }
   return false
 }

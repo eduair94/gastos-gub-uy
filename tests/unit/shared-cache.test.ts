@@ -106,6 +106,28 @@ async function main(): Promise<void> {
   await new Promise(done => setTimeout(done, 60))
   assert.equal((await idle('d', async () => 4)).data, 4, 'sin valor reciente en ningún lado se calcula')
 
+  // Mongo corta el cálculo y el último valor tiene más de `keepMs`: con `rescue` se entrega ese valor.
+  const old = memoryStore()
+  const timedOut = async (): Promise<number> => { throw new Error('time limit') }
+  const saved = (ageMs: number) => old.data.set('r:v1:k', { data: 5, at: Date.now() - ageMs })
+  const reported: unknown[] = []
+  const rescued = () => createSharedCache<number>({
+    prefix: 'r:v1', freshMs: 10, keepMs: 1_000, store: () => old,
+    rescue: { maxAgeMs: 10_000, when: error => (error as Error).message === 'time limit', report: error => reported.push(error) },
+  })
+  saved(5_000)
+  const saver = rescued()
+  assert.deepEqual((await saver('k', timedOut)).data, 5)
+  assert.equal((await saver('k', async () => 6)).data, 5, 'no insiste con la base antes de `retryMs`')
+  saved(5_000)
+  await assert.rejects(rescued()('k', async () => { throw new Error('bug') }), /bug/, 'otra falla no se tapa')
+  saved(11_000)
+  await assert.rejects(rescued()('k', timedOut), /time limit/, 'un valor más viejo que `maxAgeMs` no sirve')
+  saved(5_000)
+  assert.equal((await rescued()('k', async () => 7)).data, 7, 'si el cálculo anda, gana el valor nuevo')
+  assert.equal(old.ttl, 10, 'el almacén lo guarda hasta `maxAgeMs`')
+  assert.equal(reported.length, 1, 'la falla que no vio el visitante se reporta una vez')
+
   console.log('shared-cache.test OK')
 }
 

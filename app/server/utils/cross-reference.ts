@@ -6,7 +6,9 @@ import { ReleaseModel } from '../../../shared/models/release'
 import { buildContractFilters, chosenSuppliers, splitNames } from '../api/contracts/index.get'
 import { connectToDatabase, mongoose } from './database'
 import { organismRankStages, toRankedOrganisms } from './organism-rank'
+import { planClauses } from './plan-clauses'
 import { sourceUrl } from './query'
+import { isTimeLimitError } from './search-contracts'
 import { createSharedCache } from './shared-cache'
 import { SPENT_AMOUNT } from './spent-amount'
 import { MAX_PLAUSIBLE_RELEASE_UYU } from '../../../shared/utils/plausible-amount'
@@ -116,13 +118,19 @@ export function ledgerStages(limit: number): PipelineStage.FacetPipelineStage[] 
  * Guarda sólo las cifras. El texto de la ficha y sus fuentes salen del código en cada pedido: una
  * corrección se ve apenas termina el deploy. Un cruce que falla lanza el error y no se guarda.
  *
- * Un cruce de más de una hora se entrega igual y se recalcula por detrás. Ninguno pasa de un día.
+ * Un cruce de más de una hora se entrega igual y se recalcula por detrás. Pasado un día se calcula de nuevo.
+ * Si Mongo corta ese cálculo por tiempo, la ficha muestra el último, de hasta una semana.
  * Si cambian las etapas o `SPENT_AMOUNT`, subí la versión del prefijo.
  */
 const cachedCross = createSharedCache<CrossReference>({
   prefix: 'cross-reference:v5',
   freshMs: 60 * 60 * 1000,
   keepMs: 24 * 60 * 60 * 1000,
+  rescue: {
+    maxAgeMs: 7 * 24 * 60 * 60 * 1000,
+    when: isTimeLimitError,
+    report: error => useNitroApp().captureError(error as Error, { tags: ['cross-reference', 'rescued'] }),
+  },
   store: () => useStorage('apiCache'),
 })
 
@@ -148,13 +156,21 @@ export async function requireDatabase(): Promise<void> {
 /**
  * Corre el cruce para `queryParams`, que son los mismos parámetros que lee el
  * explorador (`/api/contracts`). Llamá antes a `requireDatabase()`.
+ *
+ * Un corte por tiempo sale como 503: la ficha existe y el rastreador tiene que volver.
  */
 export async function runCrossReference(
   queryParams: Record<string, unknown>,
   options: CrossReferenceOptions,
 ): Promise<CrossReference> {
-  const { data } = await cachedCross(crossReferenceKey(queryParams, options), () => computeCrossReference(queryParams, options))
-  return data
+  try {
+    const { data } = await cachedCross(crossReferenceKey(queryParams, options), () => computeCrossReference(queryParams, options))
+    return data
+  }
+  catch (error) {
+    if (!isTimeLimitError(error)) throw error
+    throw createError({ statusCode: 503, statusMessage: 'Cross-reference timed out', cause: error })
+  }
 }
 
 async function computeCrossReference(
@@ -167,7 +183,7 @@ async function computeCrossReference(
   const pre: PipelineStage[] = []
   if (lines) pre.push({ $match: { $text: { $search: lines.words } } })
   else if (filters.text) pre.push({ $match: filters.text })
-  if (filters.and.length) pre.push({ $match: { $and: filters.and } })
+  if (filters.and.length) pre.push({ $match: { $and: planClauses(filters.and) } })
   if (lines) pre.push(...keepMatchingLines(lines.pattern))
   // Una ficha que nombra empresas suma lo que ganaron ellas, no la compra que compartieron.
   const { ids, names } = chosenSuppliers(queryParams)

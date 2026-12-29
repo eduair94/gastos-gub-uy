@@ -60,12 +60,13 @@ export default defineNitroPlugin((nitroApp) => {
   getCurrentScope().setClient(client)
   client.init()
 
-  nitroApp.hooks.hook('error', (error, { event }) => {
+  nitroApp.hooks.hook('error', (error, { event, tags }) => {
     if (!shouldReportServerError(error, event?.node?.req?.complete ?? true)) return
     captureException(rootError(error), {
       tags: {
         runtime: 'nitro',
-        path: reportPath(event?.path),
+        // Sin pedido, `tags` dice qué parte del código la reportó. Antes parecía una falla de la portada.
+        path: event ? reportPath(event.path) : (Array.isArray(tags) && tags.join(' ')) || 'none',
         method: event?.method ?? 'none',
         http_status: String(errorStatus(error) ?? 500),
       },

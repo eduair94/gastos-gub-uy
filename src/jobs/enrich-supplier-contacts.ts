@@ -55,7 +55,6 @@ const MAPS_POPULATION_STATE_ID = "supplier-contact-enrichment-maps-population-v1
 const CRAWLER_RETRY_MS = 5 * 60_000;
 /** Tantas fallas seguidas del buscador o del juez son un servicio caído: el lote se corta. */
 const SEARCH_FAILURES = 10;
-const SEARCH_RETRY_MS = 60 * 60_000;
 /**
  * El primer filtro es siempre de Gemini. Claude sólo confirma lo aceptado, hasta la reserva común.
  * El 28-12-2026 los dos pasos gastaron 450 de las 600 llamadas de Claude en hora y media.
@@ -517,10 +516,10 @@ async function main() {
   if (outage) {
     const message = `${outage}; ${unread} fichas quedan pendientes`;
     if (!loop) throw new Error(message);
-    console.error(`❌ ${message}; reintento en ${SEARCH_RETRY_MS / 60_000} min`);
-    await alertJobFailure("enrich-supplier-contacts", 1, message);
-    watch.reset();
-    await sleep(SEARCH_RETRY_MS);
+    const { alert, waitMs } = watch.settle();
+    console.error(`❌ ${message}; reintento en ${waitMs / 60_000} min`);
+    if (alert) await alertJobFailure("enrich-supplier-contacts", 1, message);
+    await sleep(waitMs);
     continue;
   }
   if (confirmWatch.outage() && !confirmAlerted) {

@@ -2,6 +2,7 @@ import { createError, defineEventHandler, getQuery } from 'h3'
 import type { PipelineStage } from 'mongoose'
 import { ReleaseModel } from '../../../../shared/models/release'
 import { connectToDatabase, mongoose } from '../../utils/database'
+import { planClauses } from '../../utils/plan-clauses'
 import { procedureTitles } from '../../utils/procedure-search'
 import { everyWordClause, identifierClause, phraseClause, planSearch, searchWords, wordClause, COMMON_WORD_LIMIT, type SearchPlan } from '../../utils/contract-search'
 import { isTimeLimitError } from '../../utils/search-contracts'
@@ -410,7 +411,7 @@ export async function applySearchPlan(filters: ContractFilters, sortField: strin
 export function toMatchDocument(filters: ContractFilters): Record<string, unknown> {
   const match: Record<string, unknown> = {}
   if (filters.text) Object.assign(match, filters.text)
-  if (filters.and.length) match.$and = filters.and
+  if (filters.and.length) match.$and = planClauses(filters.and)
   return match
 }
 
@@ -516,10 +517,10 @@ export default defineEventHandler(async (event) => {
     // MongoDB requires $text in the first stage; the rest of the match follows.
     if (filters.text) {
       pipeline.push({ $match: filters.text })
-      if (filters.and.length) pipeline.push({ $match: { $and: filters.and } })
+      if (filters.and.length) pipeline.push({ $match: { $and: planClauses(filters.and) } })
     }
     else if (filters.and.length) {
-      pipeline.push({ $match: { $and: filters.and } })
+      pipeline.push({ $match: { $and: planClauses(filters.and) } })
     }
 
     if (focusCode) {
@@ -727,7 +728,8 @@ export default defineEventHandler(async (event) => {
 
     console.error('Error fetching contracts:', error)
     throw createError({
-      statusCode: 500,
+      // Un corte por tiempo pasa solo: 503 le pide al rastreador que vuelva.
+      statusCode: isTimeLimitError(error) ? 503 : 500,
       cause: error,
       statusMessage: 'Failed to fetch contracts',
     })

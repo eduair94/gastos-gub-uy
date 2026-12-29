@@ -6,6 +6,7 @@
  * abrir `/contracts` el 24-12-2026. Esta clave no depende del build.
  *
  * Un valor vencido se entrega igual y se recalcula por detrás. Pasado `keepMs` ya no sirve y se calcula de nuevo.
+ * Con `rescue`, ese valor viejo reemplaza al error cuando el cálculo falla.
  *
  * Un cálculo que Mongo cortó por tiempo no es un valor. El 24-12-2026 un deploy guardó la portada del
  * explorador sin mediana, y todos la veían así durante una hora. `isComplete` evita ese guardado.
@@ -38,12 +39,19 @@ interface SharedCacheOptions<T> {
   /** Si el resultado sirve para guardar. Uno incompleto nunca reemplaza a uno completo ni va al almacén. */
   isComplete?: (data: T) => boolean
   retryMs?: number
+  /**
+   * El último valor completo, aunque tenga más de `keepMs`, cuando el cálculo falla y `when` acepta la falla.
+   * `report` recibe la falla: el visitante no la ve, pero no se pierde.
+   * Sin esto, una base lenta por un minuto era un error para una ficha que se calculó el día anterior.
+   */
+  rescue?: { maxAgeMs: number, when: (error: unknown) => boolean, report: (error: unknown) => void } | undefined
   store: () => CacheStore
 }
 
 export function createSharedCache<T>({
-  prefix, freshMs, keepMs, maxEntries = 200, isComplete = () => true, retryMs = RETRY_MS, store,
+  prefix, freshMs, keepMs, maxEntries = 200, isComplete = () => true, retryMs = RETRY_MS, rescue, store,
 }: SharedCacheOptions<T>) {
+  const storeMs = Math.max(keepMs, rescue?.maxAgeMs ?? 0)
   /** `dueAt`: desde cuándo se recalcula por detrás. */
   const memory = new Map<string, CacheEntry<T> & { dueAt: number }>()
   const inFlight = new Map<string, Promise<CacheEntry<T>>>()
@@ -89,7 +97,7 @@ export function createSharedCache<T>({
         return best
       }
       remember(key, entry)
-      await store().setItem(storeKey(key), entry, { ttl: Math.round(keepMs / 1000) }).catch((error: Error) => {
+      await store().setItem(storeKey(key), entry, { ttl: Math.round(storeMs / 1000) }).catch((error: Error) => {
         console.warn(`[shared-cache] no se pudo guardar ${prefix}:`, error.message)
       })
       return entry
@@ -101,14 +109,24 @@ export function createSharedCache<T>({
 
   return async function get(key: string, compute: () => Promise<T>): Promise<CacheEntry<T> & { cached: boolean }> {
     let hit = memory.get(key)
+    let last: CacheEntry<T> | undefined = hit && isComplete(hit.data) ? hit : undefined
     if (!hit || isTooOld(hit)) {
       const stored = await readStore(key)
       if (stored && Date.now() - stored.at <= keepMs) remember(key, stored)
+      if (stored && stored.at > (last?.at ?? 0)) last = stored
       hit = memory.get(key)
     }
     if (!hit || isTooOld(hit)) {
-      const { data, at } = await refresh(key, compute)
-      return { data, at, cached: false }
+      try {
+        const { data, at } = await refresh(key, compute)
+        return { data, at, cached: false }
+      }
+      catch (error) {
+        if (!rescue || !last || Date.now() - last.at > rescue.maxAgeMs || !rescue.when(error)) throw error
+        rescue.report(error)
+        remember(key, last, Date.now() + retryMs)
+        return { data: last.data, at: last.at, cached: true }
+      }
     }
 
     if (Date.now() >= hit.dueAt) {

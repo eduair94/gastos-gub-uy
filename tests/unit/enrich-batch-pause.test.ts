@@ -25,6 +25,6 @@ assert.equal(createBatchPause(1, 2 * IDLE_PAUSE_MS)(0), 2 * IDLE_PAUSE_MS)
 const job = readFileSync(join(__dirname, '../../src/jobs/enrich-supplier-contacts.ts'), 'utf8')
 assert.match(job, /nextPause\(processed \+ errors \+ unread\)/)
 // El corte del buscador sale por `continue`: la tanda se cuenta antes, o el reintento espera de más.
-assert.ok(job.indexOf('nextPause(processed') < job.indexOf('await sleep(SEARCH_RETRY_MS)'))
+assert.ok(job.indexOf('nextPause(processed') < job.indexOf('watch.settle()'))
 
 console.log('enrich-batch-pause: ok')
