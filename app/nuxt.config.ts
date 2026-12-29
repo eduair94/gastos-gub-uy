@@ -321,6 +321,8 @@ export default defineNuxtConfig({
     // Las cifras de los canales las reescribe un job de madrugada: media hora de
     // caché alcanza y evita una consulta por visita.
     '/api/canales-youtube/stats': apiCache(30 * 60),
+    // El control de los servicios de /comparativa lo escribe un job una vez por día.
+    '/api/comparativa/estado': apiCache(30 * 60),
 
     // Sesiones del Parlamento: el job las escribe una vez por día, así que la
     // lista y cada ficha se pueden servir de caché por media hora.

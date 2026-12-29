@@ -2,29 +2,24 @@
  * Comparativa · Servicios de alertas de licitaciones en Uruguay.
  *
  * Recurso para proveedores del Estado: qué servicio (pago o gratuito) elegir para
- * enterarse y presentarse a licitaciones. La plataforma actúa de árbitro NEUTRAL —
- * conlatuya/gastos.gub.uy NO figura como competidor en la tabla.
+ * enterarse y presentarse a licitaciones. La plataforma actúa de árbitro NEUTRAL:
+ * conlatuya NO figura en la tabla.
  *
- * Regla de objetividad (idéntica a las investigaciones del sitio):
- *   - Los HECHOS (precios, features, cobertura) salen de una investigación con
- *     fuente por dato (sitio oficial o aclaración directa del proveedor, rotulada
- *     con fecha; jul-2026). Cada precio se muestra TAL CUAL, con su moneda, SIN
- *     convertir. Nunca se inventa un precio: lo no publicado es "Consultar" y lo
- *     no confirmable se marca.
- *   - La OPINIÓN (la recomendación a favor de ProveedorUY) vive en un bloque
- *     aparte y rotulado; se apoya sólo en hechos verificados. Sin patrocinio ni
- *     vínculo comercial con ningún proveedor.
- *   - Cada empresa puede pedir una corrección.
+ * El directorio tiene dos mitades. La CURADA es este archivo: la decide una persona y cada dato sale
+ * del sitio del servicio. La AUTOMÁTICA la escribe `src/jobs/check-tender-services.ts` todos los días:
+ * si el sitio responde, si el precio sigue publicado y qué servicios nuevos aparecieron.
  *
- * Fuente de los datos: workflow uy-tender-alert-competitor-research (14 proveedores).
- * Ver docs/superpowers/specs/2026-07-21-pliego-resumen-ia-y-comparativa-alertas-design.md
+ * Reglas:
+ *   - Cada precio se muestra TAL CUAL, con su moneda. Lo no publicado es "Consultar".
+ *   - `GUIDE` ordena por necesidad y cada motivo es un hecho de la ficha. No hay un «mejor servicio».
+ *   - Sin patrocinio ni vínculo comercial. Cada empresa puede pedir una corrección.
  */
 
 export interface Bi { es: string, en: string }
 export type Tri = 'si' | 'no' | 'desconocido'
 
-/** Grupos, en orden de relevancia para un proveedor uruguayo. */
-export type ProviderGroup = 'core' | 'opaque' | 'regional' | 'outOfScope' | 'unverified'
+/** Grupos, en orden de relevancia para un proveedor uruguayo. `unverified` es un sitio que no respondió. */
+export type ProviderGroup = 'core' | 'opaque' | 'regional' | 'unverified'
 
 export type Currency = 'UYU' | 'USD' | 'EUR' | 'UNKNOWN'
 export type Period = 'mes' | 'ano' | 'unico' | 'desconocido'
@@ -37,8 +32,6 @@ export interface Plan {
   amount: number
   currency: Currency
   period: Period
-  /** El sitio no etiqueta la moneda y no se obtuvo confirmación directa. */
-  currencyInferred?: boolean
   /** El precio se muestra "+ IVA" (no comparable de igual a igual con brutos). */
   ivaExcluded?: boolean
   note?: Bi
@@ -55,6 +48,10 @@ export interface ProviderFeatures {
   api: Tri
   /** Respaldo/asesoría jurídica propia del servicio. */
   legalAdvisory: Tri
+  /** El servicio declara que cubre las 19 intendencias. */
+  intendencias: Tri
+  /** Declara llamados de organismos que no publican en ARCE: CND, LATU, MEVIR, Salto Grande. */
+  outsideArce: Tri
 }
 
 export interface Provider {
@@ -71,103 +68,73 @@ export interface Provider {
   plans: Plan[]
   /** Plan pago más barato (para el gráfico de precio de entrada); null si opaco. */
   entryPaid: { amount: number, currency: Currency, text: string } | null
+  /** La página de precios y los precios como están escritos ahí. El control diario avisa si falta uno. */
+  priceCheck?: { url: string, prices: string[] }
   features: ProviderFeatures
   coverage: Bi
   /** Reclamo de validación jurídica, casi textual, o "ninguna". */
   legalValidation: Bi
   ux: Bi
-  /** Acompañamiento humano incluido en la suscripción, confirmado por el proveedor. */
-  includedSupport?: {
-    description: Bi
-    confirmedOn: string
-  }
   sources: string[]
   confidence: 'alta' | 'media' | 'baja'
   /** Salvedades a mostrar junto a la ficha (moneda inferida, add-on pago, etc.). */
   caveats?: Bi[]
 }
 
-/** Fecha de verificación de todos los datos. */
-export const VERIFIED_ON = '2026-07-21'
+/** El día en que una persona leyó las fichas. */
+export const VERIFIED_ON = '2026-12-29'
 
-/** Tipo de cambio de referencia para la conversión APROXIMADA a pesos. La moneda
- *  original siempre se muestra al lado; el peso es un valor derivado y referencial.
- *  Actualizable (jul-2026). */
-export const USD_UYU_REF = 40
-export const EUR_UYU_REF = 44
+/** Dólar promedio de diciembre de 2026 (BCU). Sólo para el valor APROXIMADO en pesos. */
+export const USD_UYU_REF = 41.4
+export const EUR_UYU_REF = 44.5
 
 /** Convierte un monto a pesos con el tipo de cambio de referencia. Devuelve el
  *  mismo monto si ya es UYU, y 0 si la moneda es desconocida. */
-export function toPesos(amount: number, currency: Currency): number {
+export function toPesos(amount: number, currency: Currency, usdRate = USD_UYU_REF): number {
   if (currency === 'UYU') return amount
-  if (currency === 'USD') return Math.round(amount * USD_UYU_REF)
+  if (currency === 'USD') return Math.round(amount * usdRate)
   if (currency === 'EUR') return Math.round(amount * EUR_UYU_REF)
   return 0
 }
 
+/**
+ * Sitios que una persona revisó y NO son un servicio de este directorio. El buscador automático no los
+ * vuelve a proponer. Para sacar un detectado que sobra, agregá acá su dominio.
+ */
+export const DISMISSED_HOSTS: string[] = [
+  // El dueño de Licitaciones.uy, que ya tiene ficha.
+  'f5inteligenciacomercial.com.uy',
+  'neuratek.ai',
+  'reddit.com',
+  'wikipedia.org',
+  'youtube.com',
+]
+
 export const PROVIDERS: Provider[] = [
-  // ─── Núcleo comparable: UY-native, alcanzables, precio público ───────────────
+  // ─── Núcleo comparable: uruguayos, accesibles y con precio público ───────────
   {
     id: 'gubly',
     name: 'Gubly',
     url: 'https://gubly.com.uy/',
     group: 'core',
     tagline: { es: 'Ganá más licitaciones sin leer 300 páginas de pliego.', en: 'Win more tenders without reading 300 pages of specs.' },
-    countryFocus: { es: 'Uruguay · ARCE, intendencias y organismos semiestatales', en: 'Uruguay · ARCE, departmental governments and semi-state bodies' },
+    countryFocus: { es: 'Uruguay · ARCE y organismos semiestatales', en: 'Uruguay · ARCE and semi-state bodies' },
     reachable: true,
     hasFreeTier: true,
-    freeTrial: { es: 'Plan Gratis para siempre (sin tarjeta): 3 análisis de pliego IA por mes.', en: 'Free plan forever (no card): 3 AI document analyses per month.' },
+    freeTrial: { es: 'Plan Gratis sin tarjeta: 3 análisis de pliego con IA por mes.', en: 'Free plan, no card: 3 AI document analyses per month.' },
     plans: [
-      { name: 'Gratis', priceText: '$0', amount: 0, currency: 'USD', period: 'unico', note: { es: '3 análisis IA/mes, seguir hasta 5, reporte semanal.', en: '3 AI analyses/mo, follow up to 5, weekly report.' } },
-      { name: 'Pro', priceText: 'USD 25 + IVA / mes', amount: 25, currency: 'USD', period: 'mes', ivaExcluded: true, note: { es: 'Análisis IA ilimitados, alertas en tiempo real, 1 usuario.', en: 'Unlimited AI analyses, real-time alerts, 1 user.' } },
-      { name: 'Empresarial', priceText: 'A medida', amount: 0, currency: 'UNKNOWN', period: 'desconocido', note: { es: 'Hasta 20 usuarios, onboarding dedicado.', en: 'Up to 20 users, dedicated onboarding.' } },
+      { name: 'Gratis', priceText: 'UYU 0 / mes', amount: 0, currency: 'UYU', period: 'mes', note: { es: '3 análisis con IA por mes, 5 llamados en seguimiento y un reporte semanal.', en: '3 AI analyses a month, 5 tracked calls and a weekly report.' } },
+      { name: 'Pro', priceText: 'USD 25 + IVA / mes', amount: 25, currency: 'USD', period: 'mes', ivaExcluded: true, note: { es: 'Análisis con IA sin tope, alertas en tiempo real, 1 usuario.', en: 'Uncapped AI analyses, real-time alerts, 1 user.' } },
+      { name: 'Equipos', priceText: 'Consultar', amount: 0, currency: 'UNKNOWN', period: 'desconocido', note: { es: 'Varios usuarios o una integración.', en: 'Several users or an integration.' } },
     ],
     entryPaid: { amount: 25, currency: 'USD', text: 'USD 25 + IVA/mes' },
-    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'desconocido', savedSearches: 'si', bidTooling: 'no', api: 'desconocido', legalAdvisory: 'no' },
-    coverage: { es: 'Declara ARCE/comprasestatales sincronizado cada hora, las 19 intendencias y organismos que publican sólo en su propio sitio, como la CND y MEVIR.', en: 'States that it covers ARCE/comprasestatales, synced hourly, the 19 departmental governments, and bodies that publish only on their own site, such as CND and MEVIR.' },
+    priceCheck: { url: 'https://gubly.com.uy/precios', prices: ['USD 25'] },
+    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'desconocido', savedSearches: 'si', bidTooling: 'no', api: 'desconocido', legalAdvisory: 'no', intendencias: 'si', outsideArce: 'si' },
+    coverage: { es: 'Declara ARCE sincronizado cada hora, las 19 intendencias, los convenios marco y organismos que publican sólo en su propio sitio, como la CND y MEVIR.', en: 'States that it covers ARCE, synced hourly, the 19 departmental governments, framework agreements, and bodies that publish only on their own site, such as CND and MEVIR.' },
     legalValidation: { es: 'Ninguna.', en: 'None.' },
-    ux: { es: 'Español claro, registro sin tarjeta. Fuerte en análisis IA y precios de referencia de adjudicaciones.', en: 'Clear Spanish, no-card signup. Strong AI analysis and reference award prices.' },
-    sources: ['https://gubly.com.uy/', 'https://gubly.com.uy/#planes', 'https://gubly.com.uy/blog/licitaciones-que-no-estan-en-comprasestatales', 'https://nic.com.uy/consulta-whois'],
+    ux: { es: 'Compara cada pliego con adjudicaciones anteriores y avisa las aclaraciones. Los avisos llegan por correo.', en: 'Compares each document with past awards and reports clarifications. Notices arrive by email.' },
+    sources: ['https://gubly.com.uy/', 'https://gubly.com.uy/precios', 'https://gubly.com.uy/blog/licitaciones-que-no-estan-en-comprasestatales', 'https://nic.com.uy/consulta-whois'],
     confidence: 'alta',
-    caveats: [
-      { es: 'Cobertura leída en su sitio el 2026-12-29. En julio de 2026 esta ficha decía que cubría sólo ARCE.', en: 'Coverage read on its site on 2026-12-29. In July 2026 this entry said it covered only ARCE.' },
-    ],
-  },
-  {
-    id: 'proveedoruy',
-    name: 'ProveedorUY',
-    url: 'https://proveedoruy.com/',
-    group: 'core',
-    tagline: { es: 'Todo lo que necesitás para ganar licitaciones.', en: 'Everything you need to win tenders.' },
-    countryFocus: { es: 'Uruguay · SICE / comprasestatales', en: 'Uruguay · SICE / comprasestatales' },
-    reachable: true,
-    hasFreeTier: true,
-    freeTrial: { es: 'Prueba 10 días del plan Monitoreo, sin tarjeta.', en: '10-day trial of the Monitoreo plan, no card.' },
-    plans: [
-      { name: 'Monitoreo', priceText: '$U 990 + IVA / mes', amount: 990, currency: 'UYU', period: 'mes', ivaExcluded: true, note: { es: '30 análisis de pliego IA/mes, 50 consultas/día al asistente, alertas por email, histórico desde 2002 y 1 usuario.', en: '30 AI document analyses/mo, 50 assistant queries/day, email alerts, history since 2002 and 1 user.' } },
-      { name: 'Gestión', priceText: '$U 1.990 + IVA / mes', amount: 1990, currency: 'UYU', period: 'mes', ivaExcluded: true, note: { es: 'IA ilimitada, constructor de ofertas, gestión documental, precios históricos de ítems y usuarios ilimitados.', en: 'Unlimited AI, offer builder, document management, historical item prices and unlimited users.' } },
-      { name: 'Enterprise', priceText: 'Consultar', amount: 0, currency: 'UNKNOWN', period: 'desconocido', note: { es: 'Soporte dedicado e integraciones ERP; WhatsApp figura como próximamente y está apagado en la versión actual.', en: 'Dedicated support and ERP integrations; WhatsApp is marked as upcoming and is disabled in the current version.' } },
-    ],
-    entryPaid: { amount: 990, currency: 'UYU', text: '$U 990 + IVA/mes' },
-    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'si', bidTooling: 'si', api: 'desconocido', legalAdvisory: 'si' },
-    coverage: { es: 'SICE/comprasestatales: llamados abiertos, PAC y adjudicaciones desde 2002; cada empresa puede consultar y exportar su histórico por RUT.', en: 'SICE/comprasestatales: open calls, annual plans (PAC) and awards since 2002; each company can view and export its history by tax ID.' },
-    legalValidation: { es: 'Asesoría jurídica personalizada del estudio asociado Grupo Deana (RUPE, revisión de ofertas, aclaraciones, impugnaciones y recursos ante el Tribunal de Cuentas).', en: 'Personalized legal advice from partner firm Grupo Deana (RUPE, offer review, clarifications, challenges and appeals before the Court of Accounts).' },
-    ux: { es: 'Sitio en español claro para PYMEs; reúne constructor de ofertas ítem por ítem, checklist, calendario, dashboard, histórico por empresa y precios adjudicados de cada artículo.', en: 'Clear Spanish site for SMEs; combines an item-by-item offer builder, checklist, calendar, dashboard, company history and historical awarded prices for each item.' },
-    includedSupport: {
-      description: {
-        es: 'Gratis en todos los planes: asignan una persona del equipo para ayudar a configurar la cuenta, explicar cómo usar la plataforma y responder consultas.',
-        en: 'Free with every plan: a team member is assigned to help set up the account, explain how to use the platform and answer questions.',
-      },
-      confirmedOn: '2026-07-24',
-    },
-    sources: ['https://proveedoruy.com/', 'https://proveedoruy.com/#funcionalidades', 'https://proveedoruy.com/#planes', 'https://proveedoruy.com/#asesoria'],
-    confidence: 'alta',
-    caveats: [
-      { es: 'Servicio nuevo: el dominio se registró en 2026 (RDAP). Tené en cuenta la corta trayectoria al evaluarlo.', en: 'New service: the domain was registered in 2026 (RDAP). Weigh its short track record when evaluating it.' },
-      { es: 'El sitio muestra "$ 990" / "$ 1.990" sin etiqueta de moneda; el proveedor confirmó directamente el 2026-07-21 que son pesos uruguayos.', en: 'The site shows "$ 990" / "$ 1,990" without a currency label; the provider directly confirmed on 2026-07-21 that these are Uruguayan pesos.' },
-      { es: 'WhatsApp todavía no está disponible: el proveedor aclaró el 2026-07-21 que está apagado en esta versión y queda como función próxima.', en: 'WhatsApp is not available yet: the provider clarified on 2026-07-21 that it is disabled in this version and remains an upcoming feature.' },
-      { es: 'La asesoría jurídica es un servicio complementario que se coordina con el estudio; sus costos NO están incluidos en la suscripción.', en: 'Legal advice is a complementary service coordinated with the firm; its cost is NOT included in the subscription.' },
-    ],
   },
   {
     id: 'clearbid',
@@ -175,48 +142,49 @@ export const PROVIDERS: Provider[] = [
     url: 'https://clearbid.uy/',
     group: 'core',
     tagline: { es: 'Ganá más licitaciones con inteligencia de datos.', en: 'Win more tenders with data intelligence.' },
-    countryFocus: { es: 'Uruguay · datos OCDS de ARCE', en: 'Uruguay · OCDS data from ARCE' },
+    countryFocus: { es: 'Uruguay · ARCE y 9 organismos fuera de ARCE', en: 'Uruguay · ARCE and 9 bodies outside ARCE' },
     reachable: true,
     hasFreeTier: true,
-    freeTrial: { es: 'Plan Free para siempre (sin tarjeta) + 7 días de prueba de los pagos.', en: 'Free plan forever (no card) + 7-day trial of paid plans.' },
+    freeTrial: { es: 'Plan Free sin costo y 15 días de prueba de los planes pagos.', en: 'Free plan at no cost and a 15-day trial of the paid plans.' },
     plans: [
-      { name: 'Free', priceText: 'USD 0', amount: 0, currency: 'USD', period: 'unico', note: { es: 'Exploración histórica, rankings, señales de integridad, concentración (HHI).', en: 'Historical exploration, rankings, integrity signals, concentration (HHI).' } },
-      { name: 'Pro', priceText: 'USD 25 / mes', amount: 25, currency: 'USD', period: 'mes', note: { es: 'Llamados de tu artículo, 5 perfiles, vigilar 3 competidores, pipeline de ofertas.', en: 'Calls for your item, 5 profiles, watch 3 competitors, bid pipeline.' } },
-      { name: 'Premium', priceText: 'USD 89 / mes', amount: 89, currency: 'USD', period: 'mes', note: { es: 'Perfiles/competidores ilimitados, head-to-head, forecast de demanda, estimador de costos.', en: 'Unlimited profiles/competitors, head-to-head, demand forecast, cost estimator.' } },
+      { name: 'Free', priceText: 'USD 0', amount: 0, currency: 'USD', period: 'mes', note: { es: 'Exploración completa y avisos por correo con un cupo mensual.', en: 'Full exploration and email notices with a monthly quota.' } },
+      { name: 'Pro', priceText: 'USD 25 / mes', amount: 25, currency: 'USD', period: 'mes', note: { es: 'Avisos sin cupo, oportunidades, estadísticas de oferentes e informe de mercado.', en: 'Uncapped notices, opportunities, bidder statistics and market report.' } },
+      { name: 'Premium', priceText: 'USD 89 / mes', amount: 89, currency: 'USD', period: 'mes', note: { es: 'Previsión de demanda, consejero de precios y equipo.', en: 'Demand forecast, price advisor and team.' } },
     ],
     entryPaid: { amount: 25, currency: 'USD', text: 'USD 25/mes' },
-    features: { aiPliego: 'no', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'si', bidTooling: 'si', api: 'desconocido', legalAdvisory: 'no' },
-    coverage: { es: 'Datos oficiales OCDS de ARCE (+750.000 contratos, cifra del sitio). No BPS ni intendencias.', en: 'Official OCDS data from ARCE (+750,000 contracts, per the site). No BPS or municipalities.' },
-    legalValidation: { es: 'Ninguna. Aclara que las alertas responden a criterios estadísticos que pueden no reflejar el contexto real.', en: 'None. Notes its alerts follow statistical criteria that may not reflect real context.' },
-    ux: { es: 'Enfoque competitivo/comercial (vigilancia de competidores, head-to-head, forecast). NO ofrece resumen de pliegos con IA.', en: 'Competitive/commercial focus (competitor watch, head-to-head, forecast). Does NOT offer AI document summaries.' },
+    priceCheck: { url: 'https://clearbid.uy/', prices: ['USD 25', 'USD 89'] },
+    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'si', bidTooling: 'si', api: 'desconocido', legalAdvisory: 'no', intendencias: 'si', outsideArce: 'si' },
+    coverage: { es: 'Declara ARCE cada 5 minutos, los sistemas propios de Montevideo y Canelones, y 9 organismos que publican sólo en su página: CND, CARU, INALE, ANII, República AFISA, Salto Grande, INIA, INAVI y la AUF.', en: 'States that it reads ARCE every 5 minutes, the own systems of Montevideo and Canelones, and 9 bodies that publish only on their own page: CND, CARU, INALE, ANII, República AFISA, Salto Grande, INIA, INAVI and AUF.' },
+    legalValidation: { es: 'Ninguna.', en: 'None.' },
+    ux: { es: 'Responde preguntas sobre el pliego y cita el pasaje. Sigue a competidores y ordena las ofertas en un tablero.', en: 'Answers questions about the document and cites the passage. Tracks competitors and keeps bids on a board.' },
     sources: ['https://clearbid.uy/', 'https://clearbid.uy/planes', 'https://nic.com.uy/consulta-whois'],
     confidence: 'alta',
   },
   {
     id: 'tenderis',
     name: 'Tenderis',
-    url: 'https://www.tenderis.org/',
+    url: 'https://tenderis.org/',
     group: 'core',
-    tagline: { es: 'Tu agente de compras públicas: descubre, analiza y recomienda oportunidades.', en: 'Your public-procurement agent: discover, analyze and recommend opportunities.' },
-    countryFocus: { es: 'Uruguay · Compras Estatales', en: 'Uruguay · Compras Estatales' },
+    tagline: { es: 'La plataforma con IA para empresas que le venden al Estado uruguayo.', en: 'The AI platform for companies that sell to the Uruguayan State.' },
+    countryFocus: { es: 'Uruguay · ARCE y organismos semiestatales', en: 'Uruguay · ARCE and semi-state bodies' },
     reachable: true,
     hasFreeTier: true,
-    freeTrial: { es: 'Prueba gratis anunciada; el sitio no publica duración ni condiciones.', en: 'Free trial advertised; the site does not publish its duration or conditions.' },
+    freeTrial: { es: '7 días de prueba sin tarjeta. Con una demo son 15.', en: '7-day trial, no card. With a demo it is 15.' },
     plans: [
-      { name: 'Básico', priceText: 'USD 69 + IVA / mes', amount: 69, currency: 'USD', period: 'mes', ivaExcluded: true, note: { es: 'Alertas en tiempo real, resumen de pliego, chat, 2 checklist, seguimiento de 5 compras y 2 años de datos.', en: 'Real-time alerts, document summary, chat, 2 checklists, tracking for 5 purchases and 2 years of data.' } },
-      { name: 'Avanzado', priceText: 'USD 119 + IVA / mes', amount: 119, currency: 'USD', period: 'mes', ivaExcluded: true, note: { es: 'Ranking completo, hasta 3 usuarios, 15 consultas/mes al pliego, 5 checklist y datos desde 2002.', en: 'Full ranking, up to 3 users, 15 document queries/mo, 5 checklists and data since 2002.' } },
-      { name: 'Personalizado', priceText: 'Consultar', amount: 0, currency: 'UNKNOWN', period: 'desconocido', note: { es: 'API, integraciones, reportes, múltiples usuarios y soporte prioritario.', en: 'API, integrations, reports, multiple users and priority support.' } },
+      { name: 'Básico', priceText: 'USD 35 / mes', amount: 35, currency: 'USD', period: 'mes', note: { es: 'Compras estatales, 2 usuarios, análisis con IA sin tope y 15 preguntas al pliego por mes.', en: 'State purchases, 2 users, uncapped AI analysis and 15 document questions a month.' } },
+      { name: 'Avanzado', priceText: 'USD 119 / mes', amount: 119, currency: 'USD', period: 'mes', note: { es: 'Suma las compras semiestatales, 5 usuarios y el histórico desde 2002.', en: 'Adds semi-state purchases, 5 users and history since 2002.' } },
+      { name: 'A medida', priceText: 'Consultar', amount: 0, currency: 'UNKNOWN', period: 'desconocido', note: { es: 'Integraciones, API y reportes.', en: 'Integrations, API and reports.' } },
     ],
-    entryPaid: { amount: 69, currency: 'USD', text: 'USD 69 + IVA/mes' },
-    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'desconocido', savedSearches: 'desconocido', bidTooling: 'si', api: 'si', legalAdvisory: 'no' },
-    coverage: { es: 'Sincronización con Compras Estatales; el plan Básico ofrece 2 años de historial y el Avanzado, datos desde 2002.', en: 'Synced with Compras Estatales; Basic includes 2 years of history and Advanced includes data since 2002.' },
-    legalValidation: { es: 'Ninguna publicada.', en: 'None published.' },
-    ux: { es: 'Fuerte en IA aplicada al pliego e inteligencia de mercado. Incluye checklist, calendario y seguimiento; la API queda para el plan personalizado.', en: 'Strong in AI document analysis and market intelligence. Includes checklists, calendar and tracking; API access is limited to the custom plan.' },
-    sources: ['https://www.tenderis.org/', 'https://rdap.org/domain/tenderis.org'],
+    entryPaid: { amount: 35, currency: 'USD', text: 'USD 35/mes' },
+    priceCheck: { url: 'https://tenderis.org/', prices: ['USD 35', 'USD 119'] },
+    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'desconocido', bidTooling: 'si', api: 'si', legalAdvisory: 'no', intendencias: 'si', outsideArce: 'si' },
+    coverage: { es: 'Declara ARCE con las 19 intendencias y, en el plan Avanzado, organismos que no publican ahí: CND, República AFISA, Salto Grande y LATU. También analiza un llamado privado que cargues.', en: 'States that it covers ARCE with the 19 departmental governments and, in the Avanzado plan, bodies that do not publish there: CND, República AFISA, Salto Grande and LATU. It also analyzes a private call you upload.' },
+    legalValidation: { es: 'Ninguna.', en: 'None.' },
+    ux: { es: 'Reúne análisis del pliego, precios adjudicados, lista de requisitos y calendario de plazos. El pago anual descuenta 2 meses.', en: 'Combines document analysis, awarded prices, a requirements list and a deadline calendar. Yearly payment takes 2 months off.' },
+    sources: ['https://tenderis.org/', 'https://rdap.org/domain/tenderis.org'],
     confidence: 'alta',
     caveats: [
-      { es: 'Servicio nuevo: tenderis.org fue registrado el 2026-01-16 (RDAP).', en: 'New service: tenderis.org was registered on 2026-01-16 (RDAP).' },
-      { es: 'El sitio anuncia una prueba gratis, pero no publica su duración ni condiciones.', en: 'The site advertises a free trial but does not publish its duration or conditions.' },
+      { es: 'La API figura sólo en el plan a medida.', en: 'The API is listed only in the custom plan.' },
     ],
   },
   {
@@ -225,24 +193,25 @@ export const PROVIDERS: Provider[] = [
     url: 'https://licitapro.uy/',
     group: 'core',
     tagline: { es: 'Licitaciones públicas en Uruguay con IA: resúmenes, chat y alertas.', en: 'Uruguayan public tenders with AI: summaries, chat and alerts.' },
-    countryFocus: { es: 'Uruguay · portal estatal (fuente no nombrada)', en: 'Uruguay · state portal (source unnamed)' },
+    countryFocus: { es: 'Uruguay · no nombra la fuente', en: 'Uruguay · source unnamed' },
     reachable: true,
     hasFreeTier: true,
-    freeTrial: { es: 'Plan de prueba gratuita (sin duración publicada).', en: 'Free trial plan (no published duration).' },
+    freeTrial: { es: '1 semana de prueba.', en: '1-week trial.' },
     plans: [
-      { name: 'Inicio', priceText: 'USD 7 / mes', amount: 7, currency: 'USD', period: 'mes', note: { es: '400 créditos/mes (~15 resúmenes, ~10 propuestas). Soporte por email.', en: '400 credits/mo (~15 summaries, ~10 proposals). Email support.' } },
-      { name: 'Pro', priceText: 'USD 19 / mes', amount: 19, currency: 'USD', period: 'mes', note: { es: '1200 créditos/mes. Soporte telefónico.', en: '1200 credits/mo. Phone support.' } },
-      { name: 'Empresarial', priceText: 'USD 89 / mes', amount: 89, currency: 'USD', period: 'mes', note: { es: '6000 créditos/mes, pago por transferencia.', en: '6000 credits/mo, bank-transfer payment.' } },
+      { name: 'Inicio', priceText: 'USD 7 / mes', amount: 7, currency: 'USD', period: 'mes', note: { es: '400 créditos por mes. Soporte por correo.', en: '400 credits a month. Email support.' } },
+      { name: 'Pro', priceText: 'USD 19 / mes', amount: 19, currency: 'USD', period: 'mes', note: { es: '1.200 créditos por mes. Soporte telefónico.', en: '1,200 credits a month. Phone support.' } },
+      { name: 'Empresarial', priceText: 'USD 89 / mes', amount: 89, currency: 'USD', period: 'mes', note: { es: '6.000 créditos por mes.', en: '6,000 credits a month.' } },
     ],
     entryPaid: { amount: 7, currency: 'USD', text: 'USD 7/mes' },
-    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'si', bidTooling: 'si', api: 'desconocido', legalAdvisory: 'no' },
-    coverage: { es: 'Licitaciones públicas de Uruguay; filtros por sector/organismo/artículo. No nombra la fuente que ingiere.', en: 'Uruguayan public tenders; filters by sector/agency/item. Does not name its data source.' },
+    priceCheck: { url: 'https://licitapro.uy/', prices: ['7 USD', '19 USD', '89 USD'] },
+    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'si', bidTooling: 'si', api: 'desconocido', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'desconocido' },
+    coverage: { es: 'Licitaciones públicas de Uruguay, con filtros por sector, organismo y artículo. No nombra la fuente.', en: 'Uruguayan public tenders, with filters by sector, agency and item. It does not name its source.' },
     legalValidation: { es: 'Ninguna.', en: 'None.' },
-    ux: { es: 'Precio por créditos (un pozo mensual consumido por resúmenes/propuestas/consultas): flexible pero difícil de comparar de igual a igual con planes planos. Precios en USD.', en: 'Credit-based pricing (a monthly pool spent on summaries/proposals/queries): flexible but hard to compare with flat plans. Prices in USD.' },
+    ux: { es: 'Cobra por créditos: cada resumen, consulta o propuesta gasta del mismo cupo mensual. Arma un borrador de oferta con un clic.', en: 'Charges by credits: each summary, query or proposal spends from the same monthly quota. Drafts an offer in one click.' },
     sources: ['https://licitapro.uy/', 'https://licitapro.uy/resumenes-licitaciones', 'https://nic.com.uy/consulta-whois'],
     confidence: 'alta',
     caveats: [
-      { es: 'Precio por créditos: los "créditos" se convierten en cantidades aproximadas de acciones, no en cifras garantizadas.', en: 'Credit-based: "credits" map to approximate action counts, not guaranteed quantities.' },
+      { es: 'Un crédito no equivale a una cantidad fija de resúmenes.', en: 'A credit does not equal a fixed number of summaries.' },
     ],
   },
   {
@@ -250,22 +219,27 @@ export const PROVIDERS: Provider[] = [
     name: 'Licita Ya',
     url: 'https://www.licitaya.uy/',
     group: 'core',
-    tagline: { es: 'Encontrá licitaciones públicas sin revisar publicaciones todos los días.', en: 'Find public tenders without checking listings every day.' },
-    countryFocus: { es: 'Uruguay (marca de Portal Genial, Brasil) · fuente no nombrada', en: 'Uruguay (a Portal Genial brand, Brazil) · source unnamed' },
+    tagline: { es: 'Buscador de licitaciones para tu empresa.', en: 'Tender search for your company.' },
+    countryFocus: { es: 'Uruguay (marca de Portal Genial, Brasil) · no nombra la fuente', en: 'Uruguay (a Portal Genial brand, Brazil) · source unnamed' },
     reachable: true,
     hasFreeTier: true,
-    freeTrial: { es: 'Prueba gratis de 14 días, sin tarjeta (alta con email + palabras clave).', en: '14-day free trial, no card (sign up with email + keywords).' },
+    freeTrial: { es: '14 días de prueba, sin tarjeta.', en: '14-day trial, no card.' },
     plans: [
-      { name: '1 mes', priceText: '$U 1.900 / mes', amount: 1900, currency: 'UYU', period: 'mes', note: { es: 'Precio mensual base; hay descuentos por 3/6/12/24/36 meses (hasta ~$U 1.292/mes).', en: 'Base monthly price; discounts for 3/6/12/24/36 months (down to ~$U 1,292/mo).' } },
-      { name: '1 año', priceText: '$U 17.784 / año', amount: 17784, currency: 'UYU', period: 'ano', note: { es: '+2 meses gratis. ~$U 1.482/mes.', en: '+2 months free. ~$U 1,482/mo.' } },
+      { name: 'Esencial', priceText: 'desde $ 890 / mes', amount: 890, currency: 'UYU', period: 'mes', note: { es: '1 acceso y 10 preguntas a la IA por día.', en: '1 login and 10 AI questions a day.' } },
+      { name: 'Profesional', priceText: 'desde $ 1.290,50 / mes', amount: 1290.5, currency: 'UYU', period: 'mes', note: { es: '2 accesos simultáneos y 50 preguntas a la IA por día.', en: '2 simultaneous logins and 50 AI questions a day.' } },
+      { name: 'Avanzado', priceText: 'desde $ 2.937 / mes', amount: 2937, currency: 'UYU', period: 'mes', note: { es: '6 accesos simultáneos y 200 preguntas a la IA por día.', en: '6 simultaneous logins and 200 AI questions a day.' } },
     ],
-    entryPaid: { amount: 1900, currency: 'UYU', text: '$U 1.900/mes' },
-    features: { aiPliego: 'no', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'si', bidTooling: 'no', api: 'si', legalAdvisory: 'no' },
-    coverage: { es: 'Publicaciones oficiales de compras públicas (agregador UY + Brasil). No detalla fuentes uruguayas concretas.', en: 'Official procurement listings (UY + Brazil aggregator). Does not detail concrete Uruguayan sources.' },
-    legalValidation: { es: 'Ninguna. Aclara que sólo agrega licitaciones y no participa de los procesos.', en: 'None. States it only aggregates tenders and does not take part in the processes.' },
-    ux: { es: 'Precios totalmente transparentes con descuentos por período. Búsqueda "con IA" y vista en mapa, pero NO resume pliegos con IA. Tiene API documentada.', en: 'Fully transparent prices with term discounts. "AI" search and map view, but does NOT summarize documents with AI. Has a documented API.' },
-    sources: ['https://www.licitaya.uy/home.php', 'https://www.licitaya.uy/subscription.php', 'https://nic.com.uy/consulta-whois'],
+    entryPaid: { amount: 890, currency: 'UYU', text: 'desde $ 890/mes' },
+    priceCheck: { url: 'https://www.licitaya.uy/planes', prices: ['$ 890,00', '$ 1.290,50', '$ 2.937,00'] },
+    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'si', bidTooling: 'no', api: 'si', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'desconocido' },
+    coverage: { es: 'Publicaciones oficiales de compras públicas de Uruguay y Brasil. No detalla las fuentes uruguayas.', en: 'Official procurement listings from Uruguay and Brazil. It does not detail its Uruguayan sources.' },
+    legalValidation: { es: 'Ninguna.', en: 'None.' },
+    ux: { es: 'Buscador con mapa y grupos de productos. La IA contesta preguntas sobre el pliego. Entrega los datos por API en JSON o XML.', en: 'Search with a map and product groups. The AI answers questions about the document. Delivers data by API in JSON or XML.' },
+    sources: ['https://www.licitaya.uy/home.php', 'https://www.licitaya.uy/planes', 'https://nic.com.uy/consulta-whois'],
     confidence: 'alta',
+    caveats: [
+      { es: 'El precio «desde» corresponde a los períodos más largos. El mes suelto cuesta más.', en: 'The “from” price applies to the longest terms. A single month costs more.' },
+    ],
   },
   {
     id: 'dsoluciones',
@@ -273,49 +247,144 @@ export const PROVIDERS: Provider[] = [
     url: 'https://www.dsoluciones.com.uy/servicios/notificaciones/compras-estatales',
     group: 'core',
     tagline: { es: 'Alertas automáticas de llamados de Compras Estatales (ARCE).', en: 'Automatic alerts for Compras Estatales (ARCE) tenders.' },
-    countryFocus: { es: 'Uruguay · ARCE / ACCE, por organismo/inciso', en: 'Uruguay · ARCE / ACCE, by agency/inciso' },
+    countryFocus: { es: 'Uruguay · ARCE, por organismo', en: 'Uruguay · ARCE, by agency' },
     reachable: true,
     hasFreeTier: true,
-    freeTrial: { es: 'Plan Gratis permanente limitado a 1 organismo/inciso.', en: 'Permanent free plan limited to 1 agency/inciso.' },
+    freeTrial: { es: 'Plan Gratis limitado a 1 organismo.', en: 'Free plan limited to 1 agency.' },
     plans: [
-      { name: 'Gratis', priceText: 'Gratis', amount: 0, currency: 'UYU', period: 'desconocido', note: { es: '1 inciso, alertas de nuevos llamados y modificaciones.', en: '1 inciso, alerts for new calls and changes.' } },
-      { name: 'Mensual', priceText: '$ 250 UYU / mes', amount: 250, currency: 'UYU', period: 'mes', note: { es: 'Varios incisos, recordatorios a 7/3/0 días del cierre.', en: 'Multiple incisos, reminders 7/3/0 days before close.' } },
-      { name: 'Anual', priceText: '$ 2.500 UYU / año', amount: 2500, currency: 'UYU', period: 'ano', note: { es: 'Todos los incisos (≈10 meses de costo).', en: 'All incisos (≈10 months of cost).' } },
+      { name: 'Gratis', priceText: 'Gratis', amount: 0, currency: 'UYU', period: 'mes', note: { es: '1 organismo, con avisos de llamados nuevos y de modificaciones.', en: '1 agency, with notices of new calls and changes.' } },
+      { name: 'Mensual', priceText: '$ 250 / mes', amount: 250, currency: 'UYU', period: 'mes', note: { es: 'Varios organismos y recordatorio de cierre.', en: 'Several agencies and a deadline reminder.' } },
+      { name: 'Anual', priceText: '$ 2.500 / año', amount: 2500, currency: 'UYU', period: 'ano' },
     ],
     entryPaid: { amount: 250, currency: 'UYU', text: '$ 250/mes' },
-    features: { aiPliego: 'no', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'desconocido', bidTooling: 'no', api: 'desconocido', legalAdvisory: 'no' },
-    coverage: { es: 'Compras Estatales (ARCE), organizado por organismo/inciso; monitoreo ~cada hora.', en: 'Compras Estatales (ARCE), organized by agency/inciso; monitored ~hourly.' },
+    priceCheck: { url: 'https://www.dsoluciones.com.uy/servicios/notificaciones/compras-estatales', prices: ['$ 250', '$ 2500'] },
+    features: { aiPliego: 'no', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'desconocido', bidTooling: 'no', api: 'desconocido', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'no' },
+    coverage: { es: 'Compras Estatales (ARCE). Se elige por organismo, no por palabra clave.', en: 'Compras Estatales (ARCE). You choose by agency, not by keyword.' },
     legalValidation: { es: 'Ninguna.', en: 'None.' },
-    ux: { es: 'El más barato con plan pago ($250/mes). Alertas por email con recordatorios de cierre; sin IA. Producto secundario de una empresa que también vende otros servicios.', en: 'Cheapest paid plan ($250/mo). Email alerts with deadline reminders; no AI. A side product of a firm that also sells other services.' },
+    ux: { es: 'Avisa por correo los llamados nuevos, las aclaraciones y las prórrogas. No usa IA.', en: 'Emails new calls, clarifications and extensions. It does not use AI.' },
     sources: ['https://www.dsoluciones.com.uy/servicios/notificaciones/compras-estatales', 'https://nic.com.uy/consulta-whois'],
     confidence: 'alta',
   },
-  // ─── UY-native con precio opaco / venta consultiva ──────────────────────────
+  {
+    id: 'alertasuy',
+    name: 'alertas.uy',
+    url: 'https://licitaciones.alertas.uy/',
+    group: 'core',
+    tagline: { es: 'Nunca más pierdas una licitación por llegar tarde.', en: 'Never miss a tender for being late again.' },
+    countryFocus: { es: 'Uruguay · Compras Estatales', en: 'Uruguay · Compras Estatales' },
+    reachable: true,
+    hasFreeTier: true,
+    freeTrial: { es: 'Prueba gratis sin tarjeta. No publica cuánto dura.', en: 'Free trial, no card. It does not publish its length.' },
+    plans: [
+      { name: 'Mensual', priceText: '$ 300 / mes', amount: 300, currency: 'UYU', period: 'mes', note: { es: 'Correo diario, filtro por palabras clave y por tipo de compra, y panel web.', en: 'Daily email, keyword and purchase-type filters, and a web panel.' } },
+    ],
+    entryPaid: { amount: 300, currency: 'UYU', text: '$ 300/mes' },
+    priceCheck: { url: 'https://licitaciones.alertas.uy/', prices: ['$ 300'] },
+    features: { aiPliego: 'no', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'si', bidTooling: 'no', api: 'desconocido', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'desconocido' },
+    coverage: { es: 'Los llamados que publica Compras Estatales, revisados cada mañana.', en: 'The calls published by Compras Estatales, checked every morning.' },
+    legalValidation: { es: 'Ninguna.', en: 'None.' },
+    ux: { es: 'Un correo a las 7 con los llamados que coinciden con tus palabras. Marca como urgente lo que cierra en menos de 72 horas.', en: 'One email at 7 a.m. with the calls that match your words. Marks as urgent anything closing within 72 hours.' },
+    sources: ['https://licitaciones.alertas.uy/', 'https://www.alertas.uy/'],
+    confidence: 'alta',
+  },
+  {
+    id: 'licitauy',
+    name: 'LicitaUY',
+    url: 'https://licita.uy/',
+    group: 'core',
+    tagline: { es: 'Todo el proceso, de punta a punta, en un solo lugar.', en: 'The whole process, end to end, in one place.' },
+    countryFocus: { es: 'Uruguay · compras públicas', en: 'Uruguay · public procurement' },
+    reachable: true,
+    hasFreeTier: false,
+    freeTrial: { es: 'No publica una prueba gratis.', en: 'It does not publish a free trial.' },
+    plans: [
+      { name: 'Básico', priceText: 'USD 100 + IVA / mes', amount: 100, currency: 'USD', period: 'mes', ivaExcluded: true, note: { es: '6 llamados armados por su equipo al año.', en: '6 bids prepared by their team a year.' } },
+      { name: 'Clásico', priceText: 'USD 120 + IVA / mes', amount: 120, currency: 'USD', period: 'mes', ivaExcluded: true, note: { es: '12 llamados armados al año y las compras previstas para 2027.', en: '12 bids prepared a year and the purchases planned for 2027.' } },
+      { name: 'Premium', priceText: 'USD 200 + IVA / mes', amount: 200, currency: 'USD', period: 'mes', ivaExcluded: true, note: { es: '24 llamados armados y 24 informes comerciales al año.', en: '24 bids prepared and 24 business reports a year.' } },
+    ],
+    entryPaid: { amount: 100, currency: 'USD', text: 'USD 100 + IVA/mes' },
+    priceCheck: { url: 'https://licita.uy/planes', prices: ['USD 100', 'USD 120', 'USD 200'] },
+    features: { aiPliego: 'desconocido', emailAlerts: 'desconocido', whatsappTelegram: 'desconocido', savedSearches: 'desconocido', bidTooling: 'si', api: 'desconocido', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'desconocido' },
+    coverage: { es: 'Llamados del rubro de la empresa y seguimiento hasta la adjudicación y la cobranza. No detalla las fuentes.', en: 'Calls in the company’s sector and follow-up through award and collection. It does not detail its sources.' },
+    legalValidation: { es: 'Ninguna.', en: 'None.' },
+    ux: { es: 'Es un servicio con personas: su equipo arma y presenta la oferta. Firma digital, garantías y logística van por empresas aliadas.', en: 'A service with people: their team prepares and submits the bid. Digital signature, guarantees and logistics go through partner companies.' },
+    sources: ['https://licita.uy/', 'https://licita.uy/planes'],
+    confidence: 'alta',
+    caveats: [
+      { es: 'Además del abono cobra una comisión por adjudicación: del 1 % al 5 % + IVA, según el monto.', en: 'On top of the subscription it charges a success fee: 1% to 5% + VAT, depending on the amount.' },
+      { es: 'Publica un resumen ejecutivo del llamado. No dice si lo hace una IA o una persona.', en: 'It advertises an executive summary of each call. It does not say whether AI or a person writes it.' },
+    ],
+  },
+  // ─── Uruguayos sin precio público ───────────────────────────────────────────
+  {
+    id: 'licitacionesuy',
+    name: 'Licitaciones.uy',
+    url: 'https://licitaciones.uy/',
+    group: 'opaque',
+    tagline: { es: 'Licitaciones de Uruguay, ultrapersonalizadas para tu empresa.', en: 'Uruguayan tenders, highly tailored to your company.' },
+    countryFocus: { es: 'Uruguay · ARCE (de F5 Inteligencia Comercial)', en: 'Uruguay · ARCE (by F5 Inteligencia Comercial)' },
+    reachable: true,
+    hasFreeTier: false,
+    freeTrial: { es: 'No publica una prueba gratis.', en: 'It does not publish a free trial.' },
+    plans: [
+      { name: 'Básico, Lite y Premium', priceText: 'Consultar', amount: 0, currency: 'UNKNOWN', period: 'desconocido', note: { es: 'El sitio detalla qué trae cada plan, sin el precio.', en: 'The site details what each plan includes, without the price.' } },
+    ],
+    entryPaid: null,
+    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'desconocido', savedSearches: 'si', bidTooling: 'si', api: 'desconocido', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'desconocido' },
+    coverage: { es: 'Datos abiertos de ARCE, con avisos de aclaraciones.', en: 'ARCE open data, with clarification notices.' },
+    legalValidation: { es: 'Ninguna.', en: 'None.' },
+    ux: { es: 'Resume pliegos con IA, arma la oferta en Word o Excel y ordena los negocios en un tablero. Suma soporte telefónico y capacitación en ventas.', en: 'Summarizes documents with AI, drafts the offer in Word or Excel and keeps deals on a board. Adds phone support and sales training.' },
+    sources: ['https://licitaciones.uy/', 'https://licitaciones.uy/servicios/'],
+    confidence: 'alta',
+  },
   {
     id: 'trexia',
     name: 'Trexia',
-    url: 'https://app.trexia.ai/',
+    url: 'https://trexia.ai/',
     group: 'opaque',
     tagline: { es: 'IA que anticipa compras estatales antes de su publicación.', en: 'AI that anticipates state purchases before publication.' },
     countryFocus: { es: 'Uruguay (y Paraguay) · organismos estatales, paraestatales y multilaterales', en: 'Uruguay (and Paraguay) · state, para-state and multilateral bodies' },
     reachable: true,
     hasFreeTier: false,
-    freeTrial: { es: 'Período de prueba de 1 mes (según prensa; no figura en el sitio).', en: '1-month trial (per press; not shown on the site).' },
+    freeTrial: { es: 'No publica una prueba gratis.', en: 'It does not publish a free trial.' },
     plans: [
-      { name: 'Suscripción', priceText: 'Consultar (prensa: desde US$ 50/mes)', amount: 0, currency: 'UNKNOWN', period: 'desconocido', note: { es: 'El sitio no publica precios; toda conversión pasa por "Agendar conversación".', en: 'The site publishes no prices; every path goes through "Book a call".' } },
+      { name: 'Suscripción', priceText: 'Consultar', amount: 0, currency: 'UNKNOWN', period: 'desconocido', note: { es: 'El sitio pide agendar una conversación.', en: 'The site asks you to book a call.' } },
     ],
     entryPaid: null,
-    features: { aiPliego: 'si', emailAlerts: 'desconocido', whatsappTelegram: 'desconocido', savedSearches: 'si', bidTooling: 'si', api: 'desconocido', legalAdvisory: 'no' },
-    coverage: { es: 'Módulo "Compras Futuro" que identifica oportunidades hasta 6 meses antes de la publicación oficial (basado en el PAC).', en: '"Compras Futuro" module that surfaces opportunities up to 6 months before official publication (based on the annual plan).' },
-    legalValidation: { es: 'Ninguna. Respaldo tecnológico/institucional (Microsoft, AWS, ANDE, ORT).', en: 'None. Tech/institutional backing (Microsoft, AWS, ANDE, ORT).' },
-    ux: { es: 'Venta enterprise/consultiva, sin registro ni precios públicos. Diferenciador: anticipación de llamados.', en: 'Enterprise/consultative sales, no public signup or pricing. Differentiator: tender anticipation.' },
-    sources: ['https://app.trexia.ai/'],
+    features: { aiPliego: 'si', emailAlerts: 'desconocido', whatsappTelegram: 'desconocido', savedSearches: 'si', bidTooling: 'si', api: 'desconocido', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'si' },
+    coverage: { es: 'Su módulo «Compras Futuro» busca oportunidades hasta 6 meses antes de la publicación oficial.', en: 'Its “Compras Futuro” module looks for opportunities up to 6 months before official publication.' },
+    legalValidation: { es: 'Ninguna.', en: 'None.' },
+    ux: { es: 'Venta con reunión previa, sin registro. Analiza el pliego con la fuente citada y avisa las modificaciones.', en: 'Sold through a prior meeting, with no signup. Analyzes the document with cited sources and reports amendments.' },
+    sources: ['https://trexia.ai/'],
     confidence: 'media',
     caveats: [
-      { es: 'El precio "desde US$ 50/mes" proviene de una nota de prensa (InfoNegocios), NO del sitio oficial.', en: 'The "from US$ 50/mo" price comes from a press article (InfoNegocios), NOT the official site.' },
+      { es: 'Una nota de InfoNegocios habló de un precio desde US$ 50 por mes. El sitio oficial no lo confirma.', en: 'An InfoNegocios article mentioned a price from US$ 50 a month. The official site does not confirm it.' },
     ],
   },
-  // ─── Agregadores regionales: Uruguay es 1 de muchos países ──────────────────
+  // ─── Regionales: Uruguay es 1 de muchos países ──────────────────────────────
+  {
+    id: 'ialicitaciones',
+    name: 'iaLicitaciones',
+    url: 'https://ialicitaciones.com/licitaciones-uruguay/',
+    group: 'regional',
+    tagline: { es: 'Plataforma de IA para licitaciones, de origen español.', en: 'AI tender platform of Spanish origin.' },
+    countryFocus: { es: 'España, Colombia, México y Uruguay (ARCE)', en: 'Spain, Colombia, Mexico and Uruguay (ARCE)' },
+    reachable: true,
+    hasFreeTier: true,
+    freeTrial: { es: '7 días de prueba, con tarjeta.', en: '7-day trial, card required.' },
+    plans: [
+      { name: 'Starter', priceText: 'USD 29 / mes', amount: 29, currency: 'USD', period: 'mes' },
+      { name: 'Pro', priceText: 'USD 99 / mes', amount: 99, currency: 'USD', period: 'mes' },
+    ],
+    entryPaid: { amount: 29, currency: 'USD', text: 'USD 29/mes' },
+    priceCheck: { url: 'https://ialicitaciones.com/uy/software-licitaciones/', prices: ['$29', '$99'] },
+    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'desconocido', savedSearches: 'si', bidTooling: 'si', api: 'si', legalAdvisory: 'no', intendencias: 'si', outsideArce: 'desconocido' },
+    coverage: { es: 'Compras que publican los organismos uruguayos en ARCE, además de otros países.', en: 'Purchases that Uruguayan bodies publish on ARCE, plus other countries.' },
+    legalValidation: { es: 'Ninguna.', en: 'None.' },
+    ux: { es: 'Suma Uruguay a una plataforma española. Avisa por correo, analiza el pliego con IA y redacta un borrador de propuesta.', en: 'Adds Uruguay to a Spanish platform. Sends email notices, analyzes the document with AI and drafts a proposal.' },
+    sources: ['https://ialicitaciones.com/licitaciones-uruguay/', 'https://ialicitaciones.com/uy/software-licitaciones/'],
+    confidence: 'alta',
+  },
   {
     id: 'latamcompra',
     name: 'LatamCompra',
@@ -325,20 +394,20 @@ export const PROVIDERS: Provider[] = [
     countryFocus: { es: '17 países LATAM (Uruguay es uno) · fuente UY no nombrada', en: '17 LATAM countries (Uruguay is one) · UY source unnamed' },
     reachable: true,
     hasFreeTier: true,
-    freeTrial: { es: 'Prueba de 7 días (Uruguay), sin pago.', en: '7-day trial (Uruguay), no payment.' },
-    plans: [{ name: 'Suscripción', priceText: 'Consultar (sin precio público)', amount: 0, currency: 'UNKNOWN', period: 'desconocido', note: { es: '/precios devuelve 410; el precio sólo se obtiene tras registrarse.', en: '/precios returns 410; price only after registering.' } }],
+    freeTrial: { es: 'Prueba gratis, sin pago.', en: 'Free trial, no payment.' },
+    plans: [{ name: 'Suscripción', priceText: 'Consultar (sin precio público)', amount: 0, currency: 'UNKNOWN', period: 'desconocido', note: { es: 'El precio aparece sólo después del registro.', en: 'The price appears only after signing up.' } }],
     entryPaid: null,
-    features: { aiPliego: 'no', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'si', bidTooling: 'desconocido', api: 'si', legalAdvisory: 'no' },
+    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'si', bidTooling: 'desconocido', api: 'si', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'desconocido' },
     coverage: { es: '+14M licitaciones en 17 países + Europa. Para UY no nombra la fuente oficial.', en: '+14M tenders across 17 countries + Europe. Does not name the official UY source.' },
     legalValidation: { es: 'Ninguna (la "asesoría jurídica" es un rubro que rastrea, no un respaldo propio).', en: 'None (its "legal advice" is a tracked sector, not its own backing).' },
-    ux: { es: 'Producto pan-LATAM de origen colombiano; asistente IA para chatear con el pliego (no resumen). Precios totalmente opacos.', en: 'Pan-LATAM product of Colombian origin; AI assistant to chat with the document (not summarize). Fully opaque pricing.' },
+    ux: { es: 'De origen colombiano. Su asistente con IA resume y contesta preguntas sobre los documentos.', en: 'Of Colombian origin. Its AI assistant summarizes and answers questions about the documents.' },
     sources: ['https://www.latamcompra.com/region/uruguay'],
     confidence: 'media',
   },
   {
     id: 'b2btenders',
     name: 'B2BTenders',
-    url: 'https://software-srm.b2btenders.com/informacion-licitaciones-publicas-en-/uruguay/arce',
+    url: 'https://software-srm.b2btenders.com/',
     group: 'regional',
     tagline: { es: 'Software SRM con alertas de licitaciones en +12 países.', en: 'SRM software with tender alerts across 12+ countries.' },
     countryFocus: { es: 'Uruguay (ARCE/ACCE) + 12 países · Uruguay secundario', en: 'Uruguay (ARCE/ACCE) + 12 countries · Uruguay secondary' },
@@ -351,14 +420,14 @@ export const PROVIDERS: Provider[] = [
       { name: 'ORO PLUS', priceText: '$ 17 USD / mes', amount: 17, currency: 'USD', period: 'mes', note: { es: 'Usuarios ilimitados.', en: 'Unlimited users.' } },
     ],
     entryPaid: { amount: 5, currency: 'USD', text: '$ 5 USD/mes' },
-    features: { aiPliego: 'no', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'si', bidTooling: 'si', api: 'desconocido', legalAdvisory: 'no' },
+    features: { aiPliego: 'no', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'si', bidTooling: 'si', api: 'desconocido', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'desconocido' },
     coverage: { es: 'Uruguay ARCE/ACCE + 12 países. Sus listados UY vistos estaban fechados en 2023 pese al "tiempo real".', en: 'Uruguay ARCE/ACCE + 12 countries. Its UY listings seen were dated 2023 despite "real time".' },
     legalValidation: { es: 'Ninguna.', en: 'None.' },
-    ux: { es: 'Herramienta SRM (gestión de proveedores) con alertas como módulo; el más barato en USD, pero español genérico y datos UY posiblemente desactualizados.', en: 'SRM (supplier management) tool with alerts as a module; cheapest in USD, but generic Spanish and possibly stale UY data.' },
+    ux: { es: 'Herramienta de gestión de proveedores con alertas como módulo. Los llamados uruguayos que vimos en julio eran de 2023.', en: 'Supplier-management tool with alerts as a module. The Uruguayan calls we saw in July dated from 2023.' },
     sources: ['https://software-srm.b2btenders.com/planes-de-licitacion-publica-y-privada'],
-    confidence: 'alta',
+    confidence: 'baja',
     caveats: [
-      { es: 'El claim "en tiempo real" no se pudo confirmar: los listados UY vistos databan de 2023.', en: 'The "real time" claim could not be confirmed: the UY listings seen dated from 2023.' },
+      { es: 'El 29-12-2026 su página de planes no mostró contenido. Los precios son los que leímos en julio de 2026.', en: 'On 2026-12-29 its pricing page showed no content. The prices are the ones we read in July 2026.' },
     ],
   },
   {
@@ -373,41 +442,36 @@ export const PROVIDERS: Provider[] = [
     freeTrial: { es: 'Servicio gratuito y permanente ("Crear alertas gratis").', en: 'Free, permanent service ("Create free alerts").' },
     plans: [{ name: 'Alertas', priceText: 'Gratis', amount: 0, currency: 'UNKNOWN', period: 'desconocido', note: { es: 'Sin plan de pago visible; sin páginas institucionales.', en: 'No visible paid plan; no institutional pages.' } }],
     entryPaid: null,
-    features: { aiPliego: 'no', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'si', bidTooling: 'no', api: 'desconocido', legalAdvisory: 'no' },
+    features: { aiPliego: 'no', emailAlerts: 'si', whatsappTelegram: 'no', savedSearches: 'si', bidTooling: 'no', api: 'desconocido', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'desconocido' },
     coverage: { es: 'Agregador multi-país centrado en Colombia; para Uruguay no declara fuente ni frescura.', en: 'Multi-country aggregator centered on Colombia; for Uruguay it declares no source or freshness.' },
     legalValidation: { es: 'Ninguna.', en: 'None.' },
-    ux: { es: 'Gratis y de baja fricción, pero opacidad institucional total: no dice quién lo opera ni de dónde saca los datos de Uruguay.', en: 'Free and low-friction, but total institutional opacity: no operator named and no Uruguayan data source.' },
+    ux: { es: 'Gratis. No dice quién lo opera ni de dónde saca los datos de Uruguay.', en: 'Free. It does not say who runs it or where its Uruguayan data comes from.' },
     sources: ['https://www.licitacionespublica.com/pais/uruguay'],
     confidence: 'alta',
   },
-  // ─── Fuera de alcance para Uruguay ──────────────────────────────────────────
+  // ─── No respondieron ────────────────────────────────────────────────────────
   {
-    id: 'ialicitaciones',
-    name: 'iaLicitaciones',
-    url: 'https://ialicitaciones.com/',
-    group: 'outOfScope',
-    tagline: { es: 'Plataforma de IA para licitaciones — España/UE, NO cubre Uruguay.', en: 'AI tender platform — Spain/EU, does NOT cover Uruguay.' },
-    countryFocus: { es: 'España/UE, Colombia, México (PLACSP/TED/SECOP). NO Uruguay.', en: 'Spain/EU, Colombia, Mexico (PLACSP/TED/SECOP). NOT Uruguay.' },
-    reachable: true,
-    hasFreeTier: true,
-    freeTrial: { es: '1 licitación gratis / 7 días (plan Pro), sin tarjeta.', en: '1 free tender / 7 days (Pro plan), no card.' },
-    plans: [
-      { name: 'Starter', priceText: '€29 / mes', amount: 29, currency: 'EUR', period: 'mes' },
-      { name: 'Pro', priceText: '€99 / mes', amount: 99, currency: 'EUR', period: 'mes' },
-      { name: 'Business', priceText: '€299 / mes', amount: 299, currency: 'EUR', period: 'mes' },
-    ],
-    entryPaid: { amount: 29, currency: 'EUR', text: '€29/mes' },
-    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'si', savedSearches: 'si', bidTooling: 'si', api: 'desconocido', legalAdvisory: 'no' },
-    coverage: { es: 'España (PLACSP), TED Europa, SECOP Colombia. No incluye Uruguay.', en: 'Spain (PLACSP), TED Europe, SECOP Colombia. Does not include Uruguay.' },
-    legalValidation: { es: 'Ninguna.', en: 'None.' },
-    ux: { es: 'Se incluye sólo para descartarla: pese a nombrarse similar, es española, cotiza en euros y no cubre licitaciones uruguayas.', en: 'Listed only to rule it out: despite the similar name, it is Spanish, priced in euros, and does not cover Uruguayan tenders.' },
-    sources: ['https://ialicitaciones.com/precios/'],
-    confidence: 'alta',
+    id: 'proveedoruy',
+    name: 'ProveedorUY',
+    url: 'https://proveedoruy.com/',
+    group: 'unverified',
+    tagline: { es: 'Todo lo que necesitás para ganar licitaciones.', en: 'Everything you need to win tenders.' },
+    countryFocus: { es: 'Uruguay · Compras Estatales', en: 'Uruguay · Compras Estatales' },
+    reachable: false,
+    hasFreeTier: false,
+    freeTrial: { es: 'El sitio no responde.', en: 'The site does not respond.' },
+    plans: [],
+    entryPaid: null,
+    features: { aiPliego: 'desconocido', emailAlerts: 'desconocido', whatsappTelegram: 'desconocido', savedSearches: 'desconocido', bidTooling: 'desconocido', api: 'desconocido', legalAdvisory: 'desconocido', intendencias: 'desconocido', outsideArce: 'desconocido' },
+    coverage: { es: 'El sitio no responde.', en: 'The site does not respond.' },
+    legalValidation: { es: 'El sitio no responde.', en: 'The site does not respond.' },
+    ux: { es: 'En julio de 2026 publicaba planes desde $ 990 + IVA por mes.', en: 'In July 2026 it listed plans from $ 990 + VAT a month.' },
+    sources: ['https://proveedoruy.com/', 'https://rdap.org/domain/proveedoruy.com'],
+    confidence: 'baja',
     caveats: [
-      { es: 'NO aplica a Uruguay: plataforma española con foco España/UE/Colombia/México, precios en EUR.', en: 'Does NOT apply to Uruguay: Spanish platform focused on Spain/EU/Colombia/Mexico, EUR pricing.' },
+      { es: 'Su dominio no resuelve desde el 20-12-2026, por lo menos. En julio de 2026 publicaba planes desde $ 990 + IVA por mes.', en: 'Its domain has not resolved since at least 2026-12-20. In July 2026 it listed plans from $ 990 + VAT a month.' },
     ],
   },
-  // ─── No verificables ────────────────────────────────────────────────────────
   {
     id: 'licitaia',
     name: 'LICITAIA',
@@ -420,36 +484,14 @@ export const PROVIDERS: Provider[] = [
     freeTrial: { es: 'Desconocido — el sitio no carga.', en: 'Unknown — the site does not load.' },
     plans: [],
     entryPaid: null,
-    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'desconocido', savedSearches: 'desconocido', bidTooling: 'desconocido', api: 'desconocido', legalAdvisory: 'no' },
+    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'desconocido', savedSearches: 'desconocido', bidTooling: 'desconocido', api: 'desconocido', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'desconocido' },
     coverage: { es: 'No verificable (sitio caído / geo-bloqueado).', en: 'Unverifiable (site down / geo-blocked).' },
     legalValidation: { es: 'No verificable.', en: 'Unverifiable.' },
     ux: { es: 'No se pudo evaluar: el sitio no responde. Todo dato proviene de fragmentos en caché.', en: 'Could not be assessed: the site does not respond. All data comes from cached snippets.' },
     sources: ['https://licitaia.com.uy/', 'https://nic.com.uy/consulta-whois'],
     confidence: 'baja',
     caveats: [
-      { es: 'No verificable en sitio: no responde desde fuera de Uruguay. Sin precios ni datos confirmados.', en: 'Unverifiable on-site: does not respond from outside Uruguay. No confirmed prices or data.' },
-    ],
-  },
-  {
-    id: 'licitamatch',
-    name: 'LicitaMatch (Neuratek)',
-    url: 'https://neuratek.ai/',
-    group: 'unverified',
-    tagline: { es: 'Buscador/alertas de Compras Estatales — sin sitio activo.', en: 'Compras Estatales search/alerts — no active site.' },
-    countryFocus: { es: 'Uruguay (según snippet) · no verificable', en: 'Uruguay (per snippet) · unverifiable' },
-    reachable: false,
-    hasFreeTier: false,
-    freeTrial: { es: 'Desconocido — el subdominio no resuelve (NXDOMAIN).', en: 'Unknown — the subdomain does not resolve (NXDOMAIN).' },
-    plans: [],
-    entryPaid: null,
-    features: { aiPliego: 'desconocido', emailAlerts: 'desconocido', whatsappTelegram: 'desconocido', savedSearches: 'desconocido', bidTooling: 'desconocido', api: 'desconocido', legalAdvisory: 'no' },
-    coverage: { es: 'No verificable (NXDOMAIN, sin copia archivada).', en: 'Unverifiable (NXDOMAIN, no archived copy).' },
-    legalValidation: { es: 'No verificable.', en: 'Unverifiable.' },
-    ux: { es: 'Probablemente un entorno de staging no lanzado o dado de baja. Nada pudo confirmarse.', en: 'Likely an unreleased or retired staging environment. Nothing could be confirmed.' },
-    sources: ['https://neuratek.ai/'],
-    confidence: 'baja',
-    caveats: [
-      { es: 'No verificable: el subdominio del producto no resuelve. Se lista sólo para dejar constancia.', en: 'Unverifiable: the product subdomain does not resolve. Listed only for the record.' },
+      { es: 'Su sitio no contestó en julio ni el 29-12-2026.', en: 'Its site did not answer in July or on 2026-12-29.' },
     ],
   },
 ]
@@ -457,7 +499,7 @@ export const PROVIDERS: Provider[] = [
 /**
  * Antigüedad corroborada de cada dominio. Fuentes: WHOIS de Dominios UY/ANTEL,
  * RDAP (dominios genéricos) y Wayback Machine (primer archivo web). Verificado
- * 2026-07-21. La consulta de ANTEL entrega fecha para los .com.uy que administra;
+ * 2026-07-21; los agregados el 2026-12-29 no dieron fecha. La consulta de ANTEL entrega fecha para los .com.uy que administra;
  * para varios .uy directos responde que no están en su sistema y remite al agente
  * registrador. "s/d" no implica antigüedad: sólo que la consulta no dio una fecha.
  */
@@ -469,50 +511,93 @@ export const ESTABLISHED: Record<string, { year: number | null, basis: Bi }> = {
   licitapro: { year: null, basis: { es: 'WHOIS ANTEL no lo encuentra en su sistema; fecha no disponible', en: 'ANTEL WHOIS does not find it in its system; date unavailable' } },
   licitaya: { year: null, basis: { es: 'WHOIS ANTEL no lo encuentra en su sistema; fecha no disponible', en: 'ANTEL WHOIS does not find it in its system; date unavailable' } },
   dsoluciones: { year: 2024, basis: { es: 'alta 2024-03-07 (WHOIS Dominios UY/ANTEL)', en: 'registered 2024-03-07 (Dominios UY/ANTEL WHOIS)' } },
+  alertasuy: { year: null, basis: { es: 'el registro .uy no entregó una fecha', en: 'the .uy registry returned no date' } },
+  licitauy: { year: null, basis: { es: 'el registro .uy no entregó una fecha', en: 'the .uy registry returned no date' } },
+  licitacionesuy: { year: null, basis: { es: 'el registro .uy no entregó una fecha', en: 'the .uy registry returned no date' } },
   trexia: { year: 2025, basis: { es: 'dominio registrado en 2025 (RDAP)', en: 'domain registered 2025 (RDAP)' } },
   latamcompra: { year: 2015, basis: { es: 'dominio registrado en 2015 (RDAP)', en: 'domain registered 2015 (RDAP)' } },
   b2btenders: { year: 2001, basis: { es: 'dominio activo desde 2001 (Wayback); registro actual 2021', en: 'domain active since 2001 (Wayback); current registration 2021' } },
   licitacionespublica: { year: 2021, basis: { es: 'primer archivo web 2021 (Wayback)', en: 'first web archive 2021 (Wayback)' } },
   ialicitaciones: { year: 2025, basis: { es: 'dominio registrado en 2025 (RDAP)', en: 'domain registered 2025 (RDAP)' } },
   licitaia: { year: 2026, basis: { es: 'alta 2026-03-21 (WHOIS Dominios UY/ANTEL)', en: 'registered 2026-03-21 (Dominios UY/ANTEL WHOIS)' } },
-  licitamatch: { year: 2024, basis: { es: 'dominio neuratek.ai registrado en 2024 (RDAP)', en: 'neuratek.ai domain registered in 2024 (RDAP)' } },
 }
 
 /** Filas de la matriz objetiva, en orden. */
 export interface Dimension { key: string, label: Bi, help?: Bi }
 export const DIMENSIONS: Dimension[] = [
-  { key: 'countryFocus', label: { es: 'Foco y fuente', en: 'Focus & source' }, help: { es: 'País y feed oficial que cubre.', en: 'Country and official feed covered.' } },
-  { key: 'established', label: { es: 'En línea desde', en: 'Online since' }, help: { es: 'Antigüedad del dominio (WHOIS UY / RDAP / archivo web). "s/d" = la consulta no entregó fecha.', en: 'Domain age (UY WHOIS / RDAP / web archive). "n/a" = the lookup returned no date.' } },
-  { key: 'entryPaid', label: { es: 'Precio de entrada', en: 'Entry price' }, help: { es: 'Plan pago más barato, en su moneda original (sin convertir).', en: 'Cheapest paid plan, in its original currency (no conversion).' } },
-  { key: 'freeTier', label: { es: 'Gratis / prueba', en: 'Free / trial' } },
-  { key: 'aiPliego', label: { es: 'Resumen IA de pliego', en: 'AI document summary' } },
-  { key: 'legalAdvisory', label: { es: 'Asesoría jurídica', en: 'Legal advisory' } },
-  { key: 'alertChannels', label: { es: 'Canales de alerta', en: 'Alert channels' } },
-  { key: 'bidTooling', label: { es: 'Gestión de ofertas', en: 'Bid tooling' } },
+  { key: 'entryPaid', label: { es: 'Precio de entrada', en: 'Entry price' }, help: { es: 'Plan pago más barato, en su moneda.', en: 'Cheapest paid plan, in its own currency.' } },
+  { key: 'freeTier', label: { es: 'Gratis o prueba', en: 'Free or trial' } },
+  { key: 'aiPliego', label: { es: 'IA que lee el pliego', en: 'AI that reads the document' } },
+  { key: 'intendencias', label: { es: 'Intendencias', en: 'Departmental governments' }, help: { es: 'El servicio declara que las cubre.', en: 'The service states that it covers them.' } },
+  { key: 'outsideArce', label: { es: 'Organismos fuera de ARCE', en: 'Bodies outside ARCE' }, help: { es: 'CND, LATU, MEVIR, Salto Grande y otros que publican sólo en su sitio.', en: 'CND, LATU, MEVIR, Salto Grande and others that publish only on their own site.' } },
+  { key: 'emailAlerts', label: { es: 'Alertas por correo', en: 'Email alerts' } },
+  { key: 'bidTooling', label: { es: 'Ayuda para armar la oferta', en: 'Help preparing the bid' } },
   { key: 'api', label: { es: 'API', en: 'API' } },
+  { key: 'legalAdvisory', label: { es: 'Asesoría jurídica', en: 'Legal advisory' } },
+  { key: 'established', label: { es: 'En línea desde', en: 'Online since' }, help: { es: 'Alta del dominio. «s/d»: el registro no dio la fecha.', en: 'Domain registration. “n/a”: the registry gave no date.' } },
+]
+
+/** «Qué servicio conviene según lo que necesitás». Cada motivo es un hecho de la ficha, no una opinión. */
+export interface GuideNeed { id: string, need: Bi, picks: { providerId: string, why: Bi }[] }
+export const GUIDE: GuideNeed[] = [
+  {
+    id: 'precio',
+    need: { es: 'Sólo un aviso por correo, al menor precio', en: 'Just an email notice, at the lowest price' },
+    picks: [
+      { providerId: 'dsoluciones', why: { es: '$ 250 por mes. Gratis para 1 organismo.', en: '$ 250 a month. Free for 1 agency.' } },
+      { providerId: 'alertasuy', why: { es: '$ 300 por mes, con filtro por palabras clave.', en: '$ 300 a month, with keyword filters.' } },
+    ],
+  },
+  {
+    id: 'pliego',
+    need: { es: 'Que una IA lea el pliego', en: 'AI that reads the tender document' },
+    picks: [
+      { providerId: 'licitapro', why: { es: 'Desde USD 7 por mes, con créditos.', en: 'From USD 7 a month, with credits.' } },
+      { providerId: 'gubly', why: { es: '3 análisis gratis por mes. Sin tope por USD 25 + IVA.', en: '3 free analyses a month. Uncapped for USD 25 + VAT.' } },
+      { providerId: 'tenderis', why: { es: 'Análisis sin tope desde USD 35 por mes, para 2 usuarios.', en: 'Uncapped analysis from USD 35 a month, for 2 users.' } },
+    ],
+  },
+  {
+    id: 'cobertura',
+    need: { es: 'Llamados que no están en Compras Estatales', en: 'Calls that are not on Compras Estatales' },
+    picks: [
+      { providerId: 'clearbid', why: { es: 'Lee 9 organismos que publican sólo en su página.', en: 'Reads 9 bodies that publish only on their own page.' } },
+      { providerId: 'gubly', why: { es: 'Declara CND, MEVIR y convenios marco.', en: 'States CND, MEVIR and framework agreements.' } },
+      { providerId: 'tenderis', why: { es: 'CND, LATU, Salto Grande y AFISA, en el plan de USD 119.', en: 'CND, LATU, Salto Grande and AFISA, in the USD 119 plan.' } },
+    ],
+  },
+  {
+    id: 'oferta',
+    need: { es: 'Que otro arme y presente la oferta', en: 'Someone else to prepare and submit the bid' },
+    picks: [
+      { providerId: 'licitauy', why: { es: 'Desde USD 100 + IVA por mes, más 1 % a 5 % si te adjudican.', en: 'From USD 100 + VAT a month, plus 1% to 5% if you win.' } },
+    ],
+  },
+  {
+    id: 'mercado',
+    need: { es: 'Saber a qué precio se adjudica y quién compite', en: 'Awarded prices and who competes' },
+    picks: [
+      { providerId: 'clearbid', why: { es: 'Sigue competidores. El consejero de precios va en Premium.', en: 'Tracks competitors. The price advisor is in Premium.' } },
+      { providerId: 'tenderis', why: { es: 'Muestra a qué precio se viene adjudicando.', en: 'Shows the prices being awarded.' } },
+      { providerId: 'licitacionesuy', why: { es: 'Monitorea competidores. No publica el precio.', en: 'Monitors competitors. It does not publish its price.' } },
+    ],
+  },
+  {
+    id: 'paises',
+    need: { es: 'Licitar en varios países', en: 'Bidding in several countries' },
+    picks: [
+      { providerId: 'ialicitaciones', why: { es: 'España, Colombia, México y Uruguay, desde USD 29 por mes.', en: 'Spain, Colombia, Mexico and Uruguay, from USD 29 a month.' } },
+      { providerId: 'latamcompra', why: { es: '17 países de América Latina. No publica el precio.', en: '17 Latin American countries. It does not publish its price.' } },
+    ],
+  },
 ]
 
 export const METHODOLOGY: Bi = {
-  es: `Datos relevados de los sitios oficiales de cada servicio en ${VERIFIED_ON}, con fuente por dato. Las correcciones recibidas directamente de un proveedor se identifican como tales y llevan fecha. Los precios se muestran tal cual (en su moneda: USD, pesos o euros) y NO se convierten entre sí: mezclan monedas, algunos cotizan "+ IVA" y otros por créditos, así que las cifras no son directamente comparables. Lo no publicado figura como "Consultar"; lo que no se pudo confirmar se marca como tal. La antigüedad ("en línea desde") se corroboró con el WHOIS público de Dominios UY/ANTEL para .uy, RDAP para dominios genéricos y la Wayback Machine. La consulta de ANTEL no devuelve fecha para algunos .uy administrados por otros registradores; por eso figuran "s/d", no porque sean antiguos. Ningún proveedor declara de forma verificable monitorear portales separados de BPS o intendencias: donde identifica la fuente, es Compras Estatales/ARCE. Las cifras de volumen que cada empresa afirma no fueron verificadas de forma independiente.`,
-  en: `Data gathered from each service's official site on ${VERIFIED_ON}, sourced per fact. Corrections received directly from a provider are identified as such and dated. Prices are shown as-is (in their currency: USD, pesos or euros) and are NOT converted between each other: they mix currencies, some quote "+ VAT" and others by credits, so the figures are not directly comparable. Unpublished prices read "Consultar"; anything unconfirmable is marked. Age ("online since") was corroborated with the public Dominios UY/ANTEL WHOIS for .uy domains, RDAP for generic domains and the Wayback Machine. ANTEL's lookup returns no date for some .uy domains managed by other registrars; those read "n/a", not because they are old. No provider verifiably claims to monitor separate BPS or municipality portals: where a source is identified, it is Compras Estatales/ARCE. Volume figures each company claims were not independently verified.`,
+  es: `Una persona leyó el sitio oficial de cada servicio el ${VERIFIED_ON.split('-').reverse().join('-')}. Lo que un servicio declara sobre su cobertura es su palabra: no la comprobamos. Los precios van en su moneda. Algunos suman IVA y otros cobran por créditos, así que no se comparan peso a peso. Lo no publicado figura como «Consultar». La fecha de alta sale del registro de Dominios UY, de RDAP o de la Wayback Machine. Todos los días un programa abre cada sitio y revisa si responde y si el precio de la ficha sigue publicado. También busca servicios nuevos en Google. Los que encuentra aparecen aparte, con una frase textual de su sitio, hasta que una persona les escribe la ficha.`,
+  en: `A person read each service's official site on ${VERIFIED_ON}. What a service states about its coverage is its own word: we did not verify it. Prices are in their own currency. Some add VAT and others charge by credits, so they do not compare one to one. Unpublished prices read “Contact”. The registration date comes from the Dominios UY registry, RDAP or the Wayback Machine. Every day a program opens each site and checks that it responds and that the listed price is still published. It also searches Google for new services. The ones it finds appear separately, with a literal sentence from their site, until a person writes their entry.`,
 }
 
 export const NEUTRALITY: Bi = {
-  es: 'Esta comparativa es un recurso independiente. No tenemos vínculo comercial ni patrocinio con ninguno de los servicios listados. Cada empresa puede pedir una corrección.',
-  en: 'This comparison is an independent resource. We have no commercial ties to or sponsorship from any listed service. Any company may request a correction.',
-}
-
-/** Bloque editorial (OPINIÓN, rotulada). Se apoya sólo en hechos verificados. */
-export const RECOMMENDATION = {
-  providerId: 'proveedoruy',
-  title: { es: 'Nuestra recomendación para PYMES', en: 'Our recommendation for SMEs' },
-  disclosure: { es: 'Opinión propia · sin patrocinio · sin vínculo comercial', en: 'Our own opinion · no sponsorship · no commercial ties' },
-  body: {
-    es: 'Para quien recién empieza a presentarse a licitaciones del Estado — el perfil más común entre las PYMEs uruguayas — nuestra recomendación es ProveedorUY. Es el único servicio del relevamiento que publica asesoría jurídica de un estudio asociado (Grupo Deana): registro y gestión del RUPE, revisión previa de ofertas, aclaraciones e impugnaciones ante el Tribunal de Cuentas. También publica un constructor de ofertas ítem por ítem, checklist, calendario, histórico de adjudicaciones por empresa desde 2002, consulta de precios adjudicados y una prueba de 10 días sin tarjeta. Además, confirmó que todos los planes incluyen sin costo una persona del equipo para configurar la cuenta, explicar la plataforma y atender consultas. Tenderis ofrece checklist y calendario, pero no anuncia un constructor equivalente ni asesoría jurídica. Para un proveedor sin equipo jurídico propio, esa combinación de herramientas y acompañamiento reduce el riesgo de quedar afuera por un error formal.',
-    en: 'For those just starting to bid on state tenders — the most common profile among Uruguayan SMEs — our recommendation is ProveedorUY. It is the only service in the survey that publishes legal advice from a partner firm (Grupo Deana): RUPE registration and management, prior review of offers, clarifications and challenges before the Court of Accounts. It also publishes an item-by-item offer builder, checklist, calendar, company award history since 2002, awarded-price lookup and a 10-day no-card trial. It also confirmed that every plan includes, at no extra cost, a team member who helps set up the account, explains the platform and answers questions. Tenderis offers checklists and a calendar but does not advertise an equivalent offer builder or legal advice. For a supplier without an in-house legal team, that combination of tools and guidance reduces the risk of being disqualified over a formal error.',
-  },
-  caveat: {
-    es: 'Con salvedades objetivas: es un servicio nuevo (dominio registrado en 2026), el sitio todavía no etiqueta UYU junto al símbolo "$", WhatsApp está anunciado pero apagado en la versión actual y la asesoría jurídica es un servicio aparte, con costo no incluido en la suscripción.',
-    en: 'With objective caveats: it is a new service (domain registered in 2026), the site still does not label UYU next to the "$" symbol, WhatsApp is advertised but disabled in the current version, and legal advice is a separate service whose cost is not included in the subscription.',
-  },
+  es: 'No tenemos vínculo comercial ni patrocinio con ninguno de los servicios. Este sitio también publica los llamados abiertos y manda alertas gratis: por eso no está en la tabla. Cada empresa puede pedir una corrección.',
+  en: 'We have no commercial ties to or sponsorship from any of the services. This site also publishes open calls and sends free alerts: that is why it is not in the table. Any company may request a correction.',
 }

@@ -44,6 +44,7 @@ Barrel: [models/index.ts](models/index.ts) exports 32 of 39 models. Import the o
 | [email_suppression.ts](models/email_suppression.ts) | `email_suppressions` | Ley 18.331 opt-out store, unique email. |
 | [cron_run.ts](models/cron_run.ts) | `cron_runs` | Last run of each cron job that resumes after a deploy. No `finishedAt` = the process died. |
 | [data_repair.ts](models/data_repair.ts) | `data_repairs` | One doc per finished one-pass data repair. `_id` = repair name. |
+| [tender_service.ts](models/tender_service.ts) | `tender_services` | Un doc por servicio de licitaciones: `listed` (ficha curada), `found` (detectado) o `rejected`. Unique `key`. Lo escribe `check-tender-services`. |
 | [portal_day.ts](models/portal_day.ts) | `portal_days` | One doc per day of portal awards already stored. A missing day is pending. Feeds the notice in `PortalGapNotice.vue`. |
 | [official_total_check.ts](models/official_total_check.ts) | `official_total_checks` | One doc per award already compared with the official page. Makes `correct-lumpsum-artifacts` incremental. `_id` = release id. |
 | [exchange_rate.ts](models/exchange_rate.ts) | `exchange_rates` | One doc per YYYY-MM (unique). BCU monthly-avg usd/eur/ui. `ui` feeds `utils/real-value`. |

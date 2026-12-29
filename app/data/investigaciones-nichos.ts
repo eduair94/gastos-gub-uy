@@ -298,6 +298,7 @@ const ES = {
   usoLlamados: 'Ver llamados abiertos',
   usoProductos: 'Buscar un artículo',
   usoCompetencia: 'Competencia por organismo',
+  usoServicios: 'Servicios de alertas comparados',
 
   metodoTitle: 'Qué mide y qué deja afuera',
   metodo: [
@@ -409,6 +410,7 @@ const EN: typeof ES = {
   usoLlamados: 'See open calls',
   usoProductos: 'Search for an item',
   usoCompetencia: 'Competition by public body',
+  usoServicios: 'Tender-alert services compared',
 
   metodoTitle: 'What it measures and what it leaves out',
   metodo: [

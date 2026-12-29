@@ -1309,6 +1309,24 @@ class CronServer {
     );
     this.logger.info(`YouTube channel stats scheduled with expression: ${youtubeChannelsExpression} (Uruguay timezone)`);
 
+    // Los servicios de /comparativa, cada día a las 06:25: si responden, si su precio sigue publicado
+    // y qué servicios nuevos aparecen en Google. La ficha la escribe una persona.
+    const tenderServicesExpression = "25 6 * * *";
+    cron.schedule(
+      tenderServicesExpression,
+      async () => {
+        try {
+          this.logger.info("Starting tender-services check...");
+          await this.runJobProcess("jobs/check-tender-services");
+          this.logger.info("Tender-services check completed successfully");
+        } catch (error) {
+          this.logger.error("Tender-services check failed:", error instanceof Error ? error : String(error));
+        }
+      },
+      { timezone: "America/Montevideo" }
+    );
+    this.logger.info(`Tender-services check scheduled with expression: ${tenderServicesExpression} (Uruguay timezone)`);
+
     // Sesiones del Parlamento resumidas en lenguaje llano, dos veces por día.
     //
     // DOS CORRIDAS Y TRES SESIONES POR CORRIDA, no una y dos. Las cámaras subían

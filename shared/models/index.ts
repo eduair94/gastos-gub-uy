@@ -87,6 +87,9 @@ export * from "./parl_session";
 // Cifras vivas de los canales del directorio (youtube_channel_stats)
 export * from "./youtube_channel_stat";
 
+// El control automático de los servicios de /comparativa (tender_services)
+export * from "./tender_service";
+
 // Comparaciones del total del feed contra la ficha oficial (official_total_checks)
 export * from "./official_total_check";
 

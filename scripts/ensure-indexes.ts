@@ -681,6 +681,11 @@ async function main(): Promise<void> {
       await ytStats.createIndex({ checkedAt: 1 }, { background: true })
       console.log('✅ youtube_channel_stats indexes ensured')
 
+      // tender_services: el control diario de los servicios de /comparativa. `key` es la clave del
+      // upsert de src/jobs/check-tender-services.ts. Son decenas de documentos: no hace falta otro.
+      await client.db(DB_NAME).collection('tender_services').createIndex({ key: 1 }, { unique: true, background: true })
+      console.log('✅ tender_services indexes ensured')
+
       // topic_contracts: per-contract classification behind a spending topic
       // (shared/spending-topics.ts), written by src/jobs/refresh-topic-spending.ts.
       // topicKey+ocid unique is the upsert key; the inTopic-prefixed compounds serve

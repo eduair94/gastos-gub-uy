@@ -436,6 +436,13 @@ const sourceGroups = computed(() => [
         >
           {{ cx.usoCompetencia }}
         </v-btn>
+        <v-btn
+          :to="localePath('/comparativa')"
+          variant="outlined"
+          class="text-none"
+        >
+          {{ cx.usoServicios }}
+        </v-btn>
       </InvActions>
     </InvSection>
 

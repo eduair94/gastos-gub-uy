@@ -239,6 +239,13 @@ useSeo(() => ({
         {{ t('llamados.empty') }}
       </div>
     </PaginatedList>
+
+    <p class="llamados__services">
+      {{ t('llamados.servicesLead') }}
+      <NuxtLink :to="localePath('/comparativa')">
+        {{ t('llamados.servicesLink') }}
+      </NuxtLink>
+    </p>
   </div>
 </template>
 
@@ -294,6 +301,8 @@ useSeo(() => ({
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: var(--s-3);
 }
+.llamados__services { margin: var(--s-5) 0 0; font-size: var(--t-sm); color: var(--text-muted); }
+.llamados__services a { color: var(--celeste-deep); font-weight: 600; }
 .llamados__skel { min-height: 150px; opacity: 0.5; }
 .llamados__empty { padding: var(--s-6); text-align: center; color: var(--text-muted); }
 

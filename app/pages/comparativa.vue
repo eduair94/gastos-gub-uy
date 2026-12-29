@@ -1,15 +1,14 @@
 <script setup lang="ts">
 /**
- * Comparativa de servicios de alertas de licitaciones en Uruguay. Recurso neutral
- * para proveedores del Estado: matriz objetiva con fuentes + fecha, gráficos de
- * precio de entrada (por moneda, sin convertir), fichas por proveedor, y un bloque
- * editorial ROTULADO con la recomendación a ProveedorUY. Datos: ~/data/comparativa-alertas.
+ * Comparativa de servicios de alertas de licitaciones en Uruguay. Recurso neutral para proveedores del
+ * Estado. Las fichas están en ~/data/comparativa-alertas y las escribe una persona. Encima va el control
+ * automático (`/api/comparativa/estado`): qué sitio no responde, qué precio cambió y qué servicios nuevos
+ * aparecieron. Si el control no está, la página muestra las fichas con su fecha.
  *
- * Nota de diseño: los precios son tarifas comerciales de SaaS, NO gasto público,
- * así que se muestran en celeste — el oro queda reservado para el dinero del Estado.
+ * Los precios son tarifas comerciales, NO gasto público: van en celeste, nunca en oro.
  */
 import {
-  PROVIDERS, DIMENSIONS, ESTABLISHED, METHODOLOGY, NEUTRALITY, RECOMMENDATION, VERIFIED_ON,
+  PROVIDERS, DIMENSIONS, ESTABLISHED, GUIDE, METHODOLOGY, NEUTRALITY, VERIFIED_ON,
   USD_UYU_REF, toPesos,
   type Provider, type Tri, type Currency,
 } from '~/data/comparativa-alertas'
@@ -25,16 +24,38 @@ function bi(x: { es: string, en: string }): string {
 const core = computed(() => PROVIDERS.filter(p => p.group === 'core'))
 const opaque = computed(() => PROVIDERS.filter(p => p.group === 'opaque'))
 const regional = computed(() => PROVIDERS.filter(p => p.group === 'regional'))
-const outOfScope = computed(() => PROVIDERS.filter(p => p.group === 'outOfScope'))
 const unverified = computed(() => PROVIDERS.filter(p => p.group === 'unverified'))
-const recommended = computed(() => PROVIDERS.find(p => p.id === RECOMMENDATION.providerId))
+const listedCount = PROVIDERS.filter(p => p.group !== 'unverified').length
+const byId = new Map(PROVIDERS.map(p => [p.id, p]))
+
+interface LiveService { down: boolean, up: boolean, priceChanged: boolean, newPrices: string[] }
+interface FoundService { host: string, url: string, name: string, quote: string, price: string | null, since: string }
+const { data: status } = useFetch<{ data: { checkedAt: string | null, usdUyu: number, services: Record<string, LiveService>, found: FoundService[] } }>(
+  '/api/comparativa/estado', { key: 'comparativa-estado' },
+)
+const live = computed(() => status.value?.data ?? null)
+const usdRate = computed(() => live.value?.usdUyu ?? USD_UYU_REF)
+const found = computed(() => live.value?.found ?? [])
+/** El último día en que alguien, persona o programa, controló los datos. */
+const checkedOn = computed(() => [VERIFIED_ON, live.value?.checkedAt?.slice(0, 10) ?? ''].sort().at(-1)!)
+const shownDay = (iso: string) => iso.slice(0, 10).split('-').reverse().join('-')
+
+/** Lo que el control automático vio distinto de la ficha. Vacío si no hay nada que avisar. */
+function liveNotice(p: Provider): string {
+  const service = live.value?.services[p.id]
+  if (service?.down) return t('comparativa.liveDown')
+  if (!service?.priceChanged) return ''
+  return service.newPrices.length
+    ? t('comparativa.livePriceNew', { prices: service.newPrices.join(', ') })
+    : t('comparativa.livePriceGone')
+}
 
 // Approximate peso amount for a USD/EUR figure (empty for pesos/unknown). The
 // original currency is always shown alongside — this is a clearly-labeled,
 // referential conversion, not a claim of an exact price.
 function pesoText(amount: number, currency: Currency): string {
   if (amount <= 0 || currency === 'UYU' || currency === 'UNKNOWN') return ''
-  return `≈ $U ${formatNumber(toPesos(amount, currency))}`
+  return `≈ $U ${formatNumber(toPesos(amount, currency, usdRate.value))}`
 }
 
 // One unified entry-price comparison, everything normalized to pesos so USD and
@@ -45,14 +66,14 @@ const unifiedBars = computed(() =>
     .filter(p => p.entryPaid)
     .map(p => ({
       label: p.name,
-      value: toPesos(p.entryPaid!.amount, p.entryPaid!.currency),
+      value: toPesos(p.entryPaid!.amount, p.entryPaid!.currency, usdRate.value),
       sub: p.entryPaid!.text,
       color: 'celeste',
     }))
     .sort((a, b) => a.value - b.value),
 )
 
-const TRI_DIMS = new Set(['aiPliego', 'legalAdvisory', 'bidTooling', 'api', 'freeTier'])
+const TEXT_DIMS = new Set(['entryPaid', 'established'])
 const matrixHeaders = computed(() => [
   {
     title: t('comparativa.functionLabel'),
@@ -76,24 +97,19 @@ const matrixItems = computed(() => DIMENSIONS.map(d => ({
   dimension: d,
   ...Object.fromEntries(core.value.map(p => [
     p.id,
-    TRI_DIMS.has(d.key) ? triValue(p, d.key) : textValue(p, d.key),
+    TEXT_DIMS.has(d.key) ? textValue(p, d.key) : triValue(p, d.key),
   ])),
 })))
 
 function triValue(p: Provider, key: string): Tri {
-  if (key === 'aiPliego') return p.features.aiPliego
-  if (key === 'legalAdvisory') return p.features.legalAdvisory
-  if (key === 'bidTooling') return p.features.bidTooling
-  if (key === 'api') return p.features.api
   if (key === 'freeTier') return p.hasFreeTier ? 'si' : 'no'
-  return 'desconocido'
+  return p.features[key as keyof Provider['features']]
 }
 function established(p: Provider): { year: number | null, basis: string } {
   const e = ESTABLISHED[p.id]
   return { year: e?.year ?? null, basis: e ? bi(e.basis) : '' }
 }
 function textValue(p: Provider, key: string): string {
-  if (key === 'countryFocus') return bi(p.countryFocus)
   if (key === 'established') {
     const y = established(p).year
     return y ? String(y) : t('comparativa.noDate')
@@ -101,12 +117,8 @@ function textValue(p: Provider, key: string): string {
   if (key === 'entryPaid') {
     if (!p.entryPaid) return t('comparativa.consultar')
     const approx = pesoText(p.entryPaid.amount, p.entryPaid.currency)
-    return approx ? `${p.entryPaid.text} (${approx})` : p.entryPaid.text
-  }
-  if (key === 'alertChannels') {
-    const c = ['Email']
-    if (p.features.whatsappTelegram === 'si') c.push('WhatsApp')
-    return c.join(' + ')
+    const text = approx ? `${p.entryPaid.text} (${approx})` : p.entryPaid.text
+    return liveNotice(p) ? `${text} · ${t('comparativa.liveSee')}` : text
   }
   return ''
 }
@@ -124,22 +136,71 @@ function triLabel(v: Tri): string {
       : t('comparativa.tri.unknown')
 }
 function firstCaveat(p: Provider): string {
-  return p.caveats && p.caveats.length ? bi(p.caveats[0]!) : bi(p.ux)
+  return bi(p.caveats?.[0] ?? p.ux)
 }
 
+// Las respuestas salen de las fichas: un precio que cambia ahí cambia acá.
+const names = (list: Provider[]) =>
+  new Intl.ListFormat(locale.value === 'en' ? 'en' : 'es', { type: 'conjunction' }).format(list.map(p => p.name))
+const uruguayan = computed(() => [...core.value, ...opaque.value])
+const having = (feature: keyof Provider['features']) => names(uruguayan.value.filter(p => p.features[feature] === 'si'))
+const faq = computed(() => {
+  const [first, second] = unifiedBars.value
+  return [
+    { q: t('comparativa.faq.cheapQ'), a: t('comparativa.faq.cheapA', { first: first!.label, firstPrice: first!.sub, second: second!.label, secondPrice: second!.sub }) },
+    { q: t('comparativa.faq.freeQ'), a: t('comparativa.faq.freeA', { names: names(core.value.filter(p => p.plans.some(plan => plan.amount === 0 && plan.currency !== 'UNKNOWN'))) }) },
+    { q: t('comparativa.faq.coverageQ'), a: t('comparativa.faq.coverageA', { names: having('outsideArce') }) },
+    { q: t('comparativa.faq.aiQ'), a: t('comparativa.faq.aiA', { names: having('aiPliego') }) },
+    { q: t('comparativa.faq.needQ'), a: t('comparativa.faq.needA') },
+    { q: t('comparativa.faq.updateQ'), a: t('comparativa.faq.updateA') },
+  ]
+})
+
 const orgLd = useOrgLd()
+const siteUrl = useRuntimeConfig().public.siteUrl as string
+const breadcrumbLd = useBreadcrumbLd([
+  { name: t('nav.home'), path: '/' },
+  { name: t('nav.llamados'), path: '/llamados' },
+  { name: t('nav.comparativa') },
+])
+const seoParams = computed(() => ({ n: listedCount, year: checkedOn.value.slice(0, 4) }))
+const pageUrl = computed(() => `${siteUrl}${localePath('/comparativa')}`)
+
 useSeo(() => ({
-  title: t('seo.comparativa.title'),
-  description: t('seo.comparativa.description'),
+  title: t('seo.comparativa.title', seoParams.value),
+  description: t('seo.comparativa.description', seoParams.value),
   path: '/comparativa',
   kicker: 'Comparativa',
-  jsonLd: {
-    '@context': 'https://schema.org',
-    '@type': 'WebPage',
-    'name': t('seo.comparativa.title'),
-    'description': t('seo.comparativa.description'),
-    'isPartOf': orgLd,
-  },
+  jsonLd: [
+    breadcrumbLd,
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      'name': t('seo.comparativa.title', seoParams.value),
+      'description': t('seo.comparativa.description', seoParams.value),
+      'url': pageUrl.value,
+      'inLanguage': locale.value === 'en' ? 'en' : 'es-UY',
+      'dateModified': checkedOn.value,
+      'publisher': orgLd,
+      'mainEntity': {
+        '@type': 'ItemList',
+        'numberOfItems': listedCount,
+        'itemListElement': PROVIDERS.filter(p => p.group !== 'unverified').map((p, i) => ({
+          '@type': 'ListItem',
+          'position': i + 1,
+          'item': {
+            '@type': 'Service',
+            '@id': `${pageUrl.value}#${p.id}`,
+            'name': p.name,
+            'url': p.url,
+            'description': bi(p.coverage),
+            'areaServed': 'UY',
+            ...(p.entryPaid ? { offers: { '@type': 'Offer', 'price': p.entryPaid.amount, 'priceCurrency': p.entryPaid.currency } } : {}),
+          },
+        })),
+      },
+    },
+  ],
 }))
 </script>
 
@@ -155,18 +216,56 @@ useSeo(() => ({
           {{ t('comparativa.title') }}
         </h1>
         <p class="chero__lead">
-          {{ t('comparativa.lead') }}
+          {{ t('comparativa.lead', { n: listedCount }) }}
         </p>
         <p class="chero__verified">
           <v-icon size="15">
             mdi-check-decagram-outline
           </v-icon>
-          {{ t('comparativa.verifiedLabel', { date: VERIFIED_ON }) }}
+          {{ t('comparativa.verifiedLabel', { date: shownDay(VERIFIED_ON) }) }}<template v-if="live?.checkedAt"> · {{ t('comparativa.autoLabel', { date: shownDay(live.checkedAt) }) }}</template>
         </p>
       </v-container>
     </section>
 
     <v-container class="u-container cmp__body">
+      <!-- Según lo que necesitás: cada motivo es un dato de la ficha -->
+      <section class="mb-6 mb-md-8">
+        <h2 class="cmp__h ma-0 mb-2">
+          {{ t('comparativa.guideTitle') }}
+        </h2>
+        <p class="cmp__help u-muted ma-0 mb-4">
+          {{ t('comparativa.guideHelp') }}
+        </p>
+        <v-row>
+          <v-col
+            v-for="need in GUIDE"
+            :key="need.id"
+            cols="12"
+            sm="6"
+            lg="4"
+          >
+            <v-card
+              tag="article"
+              border
+              rounded="md"
+              height="100%"
+              class="need pa-4"
+            >
+              <h3>{{ bi(need.need) }}</h3>
+              <ul>
+                <li
+                  v-for="pick in need.picks"
+                  :key="pick.providerId"
+                >
+                  <a :href="`#${pick.providerId}`">{{ byId.get(pick.providerId)!.name }}</a>
+                  <span>{{ bi(pick.why) }}</span>
+                </li>
+              </ul>
+            </v-card>
+          </v-col>
+        </v-row>
+      </section>
+
       <!-- Objective matrix -->
       <section class="mb-6 mb-md-8">
         <h2 class="cmp__h ma-0 mb-2">
@@ -202,11 +301,7 @@ useSeo(() => ({
               #[`header.${p.id}`]
               :key="`head-${p.id}`"
             >
-              <a
-                :href="p.url"
-                target="_blank"
-                rel="noopener nofollow"
-              >{{ p.name }}</a>
+              <a :href="`#${p.id}`">{{ p.name }}</a>
             </template>
 
             <template
@@ -215,7 +310,7 @@ useSeo(() => ({
               :key="`cell-${p.id}`"
             >
               <v-icon
-                v-if="TRI_DIMS.has(item.key)"
+                v-if="!TEXT_DIMS.has(item.key)"
                 :class="triClass(triValue(p, item.key))"
                 :aria-label="triLabel(triValue(p, item.key))"
                 :title="triLabel(triValue(p, item.key))"
@@ -244,7 +339,7 @@ useSeo(() => ({
         <ChartBlock
           :title="t('comparativa.chartUnified')"
           :help="t('comparativa.chartHelp')"
-          :meta="t('comparativa.chartMeta', { rate: USD_UYU_REF, date: VERIFIED_ON })"
+          :meta="t('comparativa.chartMeta', { rate: formatDecimal(usdRate) })"
         >
           <InvHBars
             :items="unifiedBars"
@@ -257,50 +352,6 @@ useSeo(() => ({
         </p>
       </section>
 
-      <!-- Editorial recommendation (labeled opinion) -->
-      <section
-        v-if="recommended"
-        class="mb-6 mb-md-8"
-      >
-        <v-card class="reco">
-          <div class="reco__head">
-            <span class="reco__badge">
-              <v-icon size="15">
-                mdi-star-outline
-              </v-icon>
-              {{ bi(RECOMMENDATION.title) }}
-            </span>
-            <span class="reco__disc">{{ bi(RECOMMENDATION.disclosure) }}</span>
-          </div>
-          <h3 class="reco__name">
-            <a
-              :href="recommended.url"
-              target="_blank"
-              rel="noopener nofollow"
-            >{{ recommended.name }}</a>
-          </h3>
-          <p class="reco__body">
-            {{ bi(RECOMMENDATION.body) }}
-          </p>
-          <p class="reco__caveat">
-            <v-icon size="15">
-              mdi-information-outline
-            </v-icon>
-            {{ bi(RECOMMENDATION.caveat) }}
-          </p>
-          <v-btn
-            :href="recommended.url"
-            target="_blank"
-            rel="noopener nofollow"
-            color="primary"
-            append-icon="mdi-arrow-right"
-            class="mt-4"
-          >
-            {{ t('comparativa.visitSiteNamed', { name: recommended.name }) }}
-          </v-btn>
-        </v-card>
-      </section>
-
       <!-- Provider cards: core + opaque -->
       <section class="mb-6 mb-md-8">
         <h2 class="cmp__h ma-0 mb-4">
@@ -308,13 +359,13 @@ useSeo(() => ({
         </h2>
         <div class="pcards">
           <v-card
-            v-for="p in [...core, ...opaque]"
+            v-for="p in uruguayan"
+            :id="p.id"
             :key="p.id"
             tag="article"
             border
             rounded="md"
             class="pcard pa-4"
-            :class="{ 'pcard--reco': p.id === RECOMMENDATION.providerId }"
           >
             <header class="pcard__head">
               <h3>
@@ -358,11 +409,20 @@ useSeo(() => ({
                   class="pcard__approx"
                 >{{ pesoText(pl.amount, pl.currency) }}</span>
                 <span
-                  v-if="pl.currencyInferred"
-                  class="pcard__flag"
-                >{{ t('comparativa.currencyInferred') }}</span>
+                  v-if="pl.note"
+                  class="pcard__note"
+                >{{ bi(pl.note) }}</span>
               </li>
             </ul>
+            <p
+              v-if="liveNotice(p)"
+              class="pcard__live"
+            >
+              {{ liveNotice(p) }}
+            </p>
+            <p class="pcard__row">
+              <strong>{{ t('comparativa.trialLabel') }}:</strong> {{ bi(p.freeTrial) }}
+            </p>
 
             <div class="d-flex flex-wrap ga-1 mb-3">
               <v-chip
@@ -406,17 +466,14 @@ useSeo(() => ({
               <strong>{{ t('comparativa.coverageLabel') }}:</strong> {{ bi(p.coverage) }}
             </p>
             <p class="pcard__row">
+              <strong>{{ t('comparativa.howLabel') }}:</strong> {{ bi(p.ux) }}
+            </p>
+            <p
+              v-if="p.features.legalAdvisory === 'si'"
+              class="pcard__row"
+            >
               <strong>{{ t('comparativa.legalLabel') }}:</strong> {{ bi(p.legalValidation) }}
             </p>
-
-            <div
-              v-if="p.includedSupport"
-              class="pcard__support"
-            >
-              <strong>{{ t('comparativa.includedSupportLabel') }}</strong>
-              <p>{{ bi(p.includedSupport.description) }}</p>
-              <small>{{ t('comparativa.confirmedByProvider', { date: p.includedSupport.confirmedOn }) }}</small>
-            </div>
 
             <ul
               v-if="p.caveats?.length"
@@ -452,7 +509,7 @@ useSeo(() => ({
               size="small"
               append-icon="mdi-open-in-new"
             >
-              {{ t('comparativa.visitSite') }}
+              {{ t('comparativa.visitSiteNamed', { name: p.name }) }}
             </v-btn>
           </v-card>
         </div>
@@ -472,9 +529,9 @@ useSeo(() => ({
             :key="p.id"
             cols="12"
             sm="6"
-            lg="4"
           >
             <v-card
+              :id="p.id"
               tag="article"
               height="100%"
               border
@@ -492,6 +549,12 @@ useSeo(() => ({
                 {{ bi(p.countryFocus) }}
               </p>
               <p>{{ bi(p.ux) }}</p>
+              <p
+                v-if="liveNotice(p)"
+                class="pcard__live"
+              >
+                {{ liveNotice(p) }}
+              </p>
               <p class="mcard__price">
                 {{ p.entryPaid ? p.entryPaid.text : t('comparativa.consultar') }}
                 <span
@@ -516,48 +579,93 @@ useSeo(() => ({
         </v-row>
       </section>
 
-      <!-- Out of scope + unverified -->
-      <section class="mb-6 mb-md-8">
+      <!-- Lo que encontró el buscador automático y todavía no tiene ficha -->
+      <section
+        v-if="found.length"
+        class="mb-6 mb-md-8"
+      >
+        <h2 class="cmp__h ma-0 mb-2">
+          {{ t('comparativa.foundTitle') }}
+        </h2>
+        <p class="cmp__help u-muted ma-0 mb-4">
+          {{ t('comparativa.foundLead') }}
+        </p>
         <v-row>
           <v-col
+            v-for="f in found"
+            :key="f.host"
             cols="12"
-            md="6"
+            sm="6"
           >
             <v-card
+              tag="article"
+              height="100%"
               border
               rounded="md"
-              class="notecard pa-4"
-              height="100%"
+              class="mcard pa-3"
             >
-              <h3>{{ t('comparativa.outOfScopeTitle') }}</h3>
-              <p
-                v-for="p in outOfScope"
-                :key="p.id"
-              >
-                <strong>{{ p.name }}</strong> — {{ firstCaveat(p) }}
+              <h3>
+                <a
+                  :href="f.url"
+                  target="_blank"
+                  rel="noopener nofollow ugc"
+                >{{ f.name }}</a>
+              </h3>
+              <p class="u-muted">
+                {{ f.host }} · {{ t('comparativa.foundSince', { date: shownDay(f.since) }) }}
               </p>
-            </v-card>
-          </v-col>
-          <v-col
-            cols="12"
-            md="6"
-          >
-            <v-card
-              border
-              rounded="md"
-              class="notecard pa-4"
-              height="100%"
-            >
-              <h3>{{ t('comparativa.unverifiedTitle') }}</h3>
-              <p
-                v-for="p in unverified"
-                :key="p.id"
-              >
-                <strong>{{ p.name }}</strong> — {{ firstCaveat(p) }}
+              <p>«{{ f.quote }}»</p>
+              <p class="mcard__price">
+                {{ f.price ?? t('comparativa.foundNoPrice') }}
               </p>
             </v-card>
           </v-col>
         </v-row>
+      </section>
+
+      <!-- No respondieron -->
+      <section class="mb-6 mb-md-8">
+        <h2 class="cmp__h ma-0 mb-4">
+          {{ t('comparativa.unverifiedTitle') }}
+        </h2>
+        <v-row>
+          <v-col
+            v-for="p in unverified"
+            :key="p.id"
+            cols="12"
+            md="6"
+          >
+            <v-card
+              :id="p.id"
+              border
+              rounded="md"
+              class="notecard pa-4"
+              height="100%"
+            >
+              <h3>{{ p.name }}</h3>
+              <p>{{ firstCaveat(p) }}</p>
+              <p v-if="live?.services[p.id]?.up">
+                {{ t('comparativa.liveBack', { date: shownDay(live.checkedAt!) }) }}
+              </p>
+            </v-card>
+          </v-col>
+        </v-row>
+      </section>
+
+      <!-- Preguntas frecuentes -->
+      <section class="mb-6 mb-md-8">
+        <h2 class="cmp__h ma-0 mb-4">
+          {{ t('comparativa.faqTitle') }}
+        </h2>
+        <CollapsePanel
+          v-for="item in faq"
+          :key="item.q"
+          :title="item.q"
+        >
+          <p class="cmp__answer">
+            {{ item.a }}
+          </p>
+        </CollapsePanel>
       </section>
 
       <!-- Methodology + neutrality -->
@@ -623,23 +731,15 @@ useSeo(() => ({
 .tri--no { color: var(--text-muted); }
 .tri--unk { color: var(--text-muted); opacity: 0.6; }
 
-/* Recommendation */
-.reco { border: 2px solid var(--celeste); border-radius: var(--r-lg); padding: var(--s-5); background: var(--celeste-wash); }
-.reco__head { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); align-items: center; justify-content: space-between; margin-bottom: var(--s-2); }
-.reco__badge {
-  display: inline-flex; align-items: center; gap: var(--s-1);
-  font-family: var(--font-mono); font-size: var(--t-xs); text-transform: uppercase; letter-spacing: 0.05em;
-  color: var(--celeste-deep); font-weight: 700;
-}
-.reco__disc { font-size: var(--t-xs); color: var(--text-muted); font-style: italic; }
-.reco__name { font-size: var(--t-xl); margin: 0 0 var(--s-2); }
-.reco__name a { color: var(--text); text-decoration: none; }
-.reco__name a:hover { text-decoration: underline; }
-.reco__body { line-height: 1.6; margin: 0 0 var(--s-3); }
-.reco__caveat { display: flex; gap: var(--s-2); font-size: var(--t-sm); color: var(--text-muted); margin: 0; }
+/* Según lo que necesitás */
+.need h3 { font-size: var(--t-base); margin: 0 0 var(--s-2); }
+.need ul { list-style: none; margin: 0; padding: 0; }
+.need li { padding: var(--s-2) 0; border-top: 1px solid var(--rule); font-size: var(--t-sm); line-height: 1.45; }
+.need li a { display: block; color: var(--celeste-deep); font-weight: 600; }
 
 /* Provider cards */
-.pcard--reco { border-color: var(--celeste); box-shadow: 0 0 0 1px var(--celeste); }
+/* Un enlace a una ficha la deja debajo de la barra fija. */
+.pcard, .mcard, .notecard { scroll-margin-top: 96px; }
 .pcard__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--s-2); }
 .pcard__head h3 { font-size: var(--t-lg); margin: 0; }
 .pcard__head a { color: var(--text); text-decoration: none; }
@@ -663,20 +763,11 @@ useSeo(() => ({
 .pcard__plans li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); padding: var(--s-1) 0; border-bottom: 1px dashed var(--rule); }
 .pcard__plan { font-family: var(--font-mono); font-size: var(--t-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); min-width: 84px; }
 .pcard__price { font-weight: 600; color: var(--celeste-deep); }
-.pcard__flag { font-size: 10px; color: var(--text-muted); font-style: italic; }
+.pcard__note { flex-basis: 100%; font-size: var(--t-xs); color: var(--text-muted); }
+.pcard__live { margin: 0 0 var(--s-2); padding-left: var(--s-2); border-left: 2px solid var(--celeste); font-size: var(--t-sm); }
 .chipf { color: var(--text-muted); }
 .chipf--legal { color: var(--verde); font-weight: 600; }
 .pcard__row { font-size: var(--t-sm); line-height: 1.45; margin: 0 0 var(--s-2); }
-.pcard__support {
-  margin: var(--s-3) 0;
-  padding: var(--s-3);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-md);
-  background: var(--surface-sunken);
-}
-.pcard__support strong { display: block; margin-bottom: var(--s-1); color: var(--verde); }
-.pcard__support p { margin: 0; font-size: var(--t-sm); line-height: 1.45; }
-.pcard__support small { display: block; margin-top: var(--s-2); color: var(--text-muted); font-size: var(--t-xs); }
 .pcard__caveats { margin: 0 0 var(--s-2); padding-left: var(--s-4); }
 .pcard__caveats li { font-size: var(--t-xs); color: var(--text-muted); line-height: 1.4; margin-bottom: var(--s-1); }
 .pcard__src { font-size: var(--t-xs); }
@@ -695,6 +786,7 @@ useSeo(() => ({
 .notecard p { font-size: var(--t-sm); line-height: 1.45; margin: 0 0 var(--s-2); }
 
 /* Method */
+.cmp__answer { max-width: 80ch; line-height: 1.6; margin: 0; }
 .cmp__method p { line-height: 1.6; max-width: 80ch; margin: 0 0 var(--s-3); }
 .cmp__neutral { display: flex; gap: var(--s-2); font-size: var(--t-sm); color: var(--text-muted); }
 .cmp__back { margin-top: var(--s-4); }
@@ -750,6 +842,5 @@ useSeo(() => ({
   .chero { padding: var(--s-6) 0 var(--s-5); }
   .chero__lead { font-size: var(--t-base); }
   .cmp__body { padding-block: var(--s-5) var(--s-7); }
-  .reco { padding: var(--s-4); }
 }
 </style>

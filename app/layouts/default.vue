@@ -1010,6 +1010,12 @@ const exploreLinks = computed<NavLeaf[]>(() => {
             {{ t('nav.colaboradores') }}
           </NuxtLink>
           <NuxtLink
+            :to="localePath('/comparativa')"
+            class="foot__link"
+          >
+            {{ t('nav.comparativa') }}
+          </NuxtLink>
+          <NuxtLink
             :to="localePath('/apoyar')"
             class="foot__link"
           >

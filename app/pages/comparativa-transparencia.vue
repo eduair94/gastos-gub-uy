@@ -430,13 +430,13 @@ useSeo(() => ({
               rounded="md"
               class="mcard pa-4"
             >
-              <h4>
+              <h3>
                 <a
                   :href="r.url"
                   target="_blank"
                   rel="noopener nofollow"
                 >{{ r.name }}</a>
-              </h4>
+              </h3>
               <p class="mcard__country">
                 {{ bi(r.country) }}
               </p>
@@ -563,9 +563,9 @@ useSeo(() => ({
 .pcard__src a { margin-right: var(--s-1); color: var(--celeste-deep); overflow-wrap: anywhere; }
 
 /* Referencias del mundo */
-.mcard h4 { font-size: var(--t-base); margin: 0 0 var(--s-1); }
-.mcard h4 a { color: var(--text); text-decoration: none; }
-.mcard h4 a:hover { text-decoration: underline; }
+.mcard h3 { font-size: var(--t-base); margin: 0 0 var(--s-1); }
+.mcard h3 a { color: var(--text); text-decoration: none; }
+.mcard h3 a:hover { text-decoration: underline; }
 .mcard__country {
   font-family: var(--font-mono); font-size: var(--t-xs); text-transform: uppercase;
   letter-spacing: 0.05em; color: var(--text-muted); margin: 0 0 var(--s-2);

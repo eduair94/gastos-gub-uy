@@ -84,6 +84,7 @@ Cada contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 - Servidor MCP: ${site}/api/mcp (Streamable HTTP, sin clave). Llega a todas las lecturas públicas.
 - [Plataforma de desarrolladores](${site}/developers) y [documentación de la API pública](${site}/docs).
 - [Especificación OpenAPI](${site}/openapi.json).
+- [Comparativa de servicios de licitaciones](${site}/comparativa): precios, funciones y cobertura de los servicios privados que avisan o analizan llamados en Uruguay. Este sitio no figura en la tabla.
 - [Comparativa de plataformas de transparencia](${site}/comparativa-transparencia): quién más vigila al Estado uruguayo, con nuestros propios límites declarados primero.
 - [Repositorio en GitHub](https://github.com/eduair94/gastos-gub-uy) — código abierto.
 
