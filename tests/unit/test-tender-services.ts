@@ -19,7 +19,7 @@ assert.ok(canBeService('clearbid.uy'))
 for (const text of ['Pro USD 25 + IVA', 'PRO USD25/mes', 'usd\n 25', 'cuesta USD 25.']) assert.ok(showsPrice(text, 'USD 25'), text)
 for (const text of ['USD 250', 'USD 25,50', 'USD 25.500', 'USD 125']) assert.ok(!showsPrice(text, 'USD 25'), text)
 // El mismo precio escrito de otra forma no es un cambio de precio.
-for (const [text, price] of [['$ 250,00', '$ 250'], ['$ 2.500 por mes', '$ 2500'], ['US$ 25', 'USD 25'], ['25 USD', 'USD 25'], ['$U 300', '$ 300']] as const) assert.ok(showsPrice(text, price), text)
+for (const [text, price] of [['$ 250,00', '$ 250'], ['$ 2.500 por mes', '$ 2500'], ['US$ 25', 'USD 25'], ['25 USD', 'USD 25'], ['US $25', 'USD 25'], ['USD$ 25', 'USD 25'], ['$U 300', '$ 300']] as const) assert.ok(showsPrice(text, price), text)
 for (const [text, price] of [['US$ 250', '$ 250'], ['$ 25', 'USD 25'], ['AR$ 300', '$ 300'], ['€ 25', 'USD 25']] as const) assert.ok(!showsPrice(text, price), text)
 assert.ok(showsPrice('Inicio 7 USD (Dólares) mensuales', '7 USD'))
 assert.ok(!showsPrice('Inicio 17 USD', '7 USD'))

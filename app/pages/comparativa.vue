@@ -154,8 +154,10 @@ const names = (list: Provider[]) =>
   new Intl.ListFormat(locale.value === 'en' ? 'en' : 'es', { type: 'conjunction' }).format(list.map(p => p.name))
 const uruguayan = computed(() => [...core.value, ...opaque.value])
 const having = (feature: keyof Provider['features']) => names(uruguayan.value.filter(p => p.features[feature] === 'si'))
-/** Los uruguayos con precio vigente, del más barato al más caro. */
-const cheapest = computed(() => unifiedBars.value.map(bar => bar.provider).filter(p => !shortNotice(p)))
+/** Los uruguayos que responden, del más barato al más caro. Con un precio sin corregir el orden no se sabe: vacío. */
+const cheapest = computed(() => core.value.some(priceChanged)
+  ? []
+  : unifiedBars.value.map(bar => bar.provider).filter(p => !shortNotice(p)))
 const lead = computed(() => {
   const from = (feature: 'emailAlerts' | 'aiPliego') => cheapest.value.find(p => p.features[feature] === 'si')?.entryPaid?.text
   const [alerts, ai] = [from('emailAlerts'), from('aiPliego')]

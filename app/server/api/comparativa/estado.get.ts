@@ -31,6 +31,9 @@ export default defineEventHandler(async () => {
     const [rows, rates] = loaded
     const lastMonth = Object.keys(rates.byMonth).filter(month => rates.byMonth[month]?.usd).sort().at(-1)
     const listed = rows.filter(r => r.kind === 'listed')
+    // Una ficha corregida ya no espera el precio viejo: su aviso se va con el deploy.
+    const expected = new Map(PROVIDERS.map(p => [p.id, p.priceCheck?.prices ?? []]))
+    const changed = (r: ITenderService) => r.missingPrices.some(price => expected.get(r.key)?.includes(price))
     // Una ficha nueva o un descarte a mano saca al detectado sin esperar al job.
     const known = [...PROVIDERS.map(p => hostOf(p.url)), ...DISMISSED_HOSTS]
     return {
@@ -41,8 +44,8 @@ export default defineEventHandler(async () => {
         services: Object.fromEntries(listed.map(r => [r.key, {
           down: r.failedChecks >= DOWN_AFTER,
           up: r.failedChecks === 0,
-          priceChanged: r.missingPrices.length > 0,
-          newPrices: r.newPrices,
+          priceChanged: changed(r),
+          newPrices: changed(r) ? r.newPrices : [],
         }])),
         found: rows.filter(r => r.kind === 'found' && r.failedChecks < DOWN_AFTER && !isKnownHost(r.key, known))
           .map(r => ({ host: r.key, url: r.url, name: r.name ?? r.key, quote: r.quote ?? '', price: r.price, since: r.firstSeenAt.toISOString() })),

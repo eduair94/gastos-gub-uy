@@ -21,7 +21,7 @@ export function isKnownHost(host: string, known: Iterable<string>): boolean {
 const NEVER = /(^|\.)(gub\.uy|edu\.uy|checkleaked\.cc|google\.[a-z.]+|facebook\.com|instagram\.com|linkedin\.com|x\.com|twitter\.com|tiktok\.com|youtube\.com|apple\.com|github\.com|medium\.com)$/;
 export const canBeService = (host: string): boolean => host.includes(".") && !NEVER.test(host);
 
-const CURRENCY = "USD|US\\$|U\\$S|UYU|\\$U|EUR|€|\\$";
+const CURRENCY = "USD ?\\$?|US ?\\$|U\\$S|UYU|\\$U|EUR|€|\\$";
 const NUMBER = "\\d+(?:[.,]\\d+)*";
 const CURRENCY_FIRST = new RegExp(`(?<![\\p{L}$])(${CURRENCY})\\s*(${NUMBER})`, "giu");
 const NUMBER_FIRST = new RegExp(`(?<![\\d.,])(${NUMBER})\\s*(USD|US\\$|U\\$S|UYU|EUR|€)`, "giu");
@@ -34,7 +34,7 @@ function amountOf(written: string): number {
 }
 
 const currencyOf = (written: string): string =>
-  /^(USD|US\$|U\$S)$/i.test(written) ? "USD" : /^(EUR|€)$/i.test(written) ? "EUR" : "$";
+  /^US|^U\$S/i.test(written) ? "USD" : /^(EUR|€)$/i.test(written) ? "EUR" : "$";
 
 /** Los precios de un texto como moneda y número. */
 function pricesIn(text: string): Set<string> {
