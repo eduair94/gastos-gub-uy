@@ -104,6 +104,8 @@ export function toPesos(amount: number, currency: Currency, usdRate = USD_UYU_RE
 export const DISMISSED_HOSTS: string[] = [
   // El dueño de Licitaciones.uy, que ya tiene ficha.
   'f5inteligenciacomercial.com.uy',
+  // La empresa de Licitam, que ya tiene ficha.
+  'nextechone.com',
   'neuratek.ai',
   'reddit.com',
   'wikipedia.org',
@@ -315,6 +317,59 @@ export const PROVIDERS: Provider[] = [
       { es: 'Publica un resumen ejecutivo del llamado. No dice si lo hace una IA o una persona.', en: 'It advertises an executive summary of each call. It does not say whether AI or a person writes it.' },
     ],
   },
+  {
+    id: 'simplecompras',
+    name: 'Simple Compras Públicas',
+    url: 'https://simplecompraspublicas.com/',
+    group: 'core',
+    tagline: { es: 'Para empresas que venden al Estado en Uruguay.', en: 'For companies that sell to the State in Uruguay.' },
+    countryFocus: { es: 'Uruguay · no nombra la fuente', en: 'Uruguay · source unnamed' },
+    reachable: true,
+    hasFreeTier: true,
+    freeTrial: { es: 'Muestra gratis para tu empresa, sin tarjeta. No publica cuánto dura.', en: 'Free sample for your company, no card. It does not publish its length.' },
+    plans: [
+      { name: 'Suscripción', priceText: 'USD 30 / mes', amount: 30, currency: 'USD', period: 'mes', note: { es: 'Un correo por día con los llamados que encajan con la empresa. Devuelve el primer pago si lo pedís dentro de los 7 días.', en: 'One email a day with the calls that fit the company. It refunds the first payment if you ask within 7 days.' } },
+    ],
+    entryPaid: { amount: 30, currency: 'USD', text: 'USD 30/mes' },
+    priceCheck: { url: 'https://simplecompraspublicas.com/oportunidades-personalizadas', prices: ['USD 30'] },
+    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'desconocido', savedSearches: 'desconocido', bidTooling: 'desconocido', api: 'desconocido', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'desconocido' },
+    coverage: { es: 'Convocatorias públicas de Uruguay. No nombra la fuente.', en: 'Uruguayan public calls. It does not name its source.' },
+    legalValidation: { es: 'Ninguna.', en: 'None.' },
+    ux: { es: 'Cada aviso trae tus últimas adjudicaciones y precios de referencia del mismo producto, con fecha, organismo y empresa.', en: 'Each notice brings your latest awards and reference prices for the same product, with date, agency and company.' },
+    sources: ['https://simplecompraspublicas.com/', 'https://simplecompraspublicas.com/oportunidades-personalizadas', 'https://simplecompraspublicas.com/asistente-lectura-pliegos', 'https://rdap.verisign.com/com/v1/domain/simplecompraspublicas.com'],
+    confidence: 'alta',
+    caveats: [
+      { es: 'El asistente que lee pliegos figura en «acceso anticipado».', en: 'The assistant that reads tender documents is listed as “early access”.' },
+    ],
+  },
+  {
+    id: 'vigia',
+    name: 'VIGÍA',
+    url: 'https://vigiamonitor.uy/',
+    group: 'core',
+    tagline: { es: 'Monitoreá licitaciones activas y analizá proveedores del Estado uruguayo.', en: 'Monitor active tenders and analyze suppliers of the Uruguayan State.' },
+    countryFocus: { es: 'Uruguay · ARCE, SICE y RUPE (de TalaLab)', en: 'Uruguay · ARCE, SICE and RUPE (by TalaLab)' },
+    reachable: true,
+    hasFreeTier: false,
+    freeTrial: { es: 'No publica una prueba gratis. Ofrece una demo.', en: 'It does not publish a free trial. It offers a demo.' },
+    plans: [
+      { name: 'Explorador', priceText: 'USD 44 / mes', amount: 44, currency: 'USD', period: 'mes', note: { es: '10.000 créditos por mes, 1 usuario y alertas por correo.', en: '10,000 credits a month, 1 user and email alerts.' } },
+      { name: 'Profesional', priceText: 'USD 145 / mes', amount: 145, currency: 'USD', period: 'mes', note: { es: '30.000 créditos por mes, hasta 3 perfiles y escaneos históricos completos.', en: '30,000 credits a month, up to 3 profiles and full historical scans.' } },
+      { name: 'Enterprise', priceText: 'USD 450 / mes', amount: 450, currency: 'USD', period: 'mes', note: { es: '100.000 créditos por mes, usuarios sin tope y acceso a la API.', en: '100,000 credits a month, uncapped users and API access.' } },
+    ],
+    entryPaid: { amount: 44, currency: 'USD', text: 'USD 44/mes' },
+    priceCheck: { url: 'https://vigiamonitor.uy/', prices: ['USD 44', 'USD 145', 'USD 450'] },
+    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'desconocido', savedSearches: 'desconocido', bidTooling: 'desconocido', api: 'si', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'desconocido' },
+    coverage: { es: 'Declara ARCE, SICE y RUPE, con actualización diaria.', en: 'States that it covers ARCE, SICE and RUPE, updated daily.' },
+    legalValidation: { es: 'Ninguna.', en: 'None.' },
+    ux: { es: 'Historial de adjudicaciones de cualquier empresa, historial de precios por producto o servicio y resúmenes con IA. Exporta en CSV, PNG y PDF.', en: 'Award history of any company, price history by product or service, and AI summaries. Exports to CSV, PNG and PDF.' },
+    sources: ['https://vigiamonitor.uy/'],
+    confidence: 'alta',
+    caveats: [
+      { es: 'Cobra por consumo de créditos. Si te pasás del cupo, pagás el excedente con tu confirmación previa.', en: 'It charges by credits used. If you exceed the quota, you pay the excess after confirming it.' },
+      { es: 'La API figura en el plan de USD 450.', en: 'The API is listed in the USD 450 plan.' },
+    ],
+  },
   // ─── Uruguayos sin precio público ───────────────────────────────────────────
   {
     id: 'licitacionesuy',
@@ -362,6 +417,44 @@ export const PROVIDERS: Provider[] = [
     ],
   },
   // ─── Regionales: Uruguay es 1 de muchos países ──────────────────────────────
+  {
+    id: 'trendcontrax',
+    name: 'TrendContrax',
+    url: 'https://trendcontrax.uy/',
+    group: 'opaque',
+    tagline: { es: 'Contratos públicos, con IA especializada en la normativa uruguaya.', en: 'Public contracts, with AI specialized in Uruguayan regulations.' },
+    countryFocus: { es: 'Uruguay · ARCE y Plan Ceibal (de Trending Soft S.A.S.)', en: 'Uruguay · ARCE and Plan Ceibal (by Trending Soft S.A.S.)' },
+    reachable: true,
+    hasFreeTier: false,
+    freeTrial: { es: 'No publica una prueba gratis. Ofrece una demo de 30 minutos.', en: 'It does not publish a free trial. It offers a 30-minute demo.' },
+    plans: [{ name: 'Suscripción', priceText: 'Consultar', amount: 0, currency: 'UNKNOWN', period: 'desconocido', note: { es: 'No publica planes ni precios.', en: 'It publishes neither plans nor prices.' } }],
+    entryPaid: null,
+    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'desconocido', savedSearches: 'desconocido', bidTooling: 'si', api: 'desconocido', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'si' },
+    coverage: { es: 'Declara más de 660.000 llamados de ARCE y Plan Ceibal, y más de 620.000 adjudicaciones desde 2012.', en: 'States over 660,000 calls from ARCE and Plan Ceibal, and over 620,000 awards since 2012.' },
+    legalValidation: { es: 'Ninguna. Lee el Diario Oficial y avisa qué contratos toca cada cambio.', en: 'None. It reads the Diario Oficial and reports which contracts each change affects.' },
+    ux: { es: 'Compara la oferta que cargás con el pliego y las aclaraciones, y devuelve una lista de control. Los llamados nuevos llegan por correo el mismo día.', en: 'Compares the bid you upload with the document and its clarifications, and returns a checklist. New calls arrive by email the same day.' },
+    sources: ['https://trendcontrax.uy/'],
+    confidence: 'media',
+  },
+  {
+    id: 'licitam',
+    name: 'Licitam',
+    url: 'https://licitam.com/',
+    group: 'opaque',
+    tagline: { es: 'Encontrá tu próxima oportunidad.', en: 'Find your next opportunity.' },
+    countryFocus: { es: 'Uruguay y Paraguay (de NexTechOne) · no nombra la fuente', en: 'Uruguay and Paraguay (by NexTechOne) · source unnamed' },
+    reachable: true,
+    hasFreeTier: false,
+    freeTrial: { es: 'No publica una prueba gratis.', en: 'It does not publish a free trial.' },
+    plans: [{ name: 'Suscripción', priceText: 'Consultar', amount: 0, currency: 'UNKNOWN', period: 'desconocido', note: { es: 'La página del producto no muestra el precio.', en: 'The product page does not show the price.' } }],
+    entryPaid: null,
+    features: { aiPliego: 'si', emailAlerts: 'desconocido', whatsappTelegram: 'desconocido', savedSearches: 'desconocido', bidTooling: 'desconocido', api: 'desconocido', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'desconocido' },
+    coverage: { es: 'Licitaciones públicas de Uruguay o de Paraguay. No nombra la fuente.', en: 'Public tenders from Uruguay or Paraguay. It does not name its source.' },
+    legalValidation: { es: 'Ninguna.', en: 'None.' },
+    ux: { es: 'Buscás, guardás y le preguntás a una IA sobre cada licitación. La página no menciona alertas.', en: 'You search, save and ask an AI about each tender. The page does not mention alerts.' },
+    sources: ['https://www.nextechone.com/licitam-inteligencia-artificial-para-encontrar-analizar-y-hacer-seguimiento-de-licitaciones/', 'https://licitam.com/', 'https://rdap.verisign.com/com/v1/domain/licitam.com'],
+    confidence: 'media',
+  },
   {
     id: 'ialicitaciones',
     name: 'iaLicitaciones',
@@ -449,6 +542,35 @@ export const PROVIDERS: Provider[] = [
     sources: ['https://www.licitacionespublica.com/pais/uruguay'],
     confidence: 'alta',
   },
+  {
+    id: 'tendios',
+    name: 'Tendios',
+    url: 'https://tendios.com/bidders',
+    group: 'regional',
+    tagline: { es: 'Software para licitar, con un observatorio de compras de Uruguay.', en: 'Bidding software, with an observatory of Uruguayan purchases.' },
+    countryFocus: { es: 'España y otros países · observatorio de Uruguay con datos de ARCE', en: 'Spain and other countries · Uruguay observatory with ARCE data' },
+    reachable: true,
+    hasFreeTier: true,
+    freeTrial: { es: 'Plan Gratis sin tarjeta, con 1 alerta.', en: 'Free plan, no card, with 1 alert.' },
+    plans: [
+      { name: 'Gratis', priceText: '0 €', amount: 0, currency: 'EUR', period: 'mes', note: { es: '1 usuario y 1 alerta.', en: '1 user and 1 alert.' } },
+      { name: 'Pro', priceText: '37 € + IVA / mes', amount: 37, currency: 'EUR', period: 'mes', ivaExcluded: true, note: { es: '31 € por mes con el pago anual.', en: '31 € a month with yearly payment.' } },
+      { name: 'Business', priceText: 'desde 168 € + IVA / mes', amount: 168, currency: 'EUR', period: 'mes', ivaExcluded: true, note: { es: '3 usuarios, 500 créditos de IA y 3 alertas a medida.', en: '3 users, 500 AI credits and 3 custom alerts.' } },
+      { name: 'Advanced', priceText: 'desde 345 € + IVA / mes', amount: 345, currency: 'EUR', period: 'mes', ivaExcluded: true, note: { es: '4 usuarios y 1.000 créditos de IA.', en: '4 users and 1,000 AI credits.' } },
+      { name: 'Enterprise', priceText: 'Consultar', amount: 0, currency: 'UNKNOWN', period: 'desconocido', note: { es: 'Incluye acceso por API.', en: 'Includes API access.' } },
+    ],
+    entryPaid: { amount: 37, currency: 'EUR', text: '37 € + IVA/mes' },
+    priceCheck: { url: 'https://tendios.com/bidders/pricing', prices: ['37 €', '168 €', '345 €'] },
+    features: { aiPliego: 'si', emailAlerts: 'si', whatsappTelegram: 'desconocido', savedSearches: 'desconocido', bidTooling: 'si', api: 'si', legalAdvisory: 'no', intendencias: 'desconocido', outsideArce: 'desconocido' },
+    coverage: { es: 'Su observatorio cuenta 101.158 adjudicaciones de Uruguay en un año. El software pago declara más de 140 fuentes, sin nombrar los países.', en: 'Its observatory counts 101,158 Uruguayan awards in one year. The paid software states over 140 sources, without naming the countries.' },
+    legalValidation: { es: 'Ninguna.', en: 'None.' },
+    ux: { es: 'La IA contesta sobre el pliego y muestra el párrafo de donde sale cada dato. El observatorio lista los contratos que vencen por mes.', en: 'The AI answers about the document and shows the paragraph behind each fact. The observatory lists the contracts that expire each month.' },
+    sources: ['https://tendios.com/observatory/uruguay', 'https://tendios.com/bidders', 'https://tendios.com/bidders/pricing', 'https://rdap.verisign.com/com/v1/domain/tendios.com'],
+    confidence: 'media',
+    caveats: [
+      { es: 'No dice si el software pago avisa llamados de Uruguay. Preguntalo antes de contratar.', en: 'It does not say whether the paid software reports Uruguayan calls. Ask before you subscribe.' },
+    ],
+  },
   // ─── No respondieron ────────────────────────────────────────────────────────
   {
     id: 'proveedoruy',
@@ -499,7 +621,7 @@ export const PROVIDERS: Provider[] = [
 /**
  * Antigüedad corroborada de cada dominio. Fuentes: WHOIS de Dominios UY/ANTEL,
  * RDAP (dominios genéricos) y Wayback Machine (primer archivo web). Verificado
- * 2026-07-21; los agregados el 2026-12-29 no dieron fecha. La consulta de ANTEL entrega fecha para los .com.uy que administra;
+ * 2026-07-21; los agregados el 2026-12-29 y los .uy del 2026-12-30 no dieron fecha. La consulta de ANTEL entrega fecha para los .com.uy que administra;
  * para varios .uy directos responde que no están en su sistema y remite al agente
  * registrador. "s/d" no implica antigüedad: sólo que la consulta no dio una fecha.
  */
@@ -519,6 +641,11 @@ export const ESTABLISHED: Record<string, { year: number | null, basis: Bi }> = {
   b2btenders: { year: 2001, basis: { es: 'dominio activo desde 2001 (Wayback); registro actual 2021', en: 'domain active since 2001 (Wayback); current registration 2021' } },
   licitacionespublica: { year: 2021, basis: { es: 'primer archivo web 2021 (Wayback)', en: 'first web archive 2021 (Wayback)' } },
   ialicitaciones: { year: 2025, basis: { es: 'dominio registrado en 2025 (RDAP)', en: 'domain registered 2025 (RDAP)' } },
+  simplecompras: { year: 2026, basis: { es: 'dominio registrado el 2026-02-13 (RDAP)', en: 'domain registered 2026-02-13 (RDAP)' } },
+  vigia: { year: null, basis: { es: 'el registro .uy no entregó una fecha', en: 'the .uy registry returned no date' } },
+  trendcontrax: { year: null, basis: { es: 'el registro .uy no entregó una fecha', en: 'the .uy registry returned no date' } },
+  licitam: { year: 2026, basis: { es: 'dominio registrado el 2026-07-14 (RDAP)', en: 'domain registered 2026-07-14 (RDAP)' } },
+  tendios: { year: 2022, basis: { es: 'dominio registrado el 2022-07-18 (RDAP)', en: 'domain registered 2022-07-18 (RDAP)' } },
   licitaia: { year: 2026, basis: { es: 'alta 2026-03-21 (WHOIS Dominios UY/ANTEL)', en: 'registered 2026-03-21 (Dominios UY/ANTEL WHOIS)' } },
 }
 
@@ -579,6 +706,7 @@ export const GUIDE: GuideNeed[] = [
     picks: [
       { providerId: 'clearbid', why: { es: 'Sigue competidores. El consejero de precios va en Premium.', en: 'Tracks competitors. The price advisor is in Premium.' } },
       { providerId: 'tenderis', why: { es: 'Muestra a qué precio se viene adjudicando.', en: 'Shows the prices being awarded.' } },
+      { providerId: 'simplecompras', why: { es: 'Precios de referencia en cada aviso, por USD 30 por mes.', en: 'Reference prices in every notice, for USD 30 a month.' } },
       { providerId: 'licitacionesuy', why: { es: 'Monitorea competidores. No publica el precio.', en: 'Monitors competitors. It does not publish its price.' } },
     ],
   },
@@ -593,8 +721,8 @@ export const GUIDE: GuideNeed[] = [
 ]
 
 export const METHODOLOGY: Bi = {
-  es: `Leímos el sitio oficial de cada servicio el ${VERIFIED_ON.split('-').reverse().join('-')}, con ayuda de un modelo de IA. Lo que un servicio declara sobre su cobertura es su palabra: no la comprobamos. Los precios van en su moneda. Algunos suman IVA y otros cobran por créditos, así que no se comparan peso a peso. Lo no publicado figura como «Consultar». La fecha de alta sale del registro de Dominios UY, de RDAP o de la Wayback Machine. Todos los días un programa abre cada sitio y revisa si responde y si el precio de la ficha sigue publicado. También busca servicios nuevos en Google. Los que encuentra aparecen aparte, con una frase textual de su sitio, hasta que tienen su ficha.`,
-  en: `We read each service's official site on ${VERIFIED_ON}, with help from an AI model. What a service states about its coverage is its own word: we did not verify it. Prices are in their own currency. Some add VAT and others charge by credits, so they do not compare one to one. Unpublished prices read “Contact”. The registration date comes from the Dominios UY registry, RDAP or the Wayback Machine. Every day a program opens each site and checks that it responds and that the listed price is still published. It also searches Google for new services. The ones it finds appear separately, with a literal sentence from their site, until they have an entry.`,
+  es: `Leímos el sitio oficial de cada servicio el ${VERIFIED_ON.split('-').reverse().join('-')}, con ayuda de un modelo de IA. Simple Compras Públicas, VIGÍA, TrendContrax, Licitam y Tendios se agregaron el 30-12-2026. Lo que un servicio declara sobre su cobertura es su palabra: no la comprobamos. Los precios van en su moneda. Algunos suman IVA y otros cobran por créditos, así que no se comparan peso a peso. Lo no publicado figura como «Consultar». La fecha de alta sale del registro de Dominios UY, de RDAP o de la Wayback Machine. Todos los días un programa abre cada sitio y revisa si responde y si el precio de la ficha sigue publicado. También busca servicios nuevos en Google. Los que encuentra aparecen aparte, con una frase textual de su sitio, hasta que tienen su ficha.`,
+  en: `We read each service's official site on ${VERIFIED_ON}, with help from an AI model. Simple Compras Públicas, VIGÍA, TrendContrax, Licitam and Tendios were added on 2026-12-30. What a service states about its coverage is its own word: we did not verify it. Prices are in their own currency. Some add VAT and others charge by credits, so they do not compare one to one. Unpublished prices read “Contact”. The registration date comes from the Dominios UY registry, RDAP or the Wayback Machine. Every day a program opens each site and checks that it responds and that the listed price is still published. It also searches Google for new services. The ones it finds appear separately, with a literal sentence from their site, until they have an entry.`,
 }
 
 export const NEUTRALITY: Bi = {
