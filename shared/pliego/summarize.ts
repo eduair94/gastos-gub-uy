@@ -166,7 +166,7 @@ export async function generatePliegoSummaryFromExtracted(
  * El texto de cada archivo que mandó el lector de MEVIR, por dirección. `null` si todavía falta alguno.
  *
  * Un resumen a medias queda para siempre: su firma es la de todos los documentos, y no cambia cuando
- * llega el que faltaba.
+ * llega el que faltaba. Sin el texto de ningún pliego tampoco hay resumen: las aclaraciones solas engañan.
  */
 async function mevirTexts(call: IOpenCall): Promise<Map<string, string> | null> {
   const [reading, files] = await Promise.all([
@@ -176,7 +176,9 @@ async function mevirTexts(call: IOpenCall): Promise<Map<string, string> | null> 
   ]);
   const texts = new Map(files.map(file => [mevirFileUrl(file.uuid), file.text ?? ""]));
   const listed = reading?.calls.find(({ id }) => `mevir-${id}` === call.compraId)?.files ?? [];
-  const complete = texts.size > 0 && listed.filter(isReadableFile).every(({ uuid }) => texts.has(mevirFileUrl(uuid)));
+  const pliegos = call.documents.filter(({ documentType }) => documentType === "biddingDocuments");
+  const hasPliego = !pliegos.length || pliegos.some(({ url }) => texts.get(url));
+  const complete = texts.size > 0 && hasPliego && listed.filter(isReadableFile).every(({ uuid }) => texts.has(mevirFileUrl(uuid)));
   return complete ? texts : null;
 }
 

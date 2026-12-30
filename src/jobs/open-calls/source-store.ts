@@ -11,6 +11,7 @@ export interface StoredCall {
   status: OpenCallStatus;
   tenderPeriod?: { endDate?: Date | undefined } | undefined;
   lastSyncedAt?: Date | undefined;
+  firstSeenAt?: Date | undefined;
 }
 
 /** Lo que la sincronización necesita de la base. Los tests pasan una en memoria. */
@@ -23,7 +24,7 @@ export interface SourceStore {
 
 export const sourceStore = (source: CallSource): SourceStore => ({
   stored: async () => (await OpenCallModel.find({ source })
-    .select("compraId sourceUrl status tenderPeriod lastSyncedAt").lean()) as unknown as StoredCall[],
+    .select("compraId sourceUrl status tenderPeriod lastSyncedAt firstSeenAt").lean()) as unknown as StoredCall[],
   async save({ compraId, ...rest }, now, alertBacklog) {
     const res = await OpenCallModel.updateOne(
       { compraId },

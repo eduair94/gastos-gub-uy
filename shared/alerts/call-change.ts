@@ -24,7 +24,8 @@ export interface CallChange {
 
 type WatchedCall = Pick<IOpenCall, "status" | "tenderPeriod" | "documents">;
 
-const FINAL: OpenCallStatus[] = ["awarded", "cancelled"];
+/** Un llamado en estos estados ya no cambia. */
+export const FINAL_STATUSES: OpenCallStatus[] = ["awarded", "cancelled"];
 const LIVE: OpenCallStatus[] = ["open", "clarification", "amended"];
 const MAX_TITLES = 3;
 
@@ -47,7 +48,7 @@ export function callChange(seen: CallSnapshot, call: WatchedCall, now: Date): Ca
   const endDate = call.tenderPeriod?.endDate;
   const inTime = endDate !== undefined && endDate >= sourceClock(now);
 
-  if (call.status !== seen.status && !FINAL.includes(seen.status)) {
+  if (call.status !== seen.status && !FINAL_STATUSES.includes(seen.status)) {
     if (call.status === "awarded" || call.status === "cancelled") change.ended = call.status;
     else if (call.status === "closed" && LIVE.includes(seen.status) && inTime) change.ended = "closed";
   }
@@ -82,7 +83,8 @@ function when(date: Date | string, locale: "es" | "en"): string {
 export function changeLines(change: CallChange, locale: "es" | "en" = "es"): string[] {
   const en = locale === "en";
   const lines: string[] = [];
-  if (change.ended === "awarded") lines.push(en ? "The call was awarded." : "El llamado se adjudicó.");
+  // La resolución también puede declarar desierto el llamado: el estado no dice cuál de las dos es.
+  if (change.ended === "awarded") lines.push(en ? "The outcome of the call was published." : "Se publicó la resolución del llamado.");
   if (change.ended === "cancelled") lines.push(en ? "The call was cancelled." : "El llamado se dejó sin efecto.");
   if (change.ended === "closed") lines.push(en ? "The call closed before its deadline." : "El llamado cerró antes del plazo.");
   if (change.deadline) {

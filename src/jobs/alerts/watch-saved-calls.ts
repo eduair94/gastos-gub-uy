@@ -6,7 +6,7 @@
  * TRAMPA. Primero se guarda el aviso y después `seen`. Al revés, un corte entre los dos pierde el aviso.
  * La clave única del aviso evita el doble cuando la corrida se repite.
  */
-import { callChange, snapshotMark, snapshotOf } from "../../../shared/alerts/call-change";
+import { callChange, FINAL_STATUSES, snapshotMark, snapshotOf } from "../../../shared/alerts/call-change";
 import type { CallChange, CallSnapshot } from "../../../shared/alerts/call-change";
 import { NotificationModel } from "../../../shared/models/notification";
 import { OpenCallModel } from "../../../shared/models/open_call";
@@ -43,8 +43,7 @@ export interface SavedCallStore {
 }
 
 export const mongoStore: SavedCallStore = {
-  // Un llamado adjudicado o sin efecto ya no cambia.
-  saved: async () => (await SavedCallModel.find({ "seen.status": { $nin: ["awarded", "cancelled"] } })
+  saved: async () => (await SavedCallModel.find({ "seen.status": { $nin: FINAL_STATUSES } })
     .select("userId compraId seen").lean())
     .map((row) => ({ id: String(row._id), userId: row.userId, compraId: row.compraId, seen: row.seen })),
   calls: async (compraIds) => (await OpenCallModel.find({ compraId: { $in: compraIds } })
@@ -76,7 +75,7 @@ export async function notifySavedCallChanges(
   if (!saved.length) return { watched: 0, changed: 0, enqueued: 0 };
 
   const calls = new Map((await store.calls([...new Set(saved.map((s) => s.compraId))])).map((c) => [c.compraId, c]));
-  const changed: { row: SavedCallRow; change: CallChange; mark: string }[] = [];
+  const changed: { row: SavedCallRow; change: CallChange; key: string }[] = [];
   const updates: { id: string; seen: CallSnapshot; rearm: boolean }[] = [];
   for (const row of saved) {
     const call = calls.get(row.compraId);
@@ -86,14 +85,15 @@ export async function notifySavedCallChanges(
     if (row.seen && snapshotMark(row.seen) === mark) continue;
     // Lo guardado antes de esta función no tiene `seen`: la primera corrida sólo lo anota.
     const change = row.seen ? callChange(row.seen, call, now) : null;
-    if (change) changed.push({ row, change, mark });
+    // Las dos puntas del cambio: un plazo que vuelve a una fecha anterior es otro aviso.
+    if (change) changed.push({ row, change, key: `${snapshotMark(row.seen!)}:${mark}` });
     updates.push({ id: row.id, seen: next, rearm: Boolean(change?.deadline) });
   }
 
   const channels = changed.length ? await store.channels([...new Set(changed.map((c) => c.row.userId))]) : new Map<string, NotificationChannel[]>();
-  const notices = changed.flatMap(({ row: { userId, compraId }, change, mark }) =>
+  const notices = changed.flatMap(({ row: { userId, compraId }, change, key }) =>
     (channels.get(userId) ?? []).map((channel): ChangeNotice => ({
-      userId, compraId, channel, change, dedupeKey: `change:${channel}:${userId}:${compraId}:${mark}`,
+      userId, compraId, channel, change, dedupeKey: `change:${channel}:${userId}:${compraId}:${key}`,
     })));
   const enqueued = notices.length ? await store.enqueue(notices, now) : 0;
   if (updates.length) await store.remember(updates);

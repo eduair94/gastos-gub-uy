@@ -81,7 +81,7 @@ function memoryStore(rows: StoredCall[]): SourceStore & { rows: Map<string, Stor
     stored: async () => [...map.values()].map(r => ({ ...r })),
     save: async (c, at) => {
       const isNew = !map.has(c.compraId)
-      map.set(c.compraId, { compraId: c.compraId, status: c.status, tenderPeriod: c.tenderPeriod, lastSyncedAt: at })
+      map.set(c.compraId, { compraId: c.compraId, status: c.status, tenderPeriod: c.tenderPeriod, lastSyncedAt: at, firstSeenAt: map.get(c.compraId)?.firstSeenAt ?? at })
       return isNew
     },
     close: async (ids) => { for (const id of ids) map.get(id)!.status = 'closed' },
@@ -90,6 +90,7 @@ function memoryStore(rows: StoredCall[]): SourceStore & { rows: Map<string, Stor
 
 async function main() {
   const reading = async () => ({ calls, fetchedAt: new Date(now.getTime() - 600_000) })
+  const longAgo = new Date('2026-06-01T12:00:00Z')
   const past = { endDate: new Date('2026-12-20T09:30:00Z') }
   const future = { endDate: new Date('2027-02-20T09:30:00Z') }
 
@@ -98,7 +99,7 @@ async function main() {
 
   const store = memoryStore([
     { compraId: 'mevir-1307', status: 'open', tenderPeriod: future },
-    { compraId: 'mevir-900', status: 'open', tenderPeriod: past },
+    { compraId: 'mevir-900', status: 'open', tenderPeriod: past, firstSeenAt: longAgo },
     { compraId: 'mevir-901', status: 'open', tenderPeriod: future },
   ])
   const first = await syncMevirCalls({ now, reading, store })
@@ -113,7 +114,10 @@ async function main() {
 
   // El lector estuvo apagado una semana: lo publicado mientras tanto se avisa.
   const later = new Date(now.getTime() + 7 * 86_400_000)
-  const back = await syncMevirCalls({ now: later, reading: async () => ({ calls, fetchedAt: later }), store: memoryStore([{ compraId: 'mevir-901', status: 'open', tenderPeriod: future }]) })
+  // La primera corrida quedó a medias: lo viejo que faltó tampoco se avisa en la segunda.
+  const half = memoryStore([{ compraId: 'mevir-901', status: 'open', tenderPeriod: future, firstSeenAt: now }])
+  assert.deepEqual((await syncMevirCalls({ now, reading, store: half })).newlyOpenedCompraIds, ['mevir-1318', 'mevir-1317'])
+  const back = await syncMevirCalls({ now: later, reading: async () => ({ calls, fetchedAt: later }), store: memoryStore([{ compraId: 'mevir-901', status: 'open', tenderPeriod: future, firstSeenAt: longAgo }]) })
   assert.deepEqual(back.newlyOpenedCompraIds, ['mevir-1318', 'mevir-1317', 'mevir-1315'])
   assert.equal(isAlertBacklog({ compraId: 'mevir-1', source: 'mevir', publishDate: new Date('2020-01-01'), alertBacklog: false }, now), false)
 

@@ -8,6 +8,8 @@
  */
 import { ReleaseModel } from "../../../shared/models/release";
 import { OpenCallModel } from "../../../shared/models/open_call";
+import { FINAL_STATUSES } from "../../../shared/alerts/call-change";
+import { SavedCallModel } from "../../../shared/models/saved_call";
 import { SiceCatalogModel } from "../../../shared/models/sice_catalog";
 import type { OpenCallStatus } from "../../../shared/types/monitor";
 import { enrichProjectionWithCatalog, projectOpenCall } from "./project";
@@ -66,6 +68,16 @@ async function enrichBatch(projections: OpenCallProjection[]): Promise<void> {
   for (const p of projections) enrichProjectionWithCatalog(p, (code) => lookup.get(code));
 }
 
+/**
+ * Los llamados guardados que todavía no terminaron. La adjudicación llega cuando el plazo ya pasó y
+ * los otros dos criterios no miran más ese llamado: sin esto, quien lo sigue nunca se entera.
+ */
+async function savedOcids(): Promise<string[]> {
+  const compraIds = await SavedCallModel.distinct("compraId", { "seen.status": { $nin: FINAL_STATUSES } });
+  const ocids = await OpenCallModel.distinct("ocid", { compraId: { $in: compraIds }, status: { $nin: FINAL_STATUSES } });
+  return ocids.filter(Boolean);
+}
+
 export async function syncOpenCalls(options: SyncOptions = {}): Promise<SyncResult> {
   const now = options.now ?? new Date();
   const log = options.log ?? (() => {});
@@ -79,7 +91,10 @@ export async function syncOpenCalls(options: SyncOptions = {}): Promise<SyncResu
         $or: [{ date: { $gte: since } }, { "tender.tenderPeriod.endDate": { $gte: sourceClock(now) } }],
       };
 
-  const candidateOcids: string[] = await ReleaseModel.distinct("ocid", filter);
+  const candidateOcids: string[] = [...new Set([
+    ...await ReleaseModel.distinct("ocid", filter),
+    ...(options.suppressAlerts ? [] : await savedOcids()),
+  ])];
   log(`sync-open-calls: ${candidateOcids.length} candidate ocids`);
 
   const newlyOpenedCompraIds: string[] = [];

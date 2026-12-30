@@ -10,7 +10,7 @@ const ALERT_DAYS = 3;
  * (`source`). La primera corrida los trae todos juntos. Una alerta por cada uno le avisaría a un usuario
  * de llamados viejos.
  *
- * `alertBacklog` manda si existe. MEVIR lo escribe sólo en su primera corrida: el equipo que lo lee puede
+ * `alertBacklog` manda si existe. MEVIR lo mide contra su primera corrida: el equipo que lo lee puede
  * apagarse varios días, y un llamado publicado mientras tanto sí se avisa.
  */
 export function isAlertBacklog(

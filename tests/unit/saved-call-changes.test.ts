@@ -36,7 +36,7 @@ assert.deepEqual(changeLines(JSON.parse(JSON.stringify(extended))), lines, 'las 
 assert.match(changeLines(extended, 'en')[0]!, /^New deadline: 12 January.*10:30\. It was 5 January/)
 assert.equal(changeLines({ documents: { titles: ['A', 'B', 'C'], count: 5 } })[0], '5 documentos nuevos: A, B, C y 2 más.')
 assert.equal(changeLines({ documents: { titles: [], count: 1 } })[0], '1 documento nuevo.')
-assert.equal(changeLines({ ended: 'awarded' })[0], 'El llamado se adjudicó.')
+assert.equal(changeLines({ ended: 'awarded' })[0], 'Se publicó la resolución del llamado.')
 
 // Cada canal lo dice
 const call = { ...base, title: 'Tóner <b>', buyer: { name: 'MSP' }, items: [], classificationSet: [] } as unknown as IOpenCall
@@ -104,6 +104,9 @@ async function main() {
 
   // Otra prórroga es otro aviso.
   calls.set('1', { ...current, tenderPeriod: { endDate: new Date('2027-01-20T10:30:00Z') } })
+  assert.equal((await run()).enqueued, 4)
+  // El plazo vuelve a una fecha que ya tuvo: también es otro aviso.
+  calls.set('1', current)
   assert.equal((await run()).enqueued, 4)
   assert.notEqual(snapshotMark(rows[0]!.seen!), snapshotMark(seen))
 
