@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { callSubject } from '../../shared/utils/call-subject'
 import { callSourceUrl } from '../../shared/utils/ocid'
+import { summarizableDocuments } from '../../shared/services/pliego-extractor'
 import { isAlertBacklog } from '../../src/jobs/open-calls/backlog'
 import { CND_ORIGIN, cndDate, isPersonalHiring, parseCndCall, parseCndList } from '../../src/jobs/open-calls/cnd/parse'
 import { biddable, needsReading, syncCndCalls, type CndStore, type StoredCall } from '../../src/jobs/open-calls/cnd/sync'
@@ -51,6 +52,15 @@ const people = [
   'Llamado N° 02/2026 - Perfil Ingeniero Civil',
   'Llamado N° 3/2026 – Ayudante UTU / Idóneo para obras de carreteras y puentes',
   'Llamado N° 1/2026 – Llamado a Profesional Universitario para apoyo a la supervisión de los contratos',
+  'Llamado 8654/2026 - Especialista Ambiental - FISU',
+  'Llamado 02/26 – Servicios Profesionales – Abogado/a',
+  'Llamado 05/2026 – Contratación Técnico',
+  'Llamado  37  – Técnico soporte Informático',
+  'Llamado N° 1/2026 Contratación de Licenciados de Psicología',
+  'Llamado N° 2/2026 Contratación de Licenciado en Psicología y/o Licenciado en Trabajo Social',
+  'Llamado Nº 03/2026 – Convenio MVOT 2026 - Profesional Médico especializado en salud ocupacional',
+  'Llamado n.º 01/2026 – Convenio MVOT 2026 - Técnico especializado en salud ocupacional',
+  'TDR 01/2026 – Sobrestantes Maldonado',
 ]
 const companies = [
   'Llamado 39 – Consultora Sistema de Medición Continúa de satisfacción de usuarios SNIS',
@@ -65,6 +75,12 @@ const companies = [
   'Llamado 06/2026 - Servicios Operativos',
   'Llamado 7/2026 - Contadores de agua',
   'Llamado 8/2026 - Ingeniería de detalle del puente',
+  'Llamado Nº 03 / 2026 – Servicios de limpieza eventual',
+  'Llamado n.º 01/2026 – Convenio MIDES',
+  'Llamado 65 – Contratación de servicios especializados para el diseño e implementación de capacitaciones',
+  'Llamado 64 – Llamado Agencias de publicidad – Servicios de comunicación en salud',
+  'Llamado a ofertas n° 08/2026 – FISU: llamado a consultora para la elaboración de proyecto de infraestructura',
+  'Llamado PPF 102 - 02: Firma consultora con experiencia en hidrometeorología',
 ]
 for (const title of people) assert.equal(isPersonalHiring(title), true, title)
 for (const title of companies) assert.equal(isPersonalHiring(title), false, title)
@@ -99,15 +115,26 @@ assert.equal(parseCndCall('<html><body>Acceso denegado</body></html>', url, now)
 assert.deepEqual(parseCndCall(page('call-3300.html').replaceAll('https://llamados.cnd.org.uy/', 'https://otro.uy/'), url, now)!.documents, [],
   'sólo enlaza archivos del propio sitio')
 
+// De qué documentos sale el resumen
+const zip = { url: 'https://x/p.zip', format: 'application/zip', documentType: 'biddingDocuments' }
+const pdf = { url: 'https://x/p.pdf', format: 'application/pdf', documentType: 'biddingDocuments' }
+const amendment = { url: 'https://x/e.pdf', format: 'application/pdf', documentType: 'clarifications' }
+assert.deepEqual(summarizableDocuments({ source: 'cnd', documents: [zip, amendment] }), [], 'una enmienda no es el pliego')
+assert.deepEqual(summarizableDocuments({ source: 'cnd', documents: [zip, pdf, amendment] }), [pdf, amendment])
+assert.deepEqual(summarizableDocuments({ source: 'cnd', documents: [amendment] }), [amendment])
+assert.deepEqual(summarizableDocuments({ documents: [zip, amendment] }), [amendment], 'el feed sigue igual')
+assert.deepEqual(summarizableDocuments({ source: 'cnd' }), [])
+
 // Qué se lee
 assert.deepEqual(biddable([...online, ...other, ...online], now).map(e => e.title.slice(0, 24)),
   ['Llamado público a oferta', 'Llamado N°17/2026 – Comp', 'Llamado N° 11/2026 - Adq', 'Llamado 39 – Consultora '])
 const entry = online[0]!
 const fresh: StoredCall = { compraId: 'cnd-1', status: 'open', tenderPeriod: { endDate: entry.endDate }, lastSyncedAt: new Date(now.getTime() - 3_600_000) }
-assert.equal(needsReading(entry, undefined, now), true)
-assert.equal(needsReading(entry, fresh, now), false)
-assert.equal(needsReading(entry, { ...fresh, tenderPeriod: { endDate: new Date(0) } }, now), true, 'cambió el plazo')
-assert.equal(needsReading(entry, { ...fresh, lastSyncedAt: new Date(now.getTime() - 7 * 3_600_000) }, now), true, 'puede tener una enmienda')
+assert.equal(needsReading(entry.endDate, undefined, now), true)
+assert.equal(needsReading(entry.endDate, fresh, now), false)
+assert.equal(needsReading(undefined, fresh, now), false, 'salió de las listas hace menos de seis horas')
+assert.equal(needsReading(entry.endDate, { ...fresh, tenderPeriod: { endDate: new Date(0) } }, now), true, 'cambió el plazo')
+assert.equal(needsReading(entry.endDate, { ...fresh, lastSyncedAt: new Date(now.getTime() - 7 * 3_600_000) }, now), true, 'puede tener una enmienda')
 
 // Alerta: sólo lo publicado en los últimos tres días
 assert.equal(isAlertBacklog({ compraId: 'cnd-1', source: 'cnd', publishDate: new Date('2026-12-10') }, now), true)
@@ -167,6 +194,52 @@ async function main() {
   // Recién publicado: se avisa una vez.
   const early = await syncCndCalls({ now: new Date('2026-12-11T12:00:00Z'), read: site, store: memoryStore([]), pauseMs: 0 })
   assert.ok(early.newlyOpenedCompraIds.includes('cnd-3294'))
+
+  // El sitio se cae después de la primera ficha: la alerta de lo ya guardado sale igual.
+  const december = new Date('2026-12-11T12:00:00Z')
+  const broken = (from: number): SiteReader => {
+    let pages = 0
+    return async (address) => {
+      const isCall = !/ofertas-en-linea|otros-llamados/.test(address)
+      if (isCall && ++pages > from) throw new Error('ECONNRESET')
+      return site(address)
+    }
+  }
+  const partial = await syncCndCalls({ now: december, read: broken(1), store: memoryStore([]), pauseMs: 0 })
+  assert.deepEqual([partial.read, partial.inserted, partial.newlyOpenedCompraIds.length], [1, 1, 1])
+  const failing = memoryStore([])
+  const { save } = failing
+  let saves = 0
+  failing.save = async (c, at) => { if (++saves > 1) throw new Error('mongo'); return save(c, at) }
+  assert.equal((await syncCndCalls({ now: december, read: site, store: failing, pauseMs: 0 })).inserted, 1, 'la base falla en la segunda')
+
+  // Tres fallas seguidas cortan la corrida. Una falla de lectura no cierra nada.
+  const old = new Date(now.getTime() - 7 * 3_600_000)
+  const many = memoryStore([1, 2, 3, 4, 5].map(n => ({
+    compraId: `cnd-${n}`, status: 'open' as const, sourceUrl: `${CND_ORIGIN}/es/${n}`, tenderPeriod: future, lastSyncedAt: old,
+  })))
+  const lines: string[] = []
+  const cut = await syncCndCalls({ now, read: broken(0), store: many, pauseMs: 0, log: m => lines.push(m) })
+  assert.deepEqual([cut.read, cut.closed], [0, 0])
+  assert.equal(lines.filter(m => m.includes('ECONNRESET')).length, 3)
+
+  // Salió de las listas: se lee cada seis horas y se guarda. Con un resultado se cierra sin leerlo.
+  const finishedUrl = parseCndList(page('list-online-results.html')).find(e => e.finished)!.url
+  const unlisted = memoryStore([
+    { compraId: 'cnd-3300', status: 'open', sourceUrl: `${CND_ORIGIN}/es/fuera-de-lista`, tenderPeriod: future, lastSyncedAt: old },
+    { compraId: 'cnd-recent', status: 'open', sourceUrl: `${CND_ORIGIN}/es/reciente`, tenderPeriod: future, lastSyncedAt: new Date(now.getTime() - 3_600_000) },
+    { compraId: 'cnd-result', status: 'open', sourceUrl: finishedUrl, tenderPeriod: future, lastSyncedAt: old },
+  ])
+  asked.length = 0
+  const moved: SiteReader = async address => address.endsWith('/fuera-de-lista')
+    ? { body: Buffer.from(page('call-3300.html')), notFound: false }
+    : site(address)
+  await syncCndCalls({ now, read: moved, store: unlisted, pauseMs: 0 })
+  assert.equal(unlisted.rows.get('cnd-3300')!.lastSyncedAt, now)
+  assert.equal(unlisted.rows.get('cnd-recent')!.status, 'open')
+  assert.equal(unlisted.rows.get('cnd-result')!.status, 'closed')
+  assert.ok(!asked.includes(finishedUrl) && !asked.some(a => a.endsWith('/reciente')))
+
   console.log('cnd-calls.test.ts OK')
   process.exit(0)
 }

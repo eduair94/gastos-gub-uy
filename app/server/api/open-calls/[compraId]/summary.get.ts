@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { connectToDatabase } from '../../../utils/database'
 import { OpenCallModel } from '../../../../../shared/models/open_call'
-import { isSupportedPliegoDocument } from '../../../../../shared/services/pliego-extractor'
+import { summarizableDocuments } from '../../../../../shared/services/pliego-extractor'
 import { pliegoDocsSignature } from '../../../../../shared/pliego/docs-signature'
 import { isPliegoGenerationRunning } from '../../../utils/pliegoSummaryGeneration'
 
@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Falta compraId' })
   }
   await connectToDatabase()
-  const call = await OpenCallModel.findOne({ compraId }).select('aiSummary documents aiSummaryGeneration').lean()
+  const call = await OpenCallModel.findOne({ compraId }).select('source aiSummary documents aiSummaryGeneration').lean()
   if (!call) {
     throw createError({ statusCode: 404, statusMessage: 'Llamado no encontrado' })
   }
@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
       : undefined
     return { success: true, data: { available: true, summary: call.aiSummary, stale, generating, generation, error } }
   }
-  const hasPliego = (call.documents ?? []).some(isSupportedPliegoDocument)
+  const hasPliego = summarizableDocuments(call).length > 0
   const generating = generationRunning
   const error = !generating && call.aiSummaryGeneration?.status === 'failed'
     ? 'generation-failed'

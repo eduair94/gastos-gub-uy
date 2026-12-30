@@ -56,6 +56,22 @@ export function isSupportedPliegoDocument(doc: PliegoDocumentLike): boolean {
   return isPdfDocument(doc) || isWordDocument(doc);
 }
 
+/**
+ * Los documentos de los que sale el resumen de un llamado.
+ *
+ * Un llamado de otro sitio (`source`) puede traer el pliego en un ZIP y sólo una enmienda en PDF.
+ * El resumen de la enmienda no es el del pliego: ese llamado no se resume.
+ */
+export function summarizableDocuments<T extends PliegoDocumentLike & { documentType?: string | undefined }>(
+  call: { source?: string | undefined; documents?: T[] | undefined },
+): T[] {
+  const documents = call.documents ?? [];
+  const readable = documents.filter(isSupportedPliegoDocument);
+  if (!call.source) return readable;
+  const isPliego = (doc: T) => doc.documentType === "biddingDocuments";
+  return documents.some(isPliego) && !readable.some(isPliego) ? [] : readable;
+}
+
 function cleanText(text: string, maxChars: number): string | null {
   // Binary Word documents and a few PDFs can leave NULs in otherwise valid text.
   // Preserve ordinary spaces: removing them makes the model see concatenated words.

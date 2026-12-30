@@ -42,7 +42,7 @@ export function createSiteReader(options: { timeoutMs: number; fetchImpl?: typeo
 
     refusalsInARow = status === 403 || status === 429 ? refusalsInARow + 1 : 0;
     if (refusalsInARow >= MAX_REFUSALS_IN_A_ROW) {
-      throw new Error(`${new URL(url).host} rechazó ${refusalsInARow} pedidos seguidos (HTTP ${status})`);
+      throw new Error(`El sitio de ${url} rechazó ${refusalsInARow} pedidos seguidos (HTTP ${status})`);
     }
     return { body, notFound: status === 404 };
   };

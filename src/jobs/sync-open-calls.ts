@@ -44,16 +44,16 @@ async function main(): Promise<void> {
   await connectToDatabase();
 
   const sync = await syncOpenCalls({ log });
+  // Antes de pedirle nada a la CND: un corte a mitad de esa lectura no se lleva las alertas del feed.
+  if (sync.newlyOpenedCompraIds.length) await runMatching(sync.newlyOpenedCompraIds, log);
   // Otro sitio, otra falla: si la CND no contesta, los llamados del feed se avisan igual.
   // `check:freshness` avisa cuando la CND lleva un día sin leerse.
   const cnd = await syncCndCalls({ log }).catch((e) => {
     log(`cnd sync failed: ${e instanceof Error ? e.message : String(e)}`);
     return { inserted: 0, newlyOpenedCompraIds: [] as string[] };
   });
+  if (cnd.newlyOpenedCompraIds.length) await runMatching(cnd.newlyOpenedCompraIds, log);
   const newlyOpened = [...sync.newlyOpenedCompraIds, ...cnd.newlyOpenedCompraIds];
-  if (newlyOpened.length) {
-    await runMatching(newlyOpened, log);
-  }
   // Instant fan-out across every channel. Each is independent and degrades to a
   // no-op when its transport is unconfigured; a failure in one never blocks the
   // others. (The daily digest job handles frequency:'daily' email separately.)

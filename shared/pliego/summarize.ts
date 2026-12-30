@@ -11,7 +11,7 @@
 import { loadRepoEnvKeys } from "../utils/repo-env";
 import { OpenCallModel } from "../models/open_call";
 import type { IOpenCall, IPliegoSummary } from "../types/monitor";
-import { extractPliegoText, isPdfDocument, isSupportedPliegoDocument } from "../services/pliego-extractor";
+import { extractPliegoText, isPdfDocument, isSupportedPliegoDocument, summarizableDocuments } from "../services/pliego-extractor";
 import { extractScannedPdfText } from "../services/pliego-ocr";
 import { pliegoDocsSignature } from "./docs-signature";
 import { buildPliegoCorpus } from "./document-corpus";
@@ -194,7 +194,7 @@ export async function summarizeOpenCall(
     return call.aiSummary;
   }
 
-  const documents = (call.documents ?? []).filter(isSupportedPliegoDocument);
+  const documents = summarizableDocuments(call);
   if (!documents.length) {
     if (generationOptions.throwOnFailure) throw new Error("No supported pliego documents were found");
     return null;
@@ -212,7 +212,11 @@ export async function summarizeOpenCall(
     if (text) extracted.push({ document, text });
   }
   const extractedUrls = new Set(extracted.map(item => item.document.url));
-  const failedDocuments = documents.filter(document => !extractedUrls.has(document.url));
+  // Un ZIP con parte del pliego tampoco se leyó, y el lector lo tiene que saber.
+  const archivedPliegos = call.source
+    ? (call.documents ?? []).filter(document => document.documentType === "biddingDocuments" && !isSupportedPliegoDocument(document))
+    : [];
+  const failedDocuments = [...documents.filter(document => !extractedUrls.has(document.url)), ...archivedPliegos];
   // Scanned PDFs commonly have no text layer. Analyze the readable sources and
   // disclose the rest rather than leaving the call permanently stuck. Never
   // replace a cached summary when no source at all can be read.

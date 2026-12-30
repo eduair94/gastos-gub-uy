@@ -2,7 +2,7 @@ import { createError, defineEventHandler, getRouterParam, setResponseStatus } fr
 import { connectToDatabase } from '../../../utils/database'
 import { OpenCallModel } from '../../../../../shared/models/open_call'
 import { enforcePliegoSummaryLimit } from '../../../utils/aiRateLimit'
-import { isSupportedPliegoDocument } from '../../../../../shared/services/pliego-extractor'
+import { summarizableDocuments } from '../../../../../shared/services/pliego-extractor'
 import { pliegoDocsSignature } from '../../../../../shared/pliego/docs-signature'
 import { isPliegoGenerationRunning, startPliegoSummaryGeneration } from '../../../utils/pliegoSummaryGeneration'
 
@@ -17,11 +17,11 @@ export default defineEventHandler(async (event) => {
 
   await connectToDatabase()
 
-  const call = await OpenCallModel.findOne({ compraId }).select('documents aiSummary aiSummaryGeneration').lean()
+  const call = await OpenCallModel.findOne({ compraId }).select('source documents aiSummary aiSummaryGeneration').lean()
   if (!call) {
     throw createError({ statusCode: 404, statusMessage: 'Llamado no encontrado' })
   }
-  const hasPliego = (call.documents ?? []).some(isSupportedPliegoDocument)
+  const hasPliego = summarizableDocuments(call).length > 0
   if (!hasPliego) {
     return { success: true, data: { available: false, hasPliego: false } }
   }

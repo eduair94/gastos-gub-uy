@@ -3558,7 +3558,7 @@
     "loginToSave": "Sign in to save the call and get alerts.",
     "summaryTitle": "Bidding-document summary (AI)",
     "summaryUnavailable": "The document summary isn't available yet.",
-    "summaryNoPliego": "This call has no attached document to summarize.",
+    "summaryNoPliego": "This call has no tender document in PDF or Word to summarize.",
     "summaryObjeto": "Object",
     "summaryRequisitos": "Requirements to bid",
     "summaryDocumentacion": "Documents to submit",

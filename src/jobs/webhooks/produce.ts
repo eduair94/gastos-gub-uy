@@ -5,6 +5,7 @@ import { OpenCallModel } from "../../../shared/models/open_call";
 import { AnomalyModel } from "../../../shared/models/anomaly";
 import { ReleaseModel } from "../../../shared/models/release";
 import { awardMatchesFilters, callMatchesFilters } from "../../../shared/matching/match";
+import { callSourceUrl } from "../../../shared/utils/ocid";
 import { isAlertBacklog } from "../open-calls/backlog";
 import type { IWebhookSubscription, OpenCallStatus, WebhookEvent } from "../../../shared/types/monitor";
 
@@ -47,7 +48,7 @@ export async function produceWebhookDeliveries(now: Date = new Date()): Promise<
   const tenderSubs = subsFor(subs, "tender.matched");
   if (tenderSubs.length) {
     const calls = await OpenCallModel.find({ firstSeenAt: { $gte: since }, status: { $in: LIVE_STATUSES } })
-      .select("compraId source ocid title buyer classificationSet searchText estimatedValue procurementMethodDetails tenderPeriod publishDate firstSeenAt")
+      .select("compraId source sourceUrl ocid title buyer classificationSet searchText estimatedValue procurementMethodDetails tenderPeriod publishDate firstSeenAt")
       .limit(5000)
       .lean();
     for (const call of calls) {
@@ -64,7 +65,9 @@ export async function produceWebhookDeliveries(now: Date = new Date()): Promise<
         const ok = await enqueue(String(s._id), "tender.matched", call.compraId, {
           event: "tender.matched",
           compraId: call.compraId,
-          ocid: call.ocid,
+          ocid: call.ocid ?? null,
+          source: call.source ?? null,
+          sourceUrl: callSourceUrl(call),
           title: call.title,
           buyer: call.buyer,
           endDate: call.tenderPeriod?.endDate ?? null,

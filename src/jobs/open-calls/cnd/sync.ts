@@ -3,9 +3,13 @@
  *
  * Corre dentro de `sync-open-calls`, una vez por hora. Cada corrida lee las listas. Lee una ficha sólo
  * si es nueva, si cambió el plazo o si la última lectura tiene más de `REREAD_HOURS` horas.
+ *
+ * TRAMPA. Después del primer `save` nada puede lanzar. El llamado ya no es nuevo en la corrida
+ * siguiente, así que una excepción pierde su alerta para siempre.
  */
 import { OpenCallModel } from "../../../../shared/models/open_call";
 import { pliegoDocsSignature } from "../../../../shared/pliego/docs-signature";
+import { summarizableDocuments } from "../../../../shared/services/pliego-extractor";
 import type { OpenCallStatus } from "../../../../shared/types/monitor";
 import { sourceClock } from "../../../../shared/utils/deadline";
 import { createSiteReader } from "../../lib/comprasestatales-reader";
@@ -21,6 +25,8 @@ const PAGES_PER_LIST = 4;
 const REREAD_HOURS = 6;
 const HOUR_MS = 3_600_000;
 const PAUSE_MS = 400;
+/** Tres fichas seguidas sin leer: el sitio no contesta. La próxima corrida sigue. */
+const MAX_FAILURES_IN_A_ROW = 3;
 const LIVE: OpenCallStatus[] = ["open", "clarification", "amended"];
 
 export interface StoredCall {
@@ -54,9 +60,10 @@ export function biddable(listed: CndListed[], now: Date): CndListed[] {
   return [...byUrl.values()].filter((e) => !e.finished && e.endDate >= clock && !isPersonalHiring(e.title));
 }
 
-export function needsReading(entry: CndListed, stored: StoredCall | undefined, now: Date): boolean {
+/** `listedEnd` falta cuando el llamado ya no figura en las listas. */
+export function needsReading(listedEnd: Date | undefined, stored: StoredCall | undefined, now: Date): boolean {
   if (!stored?.lastSyncedAt || !LIVE.includes(stored.status)) return true;
-  return stored.tenderPeriod?.endDate?.getTime() !== entry.endDate.getTime()
+  return (listedEnd !== undefined && stored.tenderPeriod?.endDate?.getTime() !== listedEnd.getTime())
     || now.getTime() - stored.lastSyncedAt.getTime() > REREAD_HOURS * HOUR_MS;
 }
 
@@ -115,39 +122,52 @@ export async function syncCndCalls(options: CndSyncOptions = {}): Promise<CndRes
     }
   }
 
-  const byUrl = new Map(stored.map((s) => [s.sourceUrl, s]));
   const open = biddable(listed, now);
   result.listed = open.length;
-  const seen = new Set<string>();
 
-  for (const entry of open) {
-    const known = byUrl.get(entry.url);
-    if (known) seen.add(known.compraId);
-    if (!needsReading(entry, known, now)) continue;
-    const { body } = await read(entry.url);
-    await pause();
-    const call = body ? parseCndCall(body.toString("utf8"), entry.url, now) : null;
-    if (!call) {
-      log(`cnd: no se pudo leer ${entry.url}`);
-      continue;
-    }
-    result.read++;
-    seen.add(call.compraId);
-    call.pliegoDocsSignature = pliegoDocsSignature(call.documents);
-    if (!(await store.save(call, now))) continue;
-    result.inserted++;
-    if (LIVE.includes(call.status) && !isAlertBacklog(call, now)) result.newlyOpenedCompraIds.push(call.compraId);
-  }
-
-  // Terminó antes del plazo: el sitio lo marca con un resultado o lo quita (404).
+  // Un resultado termina el llamado antes del plazo.
   const finished = new Set(listed.filter((e) => e.finished).map((e) => e.url));
-  const gone: string[] = [];
-  for (const call of live) {
-    if (seen.has(call.compraId) || expired.includes(call) || !call.sourceUrl) continue;
-    if (finished.has(call.sourceUrl) || (await read(call.sourceUrl)).notFound) gone.push(call.compraId);
+  const current = live.filter((s) => !expired.includes(s));
+  const ended = current.filter((s) => s.sourceUrl && finished.has(s.sourceUrl));
+  if (ended.length) await store.close(ended.map((s) => s.compraId));
+  result.closed += ended.length;
+
+  // Lo vigente que ya no figura en las listas también se lee: el sitio lo quitó o lo movió de página.
+  const byUrl = new Map(stored.map((s) => [s.sourceUrl, s]));
+  const listedEnds = new Map<string, Date | undefined>(open.map((e) => [e.url, e.endDate]));
+  for (const { sourceUrl } of current) {
+    if (sourceUrl && !finished.has(sourceUrl) && !listedEnds.has(sourceUrl)) listedEnds.set(sourceUrl, undefined);
   }
-  if (gone.length) await store.close(gone);
-  result.closed += gone.length;
+
+  let failuresInARow = 0;
+  for (const [url, listedEnd] of listedEnds) {
+    const known = byUrl.get(url);
+    if (!needsReading(listedEnd, known, now)) continue;
+    try {
+      const { body, notFound } = await read(url);
+      await pause();
+      if (notFound) {
+        failuresInARow = 0;
+        if (!known || !LIVE.includes(known.status)) continue;
+        await store.close([known.compraId]);
+        result.closed++;
+        continue;
+      }
+      const call = body ? parseCndCall(body.toString("utf8"), url, now) : null;
+      if (!call) throw new Error("la página no es una ficha legible");
+      failuresInARow = 0;
+      result.read++;
+      call.pliegoDocsSignature = pliegoDocsSignature(summarizableDocuments(call));
+      if (!(await store.save(call, now))) continue;
+      result.inserted++;
+      if (LIVE.includes(call.status) && !isAlertBacklog(call, now)) result.newlyOpenedCompraIds.push(call.compraId);
+    } catch (error) {
+      log(`cnd: ${url}: ${error instanceof Error ? error.message : String(error)}`);
+      if (++failuresInARow < MAX_FAILURES_IN_A_ROW) continue;
+      log(`cnd: ${failuresInARow} fallas seguidas, se corta la corrida`);
+      break;
+    }
+  }
 
   log(`cnd: ${result.listed} vigentes, ${result.read} fichas leídas, ${result.inserted} nuevas, `
     + `${result.closed} cerradas, ${result.newlyOpenedCompraIds.length} con alerta`);

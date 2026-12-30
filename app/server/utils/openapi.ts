@@ -1115,7 +1115,8 @@ export const openApiDocument = {
           + 'carry `X-GastosGub-Signature: sha256=<hmac(secret, rawBody)>`, plus `X-GastosGub-Event` and '
           + '`X-GastosGub-Delivery` headers — verify the HMAC to trust the payload. The URL must be public HTTPS '
           + '(private/loopback ranges are rejected). Failing endpoints back off, and are disabled after 24 hours of consecutive failures; a '
-          + 'successful test event enables them again.',
+          + 'successful test event enables them again. `tender.matched` carries `sourceUrl`, the official page of the call; '
+          + 'a call from outside the OCDS feed has `source` and a null `ocid`.',
         security: [{ apiKeyHeader: [] }, { bearerAuth: [] }],
         requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/WebhookInput' } } } },
         responses: { 200: { description: 'The subscription incl. the one-time `secret`.', content: { 'application/json': { schema: okWrapper({ $ref: '#/components/schemas/WebhookCreated' }) } } }, 400: { $ref: '#/components/responses/BadRequest' }, 401: { $ref: '#/components/responses/Unauthorized' }, 403: { $ref: '#/components/responses/Forbidden' }, 409: { description: 'Subscription cap reached.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } } },
@@ -1711,7 +1712,7 @@ export const openApiDocument = {
         type: 'object',
         properties: {
           available: { type: 'boolean' },
-          hasPliego: { type: 'boolean', description: 'Present when `available` is false: whether tender documents exist to summarise.' },
+          hasPliego: { type: 'boolean', description: 'Present when `available` is false: whether a tender document in PDF or Word exists to summarise.' },
           summary: {
             type: 'object',
             description: 'Advisory AI summary. Present when `available` is true.',

@@ -3558,7 +3558,7 @@
     "loginToSave": "Ingresá para guardar el llamado y recibir alertas.",
     "summaryTitle": "Resumen del pliego (IA)",
     "summaryUnavailable": "El resumen del pliego todavía no está disponible.",
-    "summaryNoPliego": "Este llamado no tiene pliego adjunto para resumir.",
+    "summaryNoPliego": "Este llamado no tiene un pliego en PDF o Word para resumir.",
     "summaryObjeto": "Objeto",
     "summaryRequisitos": "Requisitos para presentarse",
     "summaryDocumentacion": "Documentación a presentar",
