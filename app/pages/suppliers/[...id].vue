@@ -148,7 +148,10 @@ const exists = !notFound.value
 // Read from /api/contracts rather than the `recentContracts` the supplier
 // endpoint bundles: that one's projection drops `amount` and `buyer.id`, so
 // every row would render "sin monto" even where a figure exists.
-const { data: listRes } = await useFetch<any>('/api/contracts', {
+//
+// Los pedidos de acá abajo no dependen uno del otro: salen juntos y se esperan una sola vez, en el
+// `Promise.all`. En fila sumaban 1,3 s antes de mostrar la ficha (30-12-2026).
+const listRequest = useFetch<any>('/api/contracts', {
   query: computed(() => ({
     supplierIds: supplierId.value,
     limit: 8,
@@ -159,7 +162,7 @@ const { data: listRes } = await useFetch<any>('/api/contracts', {
 })
 
 // The oldest contract, for the "first contract" stat. One indexed row.
-const { data: firstRes } = await useFetch<any>('/api/contracts', {
+const firstRequest = useFetch<any>('/api/contracts', {
   query: computed(() => ({
     supplierIds: supplierId.value,
     limit: 1,
@@ -185,10 +188,22 @@ const supplierRut = computed(() => {
   return digits.length === RUT_DIGITS ? digits : ''
 })
 
-const { data: sancionesRes } = await useFetch<any>('/api/analytics/sanciones', {
+const sancionesRequest = useFetch<any>('/api/analytics/sanciones', {
   query: computed(() => ({ rut: supplierRut.value, limit: 1 })),
   immediate: Boolean(supplierRut.value),
 })
+
+const statsRequest = useFetch<any>('/api/contracts/stats', {
+  query: computed(() => ({ supplierIds: supplierId.value })),
+  immediate: exists,
+})
+
+await Promise.all([listRequest, firstRequest, sancionesRequest, statsRequest])
+
+const { data: listRes } = listRequest
+const { data: firstRes } = firstRequest
+const { data: sancionesRes } = sancionesRequest
+const { data: statsRes } = statsRequest
 
 /**
  * The firm's UDECO record, or null when it has none.
@@ -210,11 +225,6 @@ function formatUdecoDate(value?: string | Date | null): string {
   if (Number.isNaN(d.getTime())) return '—'
   return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`
 }
-
-const { data: statsRes } = await useFetch<any>('/api/contracts/stats', {
-  query: computed(() => ({ supplierIds: supplierId.value })),
-  immediate: exists,
-})
 
 const contracts = computed<ContractLike[]>(() => listRes.value?.data?.contracts ?? [])
 const contractTotal = computed<number | null>(() => listRes.value?.data?.pagination?.total ?? null)

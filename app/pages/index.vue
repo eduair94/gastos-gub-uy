@@ -25,15 +25,15 @@ function submit() {
 
 // Server-rendered so the numbers and the ledger are in the HTML a
 // crawler sees, not fetched after hydration.
-const { data: metricsRes } = await useFetch<any>('/api/dashboard/metrics')
-const { data: latestRes } = await useFetch<any>('/api/contracts', {
+const metricsRequest = useFetch<any>('/api/dashboard/metrics')
+const latestRequest = useFetch<any>('/api/contracts', {
   query: { limit: 7, sortBy: 'date', sortOrder: 'desc', hasAmount: 'true' },
 })
-const { data: trendsRes } = await useFetch<any>('/api/dashboard/spending-trends', {
+const trendsRequest = useFetch<any>('/api/dashboard/spending-trends', {
   query: { groupBy: 'year' },
 })
-const { data: suppliersRes } = await useFetch<any>('/api/analytics/top-suppliers', { query: { limit: 6 } })
-const { data: buyersRes } = await useFetch<any>('/api/analytics/top-buyers', { query: { limit: 6 } })
+const suppliersRequest = useFetch<any>('/api/analytics/top-suppliers', { query: { limit: 6 } })
+const buyersRequest = useFetch<any>('/api/analytics/top-buyers', { query: { limit: 6 } })
 // "Qué mirar de cerca" — the flags the AI review could NOT explain, newest purchase first.
 //
 // This panel used to ask for `severity=critical, sortBy=confidence`, and it froze. `confidence` is
@@ -47,19 +47,42 @@ const { data: buyersRes } = await useFetch<any>('/api/analytics/top-buyers', { q
 // `ai=unexplained` is the site's own definition of the real signal (see /analytics/unexplained), it
 // holds ~69 flags and gains a few every week, so ordering it by source date keeps the panel both
 // honest and live. Re-measure with tests/unit/home-anomalies.verify.ts.
-const { data: anomaliesRes } = await useFetch<any>('/api/analytics/anomalies', {
+const anomaliesRequest = useFetch<any>('/api/analytics/anomalies', {
   query: { limit: 4, ai: 'unexplained', sortBy: ANOMALY_RECENT_SORT_FIELD, sortOrder: 'desc' },
 })
-const { data: statsRes } = await useFetch<any>('/api/contracts/stats')
+const statsRequest = useFetch<any>('/api/contracts/stats')
 
 // Firms the State's own consumer agency sanctioned, that the State keeps buying from. Ordered by
 // the penalty UDECO imposed rather than by contract size, so the teaser leads with the firms that
 // were actually punished the most and not with the biggest supplier carrying one caution.
-const { data: sancionesRes } = await useFetch<any>('/api/analytics/sanciones', {
+const sancionesRequest = useFetch<any>('/api/analytics/sanciones', {
   query: { limit: 3, sortBy: 'fines' },
 })
 
-const { data: reviewsRes } = await useFetch<any>('/api/site/reviews')
+const reviewsRequest = useFetch<any>('/api/site/reviews')
+
+// Los nueve pedidos salen juntos y se esperan una sola vez: ninguno depende de otro.
+await Promise.all([
+  metricsRequest,
+  latestRequest,
+  trendsRequest,
+  suppliersRequest,
+  buyersRequest,
+  anomaliesRequest,
+  statsRequest,
+  sancionesRequest,
+  reviewsRequest,
+])
+
+const { data: metricsRes } = metricsRequest
+const { data: latestRes } = latestRequest
+const { data: trendsRes } = trendsRequest
+const { data: suppliersRes } = suppliersRequest
+const { data: buyersRes } = buyersRequest
+const { data: anomaliesRes } = anomaliesRequest
+const { data: statsRes } = statsRequest
+const { data: sancionesRes } = sancionesRequest
+const { data: reviewsRes } = reviewsRequest
 
 const metrics = computed(() => metricsRes.value?.data ?? null)
 const stats = computed(() => statsRes.value?.data ?? null)

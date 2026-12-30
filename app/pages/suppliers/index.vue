@@ -184,15 +184,20 @@ watch([searchTerm, deiOnly, tamano, departamento, categoria], () => {
 })
 watch(sort, s => track('sort_change', { surface: 'suppliers', sort: s }))
 
-const { data: listRes, pending, error } = await useFetch<any>('/api/suppliers', { query: listQuery })
+const listRequest = useFetch<any>('/api/suppliers', { query: listQuery })
 
 // The lead states the size of the directory, which must not move when the
 // reader types. The list's own total describes the search, so it cannot
 // serve both — this asks for the unfiltered count once.
-const { data: totalRes } = await useFetch<any>('/api/suppliers', {
+const totalRequest = useFetch<any>('/api/suppliers', {
   query: { limit: 1 },
   key: 'suppliers-directory-total',
 })
+
+await Promise.all([listRequest, totalRequest])
+
+const { data: listRes, pending, error } = listRequest
+const { data: totalRes } = totalRequest
 
 const suppliers = computed<SupplierRow[]>(() => listRes.value?.data?.suppliers ?? [])
 const pagination = computed(() => listRes.value?.data?.pagination ?? null)

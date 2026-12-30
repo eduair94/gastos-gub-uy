@@ -265,11 +265,35 @@ watch(() => filters.value.search, (s) => {
 
 // El filtro de proveedor busca en el servidor. De la lista de 1.000 nombres sólo hacen falta los que
 // llevan coma, para reparar los enlaces viejos: el resto pesaba en cada visita sin usarse.
-const { data: optionsRes, pending: optionsPending } = await useFetch<any>('/api/contracts/filters', {
+const optionsRequest = useFetch<any>('/api/contracts/filters', {
+  lazy: true,
   transform: (res: any) => ({
     data: { ...res?.data, suppliers: (res?.data?.suppliers ?? []).filter((o: { value: string }) => o.value.includes(',')) },
   }),
 })
+// La tabla mensual de cotizaciones del BCU, una sola vez. La vista previa la usa para mostrar un
+// monto en pesos de su mes y en pesos de hoy.
+const rateRequest = useFetch<any>('/api/rates', { lazy: true })
+const listRequest = useFetch<any>('/api/contracts', { query: listQuery, lazy: true })
+// Los totales de una búsqueda pueden tardar varios segundos y la lista no los necesita. Con texto
+// buscado, el servidor manda la lista y el navegador pide los totales. Sin búsqueda la página es
+// indexable: van en el HTML.
+const statsRequest = useFetch<any>('/api/contracts/stats', {
+  query: apiQuery,
+  lazy: true,
+  server: !filters.value.search,
+})
+
+// Los cuatro pedidos salen juntos. El servidor los espera a todos. `lazy` hace que el navegador abra
+// la página al tocar un enlace y muestre el esqueleto. En fila, el lector miraba la página anterior
+// entre 3,6 y 5,6 s, con la barra fina de carga como única señal (30-12-2026).
+await Promise.all([optionsRequest, rateRequest, listRequest, statsRequest])
+
+const { data: optionsRes, pending: optionsPending } = optionsRequest
+const { data: rateRes } = rateRequest
+const { data: listRes, pending, error } = listRequest
+const { data: statsRes, status: statsStatus } = statsRequest
+
 const options = computed(() => optionsRes.value?.data ?? null)
 
 /**
@@ -294,20 +318,8 @@ watch(options, (o) => {
   if (Object.keys(patch).length) filters.value = { ...filters.value, ...patch }
 }, { immediate: true })
 
-// The monthly BCU rate table, loaded once, so the preview popup can restate an
-// amount in UYU at the contract's own month and in today's pesos client-side.
-const { data: rateRes } = await useFetch<any>('/api/rates')
 const rateTable = computed(() => rateRes.value?.data ?? null)
 
-const { data: listRes, pending, error } = await useFetch<any>('/api/contracts', { query: listQuery })
-// Los totales de una búsqueda pueden tardar varios segundos y la lista no los necesita. Con texto
-// buscado, el servidor manda la lista y el navegador pide los totales. `lazy` evita además que
-// cambiar de filtro espere por ellos. Sin búsqueda la página es indexable: van en el HTML.
-const { data: statsRes, status: statsStatus } = await useFetch<any>('/api/contracts/stats', {
-  query: apiQuery,
-  lazy: true,
-  server: !filters.value.search,
-})
 const statsPending = computed(() => statsStatus.value === 'idle' || statsStatus.value === 'pending')
 
 const contracts = computed<ContractLike[]>(() => listRes.value?.data?.contracts ?? [])
