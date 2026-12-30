@@ -61,6 +61,11 @@ const people = [
   'Llamado Nº 03/2026 – Convenio MVOT 2026 - Profesional Médico especializado en salud ocupacional',
   'Llamado n.º 01/2026 – Convenio MVOT 2026 - Técnico especializado en salud ocupacional',
   'TDR 01/2026 – Sobrestantes Maldonado',
+  'Ref. 7230/2026 - Licenciado/a en Trabajo Social para trabajo en territorio',
+  'Ref. 7229/2026 - Arquitecta/o para trabajo en territorio',
+  'Ref. 6565/2026 - Profesional de la Arquitectura',
+  'Ref. 7174/2026 Contador/a',
+  'Llamado 9/2026 - Trabajador/a Social',
 ]
 const companies = [
   'Llamado 39 – Consultora Sistema de Medición Continúa de satisfacción de usuarios SNIS',
@@ -239,6 +244,26 @@ async function main() {
   assert.equal(unlisted.rows.get('cnd-recent')!.status, 'open')
   assert.equal(unlisted.rows.get('cnd-result')!.status, 'closed')
   assert.ok(!asked.includes(finishedUrl) && !asked.some(a => a.endsWith('/reciente')))
+
+  // El sitio cambia la dirección de un llamado vigente: sigue abierto con la nueva.
+  const renamed = memoryStore([
+    { compraId: 'cnd-3294', status: 'amended', sourceUrl: `${CND_ORIGIN}/es/direccion-vieja`, tenderPeriod: future, lastSyncedAt: old },
+  ])
+  const moves = await syncCndCalls({ now, read: site, store: renamed, pauseMs: 0 })
+  assert.equal(moves.closed, 0)
+  assert.equal(renamed.rows.get('cnd-3294')!.status, 'amended')
+  assert.ok(renamed.rows.get('cnd-3294')!.sourceUrl!.includes('17-2026'))
+
+  // Tres páginas que no son una ficha no tapan la que sigue.
+  const odd = memoryStore([
+    ...[1, 2, 3].map(n => ({ compraId: `cnd-${n}`, status: 'open' as const, sourceUrl: `${CND_ORIGIN}/es/rara-${n}`, tenderPeriod: future, lastSyncedAt: old })),
+    { compraId: 'cnd-3300', status: 'open', sourceUrl: `${CND_ORIGIN}/es/fuera-de-lista`, tenderPeriod: future, lastSyncedAt: old },
+  ])
+  await syncCndCalls({
+    now, store: odd, pauseMs: 0,
+    read: async address => address.includes('/rara-') ? { body: Buffer.from('<html></html>'), notFound: false } : moved(address),
+  })
+  assert.equal(odd.rows.get('cnd-3300')!.lastSyncedAt, now)
 
   console.log('cnd-calls.test.ts OK')
   process.exit(0)

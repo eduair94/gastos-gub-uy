@@ -74,15 +74,15 @@ export function parseCndList(html: string): CndListed[] {
 const REFERENCE = /^(\D{0,40}?\d+(?:[./]\d{4})?)\s*[–:-]\s*(.+)$/;
 
 /** La referencia en un título normalizado. El separador es opcional: «Llamado N° 1/2026 Contratación de…». */
-const NORMALIZED_REFERENCE = /^(?:(?:llamado|tdr) *)?(?:n\.? ?[°º] *)?\d+(?: ?[./] ?\d{2,4})? *[–:.-]* */;
+const NORMALIZED_REFERENCE = /^(?:(?:llamado|tdr|ref\.?) *)?(?:n\.? ?[°º] *)?\d+(?: ?[./] ?\d{2,4})? *[–:.-]* */;
 
 /** Lo que el título escribe entre la referencia y el puesto. */
 const LEAD_IN = /^(?:convenio [^–-]{1,40} [–-] *|contratacion (?:de )?(?:(?:una?|\d+) )?|servicios profesionales *[–-] *|llamado a |perfil )/;
 
 const PERSON = new RegExp(
-  "^(?:licenciad[oa]s?|arquitect[oa]s?|ingenier[oa]s?|abogad[oa]s?|contador(?:a|es)? public[oa]s?"
+  "^(?:licenciad[oa]s?|arquitect[oa]s?|ingenier[oa]s?|abogad[oa]s?|contador(?:/a|(?:a|es)? public[oa]s?)"
   + "|escriban[oa]s?|psicolog[oa]s?|economistas?|medic[oa]s?|tecnic[oa]s?|especialistas?|sobrestantes?|ayudantes?"
-  + "|coordinador(?:es|a)?|consultor(?:es)?|profesional(?:es)?|asistentes?)\\b",
+  + "|coordinador(?:es|a)?|consultor(?:es)?|profesional(?:es)?|asistentes?|trabajador(?:/a|a|es)? social(?:es)?)\\b",
 );
 
 /**

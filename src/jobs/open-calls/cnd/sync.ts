@@ -140,8 +140,11 @@ export async function syncCndCalls(options: CndSyncOptions = {}): Promise<CndRes
   }
 
   let failuresInARow = 0;
+  const saved = new Set<string>();
   for (const [url, listedEnd] of listedEnds) {
     const known = byUrl.get(url);
+    // El sitio le cambió la dirección: ya se guardó con la nueva, y el 404 de la vieja no lo cierra.
+    if (known && saved.has(known.compraId)) continue;
     if (!needsReading(listedEnd, known, now)) continue;
     try {
       const { body, notFound } = await read(url);
@@ -153,12 +156,19 @@ export async function syncCndCalls(options: CndSyncOptions = {}): Promise<CndRes
         result.closed++;
         continue;
       }
-      const call = body ? parseCndCall(body.toString("utf8"), url, now) : null;
-      if (!call) throw new Error("la página no es una ficha legible");
+      if (!body) throw new Error("sin respuesta");
       failuresInARow = 0;
+      const call = parseCndCall(body.toString("utf8"), url, now);
+      // No cuenta como falla del sitio: tres páginas raras taparían todas las que siguen.
+      if (!call) {
+        log(`cnd: ${url}: la página no es una ficha legible`);
+        continue;
+      }
       result.read++;
       call.pliegoDocsSignature = pliegoDocsSignature(summarizableDocuments(call));
-      if (!(await store.save(call, now))) continue;
+      const isNew = await store.save(call, now);
+      saved.add(call.compraId);
+      if (!isNew) continue;
       result.inserted++;
       if (LIVE.includes(call.status) && !isAlertBacklog(call, now)) result.newlyOpenedCompraIds.push(call.compraId);
     } catch (error) {
