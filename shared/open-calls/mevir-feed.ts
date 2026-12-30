@@ -67,7 +67,8 @@ export function readMevirFeed(payload: unknown): MevirCall[] {
 
 const plain = (name: string): string => name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 export const isClarification = (file: MevirFile): boolean => /\baclaracion|\bcomunicado|\benmienda/.test(plain(file.name));
-const isAnnex = (file: MevirFile): boolean => /\banexo/.test(plain(file.name));
+/** Un formulario para completar: no es el pliego. */
+export const isAnnex = (file: MevirFile): boolean => /\banexo/.test(plain(file.name));
 const isPliego = (file: MevirFile): boolean => /^cp\b/.test(plain(file.name)) && !isAnnex(file) && !isClarification(file);
 /** Primero el pliego, después las aclaraciones, después lo demás, y al final los formularios. */
 const rank = (file: MevirFile): number => isPliego(file) ? 0 : isClarification(file) ? 1 : isAnnex(file) ? 3 : 2;

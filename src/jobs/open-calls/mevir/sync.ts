@@ -48,6 +48,8 @@ export async function syncMevirCalls(options: MevirSyncOptions = {}): Promise<Me
   const fresh = reading && now.getTime() - reading.fetchedAt.getTime() <= STALE_HOURS * HOUR_MS;
   if (!fresh) log(`mevir: la última lista es ${reading ? `del ${reading.fetchedAt.toISOString()}` : "inexistente"}`);
 
+  // Después de la primera corrida, un llamado que no estaba se publicó desde la última lectura.
+  const firstRun = stored.size === 0;
   const seen = new Set<string>();
   for (const entry of fresh ? reading.calls : []) {
     const call = parseMevirCall(entry, now);
@@ -55,13 +57,14 @@ export async function syncMevirCalls(options: MevirSyncOptions = {}): Promise<Me
     if (!LIVE_STATUSES.includes(call.status) && !isLive(call.compraId)) continue;
     try {
       call.pliegoDocsSignature = pliegoDocsSignature(summarizableDocuments(call));
-      const isNew = await store.save(call, now);
+      const backlog = firstRun && isAlertBacklog(call, now);
+      const isNew = await store.save(call, now, backlog);
       seen.add(call.compraId);
       result.saved++;
       if (!LIVE_STATUSES.includes(call.status)) result.closed++;
       if (!isNew) continue;
       result.inserted++;
-      if (!isAlertBacklog(call, now)) result.newlyOpenedCompraIds.push(call.compraId);
+      if (!backlog) result.newlyOpenedCompraIds.push(call.compraId);
     } catch (error) {
       log(`mevir: ${call.compraId}: ${error instanceof Error ? error.message : String(error)}`);
     }

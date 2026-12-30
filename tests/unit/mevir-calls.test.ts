@@ -8,10 +8,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { mevirFileUrl, readMevirFeed, wantedFiles, type MevirCall } from '../../shared/open-calls/mevir-feed'
+import { summarizableDocuments } from '../../shared/services/pliego-extractor'
 import { callSubject } from '../../shared/utils/call-subject'
 import { callSourceUrl } from '../../shared/utils/ocid'
 import { parseMevirCall, splitHeading } from '../../src/jobs/open-calls/mevir/parse'
 import { syncMevirCalls } from '../../src/jobs/open-calls/mevir/sync'
+import { isAlertBacklog } from '../../src/jobs/open-calls/backlog'
 import type { SourceStore, StoredCall } from '../../src/jobs/open-calls/source-store'
 
 const payload = JSON.parse(readFileSync(path.join(__dirname, '../fixtures/mevir/list.json'), 'utf8'))
@@ -30,10 +32,13 @@ const [hostile] = readMevirFeed({ formLlamadoProveedor: { llamados: [{ id: '1', 
 assert.deepEqual(hostile!.files, [], 'un uuid que no es un uuid no arma una dirección')
 
 // El título y el aviso
-assert.deepEqual(splitHeading('CP O0227 Máquinas '), { title: 'CP O0227 Máquinas', notice: undefined })
+assert.deepEqual(splitHeading('CP O0227 Máquinas '), { title: 'CP O0227 Máquinas' })
 assert.deepEqual(splitHeading('CP S6026 - Material sanitario "ATENCIÓN: CAMBIO FECHA APERTURA"'), { title: 'CP S6026 - Material sanitario', notice: 'ATENCIÓN: CAMBIO FECHA APERTURA' })
 assert.equal(splitHeading(byId('1274').heading).notice, 'CAMBIOS EN EL PLIEGO PARTICULAR, FAVOR DESCARGARLO NUEVAMENTE')
 assert.equal(splitHeading('"Todo entre comillas"').title, '"Todo entre comillas"')
+for (const whole of ['CP S1 - Suministro de caño 2" para Mendoza', 'CP O0327 - Construcción "Programa Vivienda" en Salto']) {
+  assert.deepEqual(splitHeading(whole), { title: whole }, 'una pulgada o un nombre no son un aviso')
+}
 
 // Un llamado
 const eps = parsed('1318')
@@ -46,6 +51,8 @@ assert.equal(callSourceUrl(eps), 'https://apps.mevir.org.uy/llamados/proveedores
 assert.equal(eps.documents[0]!.title, 'CP S0227 - Placas de poliestireno expandido', 'el pliego va primero')
 assert.equal(eps.documents[0]!.url, mevirFileUrl('6c410354-0ceb-4132-ac22-0f96b2164ca1'))
 assert.ok(eps.searchText.includes('poliestireno'))
+assert.deepEqual(eps.documents.map(d => d.documentType), ['biddingDocuments', ...Array(4).fill('submissionDocuments')])
+assert.deepEqual(summarizableDocuments({ source: 'mevir', documents: eps.documents.slice(1).concat({ url: 'https://x/p.zip', format: 'application/zip', documentType: 'biddingDocuments' }) }), [], 'un formulario no es el pliego')
 assert.match(eps.description!, /^Lugar: Central\. Entrega de ofertas: Paraguay 1321/)
 const clarified = parsed('1317')
 assert.equal(clarified.status, 'clarification')
@@ -87,6 +94,8 @@ async function main() {
   const future = { endDate: new Date('2027-02-20T09:30:00Z') }
 
   // La primera corrida trae los abiertos y avisa sólo de los recién publicados.
+  assert.deepEqual((await syncMevirCalls({ now, reading, store: memoryStore([]) })).newlyOpenedCompraIds, ['mevir-1318', 'mevir-1317'])
+
   const store = memoryStore([
     { compraId: 'mevir-1307', status: 'open', tenderPeriod: future },
     { compraId: 'mevir-900', status: 'open', tenderPeriod: past },
@@ -94,13 +103,19 @@ async function main() {
   ])
   const first = await syncMevirCalls({ now, reading, store })
   assert.deepEqual([first.saved, first.inserted, first.closed], [4, 3, 2])
-  assert.deepEqual(first.newlyOpenedCompraIds, ['mevir-1318', 'mevir-1317'])
+  assert.deepEqual(first.newlyOpenedCompraIds, ['mevir-1318', 'mevir-1317', 'mevir-1315'], 'con MEVIR ya leído, lo que no estaba es nuevo')
   assert.equal(store.rows.get('mevir-1307')!.status, 'cancelled')
   assert.equal(store.rows.get('mevir-900')!.status, 'closed')
   assert.equal(store.rows.get('mevir-901')!.status, 'open', 'no figurar entre los últimos cien no es estar cerrado')
   assert.ok(!store.rows.has('mevir-1293'), 'lo terminado antes de conocerlo no entra')
   const second = await syncMevirCalls({ now, reading, store })
   assert.deepEqual([second.inserted, second.closed, second.newlyOpenedCompraIds.length], [0, 0, 0])
+
+  // El lector estuvo apagado una semana: lo publicado mientras tanto se avisa.
+  const later = new Date(now.getTime() + 7 * 86_400_000)
+  const back = await syncMevirCalls({ now: later, reading: async () => ({ calls, fetchedAt: later }), store: memoryStore([{ compraId: 'mevir-901', status: 'open', tenderPeriod: future }]) })
+  assert.deepEqual(back.newlyOpenedCompraIds, ['mevir-1318', 'mevir-1317', 'mevir-1315'])
+  assert.equal(isAlertBacklog({ compraId: 'mevir-1', source: 'mevir', publishDate: new Date('2020-01-01'), alertBacklog: false }, now), false)
 
   // Sin lista, o con una vieja, sólo se cierra lo vencido.
   for (const old of [async () => null, async () => ({ calls, fetchedAt: new Date(now.getTime() - 25 * 3_600_000) })]) {

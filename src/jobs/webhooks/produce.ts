@@ -48,7 +48,7 @@ export async function produceWebhookDeliveries(now: Date = new Date()): Promise<
   const tenderSubs = subsFor(subs, "tender.matched");
   if (tenderSubs.length) {
     const calls = await OpenCallModel.find({ firstSeenAt: { $gte: since }, status: { $in: LIVE_STATUSES } })
-      .select("compraId source sourceUrl ocid title buyer classificationSet searchText estimatedValue procurementMethodDetails tenderPeriod publishDate firstSeenAt")
+      .select("compraId source sourceUrl ocid title buyer classificationSet searchText estimatedValue procurementMethodDetails tenderPeriod publishDate firstSeenAt alertBacklog")
       .limit(5000)
       .lean();
     for (const call of calls) {

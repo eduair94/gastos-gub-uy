@@ -20,13 +20,13 @@ export interface IMevirFile {
   receivedAt: Date;
 }
 
-const MevirReadingSchema = new Schema<IMevirReading>({
+const MevirReadingSchema = new Schema({
   key: { type: String, required: true },
   calls: { type: Schema.Types.Mixed, required: true },
   fetchedAt: { type: Date, required: true },
-} as Record<keyof IMevirReading, unknown>, { versionKey: false });
+}, { versionKey: false });
 
-const MevirFileSchema = new Schema<IMevirFile>({
+const MevirFileSchema = new Schema({
   uuid: { type: String, required: true },
   mime: { type: String, required: true },
   bytes: { type: Buffer },
@@ -36,8 +36,8 @@ const MevirFileSchema = new Schema<IMevirFile>({
 
 export const MevirReadingModel: Model<IMevirReading> =
   (mongoose.models.MevirReading as Model<IMevirReading>)
-  || mongoose.model<IMevirReading>("MevirReading", MevirReadingSchema, "mevir_readings");
+  || mongoose.model("MevirReading", MevirReadingSchema, "mevir_readings") as unknown as Model<IMevirReading>;
 
 export const MevirFileModel: Model<IMevirFile> =
   (mongoose.models.MevirFile as Model<IMevirFile>)
-  || mongoose.model<IMevirFile>("MevirFile", MevirFileSchema, "mevir_files");
+  || mongoose.model("MevirFile", MevirFileSchema, "mevir_files") as unknown as Model<IMevirFile>;

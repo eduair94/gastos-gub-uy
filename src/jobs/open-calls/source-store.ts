@@ -16,18 +16,18 @@ export interface StoredCall {
 /** Lo que la sincronización necesita de la base. Los tests pasan una en memoria. */
 export interface SourceStore {
   stored(): Promise<StoredCall[]>;
-  /** `true` si el llamado es nuevo en la base. */
-  save(call: OpenCallProjection, now: Date): Promise<boolean>;
+  /** `true` si el llamado es nuevo en la base. `alertBacklog` se guarda sólo en ese caso. */
+  save(call: OpenCallProjection, now: Date, alertBacklog?: boolean): Promise<boolean>;
   close(compraIds: string[]): Promise<void>;
 }
 
 export const sourceStore = (source: CallSource): SourceStore => ({
   stored: async () => (await OpenCallModel.find({ source })
     .select("compraId sourceUrl status tenderPeriod lastSyncedAt").lean()) as unknown as StoredCall[],
-  async save({ compraId, ...rest }, now) {
+  async save({ compraId, ...rest }, now, alertBacklog) {
     const res = await OpenCallModel.updateOne(
       { compraId },
-      { $setOnInsert: { firstSeenAt: now }, $set: { ...rest, lastSyncedAt: now } },
+      { $setOnInsert: { firstSeenAt: now, ...(alertBacklog === undefined ? {} : { alertBacklog }) }, $set: { ...rest, lastSyncedAt: now } },
       { upsert: true },
     );
     return res.upsertedCount > 0;

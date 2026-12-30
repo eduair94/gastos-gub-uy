@@ -180,6 +180,8 @@ export interface IOpenCall extends Document {
   source?: CallSource | undefined
   /** La página oficial de un llamado con `source`. Leela con `callSourceUrl()`. */
   sourceUrl?: string | undefined
+  /** El llamado entró sin alerta porque ya era viejo. Ver src/jobs/open-calls/backlog.ts. */
+  alertBacklog?: boolean | undefined
   latestReleaseId?: string | undefined
   sourceReleaseIds: string[]
   title: string

@@ -1,4 +1,4 @@
-import { createError, defineEventHandler, getRouterParam } from 'h3'
+import { createError, defineEventHandler, getHeader, getRouterParam } from 'h3'
 import { MevirFileModel, MevirReadingModel } from '../../../../../../shared/models/mevir_reading'
 import { isMevirUuid, isReadableFile } from '../../../../../../shared/open-calls/mevir-feed'
 import { connectToDatabase } from '../../../../utils/database'
@@ -15,9 +15,15 @@ export default defineEventHandler(async (event) => {
   const file = reading?.calls.flatMap(call => call.files).find(f => f.uuid === uuid)
   if (!file || !isReadableFile(file)) throw createError({ statusCode: 404, statusMessage: 'Ese archivo no está en la lista' })
 
+  // MEVIR lista el archivo y contesta que no existe: queda sin texto, para no pedirlo cada hora.
+  const missing = getHeader(event, 'x-file-missing') === '1'
+  // Una página de error con código 200 no es el archivo.
+  if (!missing && bytes.length !== file.bytes) throw createError({ statusCode: 422, statusMessage: 'El archivo no tiene el tamaño de la lista' })
+
+  const received = { mime: file.mime, receivedAt: new Date() }
   await MevirFileModel.updateOne(
     { uuid },
-    { $set: { mime: file.mime, bytes, receivedAt: new Date() }, $unset: { text: 1 } },
+    missing ? { $set: { ...received, text: '' }, $unset: { bytes: 1 } } : { $set: { ...received, bytes }, $unset: { text: 1 } },
     { upsert: true },
   )
   return { success: true }

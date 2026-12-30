@@ -8,10 +8,11 @@
  * GUARDRAIL: the deadline shown to users always comes from the OCDS tenderPeriod,
  * never from this summary. `plazos` here are informational and labeled as such.
  */
+import { isReadableFile, mevirFileUrl } from "../open-calls/mevir-feed";
 import { loadRepoEnvKeys } from "../utils/repo-env";
-import { MevirFileModel } from "../models/mevir_reading";
+import { MevirFileModel, MevirReadingModel } from "../models/mevir_reading";
 import { OpenCallModel } from "../models/open_call";
-import type { IOpenCall, IOpenCallDocument, IPliegoSummary } from "../types/monitor";
+import type { IOpenCall, IPliegoSummary } from "../types/monitor";
 import { extractPliegoText, isPdfDocument, isSupportedPliegoDocument, summarizableDocuments } from "../services/pliego-extractor";
 import { extractScannedPdfText } from "../services/pliego-ocr";
 import { pliegoDocsSignature } from "./docs-signature";
@@ -161,11 +162,22 @@ export async function generatePliegoSummaryFromExtracted(
   };
 }
 
-/** El texto de cada archivo que mandó el lector de MEVIR, por dirección. */
-async function mevirTexts(documents: IOpenCallDocument[]): Promise<Map<string, string>> {
-  const urls = new Map(documents.map(({ url }) => [url.split("/").at(-1)!, url]));
-  const files = await MevirFileModel.find({ uuid: { $in: [...urls.keys()] }, text: { $exists: true } }).select("uuid text").lean();
-  return new Map(files.map(file => [urls.get(file.uuid)!, file.text ?? ""]));
+/**
+ * El texto de cada archivo que mandó el lector de MEVIR, por dirección. `null` si todavía falta alguno.
+ *
+ * Un resumen a medias queda para siempre: su firma es la de todos los documentos, y no cambia cuando
+ * llega el que faltaba.
+ */
+async function mevirTexts(call: IOpenCall): Promise<Map<string, string> | null> {
+  const [reading, files] = await Promise.all([
+    MevirReadingModel.findOne({ key: "latest" }).lean(),
+    MevirFileModel.find({ uuid: { $in: call.documents.map(({ url }) => url.split("/").at(-1)!) }, text: { $exists: true } })
+      .select("uuid text").lean(),
+  ]);
+  const texts = new Map(files.map(file => [mevirFileUrl(file.uuid), file.text ?? ""]));
+  const listed = reading?.calls.find(({ id }) => `mevir-${id}` === call.compraId)?.files ?? [];
+  const complete = texts.size > 0 && listed.filter(isReadableFile).every(({ uuid }) => texts.has(mevirFileUrl(uuid)));
+  return complete ? texts : null;
 }
 
 /**
@@ -209,9 +221,9 @@ export async function summarizeOpenCall(
   }
 
   // MEVIR no contesta fuera de Uruguay: su texto ya está en la base, o todavía no hay resumen.
-  const received = call.source === "mevir" ? await mevirTexts(documents) : undefined;
-  if (received && !received.get(documents[0]!.url)) {
-    if (generationOptions.throwOnFailure) throw new Error(`The MEVIR reader has not sent the pliego of ${compraId} yet`);
+  const received = call.source === "mevir" ? await mevirTexts(call) : undefined;
+  if (received === null) {
+    if (generationOptions.throwOnFailure) throw new Error(`The MEVIR reader has not sent every document of ${compraId} yet`);
     return null;
   }
 

@@ -22,11 +22,12 @@ const USER_AGENT = 'Mozilla/5.0 (compatible; conlatuya-reader/1.0; +https://conl
 
 const token = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'token.txt'), 'utf8').trim()
 
-/** Dos intentos: el sitio de MEVIR corta alguna conexión. */
+/** Dos intentos: el sitio de MEVIR corta alguna conexión. `null` si contesta que no existe. */
 async function download(url) {
   for (let attempt = 1; ; attempt++) {
     try {
       const res = await fetch(url, { headers: { 'user-agent': USER_AGENT }, signal: AbortSignal.timeout(60_000) })
+      if (res.status === 404 || res.status === 410) return null
       if (!res.ok) throw new Error(`MEVIR contestó ${res.status}`)
       return Buffer.from(await res.arrayBuffer())
     }
@@ -37,10 +38,10 @@ async function download(url) {
   }
 }
 
-async function send(path, body, type) {
+async function send(path, body, type, extra = {}) {
   const res = await fetch(`${SITE}/api/internal/mevir${path}`, {
     method: 'POST',
-    headers: { 'content-type': type, 'x-reader-token': token, 'user-agent': USER_AGENT },
+    headers: { 'content-type': type, 'x-reader-token': token, 'user-agent': USER_AGENT, ...extra },
     body,
     signal: AbortSignal.timeout(60_000),
   })
@@ -48,11 +49,14 @@ async function send(path, body, type) {
   return res.json()
 }
 
-const { data } = await send('', await download(LIST), 'application/json')
+const list = await download(LIST)
+if (!list) throw new Error('MEVIR cambió la dirección de la lista')
+const { data } = await send('', list, 'application/json')
 let sent = 0
 for (const uuid of data.wanted) {
   try {
-    await send(`/files/${uuid}`, await download(FILE + encodeURIComponent(uuid)), 'application/octet-stream')
+    const file = await download(FILE + encodeURIComponent(uuid))
+    await send(`/files/${uuid}`, file ?? '-', 'application/octet-stream', file ? {} : { 'x-file-missing': '1' })
     sent++
   }
   catch (error) {

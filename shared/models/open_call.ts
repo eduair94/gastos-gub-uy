@@ -71,6 +71,7 @@ const OpenCallSchema = new Schema<IOpenCall>(
     ocid: { type: String },
     source: { type: String, enum: ["cnd", "mevir"] },
     sourceUrl: { type: String },
+    alertBacklog: { type: Boolean },
     latestReleaseId: { type: String },
     sourceReleaseIds: { type: [String], default: [] },
 

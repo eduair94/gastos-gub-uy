@@ -1,5 +1,5 @@
 /** Un llamado de MEVIR con la forma de un llamado del feed. Puro. */
-import { isClarification, mevirCallUrl, mevirFileUrl, orderedFiles } from "../../../../shared/open-calls/mevir-feed";
+import { isAnnex, isClarification, mevirCallUrl, mevirFileUrl, orderedFiles } from "../../../../shared/open-calls/mevir-feed";
 import type { MevirCall } from "../../../../shared/open-calls/mevir-feed";
 import { normalizeText } from "../../../../shared/utils/text";
 import { buildSearchText, deriveStatus } from "../project";
@@ -12,14 +12,17 @@ const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
 /** El feed escribe la hora de Uruguay con «Z» (ver shared/utils/deadline.ts). Acá se escribe igual. */
 const sourceDate = (local: string): Date => new Date(`${local}Z`);
 
+const NOTICE = /cambi|atencion|agreg|aclara|prorrog|modific|correg|posterg|descarg/;
+
 /**
  * El título y el aviso que MEVIR le agrega cuando cambia algo:
  * «CP S5226 - Servicio de Salud Ocupacional\n"CAMBIOS EN EL PLIEGO PARTICULAR…"».
  */
 export function splitHeading(heading: string): { title: string; notice?: string | undefined } {
   const [, title, notice] = /^([^\n"“]+?)\s*(?:[\n"“]\s*([\s\S]+))?$/.exec(heading.trim()) ?? [];
-  if (!title) return { title: oneLine(heading) };
-  return { title: oneLine(title), notice: notice && (oneLine(notice).replace(/^["“]+|["”]+$/g, "") || undefined) };
+  // Una comilla también es una pulgada o un nombre propio: sólo se separa lo que habla de un cambio.
+  if (!title || !notice || !NOTICE.test(normalizeText(notice))) return { title: oneLine(heading) };
+  return { title: oneLine(title), notice: oneLine(notice).replace(/^["“]+|["”]+$/g, "") };
 }
 
 export function parseMevirCall(call: MevirCall, now: Date): OpenCallProjection {
@@ -61,7 +64,7 @@ export function parseMevirCall(call: MevirCall, now: Date): OpenCallProjection {
       title: file.name.replace(/\.[a-z]{3,4}$/i, "") || undefined,
       url: mevirFileUrl(file.uuid),
       format: file.mime || undefined,
-      documentType: isClarification(file) ? "clarifications" : "biddingDocuments",
+      documentType: isClarification(file) ? "clarifications" : isAnnex(file) ? "submissionDocuments" : "biddingDocuments",
     })),
   };
 }

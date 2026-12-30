@@ -31,6 +31,7 @@ interface SummaryResponse {
 
 const props = defineProps<{ compraId: string, hasBenchmarks?: boolean }>()
 const { t } = useI18n()
+const { track } = useAnalytics()
 
 // AI pliego summaries are generated on the free-tier model ladder (Gemini → Groq).
 // The cron pre-generates prioritized calls; when a call has none yet, the user can
@@ -62,6 +63,15 @@ function applyResponse(res: SummaryResponse | null | undefined) {
 }
 
 applyResponse(data.value)
+
+/** Los puntos que la persona marcó. Se leen después de montar: el servidor no los conoce. */
+const checked = ref<string[]>([])
+onMounted(() => { checked.value = readPliegoChecks(props.compraId) })
+function onChecked(points: string[]) {
+  if (!checked.value.length) track('pliego_check')
+  checked.value = points
+  writePliegoChecks(props.compraId, points)
+}
 
 function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms))
@@ -165,35 +175,28 @@ async function generate() {
         {{ s.objeto }}
       </p>
 
-      <div
+      <PliegoChecklist
         v-if="s.requisitosClave?.length"
-        class="pliego__block"
-      >
-        <h3>{{ t('llamados.summaryRequisitos') }}</h3>
-        <ul lang="es">
-          <li
-            v-for="(r, i) in s.requisitosClave"
-            :key="`req-${i}`"
-          >
-            {{ r }}
-          </li>
-        </ul>
-      </div>
-
-      <div
+        :model-value="checked"
+        :title="t('llamados.summaryRequisitos')"
+        :points="s.requisitosClave"
+        :counted="(met, total) => t('llamados.checkRequisitos', { met, total })"
+        @update:model-value="onChecked"
+      />
+      <PliegoChecklist
         v-if="s.documentacionRequerida?.length"
-        class="pliego__block"
+        :model-value="checked"
+        :title="t('llamados.summaryDocumentacion')"
+        :points="s.documentacionRequerida"
+        :counted="(met, total) => t('llamados.checkDocumentacion', { met, total })"
+        @update:model-value="onChecked"
+      />
+      <p
+        v-if="s.requisitosClave?.length || s.documentacionRequerida?.length"
+        class="pliego__checknote u-muted"
       >
-        <h3>{{ t('llamados.summaryDocumentacion') }}</h3>
-        <ul lang="es">
-          <li
-            v-for="(dq, i) in s.documentacionRequerida"
-            :key="`doc-${i}`"
-          >
-            {{ dq }}
-          </li>
-        </ul>
-      </div>
+        {{ t('llamados.checkNote') }}
+      </p>
 
       <div
         v-if="s.formaCotizacion"
@@ -342,6 +345,7 @@ async function generate() {
 .pliego__block ul { margin: 0; padding-left: var(--s-4); }
 .pliego__block li { margin-bottom: var(--s-1); line-height: 1.45; }
 .pliego__block p { margin: 0; line-height: 1.5; }
+.pliego__checknote { font-size: var(--t-xs); margin: 0 0 var(--s-4); }
 .pliego__disc { font-size: var(--t-xs); margin: var(--s-4) 0 0; }
 .pliego__partial {
   display: flex;
