@@ -26,10 +26,15 @@ export interface SourceStore {
 export const sourceStore = (source: CallSource): SourceStore => ({
   stored: async () => (await OpenCallModel.find({ source })
     .select("compraId sourceUrl status tenderPeriod lastSyncedAt firstSeenAt documents.url").lean()) as unknown as StoredCall[],
-  async save({ compraId, ...rest }, now, alertBacklog) {
+  async save({ compraId, tenderPeriod, ...rest }, now, alertBacklog) {
     const res = await OpenCallModel.updateOne(
       { compraId },
-      { $setOnInsert: { firstSeenAt: now, ...(alertBacklog === undefined ? {} : { alertBacklog }) }, $set: { ...rest, lastSyncedAt: now } },
+      {
+        $setOnInsert: { firstSeenAt: now, ...(alertBacklog === undefined ? {} : { alertBacklog }) },
+        $set: { ...rest, ...(tenderPeriod?.endDate ? { tenderPeriod } : {}), lastSyncedAt: now },
+        // Un campo que falta en `$set` no se borra solo, y la fecha vieja quedaría guardada.
+        ...(tenderPeriod?.endDate ? {} : { $unset: { "tenderPeriod.endDate": 1 } }),
+      },
       { upsert: true },
     );
     return res.upsertedCount > 0;

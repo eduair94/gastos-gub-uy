@@ -14,7 +14,7 @@ import type { SiteReader } from "../../lib/comprasestatales-reader";
 import { officialDocumentText } from "../../lib/official-document";
 import { LIVE_STATUSES, sourceStore } from "../source-store";
 import type { SourceStore, StoredCall } from "../source-store";
-import { deadlineAfter, noticeDeadline, parseSgList, SG_LIST, sgCall } from "./parse";
+import { deadlineAfter, mentionsCall, noticeDeadline, parseSgList, SG_LIST, sgCall } from "./parse";
 import type { SgListed } from "./parse";
 
 const REREAD_HOURS = 6;
@@ -30,6 +30,9 @@ export interface SgSyncOptions {
 
 function needsReading(listed: SgListed, stored: StoredCall | undefined, now: Date): boolean {
   if (!stored?.lastSyncedAt || !stored.documents) return true;
+  // Se cerró antes del plazo y la página lo muestra: se cerró por error.
+  const endDate = stored.tenderPeriod?.endDate;
+  if (!LIVE_STATUSES.includes(stored.status) && !(endDate && endDate < sourceClock(now))) return true;
   const urls = (documents: { url: string }[]) => documents.map((d) => d.url).join("\n");
   return urls(stored.documents) !== urls(listed.documents) || now.getTime() - stored.lastSyncedAt.getTime() > REREAD_HOURS * HOUR_MS;
 }
@@ -49,33 +52,45 @@ export async function syncSaltoGrandeCalls(options: SgSyncOptions = {}): Promise
   const expired = live.filter((s) => s.tenderPeriod?.endDate && s.tenderPeriod.endDate < clock);
   if (expired.length) await store.close(expired.map((s) => s.compraId));
 
-  const listed = parseSgList(await readPage(read, SG_LIST));
+  const page = await readPage(read, SG_LIST);
+  const listed = parseSgList(page);
   // La página muestra lo que está en curso. Lo que sacó de ahí terminó.
   const gone = live.filter((s) => !expired.includes(s) && !listed.some((l) => l.compraId === s.compraId));
-  if (gone.length) await store.close(gone.map((s) => s.compraId));
+  // Uno que la página nombra y la lista no trae es un cambio del sitio, no un final.
+  const ended = gone.filter((s) => !mentionsCall(page, s.compraId));
+  if (ended.length) await store.close(ended.map((s) => s.compraId));
+  if (ended.length < gone.length) log(`saltogrande: ${gone.length - ended.length} siguen en la página y no se pudieron leer`);
 
   const byId = new Map(stored.map((s) => [s.compraId, s]));
   let saved = 0;
   for (const entry of listed) {
     if (!needsReading(entry, byId.get(entry.compraId), now)) continue;
     try {
+      // `""` si el archivo no existe o no tiene texto. Un corte lanza: la próxima corrida vuelve a pedirlo.
       const text = async (url: string): Promise<string> => {
-        const file = (await read(url)).body;
-        const content = file && await textOf(file);
-        if (!content?.trim()) throw new Error(`no se pudo leer ${url}`);
-        return content;
+        const { body, notFound } = await read(url);
+        if (!body && !notFound) throw new Error(`no se pudo leer ${url}`);
+        return body ? (await textOf(body)).trim() : "";
       };
       const of = (type: string) => entry.documents.filter((d) => d.documentType === type);
       let endDate: Date | null = null;
       for (const notice of of("tenderNotice")) endDate = noticeDeadline(await text(notice.url)) ?? endDate;
       if (!endDate) throw new Error("ningún aviso dice el plazo");
-      const announced = endDate.getTime();
+      const announced = endDate;
+      let unclear = false;
       for (const circular of of("clarifications")) {
-        endDate = deadlineAfter(await text(circular.url), endDate);
-        if (!endDate) throw new Error(`${circular.title} cambia el plazo y no se entiende a cuándo`);
+        const content = await text(circular.url);
+        const after = content ? deadlineAfter(content, endDate) : null;
+        if (!after) {
+          unclear = true;
+          log(`saltogrande: ${entry.compraId}: «${circular.title}» puede cambiar el plazo y no se entiende a cuándo`);
+        } else if (after !== endDate) {
+          endDate = after;
+          unclear = false;
+        }
       }
 
-      const call = sgCall(entry, endDate, endDate.getTime() !== announced, now);
+      const call = sgCall(entry, unclear ? undefined : endDate, unclear || endDate !== announced, now);
       // Un llamado que ya venció y no está en la base no le sirve a nadie.
       if (!LIVE_STATUSES.includes(call.status) && !byId.has(call.compraId)) continue;
       call.pliegoDocsSignature = pliegoDocsSignature(summarizableDocuments(call));
@@ -89,6 +104,6 @@ export async function syncSaltoGrandeCalls(options: SgSyncOptions = {}): Promise
       log(`saltogrande: ${entry.compraId}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  log(`saltogrande: ${listed.length} en curso, ${saved} leídos, ${result.inserted} nuevos, ${expired.length + gone.length} cerrados`);
+  log(`saltogrande: ${listed.length} en curso, ${saved} leídos, ${result.inserted} nuevos, ${expired.length + ended.length} cerrados`);
   return result;
 }

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { OpenCallProjection } from '../../src/jobs/open-calls/project'
-import { deadlineAfter, noticeDeadline, parseSgList, SG_LIST } from '../../src/jobs/open-calls/saltogrande/parse'
+import { deadlineAfter, mentionsCall, noticeDeadline, parseSgList, SG_LIST } from '../../src/jobs/open-calls/saltogrande/parse'
 import { syncSaltoGrandeCalls } from '../../src/jobs/open-calls/saltogrande/sync'
 import type { SourceStore, StoredCall } from '../../src/jobs/open-calls/source-store'
 
@@ -39,6 +39,31 @@ assert.equal(deadlineAfter(text('Circular N 2 SG 790'), first), first)
 assert.equal(deadlineAfter('Se establece una nueva fecha para la visita obligatoria: 3 de febrero de 2027.', first), first)
 assert.equal(deadlineAfter('Se resuelve prorrogar la presentación de ofertas sin fecha.', first), null)
 assert.equal(iso(deadlineAfter('Se prorroga la presentación de ofertas hasta el día 5 de marzo de 2027.', first)), '2027-03-05T10:00')
+
+for (const [words, expected] of [
+  ['Se modifica la fecha de apertura de ofertas para el día 21 de enero de 2027.', '2027-01-21T10:00'],
+  ['Se traslada la apertura de ofertas al día 21 de enero de 2027 a las 14:30 horas.', '2027-01-21T14:30'],
+  ['Se extiende el plazo de presentación de ofertas hasta el 21/01/2027.', '2027-01-21T10:00'],
+  ['Se proroga la recepción de ofertas hasta el jueves 21 de enero de 2027, a las 02:00 PM.', '2027-01-21T14:00'],
+  ['Se prorroga la apertura del 11 de enero de 2027 al 21 de enero de 2027.', '2027-01-21T10:00'],
+] as const) assert.equal(iso(deadlineAfter(words, first)), expected, words)
+for (const words of [
+  'Se fija nueva fecha de visita para el 15 de enero de 2027, sin cambio en la recepción de ofertas.',
+  'La apertura de ofertas se realizará el día 21 de enero de 2027.',
+  'Se posterga la apertura. La nueva fecha es el 21 de enero de 2027.',
+  'Se extiende el plazo del 21 de enero de 2027 al 28 de enero de 2027.',
+  'Se adelanta la apertura de ofertas al 5 de enero de 2027.',
+]) assert.equal(deadlineAfter(words, first), null, `ante la duda no da fecha: ${words}`)
+for (const words of [
+  'Se modifica la cantidad del ítem 3. Se adjunta el plano.',
+  'Se extiende el plazo de consultas hasta el 15 de enero de 2027.',
+  'Las ofertas se reciben en la misma fecha.',
+]) assert.equal(deadlineAfter(words, first), first, words)
+
+// El sitio cambia cómo escribe los números
+assert.throws(() => parseSgList(html.replace(/SG[\s-]*(\d+)/g, 'SG N° $1')), /no trae licitaciones/)
+assert.ok(mentionsCall(html.replace(/SG 790/g, 'SG N° 790'), 'saltogrande-790'))
+assert.ok(!mentionsCall(html, 'saltogrande-700'))
 
 // La sincronización
 function memory(stored: StoredCall[] = []) {
@@ -86,8 +111,27 @@ async function main() {
   const unclear = memory()
   const lines: string[] = []
   await run(unclear, { log: (m: string) => lines.push(m), textOf: async (b: Buffer) => (b.toString().includes('CIRCULAR') ? 'Se posterga la apertura de ofertas.' : b.toString()) })
-  assert.ok(!unclear.saved.some(s => s.call.compraId === 'saltogrande-790'), 'sin plazo cierto no se publica')
+  const doubtful = unclear.saved.find(s => s.call.compraId === 'saltogrande-790')!.call
+  assert.equal(doubtful.tenderPeriod, undefined, 'un plazo dudoso no se publica')
+  assert.match(doubtful.description!, /Leé la circular/)
   assert.ok(lines.some(l => l.includes('no se entiende a cuándo')))
+
+  // Un corte al pedir la circular no toca lo guardado. Un archivo que no existe deja el plazo en duda.
+  for (const [notFound, count] of [[false, 0], [true, 1]] as const) {
+    const m = memory([known('saltogrande-790', { documents: [] }), known('saltogrande-815'), known('saltogrande-821')])
+    await run(m, { read: async (url: string) => (decodeURIComponent(url).includes('Circular N 1') ? { body: null, notFound } : read(url)) })
+    assert.equal(m.saved.length, count)
+    if (count) assert.equal(m.saved[0]!.call.tenderPeriod, undefined)
+  }
+
+  const wrong = memory([known('saltogrande-790', { status: 'closed' }), known('saltogrande-815'), known('saltogrande-821')])
+  await run(wrong)
+  assert.deepEqual(wrong.saved.map(s => s.call.compraId), ['saltogrande-790'], 'lo que se cerró por error vuelve en la hora')
+
+  const relabelled = memory([known('saltogrande-790'), known('saltogrande-815'), known('saltogrande-821')])
+  const changed = html.replace(/SG[\s-]*790/g, 'SG N° 790')
+  await run(relabelled, { read: async (url: string) => (url === SG_LIST ? { body: Buffer.from(changed), notFound: false } : read(url)) })
+  assert.deepEqual(relabelled.closed, [], 'un llamado que la página nombra no se cierra')
 
   await assert.rejects(run(memory(), { read: async () => ({ body: null, notFound: false }) }), /no se pudo leer/)
   console.log('saltogrande-calls: OK')
