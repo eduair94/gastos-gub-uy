@@ -1,0 +1,94 @@
+/**
+ * Trae a `open_calls` las licitaciones que Salto Grande publica en su propio sitio.
+ *
+ * Corre dentro de `sync-open-calls`, una vez por hora. Cada corrida lee la página. Lee los avisos y las
+ * circulares de un llamado sólo si es nuevo, si cambió su lista de documentos o cada `REREAD_HOURS` horas.
+ *
+ * TRAMPA. Después del primer `save` nada puede lanzar: ver la misma trampa en ../cnd/sync.ts.
+ */
+import { pliegoDocsSignature } from "../../../../shared/pliego/docs-signature";
+import { summarizableDocuments } from "../../../../shared/services/pliego-extractor";
+import { sourceClock } from "../../../../shared/utils/deadline";
+import { createSiteReader, readPage } from "../../lib/comprasestatales-reader";
+import type { SiteReader } from "../../lib/comprasestatales-reader";
+import { officialDocumentText } from "../../lib/official-document";
+import { LIVE_STATUSES, sourceStore } from "../source-store";
+import type { SourceStore, StoredCall } from "../source-store";
+import { deadlineAfter, noticeDeadline, parseSgList, SG_LIST, sgCall } from "./parse";
+import type { SgListed } from "./parse";
+
+const REREAD_HOURS = 6;
+const HOUR_MS = 3_600_000;
+
+export interface SgSyncOptions {
+  now?: Date;
+  log?: (message: string) => void;
+  read?: SiteReader;
+  textOf?: (file: Buffer) => Promise<string>;
+  store?: SourceStore;
+}
+
+function needsReading(listed: SgListed, stored: StoredCall | undefined, now: Date): boolean {
+  if (!stored?.lastSyncedAt || !stored.documents) return true;
+  const urls = (documents: { url: string }[]) => documents.map((d) => d.url).join("\n");
+  return urls(stored.documents) !== urls(listed.documents) || now.getTime() - stored.lastSyncedAt.getTime() > REREAD_HOURS * HOUR_MS;
+}
+
+export async function syncSaltoGrandeCalls(options: SgSyncOptions = {}): Promise<{ inserted: number; newlyOpenedCompraIds: string[] }> {
+  const now = options.now ?? new Date();
+  const log = options.log ?? (() => {});
+  const read = options.read ?? createSiteReader({ timeoutMs: 30_000 });
+  const textOf = options.textOf ?? officialDocumentText;
+  const store = options.store ?? sourceStore("saltogrande");
+  const result = { inserted: 0, newlyOpenedCompraIds: [] as string[] };
+
+  // El plazo vencido se cierra antes de pedir nada: no depende de que el sitio conteste.
+  const clock = sourceClock(now);
+  const stored = await store.stored();
+  const live = stored.filter((s) => LIVE_STATUSES.includes(s.status));
+  const expired = live.filter((s) => s.tenderPeriod?.endDate && s.tenderPeriod.endDate < clock);
+  if (expired.length) await store.close(expired.map((s) => s.compraId));
+
+  const listed = parseSgList(await readPage(read, SG_LIST));
+  // La página muestra lo que está en curso. Lo que sacó de ahí terminó.
+  const gone = live.filter((s) => !expired.includes(s) && !listed.some((l) => l.compraId === s.compraId));
+  if (gone.length) await store.close(gone.map((s) => s.compraId));
+
+  const byId = new Map(stored.map((s) => [s.compraId, s]));
+  let saved = 0;
+  for (const entry of listed) {
+    if (!needsReading(entry, byId.get(entry.compraId), now)) continue;
+    try {
+      const text = async (url: string): Promise<string> => {
+        const file = (await read(url)).body;
+        const content = file && await textOf(file);
+        if (!content?.trim()) throw new Error(`no se pudo leer ${url}`);
+        return content;
+      };
+      const of = (type: string) => entry.documents.filter((d) => d.documentType === type);
+      let endDate: Date | null = null;
+      for (const notice of of("tenderNotice")) endDate = noticeDeadline(await text(notice.url)) ?? endDate;
+      if (!endDate) throw new Error("ningún aviso dice el plazo");
+      const announced = endDate.getTime();
+      for (const circular of of("clarifications")) {
+        endDate = deadlineAfter(await text(circular.url), endDate);
+        if (!endDate) throw new Error(`${circular.title} cambia el plazo y no se entiende a cuándo`);
+      }
+
+      const call = sgCall(entry, endDate, endDate.getTime() !== announced, now);
+      // Un llamado que ya venció y no está en la base no le sirve a nadie.
+      if (!LIVE_STATUSES.includes(call.status) && !byId.has(call.compraId)) continue;
+      call.pliegoDocsSignature = pliegoDocsSignature(summarizableDocuments(call));
+      // El sitio no dice cuándo publicó. Lo que trae la primera corrida entra sin alerta.
+      const isNew = await store.save(call, now, stored.length === 0);
+      saved++;
+      if (!isNew) continue;
+      result.inserted++;
+      if (stored.length) result.newlyOpenedCompraIds.push(call.compraId);
+    } catch (error) {
+      log(`saltogrande: ${entry.compraId}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  log(`saltogrande: ${listed.length} en curso, ${saved} leídos, ${result.inserted} nuevos, ${expired.length + gone.length} cerrados`);
+  return result;
+}

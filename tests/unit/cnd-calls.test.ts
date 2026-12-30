@@ -194,7 +194,7 @@ async function main() {
     { compraId: 'cnd-expired', status: 'open', sourceUrl: `${CND_ORIGIN}/es/vencido`, tenderPeriod: { endDate: new Date('2026-12-20T11:00:00Z') } },
     { compraId: 'cnd-live', status: 'open', sourceUrl: `${CND_ORIGIN}/es/vigente`, tenderPeriod: future },
   ])
-  await assert.rejects(syncCndCalls({ now, read: async () => ({ body: null, notFound: false }), store: down, pauseMs: 0 }), /no entregó/)
+  await assert.rejects(syncCndCalls({ now, read: async () => ({ body: null, notFound: false }), store: down, pauseMs: 0 }), /no se pudo leer/)
   assert.deepEqual([...down.rows.values()].map(r => r.status), ['closed', 'open'])
 
   // Recién publicado: se avisa una vez.

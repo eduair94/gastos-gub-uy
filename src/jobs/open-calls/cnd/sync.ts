@@ -10,7 +10,7 @@
 import { pliegoDocsSignature } from "../../../../shared/pliego/docs-signature";
 import { summarizableDocuments } from "../../../../shared/services/pliego-extractor";
 import { sourceClock } from "../../../../shared/utils/deadline";
-import { createSiteReader } from "../../lib/comprasestatales-reader";
+import { createSiteReader, readPage } from "../../lib/comprasestatales-reader";
 import type { SiteReader } from "../../lib/comprasestatales-reader";
 import { isAlertBacklog } from "../backlog";
 import { LIVE_STATUSES, sourceStore } from "../source-store";
@@ -77,9 +77,7 @@ export async function syncCndCalls(options: CndSyncOptions = {}): Promise<CndRes
   const listed: CndListed[] = [];
   for (const list of CND_LISTS) {
     for (let page = 0; page < PAGES_PER_LIST; page++) {
-      const { body } = await read(`${CND_ORIGIN}${list}?page=${page}`);
-      if (!body) throw new Error(`llamados.cnd.org.uy no entregó ${list}?page=${page}`);
-      const html = body.toString("utf8");
+      const html = await readPage(read, `${CND_ORIGIN}${list}?page=${page}`);
       // Después de la última página el sitio contesta sin tabla. En la primera eso es una falla.
       if (page > 0 && !html.includes("<tbody")) break;
       listed.push(...parseCndList(html));

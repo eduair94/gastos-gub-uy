@@ -47,3 +47,10 @@ export function createSiteReader(options: { timeoutMs: number; fetchImpl?: typeo
     return { body, notFound: status === 404 };
   };
 }
+
+/** Una página que el job necesita entera. Reintenta una vez: un corte de conexión no es un rechazo. */
+export async function readPage(read: SiteReader, url: string): Promise<string> {
+  const file = (await read(url)).body ?? (await read(url)).body;
+  if (!file) throw new Error(`no se pudo leer ${url}`);
+  return file.toString("utf8");
+}

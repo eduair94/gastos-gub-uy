@@ -10,7 +10,11 @@ import path from 'node:path'
 import { agreementNotice, agreementSeen, daysOfValidity } from '../../shared/framework-agreements'
 import type { IFrameworkAgreement } from '../../shared/models/framework_agreement'
 import { renderAgreementEmail } from '../../src/emails/templates'
-import { dueNotices } from '../../src/jobs/framework-agreements/notify'
+import { AgreementFollowModel } from '../../shared/models/agreement_follow'
+import { FrameworkAgreementModel } from '../../shared/models/framework_agreement'
+import { PushSubscriptionModel } from '../../shared/models/push_subscription'
+import { UserModel } from '../../shared/models/user'
+import { dueNotices, notifyAgreementFollowers } from '../../src/jobs/framework-agreements/notify'
 import { parseAgreement, parseAgreementList } from '../../src/jobs/framework-agreements/parse'
 
 const page = (name: string) => readFileSync(path.join(__dirname, '../fixtures/convenios-marco', `${name}.html`), 'utf8')
@@ -76,4 +80,23 @@ for (const locale of ['es', 'en'] as const) {
   assert.match(email.text, locale === 'es' ? /Nueva fecha de vigencia: 11 de diciembre de 2027\. Antes era 11 de diciembre de 2026\.[\s\S]*Vence el 20 de enero de 2027, en 21 días\./ : /It was 11 December 2026\.[\s\S]*in 21 days\./)
 }
 
-console.log('framework-agreements: OK')
+// `seen` avanza sólo si el correo salió
+const stub = (target: object, name: string, value: unknown) => Object.defineProperty(target, name, { value, configurable: true })
+const rows = (docs: unknown[]) => () => ({ lean: async () => docs })
+const writes: unknown[] = []
+stub(AgreementFollowModel, 'find', rows([{ _id: 'a', userId: 'ana', compraId: '1117336', seen: old }]))
+stub(AgreementFollowModel, 'bulkWrite', async (ops: unknown[]) => { writes.push(...ops) })
+stub(FrameworkAgreementModel, 'find', rows([agreement]))
+stub(UserModel, 'find', rows([{ uid: 'ana', email: 'a@b.uy', emailVerified: true, status: 'active', notificationPrefs: { enabled: true }, unsubscribeToken: 't' }]))
+stub(PushSubscriptionModel, 'distinct', async () => [])
+
+async function main() {
+  const quiet = () => {}
+  await notifyAgreementFollowers({ send: async () => ({ ok: false, skipped: true }) }, now, quiet)
+  await notifyAgreementFollowers({ send: async () => ({ ok: false, error: 'x' }) }, now, quiet)
+  assert.equal(writes.length, 0, 'un correo que no salió se vuelve a mandar mañana')
+  await notifyAgreementFollowers({ send: async () => ({ ok: true }) }, now, quiet)
+  assert.equal(writes.length, 1)
+  console.log('framework-agreements: OK')
+}
+void main()

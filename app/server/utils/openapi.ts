@@ -999,7 +999,7 @@ export const openApiDocument = {
         tags: ['Account'],
         summary: 'List the framework agreements I follow',
         security: [{ apiKeyHeader: [] }, { bearerAuth: [] }],
-        responses: { 200: { description: 'The `compraId` of each agreement.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { type: 'string' } }) } } }, 401: { $ref: '#/components/responses/Unauthorized' } },
+        responses: { 200: { description: 'The `compraId` of each agreement.', content: { 'application/json': { schema: okWrapper({ type: 'object', properties: { compraIds: { type: 'array', items: { type: 'string' } }, emailOn: { type: 'boolean', description: 'False when the email notices of the account are off.' } } }) } } }, 401: { $ref: '#/components/responses/Unauthorized' } },
       },
       post: {
         tags: ['Account'],
@@ -1714,7 +1714,7 @@ export const openApiDocument = {
         properties: {
           compraId: { type: 'string', example: '1352393' },
           ocid: { type: 'string', example: 'ocds-yfs5dr-1352393', description: 'Absent when the call has a `source`.' },
-          source: { type: 'string', enum: ['cnd', 'mevir'], description: 'Set when the call is not in the OCDS feed. `cnd`: published by the Corporación Nacional para el Desarrollo on llamados.cnd.org.uy. `mevir`: published by MEVIR on apps.mevir.org.uy.' },
+          source: { type: 'string', enum: ['cnd', 'mevir', 'saltogrande'], description: 'Set when the call is not in the OCDS feed. `cnd`: published by the Corporación Nacional para el Desarrollo on llamados.cnd.org.uy. `mevir`: published by MEVIR on apps.mevir.org.uy. `saltogrande`: published by the Comisión Técnica Mixta de Salto Grande on saltogrande.org.' },
           title: { type: 'string', example: 'Licitación Abreviada 28/2026', description: 'Procedure type and file number, as the source publishes it.' },
           subject: { type: 'string', example: 'Adquisición de hasta 5000 kilos de carne equina', description: 'What is being bought, in one line (≤140 chars). Taken from `description`.' },
           description: { type: 'string', description: 'Full text. Only in the single-call response.' },

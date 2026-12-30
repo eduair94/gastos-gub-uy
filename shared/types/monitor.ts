@@ -171,7 +171,7 @@ export interface IPliegoSummaryGeneration {
 }
 
 /** De dónde sale un llamado que no está en el feed de Compras Estatales. */
-export type CallSource = 'cnd' | 'mevir'
+export type CallSource = 'cnd' | 'mevir' | 'saltogrande'
 
 export interface IOpenCall extends Document {
   compraId: string

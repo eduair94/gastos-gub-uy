@@ -53,15 +53,15 @@ export async function notifyAgreementFollowers(mailer: Mailer, now: Date, log: (
       locale: (user.locale as Locale) ?? "es",
     });
     const result = await mailer.send({ to: user.email, ...email, headers: listUnsubHeaders(user.unsubscribeToken) });
-    if (!result.ok && !result.skipped) {
+    if (!result.ok) {
       failed++;
-      log(`avisos: un correo falló: ${result.error ?? "sin motivo"}`);
+      log(`avisos: un correo no salió: ${result.error ?? (result.skipped ? "sin clave de correo" : "sin motivo")}`);
       continue;
     }
     await AgreementFollowModel.bulkWrite(items.map(({ follow, agreement }) => ({
       updateOne: { filter: { _id: follow.id }, update: { $set: { seen: agreementSeen(agreement.validUntil, now) } } },
     })));
-    if (result.ok) sent++;
+    sent++;
   }
   log(`avisos: ${follows.length} seguimientos, ${due.size} personas con novedades, ${sent} correos, ${failed} fallidos`);
 }

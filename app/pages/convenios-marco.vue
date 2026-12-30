@@ -6,7 +6,7 @@
  * oficial de cada adjudicación. El correo del aviso sale del mismo job.
  */
 import type { DataColumn } from '~/components/DataTable.vue'
-import { EXPIRY_STAGES } from '#shared/framework-agreements'
+import { daysOfValidity, EXPIRY_STAGES } from '#shared/framework-agreements'
 
 interface Agreement {
   compraId: string
@@ -29,7 +29,8 @@ const authEnabled = useAuthEnabled()
 const { track } = useAnalytics()
 
 const { data: res, error } = await useFetch<{ data: { checkedAt: string, agreements: Agreement[], calls: Call[] } }>('/api/convenios-marco')
-const agreements = computed(() => res.value?.data.agreements ?? [])
+// Los días se cuentan acá: la respuesta de la API puede venir de la caché de ayer.
+const agreements = computed(() => (res.value?.data.agreements ?? []).map(a => ({ ...a, daysLeft: daysOfValidity(a.validUntil) })))
 const inForce = computed(() => agreements.value.filter(a => a.daysLeft >= 0))
 const expired = computed(() => agreements.value.filter(a => a.daysLeft < 0).reverse())
 const calls = computed(() => res.value?.data.calls ?? [])
@@ -54,11 +55,15 @@ function timeLeft(days: number): string {
 
 // --- El aviso ---
 const followed = ref<string[]>([])
+const emailOn = ref(true)
 const saving = ref<string | null>(null)
 const followFailed = ref(false)
 watch(user, async (now) => {
   if (!now || !import.meta.client) return
-  followed.value = (await $fetch<{ data: string[] }>('/api/convenios-marco/follows').catch(() => ({ data: [] }))).data
+  const mine = await $fetch<{ data: { compraIds: string[], emailOn: boolean } }>('/api/convenios-marco/follows').catch(() => null)
+  if (!mine) return
+  followed.value = mine.data.compraIds
+  emailOn.value = mine.data.emailOn
 }, { immediate: true })
 
 async function toggleFollow(compraId: string) {
@@ -161,6 +166,19 @@ useSeo(() => ({
             :to="loginTo"
           >{{ t('conveniosMarco.login') }}</NuxtLink>
         </p>
+        <VerifyEmailNotice class="mb-3" />
+        <v-alert
+          v-if="user && !emailOn"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="mb-3"
+        >
+          {{ t('conveniosMarco.emailOff') }}
+          <NuxtLink :to="localePath('/app/cuenta')">
+            {{ t('conveniosMarco.emailOffLink') }}
+          </NuxtLink>
+        </v-alert>
         <v-alert
           v-if="followFailed"
           type="error"

@@ -1,7 +1,7 @@
 /**
  * Hourly open-calls pipeline (spawned by the cron server, also runnable directly):
  *   1. project new/updated llamados from `releases` into `open_calls`
- *      and bring the calls that the CND and MEVIR publish only on their own sites
+ *      and bring the calls that the CND, MEVIR and Salto Grande publish only on their own sites
  *   2. match newly-opened calls against active watches → enqueue alerts
  *   3. compare each saved call with what its owner already knows → enqueue changes
  *   4. dispatch batched emails to instant-frequency users
@@ -12,6 +12,7 @@ import { connectToDatabase, disconnectFromDatabase } from "../../shared/connecti
 import { syncOpenCalls } from "./open-calls/sync";
 import { syncCndCalls } from "./open-calls/cnd/sync";
 import { readMevirFiles, syncMevirCalls } from "./open-calls/mevir/sync";
+import { syncSaltoGrandeCalls } from "./open-calls/saltogrande/sync";
 import { runMatching } from "./matching/run";
 import { dispatchAlerts } from "./alerts/dispatch";
 import { notifySavedCallChanges } from "./alerts/watch-saved-calls";
@@ -61,7 +62,12 @@ async function main(): Promise<void> {
     return { inserted: 0, newlyOpenedCompraIds: [] as string[] };
   });
   if (mevir.newlyOpenedCompraIds.length) await runMatching(mevir.newlyOpenedCompraIds, log);
-  const newlyOpened = [...sync.newlyOpenedCompraIds, ...cnd.newlyOpenedCompraIds, ...mevir.newlyOpenedCompraIds];
+  const saltoGrande = await syncSaltoGrandeCalls({ log }).catch((e) => {
+    log(`saltogrande sync failed: ${e instanceof Error ? e.message : String(e)}`);
+    return { inserted: 0, newlyOpenedCompraIds: [] as string[] };
+  });
+  if (saltoGrande.newlyOpenedCompraIds.length) await runMatching(saltoGrande.newlyOpenedCompraIds, log);
+  const newlyOpened = [...sync.newlyOpenedCompraIds, ...cnd.newlyOpenedCompraIds, ...mevir.newlyOpenedCompraIds, ...saltoGrande.newlyOpenedCompraIds];
   await notifySavedCallChanges({ log }).catch(e => log(`saved calls failed: ${e instanceof Error ? e.message : String(e)}`));
   // Instant fan-out across every channel. Each is independent and degrades to a
   // no-op when its transport is unconfigured; a failure in one never blocks the
@@ -78,7 +84,7 @@ async function main(): Promise<void> {
   await readMevirFiles(log).catch(e => log(`mevir files failed: ${e instanceof Error ? e.message : String(e)}`));
   await eagerSummaries(newlyOpened, log);
 
-  log(`done: ${sync.inserted + cnd.inserted + mevir.inserted} new calls — ${disp.notificationsSent} email, ${push.pushed} push, ${tg.sent} telegram sent`);
+  log(`done: ${sync.inserted + cnd.inserted + mevir.inserted + saltoGrande.inserted} new calls — ${disp.notificationsSent} email, ${push.pushed} push, ${tg.sent} telegram sent`);
 }
 
 main()
