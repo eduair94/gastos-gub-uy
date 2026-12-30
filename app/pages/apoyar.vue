@@ -20,7 +20,7 @@ const sponsorHref = computed(
 
 useSeo(() => ({
   title: t('support.title'),
-  description: t('support.lead'),
+  description: t('seo.apoyar.description'),
   path: '/apoyar',
   type: 'website',
   kicker: t('support.eyebrow'),

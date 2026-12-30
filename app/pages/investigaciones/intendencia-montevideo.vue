@@ -25,7 +25,7 @@ const breadcrumbLd = useBreadcrumbLd([
 ])
 
 useSeo(() => ({
-  title: c.value.title,
+  title: t('seo.invTitle.intendencia-montevideo'),
   description: c.value.dek.slice(0, 155),
   path: '/investigaciones/intendencia-montevideo',
   type: 'article',

@@ -17,7 +17,7 @@ const REPO = 'https://github.com/eduair94/gastos-gub-uy'
 
 useSeo(() => ({
   title: t('colaboradores.title'),
-  description: t('colaboradores.lead'),
+  description: t('seo.colaboradores.description'),
   path: '/colaboradores',
   type: 'article',
   article: { section: 'About' },

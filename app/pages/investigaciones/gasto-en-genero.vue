@@ -235,7 +235,7 @@ const openCallRows = computed<any[]>(() => (s.value?.openCalls ?? []).map((call:
 })))
 
 useSeo(() => ({
-  title: c.value.title,
+  title: t('seo.invTitle.gasto-en-genero'),
   description: c.value.dek.slice(0, 155),
   path: '/investigaciones/gasto-en-genero',
   type: 'article',

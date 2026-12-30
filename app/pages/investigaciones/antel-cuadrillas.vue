@@ -29,7 +29,7 @@ const breadcrumbLd = useBreadcrumbLd([
 ])
 
 useSeo(() => ({
-  title: c.value.titulo,
+  title: t('seo.invTitle.antel-cuadrillas'),
   description: c.value.bajada.slice(0, 155),
   path: '/investigaciones/antel-cuadrillas',
   type: 'article',

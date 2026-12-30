@@ -38,7 +38,7 @@ const breadcrumbLd = useBreadcrumbLd([
 ])
 
 useSeo(() => ({
-  title: cx.value.title,
+  title: t('seo.invTitle.documento-fa'),
   description: cx.value.dek.slice(0, 155),
   path: '/investigaciones/documento-fa',
   type: 'article',

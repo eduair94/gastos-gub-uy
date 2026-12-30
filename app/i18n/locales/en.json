@@ -2612,7 +2612,7 @@
     },
     "genero": {
         "title": "Public spending on gender and diversity policy in Uruguay",
-        "description": "How much the Uruguayan state spends on gender and diversity policy: by body, supplier, year and administration, with every contract linked to its record and official source, and the detection method published."
+        "description": "How much the Uruguayan State spends on gender and diversity policy, by body, supplier and year. Every contract links to its official record."
     },
     "omisos": {
       "title": "Officials declared delinquent by JUTEP",
@@ -2620,7 +2620,7 @@
     },
     "senales": {
       "title": "Management signals in Uruguayan state procurement",
-      "description": "Supplier concentration, award bursts, direct purchasing, express bidding windows and unexplained overprices, measured body by body over the open Compras Estatales data."
+      "description": "Supplier concentration, direct purchasing, short bidding windows and unexplained overprices, body by body, with official open data."
     },
     "erroresCarga": {
       "title": "Data-load errors in Uruguay's public procurement",
@@ -2632,11 +2632,11 @@
     },
     "cuentas": {
       "title": "Uruguay public income and spending, year by year",
-      "description": "How much the Uruguayan State collects and spends since 1999, from the Ministry of Economy: taxes, social security, salaries, pensions and purchases. And which part of it this site shows."
+      "description": "How much the Uruguayan State collects and spends since 1999: taxes, social security, salaries and purchases. And which part this site shows."
     },
     "evolucion": {
       "title": "Uruguay public procurement over time, year by year",
-      "description": "How much the Uruguayan State spent on procurement each year since 2002, net of inflation: how much of the rise is prices, how much is more bodies reporting, and which contracts explain each jump."
+      "description": "What the Uruguayan State spent on procurement each year since 2002, net of inflation: how much is price and which contracts explain each jump."
     },
     "analyticsHub": {
       "title": "Analysis & flags of Uruguay's public spending",
@@ -2644,7 +2644,7 @@
     },
     "gastos": {
       "title": "Where your money goes — Uruguay's state spending",
-      "description": "Uruguay's public spending grouped as critique: who gets paid, who spends, what the state buys and what doesn't add up. With official open data from Compras Estatales."
+      "description": "Uruguay's public purchases by theme: who gets paid, who spends, what the State buys and what does not add up. With official open data."
     },
     "recop": {
       "title": "Compilations — Uruguay's state spending by event",
@@ -2654,8 +2654,8 @@
       "title": "{title} — what was contracted, and with whom"
     },
     "pauta": {
-      "title": "State advertising — Uruguay's public advertising and who collects it",
-      "description": "How much the Uruguayan state spends on advertising and propaganda, which bodies pay for it, and which media and agencies receive it. Official open data from Compras Estatales."
+      "title": "State advertising: Uruguay's public ad spend and who collects it",
+      "description": "How much the Uruguayan State spends on advertising, which bodies pay for it, and which media and agencies receive it. Official open data."
     },
     "plataformas": {
       "title": "Transparency platforms in Uruguay, compared",
@@ -2663,15 +2663,15 @@
     },
     "canalesYt": {
       "title": "Uruguayan YouTube channels on public spending and politics",
-      "description": "A verified directory of Uruguayan YouTube channels for following public money: parliament, the agencies that buy, the outlets that report and the parties. With each channel's identity proof and its latest videos."
+      "description": "Uruguayan YouTube channels for following public money: parliament, State bodies, media and parties, with the identity proof of each one."
     },
     "canalYt": {
-      "title": "{name} on YouTube: what it publishes and how much it covers public spending",
+      "title": "{name} on YouTube: how much it covers public spending",
       "description": "Verified profile of the {name} YouTube channel: {what} With its identity proof, measured figures and latest videos on Uruguayan public spending and politics."
     },
     "parl": {
       "title": "What was said in the Uruguayan Parliament, session by session",
-      "description": "Every session of the lower house and the Senate summarised in plain language, with the exact minute of the video for each topic. Built on the automatic captions of each chamber's official channel."
+      "description": "Every session of the lower house and the Senate in plain language, with the minute of the video for each topic. Built on automatic captions."
     },
     "parlSession": {
       "title": "{headline} — session of {date}"
@@ -2683,6 +2683,24 @@
     "competencia": {
       "title": "How much competition is there in Uruguayan public procurement?",
       "description": "How often a single company bids for each Uruguayan public body’s purchases, measured from the bidders published on each official record."
+    },
+    "invTitle": {
+      "antel-cuadrillas": "The Antel crew: who installs the fibre, and what is known",
+      "asse-ambulancias": "ITHG: five records and twenty million dollars",
+      "canales-privados": "Channels 4, 10 and 12: visible State ads are 0.3% of income",
+      "documento-fa": "The Frente Amplio document, measured against three sources",
+      "frigorifico-saturno": "Frigorífico Saturno: the tonnes of meat that never arrived",
+      "gasto-en-genero": "How much Uruguay spends on gender and diversity policy",
+      "intendencia-montevideo": "Montevideo in the red: what the city government bought",
+      "nichos-para-venderle-al-estado": "With a sole bidder, the State pays 26% more",
+      "sunca": "Four hours less: what construction won",
+      "tv-ciudad": "TV Ciudad: what the city’s TV channel costs"
+    },
+    "colaboradores": {
+      "description": "Who writes the code, which public registries each figure comes from and which free software the site runs on. An open source project."
+    },
+    "apoyar": {
+      "description": "Con la tuya is independent: no charges, no ads, no money from the State or parties. One person runs it, with contributions from its users."
     },
     "conveniosMarco": {
       "title": "Framework agreements in force in Uruguay",
@@ -2702,7 +2720,7 @@
     },
     "organismos": {
       "title": "Uruguay's state spending by public body",
-      "description": "Public procurement grouped by type of body: departmental governments, ministries, health, state enterprises and education. Who spends most, with official Compras Estatales data."
+      "description": "Public procurement by type of body: departmental governments, ministries, health, State enterprises and education. Who spends most."
     },
     "intendencias": {
       "title": "Uruguay's Intendencias spending, per resident",
@@ -2794,8 +2812,8 @@
       "description": "Which providers and agencies repeat the same data-load errors (quantities, currency, price) in Uruguay's public spending. Cross-reference updated every 24 hours."
     },
     "curros": {
-      "title": "Cases on record — corruption in Uruguayan public procurement, cross-referenced",
-      "description": "Documented corruption cases in Uruguay’s public procurement — surfaced by the press, audits and the courts — each cross-referenced with official procurement data and its sources."
+      "title": "Cases on record: corruption in Uruguayan public procurement",
+      "description": "Corruption cases in Uruguayan public procurement, from the press, audits and the courts, cross-referenced with official data and sources."
     },
     "blog": {
       "title": "Weekly public-procurement spending and anomalies — Uruguay",

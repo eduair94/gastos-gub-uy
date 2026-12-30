@@ -104,7 +104,7 @@ function breadcrumbLd() {
 const siteUrl = useRuntimeConfig().public.siteUrl as string
 
 useSeo(() => ({
-  title: c.value.title,
+  title: t('seo.invTitle.frigorifico-saturno'),
   description: c.value.dek.slice(0, 155),
   path: '/investigaciones/frigorifico-saturno',
   type: 'article',

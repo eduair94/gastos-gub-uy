@@ -2604,7 +2604,7 @@
     },
     "timbre": {
       "title": "Valor del timbre profesional {latest} y {previous} en Uruguay",
-      "description": "Timbre profesional: {general} desde el 1/1/{latest}, {generalPrev} hasta el 31/12/{previous}. Valores de recetas, certificados médicos, balances y declaraciones juradas."
+      "description": "Timbre profesional: {general} desde el 1/1/{latest}, {generalPrev} hasta el 31/12/{previous}. También recetas, certificados médicos y balances."
     },
     "sentencias": {
       "title": "Cuánto paga el Estado uruguayo por perder juicios",
@@ -2612,15 +2612,15 @@
     },
     "genero": {
         "title": "Gasto público en políticas de género y diversidad en Uruguay",
-        "description": "Cuánto gasta el Estado uruguayo en políticas de género y diversidad: por organismo, proveedor, año y administración, con cada contrato enlazado a su ficha y al expediente oficial, y el método de detección publicado."
+        "description": "Cuánto gasta el Estado uruguayo en políticas de género y diversidad, por organismo, proveedor y año. Cada contrato enlaza su expediente oficial."
     },
     "omisos": {
       "title": "Funcionarios declarados omisos por la JUTEP",
-      "description": "Nómina pública de funcionarios del Estado uruguayo declarados omisos en su obligación de presentar la declaración jurada de bienes e ingresos, por organismo y por año."
+      "description": "Los funcionarios del Estado uruguayo declarados omisos en presentar su declaración jurada de bienes e ingresos, por organismo y por año."
     },
     "senales": {
       "title": "Señales de gestión en las compras del Estado uruguayo",
-      "description": "Concentración en un proveedor, adjudicaciones en tanda, compra directa, plazos exprés y sobreprecios sin explicación, medidos organismo por organismo sobre los datos abiertos de Compras Estatales."
+      "description": "Concentración en un proveedor, compra directa, plazos cortos y sobreprecios sin explicación, organismo por organismo, con datos abiertos oficiales."
     },
     "erroresCarga": {
       "title": "Errores de carga en las compras públicas del Uruguay",
@@ -2632,11 +2632,11 @@
     },
     "cuentas": {
       "title": "Ingresos y gasto público de Uruguay, año por año",
-      "description": "Cuánto recauda y cuánto gasta el Estado uruguayo desde 1999 según el MEF: impuestos, BPS, sueldos, jubilaciones y compras. Y qué parte de ese gasto se ve en este sitio."
+      "description": "Cuánto recauda y cuánto gasta el Estado uruguayo desde 1999, según el MEF: impuestos, BPS, sueldos y compras. Y qué parte ve este sitio."
     },
     "evolucion": {
       "title": "Evolución del gasto público uruguayo, año por año",
-      "description": "Cuánto gastó el Estado uruguayo en compras cada año desde 2002, con la inflación descontada: qué parte del aumento es precio, qué parte es más organismos reportando y qué contratos explican cada salto."
+      "description": "Cuánto gastó el Estado uruguayo en compras cada año desde 2002, sin la inflación: qué parte del aumento es precio y qué contratos explican cada salto."
     },
     "analyticsHub": {
       "title": "Análisis y alertas del gasto público del Uruguay",
@@ -2644,7 +2644,7 @@
     },
     "gastos": {
       "title": "A dónde va tu plata — el gasto del Estado uruguayo",
-      "description": "Las compras públicas del Uruguay agrupadas como crítica: quién cobra, quién gasta, qué compra el Estado y qué no cierra. Con datos abiertos oficiales de Compras Estatales."
+      "description": "Las compras públicas de Uruguay por tema: quién cobra, quién gasta, qué compra el Estado y qué no cierra. Con datos abiertos de Compras Estatales."
     },
     "recop": {
       "title": "Recopilatorios — el gasto del Estado uruguayo por evento",
@@ -2654,8 +2654,8 @@
       "title": "{title} — cuánto se contrató y a quién"
     },
     "pauta": {
-      "title": "Pauta oficial — la publicidad del Estado uruguayo y quién la cobra",
-      "description": "Cuánto gasta el Estado uruguayo en publicidad y propaganda, qué organismos la pagan y qué medios y agencias la reciben. Datos abiertos oficiales de Compras Estatales."
+      "title": "Pauta oficial: la publicidad del Estado uruguayo y quién la cobra",
+      "description": "Cuánto gasta el Estado uruguayo en publicidad, qué organismos la pagan y qué medios y agencias la reciben. Con datos abiertos oficiales."
     },
     "plataformas": {
       "title": "Plataformas de transparencia en Uruguay, comparadas",
@@ -2663,15 +2663,15 @@
     },
     "canalesYt": {
       "title": "Canales de YouTube uruguayos sobre gasto público y política",
-      "description": "Directorio verificado de canales de YouTube uruguayos que sirven para seguir el dinero público: el Parlamento, los organismos que compran, los medios que informan y los partidos. Con la prueba de identidad de cada canal y sus últimos videos."
+      "description": "Canales de YouTube uruguayos para seguir el dinero público: Parlamento, organismos, medios y partidos, con la prueba de identidad de cada uno."
     },
     "canalYt": {
       "title": "{name} en YouTube: qué publica y cuánto habla de gasto público",
-      "description": "Ficha verificada del canal de YouTube de {name}: {what} Con su prueba de identidad, sus cifras medidas y sus últimos videos sobre gasto público y política uruguaya."
+      "description": "El canal de YouTube de {name}: {what} Con su prueba de identidad, sus cifras y sus videos sobre gasto público."
     },
     "parl": {
       "title": "Qué se dijo en el Parlamento uruguayo, sesión por sesión",
-      "description": "Cada sesión de Diputados y del Senado resumida en lenguaje llano, con el minuto exacto del video para escuchar cada tema. Hecho sobre los subtítulos automáticos del canal oficial de cada cámara."
+      "description": "Cada sesión de Diputados y del Senado resumida en lenguaje llano, con el minuto del video de cada tema. Sale de los subtítulos automáticos."
     },
     "parlSession": {
       "title": "{headline} — sesión del {date}"
@@ -2683,6 +2683,24 @@
     "competencia": {
       "title": "¿Cuánta competencia hay en las compras del Estado uruguayo?",
       "description": "Con qué frecuencia se presenta una sola empresa a las compras de cada organismo público uruguayo, medido sobre los oferentes que publica cada ficha oficial."
+    },
+    "invTitle": {
+      "antel-cuadrillas": "La cuadrilla de Antel: quién instala la fibra, y qué se sabe",
+      "asse-ambulancias": "ITHG: cinco fichas y veinte millones de dólares",
+      "canales-privados": "Canales 4, 10 y 12: la pauta visible es 0,3 % de su ingreso",
+      "documento-fa": "El documento del FA, medido contra tres fuentes",
+      "frigorifico-saturno": "Frigorífico Saturno: las toneladas de carne que no llegaron",
+      "gasto-en-genero": "Cuánto gasta el Estado uruguayo en género y diversidad",
+      "intendencia-montevideo": "Montevideo en rojo: en qué gastó la Intendencia",
+      "nichos-para-venderle-al-estado": "Con un solo oferente, el Estado paga 26 % más",
+      "sunca": "Cuatro horas menos: qué ganó la construcción",
+      "tv-ciudad": "TV Ciudad: cuánto cuesta el canal de la Intendencia"
+    },
+    "colaboradores": {
+      "description": "Quién escribe el código, de qué registros públicos sale cada cifra y qué software libre usa Con la tuya, contribuyente. Proyecto de código abierto."
+    },
+    "apoyar": {
+      "description": "Con la tuya es independiente: no cobra, no tiene publicidad y no recibe fondos del Estado ni de partidos. Una persona lo mantiene, con aportes de sus lectores."
     },
     "conveniosMarco": {
       "title": "Convenios marco vigentes en Uruguay y su vencimiento",
@@ -2702,19 +2720,19 @@
     },
     "organismos": {
       "title": "El gasto del Estado uruguayo por organismo",
-      "description": "Compras públicas agrupadas por tipo de organismo: intendencias, ministerios, salud, entes y educación. Quién gasta más, con datos oficiales de Compras Estatales."
+      "description": "Compras públicas por tipo de organismo: intendencias, ministerios, salud, entes y educación. Quién gasta más, con datos oficiales."
     },
     "intendencias": {
       "title": "Gasto de las Intendencias del Uruguay, por habitante",
-      "description": "Cuánto gasta cada gobierno departamental en compras públicas y cuánto es por habitante. Comparación de los 19 departamentos con datos oficiales de Compras Estatales."
+      "description": "Cuánto gasta cada gobierno departamental en compras públicas y cuánto es por habitante. Los 19 departamentos, con datos oficiales."
     },
     "partidos": {
       "title": "Compras públicas por partido — comparación departamental",
-      "description": "Comparación descriptiva de las compras públicas de los 19 departamentos de Uruguay, agrupadas por el partido gobernante. Mapa y datos abiertos, sin juicio de gestión."
+      "description": "Las compras públicas de los 19 departamentos de Uruguay, agrupadas por el partido gobernante. Mapa y datos abiertos, sin juicio de gestión."
     },
     "anticipacion": {
       "title": "Anticipación de llamados — cuándo podría licitar cada organismo",
-      "description": "Estimación de cuándo cada organismo público podría publicar su próximo llamado en cada rubro, calculada a partir de su historial de compras. No es un anuncio oficial."
+      "description": "Cuándo podría publicar cada organismo su próximo llamado en cada rubro, según su historial de compras. Es una estimación, no un anuncio oficial."
     },
     "home": {
       "title": "Con la tuya, contribuyente — Compras públicas del Uruguay",
@@ -2791,11 +2809,11 @@
     },
     "providerLoadErrors": {
       "title": "Errores de carga recurrentes por proveedor y organismo — Uruguay",
-      "description": "Qué proveedores y organismos repiten los mismos errores de carga (cantidades, moneda, precio) en las compras del Estado uruguayo. Cruce actualizado cada 24 horas."
+      "description": "Qué proveedores y organismos repiten errores de carga (cantidades, moneda, precio) en las compras del Estado uruguayo. Se actualiza cada día."
     },
     "curros": {
-      "title": "Curros en evidencia — corrupción en compras del Estado uruguayo, cruzada con datos",
-      "description": "Casos de corrupción en compras públicas del Uruguay destapados por prensa, auditorías y la Justicia, cada uno cruzado con los datos oficiales de Compras Estatales y con sus fuentes."
+      "title": "Curros en evidencia: corrupción en compras del Estado uruguayo",
+      "description": "Casos de corrupción en compras públicas de Uruguay, según prensa, auditorías y la Justicia, cruzados con los datos oficiales y con sus fuentes."
     },
     "blog": {
       "title": "Resumen semanal de compras públicas y anomalías — Uruguay",

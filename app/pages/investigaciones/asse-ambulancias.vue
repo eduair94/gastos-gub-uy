@@ -106,7 +106,7 @@ function breadcrumbLd() {
 const siteUrl = useRuntimeConfig().public.siteUrl as string
 
 useSeo(() => ({
-  title: c.value.title,
+  title: t('seo.invTitle.asse-ambulancias'),
   description: c.value.dek.slice(0, 155),
   path: '/investigaciones/asse-ambulancias',
   type: 'article',
