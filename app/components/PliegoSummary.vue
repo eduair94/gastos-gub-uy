@@ -66,7 +66,9 @@ applyResponse(data.value)
 
 /** Los puntos que la persona marcó. Se leen después de montar: el servidor no los conoce. */
 const checked = ref<string[]>([])
-onMounted(() => { checked.value = readPliegoChecks(props.compraId) })
+onMounted(() => {
+  checked.value = readPliegoChecks(props.compraId)
+})
 function onChecked(points: string[]) {
   if (!checked.value.length) track('pliego_check')
   checked.value = points
