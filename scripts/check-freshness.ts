@@ -18,6 +18,7 @@ const LIMITS: Array<{ name: string; field: string; days: number; only?: Record<s
   // La CND es otro sitio. Sin su propia fila, el feed al día tapa que dejó de leerse.
   { name: "open_calls", field: "lastSyncedAt", days: 1, only: { source: "cnd" } },
   // La manda un equipo de Uruguay. Si se apaga, nada más lo avisa.
+  { name: "framework_agreements", field: "checkedAt", days: 2 },
   { name: "mevir_readings", field: "fetchedAt", days: 1 },
   { name: "dashboard_metrics", field: "calculatedAt", days: 1 },
   { name: "filter_data", field: "lastUpdated", days: 1 },

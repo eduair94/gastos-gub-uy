@@ -323,6 +323,8 @@ export default defineNuxtConfig({
     '/api/canales-youtube/stats': apiCache(30 * 60),
     // El control de los servicios de /comparativa lo escribe un job una vez por día.
     '/api/comparativa/estado': apiCache(30 * 60),
+    // Los convenios marco los escribe un job una vez por día. Los seguimientos son de cada persona: sin caché.
+    '/api/convenios-marco': apiCache(30 * 60),
 
     // Sesiones del Parlamento: el job las escribe una vez por día, así que la
     // lista y cada ficha se pueden servir de caché por media hora.

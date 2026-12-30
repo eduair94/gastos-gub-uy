@@ -46,6 +46,9 @@
     "tvciudad": "TV Ciudad",
     "llamados": "Llamados",
     "comparativa": "Comparativa de alertas",
+    "conveniosMarco": "Convenios marco",
+    "guiaCompras": "Cómo venderle al Estado",
+    "guiaRupe": "Inscribirse en el RUPE",
     "competencia": "Competencia",
     "tribunalCuentas": "Tribunal de Cuentas",
     "plataformas": "Otras plataformas",
@@ -54,7 +57,7 @@
     "more": "Más",
     "explorar": "Explorar",
     "senales": "Qué revisar",
-    "directorio": "Contactos",
+    "directorio": "Para proveedores",
     "recursos": "Ayuda",
     "rss": "RSS de alertas",
     "grp": {
@@ -65,6 +68,7 @@
       "casos": "Casos",
       "series": "Series",
       "contactos": "Contactos",
+      "venderle": "Venderle al Estado",
       "ayuda": "Ayuda y API"
     },
     "login": "Ingresar",
@@ -2680,6 +2684,10 @@
       "title": "¿Cuánta competencia hay en las compras del Estado uruguayo?",
       "description": "Con qué frecuencia se presenta una sola empresa a las compras de cada organismo público uruguayo, medido sobre los oferentes que publica cada ficha oficial."
     },
+    "conveniosMarco": {
+      "title": "Convenios marco vigentes en Uruguay y su vencimiento",
+      "description": "Los convenios marco del Estado uruguayo: qué cubre cada uno, cuándo vence y si se prorrogó. Aviso gratis por correo 90 y 30 días antes."
+    },
     "comparativa": {
       "title": "Alertas de licitaciones en Uruguay: {n} servicios comparados {year}",
       "description": "Precios {year}, funciones y cobertura de {n} plataformas de licitaciones en Uruguay: Gubly, ClearBid, Tenderis, LicitaPro y más. Control diario y con fuentes."
@@ -3525,6 +3533,79 @@
       "baja": "sin verificar"
     }
   },
+  "conveniosMarco": {
+    "title": "Convenios marco vigentes en Uruguay",
+    "lead": "Un convenio marco es un solo llamado para todo el Estado. Mientras está vigente, cualquier organismo compra directo en la Tienda Virtual. Acá ves cuáles rigen, cuándo vence cada uno y si se prorrogó.",
+    "callsTitle": "Llamados abiertos para entrar en un convenio",
+    "callCloses": "Cierra el {date}",
+    "inForceTitle": "{n} convenios vigentes",
+    "followNote": "Un vencimiento suele traer un llamado nuevo o una prórroga. Tocá «Avisarme» y te llega un correo {first} y {second} días antes, y otro si cambia la fecha.",
+    "login": "Ingresá para pedir el aviso.",
+    "followFailed": "No pudimos guardar el cambio. Probá de nuevo.",
+    "follow": "Avisarme",
+    "following": "Te avisamos",
+    "followLabel": "Avisarme del vencimiento de {object}",
+    "ref": "Convenio marco {number} · {buyer}",
+    "official": "Ficha oficial",
+    "store": "Tienda Virtual",
+    "extended": "{n} prórroga | {n} prórrogas",
+    "notExtended": "Sin prórrogas",
+    "today": "Vence hoy",
+    "days": "Falta {n} día | Faltan {n} días",
+    "months": "Faltan {n} meses",
+    "checked": "Fechas leídas en Compras Estatales el {date}. «Oferentes» cuenta las empresas que se presentaron, no las que ganaron.",
+    "expiredTitle": "{n} convenios vencidos",
+    "col": {
+      "object": "Qué se compra",
+      "validUntil": "Vence",
+      "extensions": "Prórrogas",
+      "participants": "Oferentes",
+      "follow": "Aviso"
+    },
+    "faqTitle": "Preguntas frecuentes",
+    "faq": {
+      "what": {
+        "q": "¿Qué es un convenio marco?",
+        "a": "Es un procedimiento de compra para bienes, servicios y obras de uso general en el Estado. Fija las condiciones y los precios de los contratos durante un período. Lo regulan el artículo 36 del TOCAF y el Decreto 367/018."
+      },
+      "length": {
+        "q": "¿Cuánto dura un convenio marco?",
+        "a": "Hasta 2 años desde su perfeccionamiento. La Unidad Administradora puede extenderlo o acortarlo. Necesita la conformidad del proveedor si extiende más del 20 % del plazo o acorta más del 10 %."
+      },
+      "join": {
+        "q": "¿Cómo entra una empresa en un convenio marco?",
+        "a": "Presenta una oferta en línea cuando se abre el llamado del convenio. Tiene que estar en el RUPE. No se pide garantía de fiel cumplimiento."
+      },
+      "buy": {
+        "q": "¿El Estado está obligado a comprarle al que gana?",
+        "a": "No. La adjudicación no compromete cantidades. Cada organismo emite sus órdenes de compra en la Tienda Virtual."
+      }
+    },
+    "sourcesTitle": "Fuentes",
+    "sources": {
+      "list": "Adjudicaciones de convenios marco",
+      "manual": "Manual de contratación: convenios marco",
+      "procedure": "Manual de contratación: suscripción de un convenio marco"
+    },
+    "toRupe": "Cómo inscribirse en el RUPE",
+    "toGuide": "Cómo venderle al Estado, paso a paso"
+  },
+  "guias": {
+    "kicker": "Guía",
+    "faqTitle": "Preguntas frecuentes",
+    "nextTitle": "Seguí por acá",
+    "sourcesTitle": "Fuentes oficiales",
+    "readOn": "Leímos las fuentes el {date}.",
+    "caps": {
+      "procedure": "Procedimiento",
+      "general": "Tope general",
+      "departments": "Intendencias",
+      "extended": "Tope ampliado (art. 44)",
+      "note": "Topes de {year}, en pesos. Artículos 33 y 44 del TOCAF.",
+      "old": "Estos topes son de {year}. Los del año en curso están en el sitio de ARCE.",
+      "official": "Ver los topes vigentes"
+    }
+  },
   "llamados": {
     "title": "Llamados abiertos",
     "lead": "Licitaciones y compras del Estado con el plazo de recepción todavía abierto. Incluye los llamados que la CND y MEVIR publican en su propio sitio.",
@@ -3534,6 +3615,7 @@
     "clearBuyer": "Ver todos los organismos",
     "servicesLead": "¿Buscás un servicio que te avise o lea el pliego?",
     "servicesLink": "Comparamos los servicios de licitaciones en Uruguay",
+    "guidesLead": "¿Es tu primera vez?",
     "filterStatus": "Estado",
     "filterEndsBefore": "Cierra antes de",
     "sortBy": "Ordenar",

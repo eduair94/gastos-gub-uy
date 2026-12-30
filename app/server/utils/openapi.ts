@@ -994,6 +994,31 @@ export const openApiDocument = {
         responses: { 200: { description: 'Removed.', content: { 'application/json': { schema: { type: 'object', properties: { success: { type: 'boolean' } } } } } }, 401: { $ref: '#/components/responses/Unauthorized' } },
       },
     },
+    '/api/convenios-marco/follows': {
+      get: {
+        tags: ['Account'],
+        summary: 'List the framework agreements I follow',
+        security: [{ apiKeyHeader: [] }, { bearerAuth: [] }],
+        responses: { 200: { description: 'The `compraId` of each agreement.', content: { 'application/json': { schema: okWrapper({ type: 'array', items: { type: 'string' } }) } } }, 401: { $ref: '#/components/responses/Unauthorized' } },
+      },
+      post: {
+        tags: ['Account'],
+        summary: 'Follow a framework agreement',
+        description: 'Sends an email 90 and 30 days before the agreement expires, and when its expiry date changes.',
+        security: [{ apiKeyHeader: [] }, { bearerAuth: [] }],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['compraId'], properties: { compraId: { type: 'string' } } } } } },
+        responses: { 200: { description: 'Followed.', content: { 'application/json': { schema: { type: 'object', properties: { success: { type: 'boolean' } } } } } }, 400: { $ref: '#/components/responses/BadRequest' }, 401: { $ref: '#/components/responses/Unauthorized' }, 403: { $ref: '#/components/responses/Forbidden' }, 404: { $ref: '#/components/responses/NotFound' } },
+      },
+    },
+    '/api/convenios-marco/follows/{compraId}': {
+      delete: {
+        tags: ['Account'],
+        summary: 'Stop following a framework agreement',
+        security: [{ apiKeyHeader: [] }, { bearerAuth: [] }],
+        parameters: [{ name: 'compraId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { 200: { description: 'Removed.', content: { 'application/json': { schema: { type: 'object', properties: { success: { type: 'boolean' } } } } } }, 401: { $ref: '#/components/responses/Unauthorized' }, 403: { $ref: '#/components/responses/Forbidden' } },
+      },
+    },
     '/api/calendar': {
       get: {
         tags: ['Account'],

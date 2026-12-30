@@ -686,6 +686,12 @@ async function main(): Promise<void> {
       await client.db(DB_NAME).collection('tender_services').createIndex({ key: 1 }, { unique: true, background: true })
       console.log('✅ tender_services indexes ensured')
 
+      // framework_agreements y agreement_follows: los convenios marco de /convenios-marco y quién pidió
+      // aviso. `compraId` es la clave del upsert de src/jobs/refresh-framework-agreements.ts.
+      await client.db(DB_NAME).collection('framework_agreements').createIndex({ compraId: 1 }, { unique: true, background: true })
+      await client.db(DB_NAME).collection('agreement_follows').createIndex({ userId: 1, compraId: 1 }, { unique: true, background: true })
+      console.log('✅ framework_agreements indexes ensured')
+
       // topic_contracts: per-contract classification behind a spending topic
       // (shared/spending-topics.ts), written by src/jobs/refresh-topic-spending.ts.
       // topicKey+ocid unique is the upsert key; the inTopic-prefixed compounds serve

@@ -1016,6 +1016,24 @@ const exploreLinks = computed<NavLeaf[]>(() => {
             {{ t('nav.comparativa') }}
           </NuxtLink>
           <NuxtLink
+            :to="localePath('/guias/compras-estatales')"
+            class="foot__link"
+          >
+            {{ t('nav.guiaCompras') }}
+          </NuxtLink>
+          <NuxtLink
+            :to="localePath('/guias/rupe')"
+            class="foot__link"
+          >
+            {{ t('nav.guiaRupe') }}
+          </NuxtLink>
+          <NuxtLink
+            :to="localePath('/convenios-marco')"
+            class="foot__link"
+          >
+            {{ t('nav.conveniosMarco') }}
+          </NuxtLink>
+          <NuxtLink
             :to="localePath('/apoyar')"
             class="foot__link"
           >

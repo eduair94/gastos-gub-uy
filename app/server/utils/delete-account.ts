@@ -1,4 +1,5 @@
 import type { Auth } from 'firebase-admin/auth'
+import { AgreementFollowModel } from '../../../shared/models/agreement_follow'
 import { AnomalyFeedbackModel } from '../../../shared/models/anomaly_feedback'
 import { ApiKeyModel } from '../../../shared/models/api_key'
 import { AssistantChatModel } from '../../../shared/models/assistant_chat'
@@ -19,7 +20,7 @@ import { sessionEnded } from './session'
 
 /** Las colecciones con filas de una persona. Una colección nueva con `userId` va en esta lista: lo exige el test. */
 const OWNED = [
-  AnomalyFeedbackModel, ApiKeyModel, AssistantChatModel, AssistantImageModel, NewsletterDeliveryModel, NotificationModel,
+  AgreementFollowModel, AnomalyFeedbackModel, ApiKeyModel, AssistantChatModel, AssistantImageModel, NewsletterDeliveryModel, NotificationModel,
   PushSubscriptionModel, SavedCallModel, WatchModel,
 ]
 

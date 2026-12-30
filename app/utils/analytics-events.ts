@@ -57,6 +57,7 @@ export type AnalyticsEvent =
   | 'call_unsave'
   | 'call_reminder_set' //   { days }
   | 'pliego_check' //        la primera marca en la lista de requisitos de un llamado
+  | 'agreement_follow' //    pidió aviso del vencimiento de un convenio marco
 
   // ── Delivery channels ──────────────────────────────────────────────────
   | 'notification_prefs_save' // { channels, frequency, enabled }

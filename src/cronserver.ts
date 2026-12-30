@@ -1309,6 +1309,23 @@ class CronServer {
     );
     this.logger.info(`YouTube channel stats scheduled with expression: ${youtubeChannelsExpression} (Uruguay timezone)`);
 
+    // Los convenios marco, cada día a las 07:40: su vigencia y el correo a quien los sigue.
+    const agreementsExpression = "40 7 * * *";
+    cron.schedule(
+      agreementsExpression,
+      async () => {
+        try {
+          this.logger.info("Starting framework-agreements refresh...");
+          await this.runJobProcess("jobs/refresh-framework-agreements");
+          this.logger.info("Framework-agreements refresh completed successfully");
+        } catch (error) {
+          this.logger.error("Framework-agreements refresh failed:", error instanceof Error ? error : String(error));
+        }
+      },
+      { timezone: "America/Montevideo" }
+    );
+    this.logger.info(`Framework-agreements refresh scheduled with expression: ${agreementsExpression} (Uruguay timezone)`);
+
     // Los servicios de /comparativa, cada día a las 06:25: si responden, si su precio sigue publicado
     // y qué servicios nuevos aparecen en Google. La ficha la escribe una persona.
     const tenderServicesExpression = "25 6 * * *";

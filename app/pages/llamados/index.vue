@@ -246,6 +246,20 @@ useSeo(() => ({
         {{ t('llamados.servicesLink') }}
       </NuxtLink>
     </p>
+    <p class="llamados__services">
+      {{ t('llamados.guidesLead') }}
+      <NuxtLink :to="localePath('/guias/compras-estatales')">
+        {{ t('nav.guiaCompras') }}
+      </NuxtLink>
+      ·
+      <NuxtLink :to="localePath('/guias/rupe')">
+        {{ t('nav.guiaRupe') }}
+      </NuxtLink>
+      ·
+      <NuxtLink :to="localePath('/convenios-marco')">
+        {{ t('nav.conveniosMarco') }}
+      </NuxtLink>
+    </p>
   </div>
 </template>
 

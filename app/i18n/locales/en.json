@@ -46,6 +46,9 @@
     "tvciudad": "TV Ciudad",
     "llamados": "Open calls",
     "comparativa": "Alert services compared",
+    "conveniosMarco": "Framework agreements",
+    "guiaCompras": "How to sell to the State",
+    "guiaRupe": "Register in RUPE",
     "competencia": "Competition",
     "tribunalCuentas": "Court of Accounts",
     "plataformas": "Other platforms",
@@ -54,7 +57,7 @@
     "more": "More",
     "explorar": "Explore",
     "senales": "What to check",
-    "directorio": "Contacts",
+    "directorio": "For suppliers",
     "recursos": "Help",
     "rss": "Alerts RSS",
     "grp": {
@@ -65,6 +68,7 @@
       "casos": "Cases",
       "series": "Series",
       "contactos": "Contacts",
+      "venderle": "Selling to the State",
       "ayuda": "Help and API"
     },
     "login": "Sign in",
@@ -2680,6 +2684,10 @@
       "title": "How much competition is there in Uruguayan public procurement?",
       "description": "How often a single company bids for each Uruguayan public body’s purchases, measured from the bidders published on each official record."
     },
+    "conveniosMarco": {
+      "title": "Framework agreements in force in Uruguay",
+      "description": "The framework agreements of the Uruguayan State: what each one covers, when it expires and whether it was extended. Free email notice 90 and 30 days before."
+    },
     "comparativa": {
       "title": "Tender alerts in Uruguay: {n} services compared {year}",
       "description": "{year} prices, features and coverage of {n} tender platforms in Uruguay: Gubly, ClearBid, Tenderis, LicitaPro and more. Checked daily, with sources."
@@ -3525,6 +3533,79 @@
       "baja": "unverified"
     }
   },
+  "conveniosMarco": {
+    "title": "Framework agreements in force in Uruguay",
+    "lead": "A framework agreement is a single call for the whole State. While it is in force, any State body buys directly in the Tienda Virtual. Here you see which ones apply, when each one expires and whether it was extended.",
+    "callsTitle": "Open calls to join an agreement",
+    "callCloses": "Closes on {date}",
+    "inForceTitle": "{n} agreements in force",
+    "followNote": "An expiry usually brings a new call or an extension. Choose “Notify me” and you get an email {first} and {second} days before, and another one if the date changes.",
+    "login": "Sign in to ask for the notice.",
+    "followFailed": "We could not save the change. Try again.",
+    "follow": "Notify me",
+    "following": "We will notify you",
+    "followLabel": "Notify me when {object} expires",
+    "ref": "Framework agreement {number} · {buyer}",
+    "official": "Official page",
+    "store": "Tienda Virtual",
+    "extended": "{n} extension | {n} extensions",
+    "notExtended": "No extensions",
+    "today": "Expires today",
+    "days": "{n} day left | {n} days left",
+    "months": "{n} months left",
+    "checked": "Dates read on Compras Estatales on {date}. “Bidders” counts the companies that made an offer, not the winners.",
+    "expiredTitle": "{n} expired agreements",
+    "col": {
+      "object": "What is bought",
+      "validUntil": "Expires",
+      "extensions": "Extensions",
+      "participants": "Bidders",
+      "follow": "Notice"
+    },
+    "faqTitle": "Frequently asked questions",
+    "faq": {
+      "what": {
+        "q": "What is a framework agreement?",
+        "a": "It is a purchasing procedure for goods, services and works that the State uses widely. It sets the conditions and prices of the contracts for a period. Article 36 of TOCAF and Decree 367/018 regulate it."
+      },
+      "length": {
+        "q": "How long does a framework agreement last?",
+        "a": "Up to 2 years from the date it takes effect. The managing unit can extend or shorten it. It needs the consent of the supplier to extend it by more than 20% of the term or shorten it by more than 10%."
+      },
+      "join": {
+        "q": "How does a company join a framework agreement?",
+        "a": "It makes an online offer when the call for the agreement opens. It must be in RUPE. No performance guarantee is required."
+      },
+      "buy": {
+        "q": "Must the State buy from the winner?",
+        "a": "No. The award does not commit quantities. Each body issues its purchase orders in the Tienda Virtual."
+      }
+    },
+    "sourcesTitle": "Sources",
+    "sources": {
+      "list": "Awarded framework agreements",
+      "manual": "Procurement manual: framework agreements",
+      "procedure": "Procurement manual: signing a framework agreement"
+    },
+    "toRupe": "How to register in RUPE",
+    "toGuide": "How to sell to the State, step by step"
+  },
+  "guias": {
+    "kicker": "Guide",
+    "faqTitle": "Frequently asked questions",
+    "nextTitle": "Where to go next",
+    "sourcesTitle": "Official sources",
+    "readOn": "We read the sources on {date}.",
+    "caps": {
+      "procedure": "Procedure",
+      "general": "General cap",
+      "departments": "Departmental governments",
+      "extended": "Extended cap (art. 44)",
+      "note": "Caps for {year}, in pesos. Articles 33 and 44 of TOCAF.",
+      "old": "These caps are for {year}. The caps of the current year are on the ARCE site.",
+      "official": "See the caps in force"
+    }
+  },
   "llamados": {
     "title": "Open calls",
     "lead": "State tenders and purchases whose submission deadline is still open. Includes the calls that CND and MEVIR publish on their own sites.",
@@ -3534,6 +3615,7 @@
     "clearBuyer": "See all agencies",
     "servicesLead": "Looking for a service that alerts you or reads the documents?",
     "servicesLink": "We compare the tender services in Uruguay",
+    "guidesLead": "Is this your first time?",
     "filterStatus": "Status",
     "filterEndsBefore": "Closes before",
     "sortBy": "Sort",

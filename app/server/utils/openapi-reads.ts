@@ -1252,6 +1252,24 @@ export const readPaths = {
       },
     },
   },
+  '/api/convenios-marco': {
+    get: {
+      tags: ['Licitaciones'],
+      operationId: 'listFrameworkAgreements',
+      summary: 'Framework agreements and their expiry',
+      description: 'Every awarded framework agreement of the Uruguayan State with an expiry date, soonest first, read once a day from its official page. `daysLeft` is negative after the expiry. `calls` are the open calls to join a new agreement. Answers 503 when the data cannot be read.',
+      responses: {
+        200: ok('Agreements and open calls.', object({
+          checkedAt: instant(),
+          agreements: rows({
+            compraId: text(), number: text(), buyer: text(), object: text('What is bought.'), validUntil: instant('Last day in force.'), daysLeft: integer(), resolvedAt: maybeInstant(),
+            extensions: rows({ publishedAt: instant(), url: text() }), participants: integer('Companies that made an offer, not the winners.'), storeUrl: maybeText(), sourceUrl: text(),
+          }),
+          calls: rows({ compraId: text(), title: text(), buyer: maybeText(), endDate: maybeInstant() }),
+        })),
+      },
+    },
+  },
   '/api/comparativa/estado': {
     get: {
       tags: ['Licitaciones'],

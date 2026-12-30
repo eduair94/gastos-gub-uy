@@ -11,6 +11,9 @@
  * List-Unsubscribe headers).
  */
 
+import type { AgreementNotice } from "../../shared/framework-agreements";
+import type { IFrameworkAgreement } from "../../shared/models/framework_agreement";
+
 export type Locale = "es" | "en";
 
 export interface EmailCall {
@@ -181,6 +184,46 @@ export function renderReminderEmail(params: ReminderParams): RenderedEmail {
   const html = layout(inner, { unsubscribeUrl: params.unsubscribeUrl, appBaseUrl: params.appBaseUrl, locale });
   const text = `${intro}\n\n${callText(params.call, locale)}\n\n${params.unsubscribeUrl}`;
   return { subject, html, text };
+}
+
+export interface AgreementEmailParams {
+  items: { agreement: IFrameworkAgreement; notice: AgreementNotice }[];
+  appBaseUrl: string;
+  unsubscribeUrl: string;
+  locale?: Locale;
+}
+
+/** Un convenio marco que la persona sigue está por vencer, o cambió su vigencia. */
+export function renderAgreementEmail(params: AgreementEmailParams): RenderedEmail {
+  const locale = params.locale ?? "es";
+  const en = locale === "en";
+  const url = `${params.appBaseUrl}${en ? "/en" : ""}/convenios-marco`;
+  const date = (d: Date) => new Intl.DateTimeFormat(en ? "en-GB" : "es-UY", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d);
+  const line = (n: AgreementNotice): string => {
+    if (n.kind === "moved") return en ? `New expiry date: ${date(n.to)}. It was ${date(n.from)}.` : `Nueva fecha de vigencia: ${date(n.to)}. Antes era ${date(n.from)}.`;
+    if (n.daysLeft === 0) return en ? "It expires today." : "Vence hoy.";
+    const days = en ? `${n.daysLeft} day${n.daysLeft === 1 ? "" : "s"}` : `${n.daysLeft} día${n.daysLeft === 1 ? "" : "s"}`;
+    return en ? `It expires on ${date(n.to)}, in ${days}.` : `Vence el ${date(n.to)}, en ${days}.`;
+  };
+  const rows = params.items.map(({ agreement, notice }) => ({
+    title: agreement.object,
+    ref: `${en ? "Framework agreement" : "Convenio marco"} ${agreement.number} · ${agreement.buyer}`,
+    line: line(notice),
+  }));
+  const subject = en ? "News on the framework agreements you follow" : "Novedades de los convenios marco que seguís";
+  const intro = en ? "You asked for a notice on these agreements." : "Pediste aviso de estos convenios.";
+  const link = en ? "See every agreement in force" : "Ver todos los convenios vigentes";
+  const inner = `<p style="margin:0 0 18px;font-size:14px;line-height:1.5">${intro}</p>`
+    + rows.map((r) => `<div style="padding:14px 0;border-top:1px solid ${RULE}">
+<div style="font-weight:700;font-size:15px;line-height:1.35">${esc(r.title)}</div>
+<div style="font-size:12px;color:${MUTED};margin:4px 0 8px">${esc(r.ref)}</div>
+<div style="font-size:14px;line-height:1.5">${esc(r.line)}</div></div>`).join("")
+    + `<p style="margin:18px 0 0;font-size:14px"><a href="${esc(url)}" style="color:${CELESTE};font-weight:600">${link}</a></p>`;
+  return {
+    subject,
+    html: layout(inner, { unsubscribeUrl: params.unsubscribeUrl, appBaseUrl: params.appBaseUrl, locale }),
+    text: `${intro}\n\n${rows.map((r) => `${r.title}\n${r.ref}\n${r.line}`).join("\n\n")}\n\n${url}\n\n${params.unsubscribeUrl}`,
+  };
 }
 
 export interface AwardParams {

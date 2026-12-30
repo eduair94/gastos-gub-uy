@@ -223,6 +223,14 @@ export function buildNav(localePath: (path: string) => string): NavNode[] {
             { key: 'contactosCompras', to: localePath('/contactos'), icon: 'mdi-card-account-details-outline' },
           ],
         },
+        {
+          key: 'venderle',
+          items: [
+            { key: 'guiaCompras', to: localePath('/guias/compras-estatales'), icon: 'mdi-book-open-variant' },
+            { key: 'guiaRupe', to: localePath('/guias/rupe'), icon: 'mdi-clipboard-alert-outline' },
+            { key: 'conveniosMarco', to: localePath('/convenios-marco'), icon: 'mdi-handshake' },
+          ],
+        },
       ],
     },
 

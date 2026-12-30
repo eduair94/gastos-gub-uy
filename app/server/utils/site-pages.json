@@ -453,6 +453,16 @@
   "headings": []
  },
  {
+  "path": "/convenios-marco",
+  "title": "Convenios marco vigentes en Uruguay",
+  "description": "Los convenios marco del Estado uruguayo: qué cubre cada uno, cuándo vence y si se prorrogó. Aviso gratis por correo 90 y 30 días antes.",
+  "headings": [
+   "Llamados abiertos para entrar en un convenio",
+   "Convenios vigentes",
+   "Preguntas frecuentes"
+  ]
+ },
+ {
   "path": "/cookies",
   "title": "Política de cookies",
   "description": "Qué guarda el sitio en tu navegador, para qué y cómo cambiar tu decisión sobre la medición.",
@@ -519,6 +529,30 @@
    "Lo que no cierra",
    "La opacidad, en dos números",
    "Ahora mirá vos"
+  ]
+ },
+ {
+  "path": "/guias/compras-estatales",
+  "title": "Cómo venderle al Estado uruguayo",
+  "description": "Cómo funciona Compras Estatales en Uruguay: tipos de compra y sus topes, cómo encontrar un llamado, cómo cotizar en línea y qué pasa después de la apertura.",
+  "headings": [
+   "Los tipos de compra y sus topes",
+   "Los pasos",
+   "Venderle a todos los organismos a la vez",
+   "Preguntas frecuentes",
+   "Seguí por acá"
+  ]
+ },
+ {
+  "path": "/guias/rupe",
+  "title": "Cómo inscribirse en el RUPE",
+  "description": "Los pasos para inscribirse en el Registro Único de Proveedores del Estado: qué cuesta, qué documento sirve y en qué estado tenés que estar para ofertar.",
+  "headings": [
+   "Los pasos",
+   "Cuándo inscribirte",
+   "Después de inscribirte",
+   "Preguntas frecuentes",
+   "Seguí por acá"
   ]
  },
  {

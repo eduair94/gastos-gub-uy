@@ -73,6 +73,9 @@ Cada contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 - [Índice de investigaciones](${site}/investigaciones): las piezas de long-form, con su método y sus límites.
 - [Hallazgos propios](${site}/investigaciones/hallazgos): cada uno con la medición, la norma y lo que falta responder.
 - [Nichos para venderle al Estado](${site}/investigaciones/nichos-para-venderle-al-estado): rubros con pocos oferentes donde ganan empresas nuevas, y cuánto más se paga con un solo oferente.
+- [Cómo venderle al Estado](${site}/guias/compras-estatales): los tipos de compra con sus topes, cómo cotizar en línea y qué pasa después de la apertura.
+- [Cómo inscribirse en el RUPE](${site}/guias/rupe): los pasos del registro de proveedores del Estado, con el enlace oficial de cada dato.
+- [Convenios marco vigentes](${site}/convenios-marco): los convenios marco del Estado uruguayo, su fecha de vencimiento y sus prórrogas, leídos cada día.
 - [Fichas de caso](${site}/investigaciones/casos): más de mil fichas sobre inversión pública observada, agrupadas por tema.
 - [Curros en evidencia](${site}/curros): casos con proceso judicial o de prensa, cruzados con los datos oficiales.
 - [Recopilatorios](${site}/recopilatorios): el gasto agrupado por evento.
