@@ -49,9 +49,17 @@ assert.match(nuxt, /'\/api\/contacts\/rubros': apiCache\(10 \* 60\)/, 'contact f
 assert.doesNotMatch(nuxt, /'\/api\/contacts\/\*\*'/, 'large contact exports must never enter Redis')
 assert.match(
   nuxt,
-  /'\/api\/analytics\/anomalies': apiCache\(2 \* 60, \['cookie', 'authorization', 'x-api-key'\]\)/,
+  /'\/api\/analytics\/anomalies': listCache\(2 \* 60, \['cookie', 'authorization', 'x-api-key'\]\)/,
   'personalized anomaly responses must vary by every auth input',
 )
+// Una dirección por filtro o por ficha: miles de entradas que nadie repite. En `apiCache` (24 h) llenaban
+// Redis y borraban las cifras guardadas de las fichas de caso.
+for (const route of ['/api/contracts', '/api/suppliers', '/api/suppliers/**', '/api/buyers/**', '/api/analytics/anomalies']) {
+  assert.ok(nuxt.includes(`'${route}': listCache(`), `${route} va en la caché corta`)
+}
+const mount = nuxt.slice(nuxt.indexOf('listCache: {'))
+assert.match(mount, /^listCache: \{\s+driver: 'redis',[^}]+base: 'gastos-gub:list-cache',\s+ttl: LIST_CACHE_SECONDS,/, 'la caché corta tiene su espacio y su vencimiento')
+assert.ok(Number(/LIST_CACHE_SECONDS = (\d+) \* 60/.exec(nuxt)?.[1]) <= 30, 'media hora como máximo')
 assert.equal(
   existsSync(join(root, 'app/server/middleware/cache.ts')),
   false,

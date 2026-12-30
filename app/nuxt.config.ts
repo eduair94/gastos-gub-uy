@@ -63,6 +63,15 @@ const apiCache = (maxAge: number, varies?: string[]) => ({
   },
 })
 
+// Las rutas con una respuesta distinta por cada filtro, proveedor o página. Un rastreador pide miles de
+// direcciones que nadie repite. El 30-12-2026 las listas de contratos ocupaban 239 de los 256 MB de Redis
+// y ningún valor duraba más de 97 minutos: ni las 24 h de `apiCache` ni los 7 días del último valor bueno
+// de una ficha de caso. Con vida corta y un espacio propio, no desplazan a lo que cuesta calcular.
+const LIST_CACHE_SECONDS = 15 * 60
+const listCache = (maxAge: number, varies?: string[]) => ({
+  cache: { ...apiCache(maxAge, varies).cache, base: 'listCache', staleMaxAge: LIST_CACHE_SECONDS },
+})
+
 export default defineNuxtConfig({
 
   modules: [
@@ -268,7 +277,7 @@ export default defineNuxtConfig({
 
     // Homepage + explorer hot paths.
     '/api/dashboard/**': apiCache(5 * 60),
-    '/api/contracts': apiCache(60),
+    '/api/contracts': listCache(60),
     // `/api/contracts/stats` tiene su propia caché: no guarda un resultado incompleto.
     '/api/contracts/filters': apiCache(30 * 60),
     '/api/search': apiCache(60),
@@ -281,16 +290,16 @@ export default defineNuxtConfig({
     '/api/geo/search': apiCache(24 * 60 * 60),
 
     // Public directories and profiles.
-    '/api/suppliers': apiCache(2 * 60),
+    '/api/suppliers': listCache(2 * 60),
     '/api/suppliers/autocomplete': apiCache(5 * 60),
     '/api/suppliers/dei-map': apiCache(10 * 60),
-    '/api/suppliers/**': apiCache(2 * 60),
+    '/api/suppliers/**': listCache(2 * 60),
     '/api/buyers': apiCache(2 * 60),
-    '/api/buyers/**': apiCache(2 * 60),
+    '/api/buyers/**': listCache(2 * 60),
 
     // Precomputed/public analytics. The anomalies list includes the requesting
     // user's vote/comment, so its cache must vary by every supported auth input.
-    '/api/analytics/anomalies': apiCache(2 * 60, ['cookie', 'authorization', 'x-api-key']),
+    '/api/analytics/anomalies': listCache(2 * 60, ['cookie', 'authorization', 'x-api-key']),
     '/api/analytics/anomalies/stats': apiCache(5 * 60),
     '/api/analytics/anomalies/load-error-stats': apiCache(5 * 60),
     '/api/analytics/anomalies/facets': apiCache(30 * 60),
@@ -403,9 +412,20 @@ export default defineNuxtConfig({
         connectTimeout: 500,
         maxRetriesPerRequest: 1,
       },
+      listCache: {
+        driver: 'redis',
+        url: 'redis://127.0.0.1:6379',
+        base: 'gastos-gub:list-cache',
+        ttl: LIST_CACHE_SECONDS,
+        connectTimeout: 500,
+        maxRetriesPerRequest: 1,
+      },
     },
     devStorage: {
       apiCache: {
+        driver: 'memory',
+      },
+      listCache: {
         driver: 'memory',
       },
     },
