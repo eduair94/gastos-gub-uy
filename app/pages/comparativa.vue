@@ -709,25 +709,32 @@ useSeo(() => ({
         <h2 class="cmp__h ma-0 mb-2">
           {{ t('comparativa.methodologyTitle') }}
         </h2>
-        <p>{{ bi(METHODOLOGY) }}</p>
-        <p class="cmp__neutral">
-          <v-icon size="16">
-            mdi-scale-balance
-          </v-icon>
-          {{ bi(NEUTRALITY) }}
-        </p>
-        <p class="cmp__back">
-          <NuxtLink :to="localePath('/llamados')">
-            {{ t('comparativa.backToLlamados') }}
-          </NuxtLink>
-        </p>
-        <!-- La comparativa hermana. Ahí esta plataforma SÍ está en la tabla, y por eso
-             vive aparte: mezclarlas rompería la neutralidad de ésta. -->
-        <p class="cmp__back">
-          <NuxtLink :to="localePath('/comparativa-transparencia')">
-            {{ t('plataformas.title') }}
-          </NuxtLink>
-        </p>
+        <v-row>
+          <v-col
+            cols="12"
+            md="6"
+          >
+            <p>{{ bi(METHODOLOGY) }}</p>
+          </v-col>
+          <v-col
+            cols="12"
+            md="6"
+          >
+            <p>{{ bi(NEUTRALITY) }}</p>
+            <p class="cmp__back">
+              <NuxtLink :to="localePath('/llamados')">
+                {{ t('comparativa.backToLlamados') }}
+              </NuxtLink>
+            </p>
+            <!-- La comparativa hermana. Ahí esta plataforma SÍ está en la tabla, y por eso
+                 vive aparte: mezclarlas rompería la neutralidad de ésta. -->
+            <p class="cmp__back">
+              <NuxtLink :to="localePath('/comparativa-transparencia')">
+                {{ t('plataformas.title') }}
+              </NuxtLink>
+            </p>
+          </v-col>
+        </v-row>
       </section>
     </v-container>
   </div>
@@ -825,8 +832,7 @@ useSeo(() => ({
 
 /* Method */
 .cmp__answer { max-width: 80ch; line-height: 1.6; margin: 0; }
-.cmp__method p { line-height: 1.6; max-width: 80ch; margin: 0 0 var(--s-3); }
-.cmp__neutral { display: flex; gap: var(--s-2); font-size: var(--t-sm); color: var(--text-muted); }
+.cmp__method p { line-height: 1.6; margin: 0 0 var(--s-3); }
 .cmp__back { margin-top: var(--s-4); }
 .cmp__back a { color: var(--celeste-deep); font-weight: 600; }
 
