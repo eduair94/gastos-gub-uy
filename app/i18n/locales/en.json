@@ -3500,7 +3500,7 @@
       "freeQ": "Are there free tender alerts in Uruguay?",
       "freeA": "Yes. {names} have a free plan with limits. This site also sends free alerts for open calls.",
       "coverageQ": "Which service brings calls that are not on Compras Estatales?",
-      "coverageA": "{names} state that they cover bodies that publish outside Compras Estatales. CND, for example, publishes on its own site, and its calls are also on this one. Departmental governments do publish on Compras Estatales.",
+      "coverageA": "{names} state that they cover bodies that publish outside Compras Estatales. CND and MEVIR, for example, publish on their own sites, and their calls are also on this one. Departmental governments do publish on Compras Estatales.",
       "aiQ": "Which services read the tender document with artificial intelligence?",
       "aiA": "{names}. An AI answer does not replace the document: check each requirement in the official file.",
       "needQ": "Do I need to pay to bid on a tender?",
@@ -3527,7 +3527,7 @@
   },
   "llamados": {
     "title": "Open calls",
-    "lead": "State tenders and purchases whose submission deadline is still open. Includes the calls that the CND publishes on its own site.",
+    "lead": "State tenders and purchases whose submission deadline is still open. Includes the calls that CND and MEVIR publish on their own sites.",
     "searchPlaceholder": "Search by object or item…",
     "filterCategory": "Category",
     "filterBuyer": "Agency",

@@ -859,6 +859,13 @@ async function main(): Promise<void> {
       await pushSubs.createIndex({ userId: 1 }, { background: true })
       console.log('✅ push_subscriptions indexes ensured (endpoint unique, userId)')
 
+      // Un archivo de MEVIR sirve mientras el llamado está abierto. Si falta, el sitio lo vuelve a pedir.
+      const mevirFiles = db.collection('mevir_files')
+      await mevirFiles.createIndex({ uuid: 1 }, { unique: true, background: true })
+      await mevirFiles.createIndex({ receivedAt: 1 }, { expireAfterSeconds: 180 * 86_400, background: true })
+      await db.collection('mevir_readings').createIndex({ key: 1 }, { unique: true, background: true })
+      console.log('✅ mevir_files + mevir_readings indexes ensured (uuid unique, receivedAt TTL 180 días, key unique)')
+
       const savedCalls = db.collection('saved_calls')
       await savedCalls.createIndex({ userId: 1, compraId: 1 }, { unique: true, background: true })
       await savedCalls.createIndex({ userId: 1, createdAt: -1 }, { background: true })

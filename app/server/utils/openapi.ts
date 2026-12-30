@@ -1689,7 +1689,7 @@ export const openApiDocument = {
         properties: {
           compraId: { type: 'string', example: '1352393' },
           ocid: { type: 'string', example: 'ocds-yfs5dr-1352393', description: 'Absent when the call has a `source`.' },
-          source: { type: 'string', enum: ['cnd'], description: 'Set when the call is not in the OCDS feed. `cnd`: published by the Corporación Nacional para el Desarrollo on llamados.cnd.org.uy.' },
+          source: { type: 'string', enum: ['cnd', 'mevir'], description: 'Set when the call is not in the OCDS feed. `cnd`: published by the Corporación Nacional para el Desarrollo on llamados.cnd.org.uy. `mevir`: published by MEVIR on apps.mevir.org.uy.' },
           title: { type: 'string', example: 'Licitación Abreviada 28/2026', description: 'Procedure type and file number, as the source publishes it.' },
           subject: { type: 'string', example: 'Adquisición de hasta 5000 kilos de carne equina', description: 'What is being bought, in one line (≤140 chars). Taken from `description`.' },
           description: { type: 'string', description: 'Full text. Only in the single-call response.' },

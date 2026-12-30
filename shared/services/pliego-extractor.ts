@@ -79,35 +79,31 @@ function cleanText(text: string, maxChars: number): string | null {
   return cleaned ? cleaned.slice(0, maxChars) : null;
 }
 
-export async function extractPdfText(
-  url: string,
+/** El texto de un PDF o de un Word que ya se bajó. `null` si no es legible o no trae texto. */
+export async function extractDocumentText(
+  doc: PliegoDocumentLike,
+  bytes: Uint8Array,
   maxChars = MAX_EXTRACTED_PLIEGO_CHARS,
-  timeoutMs = 30_000,
 ): Promise<string | null> {
   try {
-    const res = await fetch(normalizePliegoDownloadUrl(url), { signal: AbortSignal.timeout(timeoutMs) });
-    if (!res.ok) return null;
-    const buf = new Uint8Array(await res.arrayBuffer());
-    const pdf = await getDocumentProxy(buf);
-    const { text } = await extractText(pdf, { mergePages: true });
-    const joined = Array.isArray(text) ? text.join("\n") : text;
-    return cleanText(joined, maxChars);
+    if (isPdfDocument(doc)) {
+      const { text } = await extractText(await getDocumentProxy(bytes), { mergePages: true });
+      return cleanText(Array.isArray(text) ? text.join("\n") : text, maxChars);
+    }
+    if (isWordDocument(doc)) {
+      return cleanText((await new WordExtractor().extract(Buffer.from(bytes))).getBody(), maxChars);
+    }
+    return null;
   } catch {
     return null;
   }
 }
 
-export async function extractWordText(
-  url: string,
-  maxChars = MAX_EXTRACTED_PLIEGO_CHARS,
-  timeoutMs = 30_000,
-): Promise<string | null> {
+async function downloadText(doc: PliegoDocumentLike, maxChars: number, timeoutMs: number): Promise<string | null> {
   try {
-    const res = await fetch(normalizePliegoDownloadUrl(url), { signal: AbortSignal.timeout(timeoutMs) });
+    const res = await fetch(normalizePliegoDownloadUrl(doc.url!), { signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) return null;
-    const extractor = new WordExtractor();
-    const doc = await extractor.extract(Buffer.from(await res.arrayBuffer()));
-    return cleanText(doc.getBody(), maxChars);
+    return await extractDocumentText(doc, new Uint8Array(await res.arrayBuffer()), maxChars);
   } catch {
     return null;
   }
@@ -118,18 +114,12 @@ export async function extractPliegoText(
   maxChars = MAX_EXTRACTED_PLIEGO_CHARS,
   timeoutMs = 30_000,
 ): Promise<string | null> {
-  if (!doc.url) return null;
-  const extract = isPdfDocument(doc)
-    ? () => extractPdfText(doc.url!, maxChars, timeoutMs)
-    : isWordDocument(doc)
-      ? () => extractWordText(doc.url!, maxChars, timeoutMs)
-      : undefined;
-  if (!extract) return null;
-  const first = await extract();
+  if (!doc.url || !isSupportedPliegoDocument(doc)) return null;
+  const first = await downloadText(doc, maxChars, timeoutMs);
   if (first) return first;
   // Government attachment links occasionally reset or return a transient empty
   // body. One bounded retry recovers those without introducing a dependency or
   // turning scanned/image-only PDFs into an endless loop.
   await new Promise(resolve => setTimeout(resolve, 400));
-  return extract();
+  return downloadText(doc, maxChars, timeoutMs);
 }

@@ -101,5 +101,8 @@ export * from "./cron_run";
 // Días de adjudicaciones incorporados desde el portal (portal_days)
 export * from "./portal_day";
 
+// La última lista y los archivos que manda el lector de MEVIR (mevir_readings, mevir_files)
+export * from "./mevir_reading";
+
 // Pedidos de información que hace el sitio (info_requests)
 export * from "./info_request";

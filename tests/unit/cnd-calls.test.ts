@@ -12,7 +12,8 @@ import { callSourceUrl } from '../../shared/utils/ocid'
 import { summarizableDocuments } from '../../shared/services/pliego-extractor'
 import { isAlertBacklog } from '../../src/jobs/open-calls/backlog'
 import { CND_ORIGIN, cndDate, isPersonalHiring, parseCndCall, parseCndList } from '../../src/jobs/open-calls/cnd/parse'
-import { biddable, needsReading, syncCndCalls, type CndStore, type StoredCall } from '../../src/jobs/open-calls/cnd/sync'
+import { biddable, needsReading, syncCndCalls } from '../../src/jobs/open-calls/cnd/sync'
+import type { SourceStore, StoredCall } from '../../src/jobs/open-calls/source-store'
 import type { SiteReader } from '../../src/jobs/lib/comprasestatales-reader'
 
 const page = (name: string) => readFileSync(path.join(__dirname, '../fixtures/cnd', name), 'utf8')
@@ -146,7 +147,7 @@ assert.equal(isAlertBacklog({ compraId: 'cnd-1', source: 'cnd', publishDate: new
 assert.equal(isAlertBacklog({ compraId: 'cnd-1', source: 'cnd', publishDate: new Date('2026-12-28') }, now), false)
 
 // Sincronización
-function memoryStore(rows: StoredCall[]): CndStore & { rows: Map<string, StoredCall> } {
+function memoryStore(rows: StoredCall[]): SourceStore & { rows: Map<string, StoredCall> } {
   const map = new Map(rows.map(r => [r.compraId, r]))
   return {
     rows: map,

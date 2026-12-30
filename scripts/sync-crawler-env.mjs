@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Escribe en el `.env` del servidor lo que usa la búsqueda de contactos de proveedores: la clave del
- * rastreador que lee los sitios y la dirección del buscador.
+ * rastreador que lee los sitios y la dirección del buscador. También la clave del lector de MEVIR.
  *
  * Lo corre el deploy. Cada valor viene del secreto del mismo nombre. Un secreto que falta no cambia
  * nada: quedarse sin el dato corta la búsqueda.
@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { read, rewrite, save } from './lib/env-file.mjs'
 
-const NAMES = ['CRAWL4AI_API_TOKEN', 'GOOGLE_SEARCH_URL']
+const NAMES = ['CRAWL4AI_API_TOKEN', 'GOOGLE_SEARCH_URL', 'MEVIR_READER_TOKEN']
 
 export function syncCrawlerEnv(source, text) {
   const values = Object.fromEntries(NAMES.map(name => [name, source[name]?.trim()]).filter(([, value]) => value))

@@ -30,7 +30,7 @@ One long-running process ([cronserver.ts](cronserver.ts), pm2) schedules 19 cron
 | [jobs/cross-provider-anomalies.ts](jobs/cross-provider-anomalies.ts) | Groups AI-unexplained flags by supplier name → `provider_anomaly_stats` / `_summary`. |
 | [jobs/reconcile-award-amendments.ts](jobs/reconcile-award-amendments.ts) | Folds `ajuste_adjudicacion`/`awardUpdate` deltas into the base award release, recomputes `amount`, re-scores. Prints `RECONCILE_SUMMARY corrected=<n>` — see Conventions. |
 | [jobs/correct-lumpsum-artifacts.ts](jobs/correct-lumpsum-artifacts.ts) | The ONLY thing that rewrites an inflated stored total, stamping `amount.verifiedOverride`. |
-| [jobs/sync-open-calls.ts](jobs/sync-open-calls.ts) · [jobs/backfill-open-calls.ts](jobs/backfill-open-calls.ts) | `releases` + sitio de la CND → `open_calls` + watch matching + alert dispatch. Backfill runs with alerts suppressed. |
+| [jobs/sync-open-calls.ts](jobs/sync-open-calls.ts) · [jobs/backfill-open-calls.ts](jobs/backfill-open-calls.ts) | `releases` + sitio de la CND + lista de MEVIR → `open_calls` + watch matching + alert dispatch. Backfill runs with alerts suppressed. |
 | [jobs/deadline-reminders.ts](jobs/deadline-reminders.ts) · [jobs/alert-digest.ts](jobs/alert-digest.ts) · [jobs/webhooks/run.ts](jobs/webhooks/run.ts) | Daily reminders, daily digest, webhook produce+dispatch tick. |
 | [jobs/import-sice-catalog.ts](jobs/import-sice-catalog.ts) · [jobs/load-dei.ts](jobs/load-dei.ts) | External data loaders → `sice_catalog`/`sice_rubro`, `dei_companies`. |
 | [jobs/refresh-exchange-rates.ts](jobs/refresh-exchange-rates.ts) · [jobs/seed-historical-rates.ts](jobs/seed-historical-rates.ts) | `exchange_rates` monthly BCU averages (cron) / one-time 2000–2022 SOAP backfill. |
@@ -186,7 +186,7 @@ npm run lint     # eslint src --ext .ts
 | when | what |
 |---|---|
 | `5 * * * *` | ingest (`ReleaseUploaderNew`, in-process) → `jobs/reconcile-award-amendments --since-days=10` → organism-groups only if `corrected > 0` |
-| `20 * * * *` | `jobs/sync-open-calls` (feed + sitio de la CND) |
+| `20 * * * *` | `jobs/sync-open-calls` (feed + CND + MEVIR) |
 | `*/2 * * * *` | `jobs/webhooks/run` |
 | `30 */6 * * *` (and one minute after a restart that cut it, see `cron_runs`) | `jobs/refresh-exchange-rates` → `jobs/refresh-analytics` → `populate-filters` → `jobs/refresh-product-analytics` |
 | `15 4 * * *` | `jobs/detect-anomalies` → `jobs/score-anomalies-ai --rpm=N` |

@@ -1,7 +1,7 @@
 /**
  * Hourly open-calls pipeline (spawned by the cron server, also runnable directly):
  *   1. project new/updated llamados from `releases` into `open_calls`
- *      and bring the calls the CND publishes only on its own site
+ *      and bring the calls that the CND and MEVIR publish only on their own sites
  *   2. match newly-opened calls against active watches → enqueue alerts
  *   3. dispatch batched emails to instant-frequency users
  *
@@ -10,6 +10,7 @@
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
 import { syncOpenCalls } from "./open-calls/sync";
 import { syncCndCalls } from "./open-calls/cnd/sync";
+import { readMevirFiles, syncMevirCalls } from "./open-calls/mevir/sync";
 import { runMatching } from "./matching/run";
 import { dispatchAlerts } from "./alerts/dispatch";
 import { dispatchPush } from "./alerts/dispatch-push";
@@ -47,13 +48,18 @@ async function main(): Promise<void> {
   // Antes de pedirle nada a la CND: un corte a mitad de esa lectura no se lleva las alertas del feed.
   if (sync.newlyOpenedCompraIds.length) await runMatching(sync.newlyOpenedCompraIds, log);
   // Otro sitio, otra falla: si la CND no contesta, los llamados del feed se avisan igual.
-  // `check:freshness` avisa cuando la CND lleva un día sin leerse.
+  // `check:freshness` avisa cuando la CND o MEVIR llevan un día sin leerse.
   const cnd = await syncCndCalls({ log }).catch((e) => {
     log(`cnd sync failed: ${e instanceof Error ? e.message : String(e)}`);
     return { inserted: 0, newlyOpenedCompraIds: [] as string[] };
   });
   if (cnd.newlyOpenedCompraIds.length) await runMatching(cnd.newlyOpenedCompraIds, log);
-  const newlyOpened = [...sync.newlyOpenedCompraIds, ...cnd.newlyOpenedCompraIds];
+  const mevir = await syncMevirCalls({ log }).catch((e) => {
+    log(`mevir sync failed: ${e instanceof Error ? e.message : String(e)}`);
+    return { inserted: 0, newlyOpenedCompraIds: [] as string[] };
+  });
+  if (mevir.newlyOpenedCompraIds.length) await runMatching(mevir.newlyOpenedCompraIds, log);
+  const newlyOpened = [...sync.newlyOpenedCompraIds, ...cnd.newlyOpenedCompraIds, ...mevir.newlyOpenedCompraIds];
   // Instant fan-out across every channel. Each is independent and degrades to a
   // no-op when its transport is unconfigured; a failure in one never blocks the
   // others. (The daily digest job handles frequency:'daily' email separately.)
@@ -66,9 +72,10 @@ async function main(): Promise<void> {
     log(`telegram dispatch failed: ${e instanceof Error ? e.message : String(e)}`);
     return { sent: 0 };
   });
+  await readMevirFiles(log).catch(e => log(`mevir files failed: ${e instanceof Error ? e.message : String(e)}`));
   await eagerSummaries(newlyOpened, log);
 
-  log(`done: ${sync.inserted + cnd.inserted} new calls — ${disp.notificationsSent} email, ${push.pushed} push, ${tg.sent} telegram sent`);
+  log(`done: ${sync.inserted + cnd.inserted + mevir.inserted} new calls — ${disp.notificationsSent} email, ${push.pushed} push, ${tg.sent} telegram sent`);
 }
 
 main()

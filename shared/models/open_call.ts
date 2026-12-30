@@ -69,7 +69,7 @@ const OpenCallSchema = new Schema<IOpenCall>(
     compraId: { type: String, required: true },
     // Falta en un llamado que no viene del feed. Ése trae `source` y `sourceUrl`.
     ocid: { type: String },
-    source: { type: String, enum: ["cnd"] },
+    source: { type: String, enum: ["cnd", "mevir"] },
     sourceUrl: { type: String },
     latestReleaseId: { type: String },
     sourceReleaseIds: { type: [String], default: [] },

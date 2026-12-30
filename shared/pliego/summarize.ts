@@ -9,8 +9,9 @@
  * never from this summary. `plazos` here are informational and labeled as such.
  */
 import { loadRepoEnvKeys } from "../utils/repo-env";
+import { MevirFileModel } from "../models/mevir_reading";
 import { OpenCallModel } from "../models/open_call";
-import type { IOpenCall, IPliegoSummary } from "../types/monitor";
+import type { IOpenCall, IOpenCallDocument, IPliegoSummary } from "../types/monitor";
 import { extractPliegoText, isPdfDocument, isSupportedPliegoDocument, summarizableDocuments } from "../services/pliego-extractor";
 import { extractScannedPdfText } from "../services/pliego-ocr";
 import { pliegoDocsSignature } from "./docs-signature";
@@ -160,6 +161,13 @@ export async function generatePliegoSummaryFromExtracted(
   };
 }
 
+/** El texto de cada archivo que mandó el lector de MEVIR, por dirección. */
+async function mevirTexts(documents: IOpenCallDocument[]): Promise<Map<string, string>> {
+  const urls = new Map(documents.map(({ url }) => [url.split("/").at(-1)!, url]));
+  const files = await MevirFileModel.find({ uuid: { $in: [...urls.keys()] }, text: { $exists: true } }).select("uuid text").lean();
+  return new Map(files.map(file => [urls.get(file.uuid)!, file.text ?? ""]));
+}
+
 /**
  * Generates and caches a summary for one call, or null when not possible
  * (no key, no pliego, no extractable text, or the whole model ladder failed).
@@ -200,13 +208,20 @@ export async function summarizeOpenCall(
     return null;
   }
 
+  // MEVIR no contesta fuera de Uruguay: su texto ya está en la base, o todavía no hay resumen.
+  const received = call.source === "mevir" ? await mevirTexts(documents) : undefined;
+  if (received && !received.get(documents[0]!.url)) {
+    if (generationOptions.throwOnFailure) throw new Error(`The MEVIR reader has not sent the pliego of ${compraId} yet`);
+    return null;
+  }
+
   const extracted: ExtractedPliegoDocument[] = [];
   const ocrApiKey = process.env.FREE_GEMINI_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
   for (const document of documents) {
-    let text = await extractPliegoText(document);
+    let text = received ? received.get(document.url) : await extractPliegoText(document);
     // PDFs published as scans have no text layer. Gemini can read the original
     // PDF directly, avoiding a heavyweight OCR/runtime dependency in Nitro.
-    if (!text && ocrApiKey && document.url && isPdfDocument(document)) {
+    if (!text && !received && ocrApiKey && document.url && isPdfDocument(document)) {
       text = await extractScannedPdfText(document.url, { apiKey: ocrApiKey });
     }
     if (text) extracted.push({ document, text });

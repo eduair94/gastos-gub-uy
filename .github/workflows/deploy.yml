@@ -63,6 +63,7 @@ jobs:
         env:
           CRAWL4AI_API_TOKEN: ${{ secrets.CRAWL4AI_API_TOKEN }}
           GOOGLE_SEARCH_URL: ${{ secrets.GOOGLE_SEARCH_URL }}
+          MEVIR_READER_TOKEN: ${{ secrets.MEVIR_READER_TOKEN }}
         run: node /root/gastos-gub-uy/scripts/sync-crawler-env.mjs
 
       - name: Deploy the live repo

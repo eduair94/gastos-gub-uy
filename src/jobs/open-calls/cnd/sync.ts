@@ -7,15 +7,14 @@
  * TRAMPA. Después del primer `save` nada puede lanzar. El llamado ya no es nuevo en la corrida
  * siguiente, así que una excepción pierde su alerta para siempre.
  */
-import { OpenCallModel } from "../../../../shared/models/open_call";
 import { pliegoDocsSignature } from "../../../../shared/pliego/docs-signature";
 import { summarizableDocuments } from "../../../../shared/services/pliego-extractor";
-import type { OpenCallStatus } from "../../../../shared/types/monitor";
 import { sourceClock } from "../../../../shared/utils/deadline";
 import { createSiteReader } from "../../lib/comprasestatales-reader";
 import type { SiteReader } from "../../lib/comprasestatales-reader";
-import type { OpenCallProjection } from "../project";
 import { isAlertBacklog } from "../backlog";
+import { LIVE_STATUSES, sourceStore } from "../source-store";
+import type { SourceStore, StoredCall } from "../source-store";
 import { CND_LISTS, CND_ORIGIN, isPersonalHiring, parseCndCall, parseCndList } from "./parse";
 import type { CndListed } from "./parse";
 
@@ -27,23 +26,6 @@ const HOUR_MS = 3_600_000;
 const PAUSE_MS = 400;
 /** Tres fichas seguidas sin leer: el sitio no contesta. La próxima corrida sigue. */
 const MAX_FAILURES_IN_A_ROW = 3;
-const LIVE: OpenCallStatus[] = ["open", "clarification", "amended"];
-
-export interface StoredCall {
-  compraId: string;
-  sourceUrl?: string | undefined;
-  status: OpenCallStatus;
-  tenderPeriod?: { endDate?: Date | undefined } | undefined;
-  lastSyncedAt?: Date | undefined;
-}
-
-/** Lo que la sincronización necesita de la base. Los tests pasan una en memoria. */
-export interface CndStore {
-  stored(): Promise<StoredCall[]>;
-  /** `true` si el llamado es nuevo en la base. */
-  save(call: OpenCallProjection, now: Date): Promise<boolean>;
-  close(compraIds: string[]): Promise<void>;
-}
 
 export interface CndResult {
   listed: number;
@@ -62,33 +44,16 @@ export function biddable(listed: CndListed[], now: Date): CndListed[] {
 
 /** `listedEnd` falta cuando el llamado ya no figura en las listas. */
 export function needsReading(listedEnd: Date | undefined, stored: StoredCall | undefined, now: Date): boolean {
-  if (!stored?.lastSyncedAt || !LIVE.includes(stored.status)) return true;
+  if (!stored?.lastSyncedAt || !LIVE_STATUSES.includes(stored.status)) return true;
   return (listedEnd !== undefined && stored.tenderPeriod?.endDate?.getTime() !== listedEnd.getTime())
     || now.getTime() - stored.lastSyncedAt.getTime() > REREAD_HOURS * HOUR_MS;
 }
-
-export const mongoStore: CndStore = {
-  stored: async () => (await OpenCallModel.find({ source: "cnd" })
-    .select("compraId sourceUrl status tenderPeriod lastSyncedAt").lean()) as unknown as StoredCall[],
-  async save({ compraId, ...rest }, now) {
-    const res = await OpenCallModel.updateOne(
-      { compraId },
-      { $setOnInsert: { firstSeenAt: now }, $set: { ...rest, lastSyncedAt: now } },
-      { upsert: true },
-    );
-    return res.upsertedCount > 0;
-  },
-  // Sin tocar `lastSyncedAt`: cerrar un plazo vencido no es haber leído el sitio, y `check:freshness` lo mira.
-  async close(compraIds) {
-    await OpenCallModel.updateMany({ compraId: { $in: compraIds } }, { $set: { status: "closed" } });
-  },
-};
 
 export interface CndSyncOptions {
   now?: Date;
   log?: (message: string) => void;
   read?: SiteReader;
-  store?: CndStore;
+  store?: SourceStore;
   pauseMs?: number;
 }
 
@@ -96,7 +61,7 @@ export async function syncCndCalls(options: CndSyncOptions = {}): Promise<CndRes
   const now = options.now ?? new Date();
   const log = options.log ?? (() => {});
   const read = options.read ?? createSiteReader({ timeoutMs: 20_000 });
-  const store = options.store ?? mongoStore;
+  const store = options.store ?? sourceStore("cnd");
   const pauseMs = options.pauseMs ?? PAUSE_MS;
   const pause = () => new Promise((resolve) => setTimeout(resolve, pauseMs));
   const result: CndResult = { listed: 0, read: 0, inserted: 0, closed: 0, newlyOpenedCompraIds: [] };
@@ -104,7 +69,7 @@ export async function syncCndCalls(options: CndSyncOptions = {}): Promise<CndRes
   // El plazo vencido se cierra antes de pedir nada: no depende de que el sitio conteste.
   const clock = sourceClock(now);
   const stored = await store.stored();
-  const live = stored.filter((s) => LIVE.includes(s.status));
+  const live = stored.filter((s) => LIVE_STATUSES.includes(s.status));
   const expired = live.filter((s) => s.tenderPeriod?.endDate && s.tenderPeriod.endDate < clock);
   if (expired.length) await store.close(expired.map((s) => s.compraId));
   result.closed += expired.length;
@@ -151,7 +116,7 @@ export async function syncCndCalls(options: CndSyncOptions = {}): Promise<CndRes
       await pause();
       if (notFound) {
         failuresInARow = 0;
-        if (!known || !LIVE.includes(known.status)) continue;
+        if (!known || !LIVE_STATUSES.includes(known.status)) continue;
         await store.close([known.compraId]);
         result.closed++;
         continue;
@@ -170,7 +135,7 @@ export async function syncCndCalls(options: CndSyncOptions = {}): Promise<CndRes
       saved.add(call.compraId);
       if (!isNew) continue;
       result.inserted++;
-      if (LIVE.includes(call.status) && !isAlertBacklog(call, now)) result.newlyOpenedCompraIds.push(call.compraId);
+      if (LIVE_STATUSES.includes(call.status) && !isAlertBacklog(call, now)) result.newlyOpenedCompraIds.push(call.compraId);
     } catch (error) {
       log(`cnd: ${url}: ${error instanceof Error ? error.message : String(error)}`);
       if (++failuresInARow < MAX_FAILURES_IN_A_ROW) continue;

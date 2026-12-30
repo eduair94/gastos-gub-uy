@@ -1,0 +1,459 @@
+{
+ "formLlamadoProveedor": {
+  "llamados": [
+   {
+    "id": "1318",
+    "rubro": "CP S0227 - Placas de poliestireno expandido",
+    "estado": "ABIERTO",
+    "localidad": "Central",
+    "direccionEntregaOferta": "Paraguay 1321-AP 101-Mesa de Entrada, Montevideo",
+    "fechaPublicacion": "2026-12-28T00:00:00-03:00",
+    "fechaEntregaPropuesta": "2027-01-29T09:30:00-03:00",
+    "fechaApertura": "2027-01-29T09:30:00-03:00",
+    "adjudicatario": "",
+    "templateId": "2",
+    "archivos": [
+     {
+      "mime": "application/msword",
+      "nombre": "CP S0227 - Anexo 1 - Caratula.doc",
+      "tamanio": "19968",
+      "uuid": "532d569a-b22f-4444-9833-218fae2121f1"
+     },
+     {
+      "mime": "application/msword",
+      "nombre": "CP S0227 - Anexo 2 - Declaración del oferente.doc",
+      "tamanio": "25600",
+      "uuid": "af528fa8-9f86-44f2-8634-78d815128cfc"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "CP S0227 - Anexo 3 - Indentificación del proveedor.pdf",
+      "tamanio": "178110",
+      "uuid": "a5f80bb4-c1d3-4a99-8c9b-d82eff82a0c7"
+     },
+     {
+      "mime": "application/msword",
+      "nombre": "CP S0227 - Anexo 4 - Formulario de Integración Nacional.doc",
+      "tamanio": "17920",
+      "uuid": "7f78a6f5-2a04-4d1e-a5bb-a8fc69ad0b0d"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "CP S0227 - Placas de poliestireno expandido.pdf",
+      "tamanio": "273775",
+      "uuid": "6c410354-0ceb-4132-ac22-0f96b2164ca1"
+     }
+    ],
+    "adjuntarPliegoSubContrato": "false"
+   },
+   {
+    "id": "1317",
+    "rubro": "CP S0127 - Reconstrucción del abastecimiento de agua potable y cerramiento exterior del complejo de Sitracita",
+    "estado": "ABIERTO",
+    "localidad": "Central",
+    "direccionEntregaOferta": "Paraguay 1321-AP 101 - Mesa de Entrada, Montevideo",
+    "fechaPublicacion": "2026-12-28T00:00:00-03:00",
+    "fechaEntregaPropuesta": "2027-01-28T09:30:00-03:00",
+    "fechaApertura": "2027-01-28T09:30:00-03:00",
+    "adjudicatario": "",
+    "templateId": "2",
+    "archivos": [
+     {
+      "mime": "application/msword",
+      "nombre": "CP S0127 - Anexo 1 - Caratula.doc",
+      "tamanio": "19968",
+      "uuid": "7ab1be4f-8ce8-4287-96df-c6d68bc475d3"
+     },
+     {
+      "mime": "application/msword",
+      "nombre": "CP S0127 - Anexo 2 - Declaración del oferente.doc",
+      "tamanio": "25600",
+      "uuid": "67d25d92-4545-4399-afb0-d4a0e64dd1ee"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "CP S0127 - Anexo 3 - Indentificación del proveedor.pdf",
+      "tamanio": "178110",
+      "uuid": "0f390372-2cca-4944-9fd4-d9e098756d69"
+     },
+     {
+      "mime": "application/msword",
+      "nombre": "CP S0127 - Anexo 4 - Formulario de Integración Nacional.doc",
+      "tamanio": "17920",
+      "uuid": "f4ab8f6a-be2b-4708-83cc-b0c387d7c5ea"
+     },
+     {
+      "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "nombre": "CP S0127 - Planilla cotizacion EMMEDUE Salto.xlsx",
+      "tamanio": "10178",
+      "uuid": "1a35e9ae-2e7a-4318-ad20-3b02aba3d848"
+     },
+     {
+      "mime": "application/x-zip-compressed",
+      "nombre": "CP S0127 - Recaudos AP.zip",
+      "tamanio": "4113542",
+      "uuid": "3b015bf1-e930-49f2-b3ed-5b2f1de01ef5"
+     },
+     {
+      "mime": "application/x-zip-compressed",
+      "nombre": "CP S0127 - Recaudos DNB.zip",
+      "tamanio": "7986794",
+      "uuid": "5705170c-7cd6-4863-97a4-ea5cfd9836f3"
+     },
+     {
+      "mime": "application/x-zip-compressed",
+      "nombre": "CP S0127 - Recaudos Pluviales.zip",
+      "tamanio": "443778",
+      "uuid": "bd3e34b9-63dd-430c-a21e-3adc806b3807"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "CP S0127 - Reconstrucción del abastecimiento de agua potable y cerramiento exterior del complejo de Sitracita.pdf",
+      "tamanio": "651398",
+      "uuid": "a30df32e-8671-4867-925a-da1be7de3970"
+     },
+     {
+      "mime": "application/x-zip-compressed",
+      "nombre": "Recuados Fachada 1a.zip",
+      "tamanio": "6499460",
+      "uuid": "445a3e4f-20b6-426a-92f5-08d7efcc3ce8"
+     },
+     {
+      "mime": "application/x-zip-compressed",
+      "nombre": "Recuados Fachada 1b.zip",
+      "tamanio": "5467452",
+      "uuid": "c8a91d9e-06a4-4ba5-8d0f-b4cf83129e40"
+     },
+     {
+      "mime": "application/x-zip-compressed",
+      "nombre": "Recuados Fachada 2.zip",
+      "tamanio": "2997635",
+      "uuid": "3a30a74b-d9c8-46fe-a88f-ae9b42dd1408"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "Sitracita Salto - Aclaracion 1.pdf",
+      "tamanio": "99191",
+      "uuid": "2f2b644f-96dc-4202-8729-5ab8cbc4fd32"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "Sitracita Salto - DNB N1 Detección.pdf",
+      "tamanio": "561185",
+      "uuid": "f15a747b-da0d-4423-8afa-0636d81b28c7"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "Sitracita Salto - DNB N2 Detección.pdf",
+      "tamanio": "561185",
+      "uuid": "6ea7c030-5302-4048-bee6-c712da7e81b5"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "Sitracita Salto - DNB PB Detección.pdf",
+      "tamanio": "1417831",
+      "uuid": "c590494c-12c9-4ce4-b6f5-129edf98e3ba"
+     }
+    ],
+    "adjuntarPliegoSubContrato": "true"
+   },
+   {
+    "id": "1315",
+    "rubro": "CP O0427 Hormigón Premezcado",
+    "estado": "ABIERTO",
+    "localidad": "Mendoza Grande PU-AR y Mendoza Chico PU",
+    "direccionEntregaOferta": "Paraguay 1321 AP 101-Mesa de Entrada",
+    "fechaPublicacion": "2026-12-10T00:00:00-03:00",
+    "fechaEntregaPropuesta": "2027-01-25T09:30:00-03:00",
+    "fechaApertura": "2027-01-25T09:30:00-03:00",
+    "adjudicatario": "",
+    "templateId": "2",
+    "archivos": [
+     {
+      "mime": "application/pdf",
+      "nombre": "Anexo I y II.pdf",
+      "tamanio": "85030",
+      "uuid": "8e451340-1191-4e01-bd46-b39246743f46"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "CP  - Anexo III - Indentificación del Oferente Proveedor revisada.pdf",
+      "tamanio": "178110",
+      "uuid": "e2c253d3-8fe2-4253-8f2a-b67265fbdff3"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "CP O0427 - Hormigón Premezclado-Mendoza Grande PU-AR y Mendoza Chico PU.pdf",
+      "tamanio": "258230",
+      "uuid": "e50aa442-2d17-489e-9a81-46a2436fd6e0"
+     }
+    ],
+    "adjuntarPliegoSubContrato": "false"
+   },
+   {
+    "id": "1309",
+    "rubro": "CP O5426 Áridos ",
+    "estado": "ABIERTO",
+    "localidad": "Mendoza Grande PU-AR y Mendoza Chico PU- Florida",
+    "direccionEntregaOferta": "Paraguay 1321-AP101- Mesa de Entrada",
+    "fechaPublicacion": "2026-12-09T00:00:00-03:00",
+    "fechaEntregaPropuesta": "2026-12-28T09:30:00-03:00",
+    "fechaApertura": "2026-12-28T09:30:00-03:00",
+    "adjudicatario": "",
+    "templateId": "2",
+    "archivos": [
+     {
+      "mime": "application/pdf",
+      "nombre": "CP O5426 - Áridos - Mendoza Grande PU-AR y Mendoza Chico PU.pdf",
+      "tamanio": "352335",
+      "uuid": "3a56e8f3-3e9c-4c01-8bab-2eaa3780635e"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "Anexo I, II y IV Áridos y Ladrillos.pdf",
+      "tamanio": "87826",
+      "uuid": "d3af5a76-29cb-4d68-8a57-1cbadfea3ac4"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "CP  - Anexo III - Indentificación del Oferente Proveedor revisada.pdf",
+      "tamanio": "178110",
+      "uuid": "39297ca5-678c-40b2-a8d9-822bba0dba70"
+     }
+    ],
+    "adjuntarPliegoSubContrato": "false"
+   },
+   {
+    "id": "1307",
+    "rubro": "CP S6326 - Reparación vviendas EMMEDUE Salto - Sitracita\nSE AGREGARON ARCHIVOS: Aclaración 1 / DNB 1 Detección / DNB 2 Detección y DNB PB Detección",
+    "estado": "ADJUDICADO",
+    "localidad": "Central",
+    "direccionEntregaOferta": "Parguay 1321 apto 101 - Mesa de Entrada - Montevideo",
+    "fechaPublicacion": "2026-12-04T00:00:00-03:00",
+    "fechaEntregaPropuesta": "2026-12-21T09:30:00-03:00",
+    "fechaApertura": "2026-12-21T09:30:00-03:00",
+    "fechaAdjudicacion": "2026-12-28T00:00:00-03:00",
+    "adjudicatario": "Se deja sin efecto",
+    "templateId": "2",
+    "archivos": [
+     {
+      "mime": "application/pdf",
+      "nombre": "CP S6326 - Reconstrucción del abastecimiento de agua potable y cerramiento exterior del complejo de Sitracita.pdf",
+      "tamanio": "870309",
+      "uuid": "6d7cd155-fa25-4a9b-838e-3f9f6b31023a"
+     },
+     {
+      "mime": "application/x-zip-compressed",
+      "nombre": "CP S6326 - Recaudos Pluviales.zip",
+      "tamanio": "443778",
+      "uuid": "a5cace7f-2a36-44fe-bf2a-4a77e05bf4a1"
+     },
+     {
+      "mime": "application/x-zip-compressed",
+      "nombre": "CP S6326 - Recaudos DNB.zip",
+      "tamanio": "7986794",
+      "uuid": "f782667c-998f-47ec-949e-4800a0d2da78"
+     },
+     {
+      "mime": "application/x-zip-compressed",
+      "nombre": "CP S6326 - Recaudos AP.zip",
+      "tamanio": "4113542",
+      "uuid": "d2fe44c6-fcb4-47a7-8aa2-190ca83d5ece"
+     },
+     {
+      "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "nombre": "CP S6326 - Planilla cotizacion EMMEDUE Salto.xlsx",
+      "tamanio": "10178",
+      "uuid": "e5eff3d5-e6fa-4667-adfa-0e5f68f59ab9"
+     },
+     {
+      "mime": "application/msword",
+      "nombre": "CP S6326 - Anexo 1 - Caratula.doc",
+      "tamanio": "19968",
+      "uuid": "a9dc2ac5-fa11-4cfe-91ed-fa9e41626299"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "CP S6326 - Anexo 3 - Indentificación del proveedor.pdf",
+      "tamanio": "178110",
+      "uuid": "6216d4cd-4aee-4286-a8b5-9a9b5cd78cf7"
+     },
+     {
+      "mime": "application/msword",
+      "nombre": "CP S6326 - Anexo 2 - Declaración del oferente.doc",
+      "tamanio": "25600",
+      "uuid": "bb3bf4cb-cbed-4db2-9fbc-3e4fbeeba90f"
+     },
+     {
+      "mime": "application/msword",
+      "nombre": "CP S6326 - Anexo 4 - Formulario de Integración Nacional.doc",
+      "tamanio": "17920",
+      "uuid": "5ad005e2-d315-437e-9fe9-2a3b53bf0672"
+     },
+     {
+      "mime": "application/x-zip-compressed",
+      "nombre": "Recuados Fachada 2.zip",
+      "tamanio": "2997635",
+      "uuid": "0d40e2e8-176b-48b8-96cd-7ab0fa53cc04"
+     },
+     {
+      "mime": "application/x-zip-compressed",
+      "nombre": "Recuados Fachada 1a.zip",
+      "tamanio": "6499460",
+      "uuid": "5c02b949-de39-4770-88fc-dc4d8a4ca45f"
+     },
+     {
+      "mime": "application/x-zip-compressed",
+      "nombre": "Recuados Fachada 1b.zip",
+      "tamanio": "5467452",
+      "uuid": "d833b85f-6b4b-4e92-841c-b626c516f037"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "Sitracita Salto - Aclaracion 1.pdf",
+      "tamanio": "99191",
+      "uuid": "698be66d-7ddd-4f05-a630-2cf0fbce931b"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "Sitracita Salto - DNB N1 Detección.pdf",
+      "tamanio": "561185",
+      "uuid": "88c0fa1b-1ad5-4012-9083-f5dd127250d0"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "Sitracita Salto - DNB N2 Detección.pdf",
+      "tamanio": "561185",
+      "uuid": "ba1e430e-2705-4a9a-b16c-70df7b7d62ab"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "Sitracita Salto - DNB PB Detección.pdf",
+      "tamanio": "1417831",
+      "uuid": "95aae7eb-0331-48e6-904a-75a09a2631a4"
+     }
+    ],
+    "adjuntarPliegoSubContrato": "true"
+   },
+   {
+    "id": "1302",
+    "rubro": "CP S6026 - Material sanitario \"ATENCIÓN: CAMBIO FECHA APERTURA Y PLAZO DE ENTREGA\"",
+    "estado": "CERRADO",
+    "localidad": "Central",
+    "direccionEntregaOferta": "Paraguay 1321, Mesa de Entrada, Montevideo",
+    "fechaPublicacion": "2026-12-01T00:00:00-03:00",
+    "fechaEntregaPropuesta": "2026-12-10T09:30:00-03:00",
+    "fechaApertura": "2026-12-10T09:30:00-03:00",
+    "adjudicatario": "",
+    "templateId": "2",
+    "archivos": [
+     {
+      "mime": "application/msword",
+      "nombre": "CP S6026 - Anexo 1 - Caratula.doc",
+      "tamanio": "19968",
+      "uuid": "9b7e1586-d25e-477b-9d34-edc5d06c2cd0"
+     },
+     {
+      "mime": "application/msword",
+      "nombre": "CP S6026 - Anexo 2 - Declaración del oferente.doc",
+      "tamanio": "25600",
+      "uuid": "c5ae60c1-60e8-4073-8369-54676e2fe545"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "CP S6026 - Anexo 3 - Indentificación del proveedor.pdf",
+      "tamanio": "178110",
+      "uuid": "80d5b063-fd80-456c-ae34-c7bed1bfb19b"
+     },
+     {
+      "mime": "application/msword",
+      "nombre": "CP S6026 - Anexo 4 - Formulario de Integración Nacional.doc",
+      "tamanio": "17920",
+      "uuid": "843dec23-dc85-42cd-8baf-b55d50630316"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "CP S6026 - Material sanitario.pdf",
+      "tamanio": "251491",
+      "uuid": "2ff3c0c7-239f-4ccb-8774-80cd2405e449"
+     }
+    ],
+    "adjuntarPliegoSubContrato": "false"
+   },
+   {
+    "id": "1293",
+    "rubro": "CP O4526 Servicio de Sereno  Sin Porte de Arma",
+    "estado": "ADJUDICADO",
+    "localidad": "Mendoza Grande NIII-Florida",
+    "direccionEntregaOferta": "Paraguay 1321 ap.101- Mesa de Entrada",
+    "fechaPublicacion": "2026-11-13T00:00:00-03:00",
+    "fechaEntregaPropuesta": "2026-11-26T09:30:00-03:00",
+    "fechaApertura": "2026-11-26T09:30:00-03:00",
+    "fechaAdjudicacion": "2026-12-17T00:00:00-03:00",
+    "adjudicatario": "Protectus Seguridad S.A.S. por un total de $220.416 más IVA",
+    "templateId": "2",
+    "archivos": [
+     {
+      "mime": "application/pdf",
+      "nombre": "Anexo I y II.pdf",
+      "tamanio": "85030",
+      "uuid": "02ad8f92-09bb-40fa-8811-c967fc18744d"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "CP  - Anexo III - Indentificación del Oferente Proveedor revisada.pdf",
+      "tamanio": "178110",
+      "uuid": "2a91fbda-1695-4948-a40a-fa2ed8731aeb"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "CP O4526 Servicio de Seguridad-Mendoza Grande NIII.pdf",
+      "tamanio": "266489",
+      "uuid": "bad7ede5-09e7-46de-ba92-cd5930638699"
+     }
+    ],
+    "adjuntarPliegoSubContrato": "false"
+   },
+   {
+    "id": "1274",
+    "rubro": "CP S5226 - Servicio de Salud Ocupacional\n\"CAMBIOS EN EL PLIEGO PARTICULAR, FAVOR DESCARGARLO NUEVAMENTE\"",
+    "estado": "CERRADO",
+    "localidad": "Central",
+    "direccionEntregaOferta": "Paraguay 1313, Mesa de Entrada, Montevideo",
+    "fechaPublicacion": "2026-09-16T00:00:00-03:00",
+    "fechaEntregaPropuesta": "2026-10-08T09:30:00-03:00",
+    "fechaApertura": "2026-10-08T09:30:00-03:00",
+    "adjudicatario": "",
+    "templateId": "2",
+    "archivos": [
+     {
+      "mime": "application/pdf",
+      "nombre": "CP S5226 - Servicio de Salud Ocupacional.pdf",
+      "tamanio": "350571",
+      "uuid": "2b75052a-9e9a-49a9-b8f8-3287116ca84f"
+     },
+     {
+      "mime": "application/msword",
+      "nombre": "CP S5226 - Anexo 1 - Caratula.doc",
+      "tamanio": "19968",
+      "uuid": "456f7cfd-5c99-442e-bb17-8d52ea602511"
+     },
+     {
+      "mime": "application/msword",
+      "nombre": "CP S5226 - Anexo 2 - Declaración del oferente.doc",
+      "tamanio": "25600",
+      "uuid": "f91e9b38-dd8c-454b-aa27-92f614954fdd"
+     },
+     {
+      "mime": "application/pdf",
+      "nombre": "CP S5226 - Anexo 3 - Indentificación del proveedor.pdf",
+      "tamanio": "178110",
+      "uuid": "138f4452-9cb5-4811-a971-50adc99dffbd"
+     }
+    ],
+    "adjuntarPliegoSubContrato": "false"
+   }
+  ],
+  "total": "1297"
+ }
+}
