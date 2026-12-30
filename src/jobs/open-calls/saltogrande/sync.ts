@@ -73,14 +73,14 @@ export async function syncSaltoGrandeCalls(options: SgSyncOptions = {}): Promise
         return body ? (await textOf(body)).trim() : "";
       };
       const of = (type: string) => entry.documents.filter((d) => d.documentType === type);
-      let endDate: Date | null = null;
-      for (const notice of of("tenderNotice")) endDate = noticeDeadline(await text(notice.url)) ?? endDate;
-      if (!endDate) throw new Error("ningún aviso dice el plazo");
-      const announced = endDate;
+      let announced: Date | null = null;
+      for (const notice of of("tenderNotice")) announced = noticeDeadline(await text(notice.url)) ?? announced;
+      if (!announced) throw new Error("ningún aviso dice el plazo");
+      let endDate: Date = announced;
       let unclear = false;
       for (const circular of of("clarifications")) {
         const content = await text(circular.url);
-        const after = content ? deadlineAfter(content, endDate) : null;
+        const after: Date | null = content ? deadlineAfter(content, endDate) : null;
         if (!after) {
           unclear = true;
           log(`saltogrande: ${entry.compraId}: «${circular.title}» puede cambiar el plazo y no se entiende a cuándo`);
