@@ -1,8 +1,11 @@
 <script setup lang="ts">
-// The contracting unit's contact. Public data republished from
-// comprasestatales.gub.uy — official purchasing contact, shown verbatim.
+// The contracting unit's contact. Public data republished from the official site
+// that published the call (`site`), shown verbatim.
 interface Contact { name?: string, telephone?: string, faxNumber?: string, email?: string }
-const props = defineProps<{ contact?: Contact | null, organism?: string | null }>()
+const props = withDefaults(
+  defineProps<{ contact?: Contact | null, organism?: string | null, site?: string }>(),
+  { contact: null, organism: null, site: 'comprasestatales.gub.uy' },
+)
 const { t } = useI18n()
 
 const has = computed(() => {
@@ -101,7 +104,7 @@ const telHref = computed(() => {
       </li>
     </ul>
     <p class="cc__note">
-      {{ t('contactPanel.note') }}
+      {{ t('contactPanel.note', { site }) }}
     </p>
   </section>
 </template>

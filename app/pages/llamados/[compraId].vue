@@ -37,6 +37,8 @@ const compraId = computed(() => String(route.params.compraId))
 
 const { data, error } = await useFetch<{ data: OpenCall }>(() => `/api/open-calls/${compraId.value}`)
 const call = computed<OpenCall>(() => data.value?.data ?? ({} as OpenCall))
+// Un llamado con `source` no sale de Compras Estatales: el contacto nombra el sitio que lo publicó.
+const publisherSite = computed(() => call.value.source && call.value.sourceUrl ? new URL(call.value.sourceUrl).host : undefined)
 
 /**
  * WARNING: an unknown compraId must answer 404, not 200.
@@ -243,7 +245,7 @@ function docHref(d: { url?: string }): string {
           v-if="call.buyer?.name"
           class="calldetail__buyer"
         >
-          {{ organismLabel(call.buyer.id, call.buyer.name) }}<template v-if="call.source && call.procuringEntity?.name"> · {{ call.procuringEntity.name }}</template>
+          {{ organismLabel(call.buyer.id, call.buyer.name) }}{{ call.source && call.procuringEntity?.name ? ` · ${call.procuringEntity.name}` : '' }}
         </p>
         <div class="calldetail__facts">
           <span
@@ -364,6 +366,7 @@ function docHref(d: { url?: string }): string {
           <CallContact
             :contact="(call as any).contact"
             :organism="call.buyer?.name"
+            :site="publisherSite"
           />
           <section
             v-if="call.documents?.length"

@@ -3143,7 +3143,7 @@
   },
   "contactPanel": {
     "title": "Contacto de la unidad compradora",
-    "note": "Dato de contacto oficial publicado por el organismo en comprasestatales.gub.uy.",
+    "note": "Dato de contacto oficial publicado por el organismo en {site}.",
     "copyEmail": "Copiar correo",
     "copyPhone": "Copiar teléfono",
     "copied": "Copiado",
@@ -3500,7 +3500,7 @@
       "freeQ": "¿Hay alertas de licitaciones gratis en Uruguay?",
       "freeA": "Sí. {names} tienen un plan sin costo con límites. Este sitio también manda alertas gratis de los llamados abiertos.",
       "coverageQ": "¿Qué servicio trae los llamados que no están en Compras Estatales?",
-      "coverageA": "{names} declaran organismos que publican fuera de Compras Estatales. La CND, por ejemplo, publica en su propio sitio. Las intendencias sí publican en Compras Estatales.",
+      "coverageA": "{names} declaran organismos que publican fuera de Compras Estatales. La CND, por ejemplo, publica en su propio sitio, y sus llamados también están en este. Las intendencias sí publican en Compras Estatales.",
       "aiQ": "¿Qué servicios leen el pliego con inteligencia artificial?",
       "aiA": "{names}. La respuesta de una IA no reemplaza al pliego: revisá cada requisito en el documento oficial.",
       "needQ": "¿Hace falta pagar para presentarse a una licitación?",
