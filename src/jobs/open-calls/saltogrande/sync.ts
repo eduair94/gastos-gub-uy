@@ -1,8 +1,8 @@
 /**
  * Trae a `open_calls` las licitaciones que Salto Grande publica en su propio sitio.
  *
- * Corre dentro de `sync-open-calls`, una vez por hora. Cada corrida lee la página. Lee los avisos y las
- * circulares de un llamado sólo si es nuevo, si cambió su lista de documentos o cada `REREAD_HOURS` horas.
+ * Corre dentro de `sync-open-calls`, una vez por hora. Cada corrida lee la página. Lee el aviso
+ * de un llamado sólo si es nuevo, si cambió su lista de documentos o cada `REREAD_HOURS` horas.
  *
  * TRAMPA. Después del primer `save` nada puede lanzar: ver la misma trampa en ../cnd/sync.ts.
  */
@@ -14,7 +14,7 @@ import type { SiteReader } from "../../lib/comprasestatales-reader";
 import { officialDocumentText } from "../../lib/official-document";
 import { LIVE_STATUSES, sourceStore } from "../source-store";
 import type { SourceStore, StoredCall } from "../source-store";
-import { deadlineAfter, mentionsCall, noticeDeadline, parseSgList, SG_LIST, sgCall } from "./parse";
+import { mentionsCall, noticeDeadline, parseSgList, SG_LIST, sgCall } from "./parse";
 import type { SgListed } from "./parse";
 
 const REREAD_HOURS = 6;
@@ -66,31 +66,16 @@ export async function syncSaltoGrandeCalls(options: SgSyncOptions = {}): Promise
   for (const entry of listed) {
     if (!needsReading(entry, byId.get(entry.compraId), now)) continue;
     try {
-      // `""` si el archivo no existe o no tiene texto. Un corte lanza: la próxima corrida vuelve a pedirlo.
       const text = async (url: string): Promise<string> => {
-        const { body, notFound } = await read(url);
-        if (!body && !notFound) throw new Error(`no se pudo leer ${url}`);
-        return body ? (await textOf(body)).trim() : "";
+        const { body } = await read(url);
+        if (!body) throw new Error(`no se pudo leer ${url}`);
+        return textOf(body);
       };
       const of = (type: string) => entry.documents.filter((d) => d.documentType === type);
       let announced: Date | null = null;
       for (const notice of of("tenderNotice")) announced = noticeDeadline(await text(notice.url)) ?? announced;
       if (!announced) throw new Error("ningún aviso dice el plazo");
-      let endDate: Date = announced;
-      let unclear = false;
-      for (const circular of of("clarifications")) {
-        const content = await text(circular.url);
-        const after: Date | null = content ? deadlineAfter(content, endDate) : null;
-        if (!after) {
-          unclear = true;
-          log(`saltogrande: ${entry.compraId}: «${circular.title}» puede cambiar el plazo y no se entiende a cuándo`);
-        } else if (after !== endDate) {
-          endDate = after;
-          unclear = false;
-        }
-      }
-
-      const call = sgCall(entry, unclear ? undefined : endDate, unclear || endDate !== announced, now);
+      const call = sgCall(entry, announced, now);
       // Un llamado que ya venció y no está en la base no le sirve a nadie.
       if (!LIVE_STATUSES.includes(call.status) && !byId.has(call.compraId)) continue;
       call.pliegoDocsSignature = pliegoDocsSignature(summarizableDocuments(call));

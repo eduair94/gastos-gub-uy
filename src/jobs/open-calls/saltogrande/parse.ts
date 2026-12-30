@@ -58,11 +58,15 @@ export function parseSgList(html: string): SgListed[] {
       if (!URL.canParse(href, SG_ORIGIN)) continue;
       const url = new URL(href, SG_ORIGIN);
       if (url.origin !== SG_ORIGIN || !/\.pdf$/i.test(url.pathname)) continue;
+      const title = clean($(el).text()) || section;
+      const kind = normalizeText(section);
+      const amends = /circular|enmienda|aclara|prorr?og|posterg|modifica/.test(normalizeText(`${section} ${title} ${href}`));
       documents.push({
-        title: clean($(el).text()) || section,
+        title,
         url: url.toString(),
         format: "application/pdf",
-        documentType: /circular/i.test(section) ? "clarifications" : /aviso/i.test(section) ? "tenderNotice" : "biddingDocuments",
+        // Una sección que no se conoce cuenta como circular: puede cambiar el plazo.
+        documentType: !amends && /^avisos?$/.test(kind) ? "tenderNotice" : !amends && /^(?:pliego|especificacion)/.test(kind) ? "biddingDocuments" : "clarifications",
       });
     }
     const method = m[1]!.toLowerCase().replace(/(^|\s)(\p{L})/gu, (x) => x.toUpperCase());
@@ -100,66 +104,18 @@ export function noticeDeadline(notice: string): Date | null {
   return short ? at(short[3]!, short[4]!, short[5]!, short[1]!, short[2]!) : null;
 }
 
-const CHANGE = /posterg|prorr?og|exten[ds]|extiend|ampli|traslad|modific|reprogram|aplaz|diferi|adelant|cambi|nuev[ao] (?:fecha|plazo|horario)/;
-const RECEPTION = /(?:apertura|presentacion|recepcion|entrega|recib\w+)[^.]{0,40}(?:ofert|propuest|sobre|licitacion|llamado)|(?:ofert|propuest)\w* [^.]{0,40}recib/;
-const DEADLINE_WORD = /plazo|apertura|fecha limite/;
-const OTHER_DATE = /visita|consulta|reunion/;
-
-/** Los días que nombra una frase, a la hora del plazo vigente. */
-function daysIn(sentence: string, deadline: Date): Date[] {
-  const hour = String(deadline.getUTCHours());
-  const minute = String(deadline.getUTCMinutes());
-  return [
-    ...[...sentence.matchAll(new RegExp(LONG_DATE, "g"))],
-    ...[...sentence.matchAll(/(\d{1,2})[/-](\d{1,2})[/-](\d{4})/g)],
-  ].flatMap((m) => at(m[1]!, m[2]!, m[3]!, hour, minute) ?? []);
-}
-
-/** La hora más temprana que nombra una frase. Con dos horas, la recepción es antes que la apertura. */
-function hourIn(sentence: string): [string, string] | null {
-  const hours = [...sentence.matchAll(new RegExp(String.raw`\b${HOUR}\b(?: ?(p)\.? ?m\b)?`, "g"))]
-    .map((m) => [Number(m[1]) + (m[3] && Number(m[1]) < 12 ? 12 : 0), Number(m[2])] as const)
-    .filter(([h, min]) => h < 24 && min < 60)
-    .sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-  return hours[0] ? [String(hours[0][0]), String(hours[0][1])] : null;
-}
-
 /**
- * El plazo después de una circular: el mismo objeto, uno nuevo, o `null` si la circular lo puede haber
- * cambiado y no se entiende a cuándo.
+ * Un llamado con circulares, o con más de un aviso, queda sin plazo. La ficha da la fecha del aviso y manda a leerlas.
  *
- * El 16-12-2026 la circular 1 de SG 790 lo corrió seis semanas y el aviso siguió con la fecha vieja.
- * Ante la duda contesta `null`: una fecha que falta manda a leer la circular, una fecha vieja hace perder
- * el llamado. Por eso toma una fecha sólo de una frase que habla del cambio y nombra un único día posterior.
+ * Una circular corre el plazo y el aviso queda con la fecha vieja: pasó el 16-12-2026 con SG 790, seis
+ * semanas. TRAMPA: no saques la fecha nueva del texto de la circular. Se probó con patrones y toda
+ * redacción no prevista publicaba un plazo falso.
  */
-export function deadlineAfter(circular: string, deadline: Date): Date | null {
-  const sentences = normalizeText(circular).split(/[.;] /);
-  let result = deadline;
-  for (const sentence of sentences) {
-    const changes = CHANGE.test(sentence);
-    const reception = RECEPTION.test(sentence);
-    const later = new Map(daysIn(sentence, deadline).filter((d) => d > deadline).map((d) => [d.getTime(), d]));
-    if (OTHER_DATE.test(sentence)) {
-      if (changes && reception) return null;
-      continue;
-    }
-    if (!changes) {
-      if (reception && later.size) return null;
-      continue;
-    }
-    if (!reception && !DEADLINE_WORD.test(sentence)) continue;
-    const [day] = later.values();
-    if (!day || later.size > 1 || (result !== deadline && result.getTime() !== day.getTime())) return null;
-    result = day;
-    const hour = hourIn(sentence) ?? hourIn(sentences.find((s) => /ofertas seran recibidas/.test(s)) ?? "");
-    if (hour) result = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), Number(hour[0]), Number(hour[1])));
-  }
-  return result;
-}
-
-/** Sin `endDate`, una circular cambió el plazo y no se entiende a cuándo: la ficha lo dice y no da fecha. */
-export function sgCall(listed: SgListed, endDate: Date | undefined, postponed: boolean, now: Date): OpenCallProjection {
-  const circulars = listed.documents.filter((d) => d.documentType === "clarifications").length;
+export function sgCall(listed: SgListed, noticeDate: Date, now: Date): OpenCallProjection {
+  const count = (type: string) => listed.documents.filter((d) => d.documentType === type).length;
+  const amended = count("clarifications") > 0 || count("tenderNotice") > 1;
+  const endDate = amended ? undefined : noticeDate;
+  const [day, hour] = [noticeDate.toISOString().slice(0, 10).split("-").reverse().join("/"), noticeDate.toISOString().slice(11, 16)];
   const title = `${listed.reference} - ${listed.object}`;
   return {
     compraId: listed.compraId,
@@ -168,15 +124,15 @@ export function sgCall(listed: SgListed, endDate: Date | undefined, postponed: b
     latestReleaseId: listed.compraId,
     sourceReleaseIds: [],
     title,
-    description: `Organismo binacional de Uruguay y Argentina. Compra con sus propias normas. ${endDate
-      ? "El plazo sale de su aviso y de sus circulares."
-      : "Una circular puede haber cambiado el plazo y este sitio no pudo leer la fecha. Leé la circular antes de ofertar."}`,
+    description: `Organismo binacional de Uruguay y Argentina. Compra con sus propias normas. ${amended
+      ? `El aviso puso el plazo el ${day} a las ${hour}. Después salieron circulares u otros avisos y pueden haberlo cambiado: leelos antes de ofertar.`
+      : "El plazo sale de su aviso."}`,
     buyer: SG_BUYER,
     procuringEntity: {},
     contact: { email: "adquisiciones@saltogrande.org" },
     procurementMethodDetails: listed.reference.replace(/ SG \d+$/, ""),
     status: deriveStatus({
-      latestTenderKind: postponed ? "ajuste_llamado" : circulars ? "aclar_llamado" : "llamado",
+      latestTenderKind: amended ? "aclar_llamado" : "llamado",
       endDate,
       hasAward: false,
     }, now),
