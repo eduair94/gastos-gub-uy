@@ -3527,7 +3527,7 @@
   },
   "llamados": {
     "title": "Llamados abiertos",
-    "lead": "Licitaciones y compras del Estado con el plazo de recepción todavía abierto.",
+    "lead": "Licitaciones y compras del Estado con el plazo de recepción todavía abierto. Incluye los llamados que la CND publica en su propio sitio.",
     "searchPlaceholder": "Buscar por objeto o ítem…",
     "filterCategory": "Rubro",
     "filterBuyer": "Organismo",

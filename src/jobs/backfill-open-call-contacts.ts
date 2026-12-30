@@ -15,11 +15,12 @@ async function run(): Promise<void> {
     process.env.MONGO_SOCKET_TIMEOUT_MS = String(5 * 60 * 1000)
   }
   await connectToDatabase()
-  const calls = await OpenCallModel.find({}, { compraId: 1, ocid: 1 }).lean()
+  const calls = await OpenCallModel.find({ source: { $exists: false } }, { compraId: 1, ocid: 1 }).lean()
   console.log(`[backfill-contacts] ${calls.length} open_calls`)
   let set = 0
   let cleared = 0
   for (const c of calls) {
+    if (!c.ocid) continue
     const rels = await ReleaseModel.find({ ocid: c.ocid }, { parties: 1 }).lean()
     const contact = pickPartyContact(rels.flatMap((r: any) => r.parties ?? []))
     if (contact) {

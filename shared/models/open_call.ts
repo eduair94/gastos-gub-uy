@@ -8,8 +8,8 @@ import { IOpenCall } from "../types/monitor";
 // src/jobs/sync-open-calls.ts — a small, hot, purpose-indexed surface for the
 // matching + browse + calendar workloads, decoupled from the 2.17M `releases`.
 //
-// NEVER derive the government source link from `id`; use ocid via
-// server/utils/query.sourceUrl(ocid) — ids diverge on aclaración/ajuste records.
+// NEVER derive the government source link from `id`; use callSourceUrl(call) from
+// shared/utils/ocid.ts — ids diverge on aclaración/ajuste records.
 
 const ItemSchema = new Schema(
   {
@@ -67,7 +67,10 @@ const PliegoSummarySchema = new Schema(
 const OpenCallSchema = new Schema<IOpenCall>(
   {
     compraId: { type: String, required: true },
-    ocid: { type: String, required: true },
+    // Falta en un llamado que no viene del feed. Ése trae `source` y `sourceUrl`.
+    ocid: { type: String },
+    source: { type: String, enum: ["cnd"] },
+    sourceUrl: { type: String },
     latestReleaseId: { type: String },
     sourceReleaseIds: { type: [String], default: [] },
 

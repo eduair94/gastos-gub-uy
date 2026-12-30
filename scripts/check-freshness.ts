@@ -13,8 +13,10 @@ import { connectToDatabase, disconnectFromDatabase, mongoose } from "../shared/c
 const DAY = 24 * 60 * 60 * 1000;
 
 /** El campo que dice cuándo se escribió, y cuántos días puede tener. Cada tope es su cron más un margen. */
-const LIMITS: Array<{ name: string; field: string; days: number }> = [
+const LIMITS: Array<{ name: string; field: string; days: number; only?: Record<string, unknown> }> = [
   { name: "open_calls", field: "lastSyncedAt", days: 1 },
+  // La CND es otro sitio. Sin su propia fila, el feed al día tapa que dejó de leerse.
+  { name: "open_calls", field: "lastSyncedAt", days: 1, only: { source: "cnd" } },
   { name: "dashboard_metrics", field: "calculatedAt", days: 1 },
   { name: "filter_data", field: "lastUpdated", days: 1 },
   { name: "anomalies", field: "detectedAt", days: 2 },
@@ -33,9 +35,10 @@ const LIMITS: Array<{ name: string; field: string; days: number }> = [
 async function main(): Promise<void> {
   await connectToDatabase();
   const stale: string[] = [];
-  for (const { name, field, days } of LIMITS) {
-    const [newest] = await mongoose.connection.db!.collection(name)
-      .find({ [field]: { $type: "date" } }, { projection: { [field]: 1 } }).sort({ [field]: -1 }).limit(1).toArray();
+  for (const { name: collection, field, days, only } of LIMITS) {
+    const name = only ? `${collection} ${JSON.stringify(only)}` : collection;
+    const [newest] = await mongoose.connection.db!.collection(collection)
+      .find({ ...only, [field]: { $type: "date" } }, { projection: { [field]: 1 } }).sort({ [field]: -1 }).limit(1).toArray();
     const at = newest?.[field] as Date | undefined;
     const age = at ? (Date.now() - at.getTime()) / DAY : Infinity;
     const ok = age <= days;

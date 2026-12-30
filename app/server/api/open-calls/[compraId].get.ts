@@ -3,11 +3,11 @@ import { connectToDatabase } from '../../utils/database'
 import { OpenCallModel } from '../../../../shared/models/open_call'
 import { SavedCallModel } from '../../../../shared/models/saved_call'
 import { callSubject } from '../../../../shared/utils/call-subject'
-import { sourceUrl } from '../../utils/query'
+import { callSourceUrl } from '../../../../shared/utils/ocid'
 import { getUser } from '../../utils/auth'
 
-// Public detail for one open call. Adds the official source link (derived from
-// ocid, never id) and, for a signed-in user, whether they saved it.
+// Public detail for one open call. Adds the official source link (from
+// ocid or the stored `sourceUrl`, never id) and, for a signed-in user, whether they saved it.
 export default defineEventHandler(async (event) => {
   const compraId = getRouterParam(event, 'compraId')
   if (!compraId) {
@@ -22,5 +22,5 @@ export default defineEventHandler(async (event) => {
   const user = getUser(event)
   const savedByMe = user ? Boolean(await SavedCallModel.exists({ userId: user.uid, compraId })) : false
 
-  return { success: true, data: { ...call, subject: callSubject(call), sourceUrl: sourceUrl(call.ocid), savedByMe } }
+  return { success: true, data: { ...call, subject: callSubject(call), sourceUrl: callSourceUrl(call), savedByMe } }
 })

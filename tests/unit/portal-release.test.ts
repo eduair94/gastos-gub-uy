@@ -12,7 +12,7 @@ import { isIntegratedCompra, losesPurchasesInFeed, portalCoveredFrom } from '../
 import { sourceInstant } from '../../shared/utils/deadline'
 import { itemPageUrls } from '../../shared/utils/item-pages'
 import type { IPortalDay } from '../../shared/models/portal_day'
-import { isIntegratedBacklog } from '../../src/jobs/open-calls/sync'
+import { isAlertBacklog } from '../../src/jobs/open-calls/backlog'
 import { isDayDone, whyDayStaysOpen } from '../../src/jobs/portal/day-rules'
 import { awardsListing, lastDays, parseListing } from '../../src/jobs/portal/listing'
 import { parsePortalAward, parsePortalCall, portalDate, portalPrices, UnreadablePageError } from '../../src/jobs/portal/parse-release'
@@ -136,9 +136,9 @@ assert.equal(isDayDone({ rejected: ['i1'], syncedAt: new Date('2026-12-10T00:00:
 
 // El atraso entra sin alertas. Un llamado que el feed publica tarde sigue avisando.
 const old = new Date('2026-12-01T00:00:00Z')
-assert.equal(isIntegratedBacklog({ compraId: 'i5', publishDate: old }, now), true)
-assert.equal(isIntegratedBacklog({ compraId: 'i5', publishDate: new Date('2026-12-23T00:00:00Z') }, now), false)
-assert.equal(isIntegratedBacklog({ compraId: '1365919', publishDate: old }, now), false)
+assert.equal(isAlertBacklog({ compraId: 'i5', publishDate: old }, now), true)
+assert.equal(isAlertBacklog({ compraId: 'i5', publishDate: new Date('2026-12-23T00:00:00Z') }, now), false)
+assert.equal(isAlertBacklog({ compraId: '1365919', publishDate: old }, now), false)
 
 // Un día vacío no se cierra solo. El portal no publicó nada del 23 al 29-10-2026: eso es un hueco, y
 // los días anteriores se cargan en la misma noche. Un portal que dejó de listar corta la corrida.

@@ -22,6 +22,13 @@ export function sourceUrl(ocid?: string | null): string | null {
   return `https://www.comprasestatales.gub.uy/consultas/detalle/mostrar-llamado/1/id/${encodeURIComponent(compraId)}`;
 }
 
+/**
+ * La página oficial de un llamado. Uno que no viene del feed no tiene `ocid` y guarda la suya (`sourceUrl`).
+ */
+export function callSourceUrl(call: { ocid?: string | null | undefined; sourceUrl?: string | null | undefined }): string | null {
+  return call.sourceUrl ?? sourceUrl(call.ocid);
+}
+
 /** The award-detail page (distinct from the tender/call page). */
 export function awardUrl(ocid?: string | null): string | null {
   const compraId = compraIdFromOcid(ocid);

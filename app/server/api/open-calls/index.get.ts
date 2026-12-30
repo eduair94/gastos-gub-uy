@@ -4,14 +4,15 @@ import { OpenCallModel } from '../../../../shared/models/open_call'
 import { callSubject } from '../../../../shared/utils/call-subject'
 import { deadlineLimit, sourceClock } from '../../../../shared/utils/deadline'
 import { significantWords } from '../../../../shared/utils/text'
-import { escapeRegex, sanitizeSearch, sourceUrl, toArray, toInt } from '../../utils/query'
+import { callSourceUrl } from '../../../../shared/utils/ocid'
+import { escapeRegex, sanitizeSearch, toArray, toInt } from '../../utils/query'
 
 // Public browser of open tender calls. Filters: category (classification id),
 // keyword (q), buyer (id), status, closes-before. Sorted by soonest deadline.
 // By default only still-biddable calls are shown (deadline not yet passed) — see
 // the expired filter below.
 const LIVE_STATUS = ['open', 'clarification', 'amended']
-const LIST_FIELDS = 'compraId ocid title description buyer procuringEntity procurementMethodDetails status publishDate tenderPeriod classificationSet estimatedValue currency firstSeenAt'
+const LIST_FIELDS = 'compraId ocid source sourceUrl title description buyer procuringEntity procurementMethodDetails status publishDate tenderPeriod classificationSet estimatedValue currency firstSeenAt'
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -81,7 +82,7 @@ export default defineEventHandler(async (event) => {
     success: true,
     data: {
       // `subject` es lo que se compra: `title` trae sólo el número de expediente.
-      calls: calls.map(({ description, ...call }) => ({ ...call, subject: callSubject({ title: call.title, description }), sourceUrl: sourceUrl(call.ocid) })),
+      calls: calls.map(({ description, ...call }) => ({ ...call, subject: callSubject({ title: call.title, description }), sourceUrl: callSourceUrl(call) })),
       pagination: {
         page,
         limit,

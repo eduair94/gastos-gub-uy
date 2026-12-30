@@ -3527,7 +3527,7 @@
   },
   "llamados": {
     "title": "Open calls",
-    "lead": "State tenders and purchases whose submission deadline is still open.",
+    "lead": "State tenders and purchases whose submission deadline is still open. Includes the calls that the CND publishes on its own site.",
     "searchPlaceholder": "Search by object or item…",
     "filterCategory": "Category",
     "filterBuyer": "Agency",

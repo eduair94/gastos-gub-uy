@@ -6,7 +6,9 @@ interface CallItem { description?: string, classificationId?: string, classifica
 interface CallDoc { title?: string, url: string, format?: string }
 interface OpenCall {
   compraId: string
-  ocid: string
+  /** Falta en un llamado de otro sitio oficial. Ése trae `source`. */
+  ocid?: string
+  source?: string
   title: string
   description?: string
   buyer?: { id?: string, name?: string }
@@ -191,8 +193,11 @@ async function setReminder(days: number) {
  * Link instead to the official llamado page, which lists the same documents
  * and opens in the browser (`govDocumentUrl`); prefer the API-provided
  * `sourceUrl` when present.
+ *
+ * A call with `source` comes from another official site. Its files open over https.
  */
 function docHref(d: { url?: string }): string {
+  if (call.value.source && d.url) return d.url
   return call.value.sourceUrl ?? govDocumentUrl(d, call.value.ocid)
 }
 </script>
@@ -238,7 +243,7 @@ function docHref(d: { url?: string }): string {
           v-if="call.buyer?.name"
           class="calldetail__buyer"
         >
-          {{ organismLabel(call.buyer.id, call.buyer.name) }}
+          {{ organismLabel(call.buyer.id, call.buyer.name) }}<template v-if="call.source && call.procuringEntity?.name"> · {{ call.procuringEntity.name }}</template>
         </p>
         <div class="calldetail__facts">
           <span

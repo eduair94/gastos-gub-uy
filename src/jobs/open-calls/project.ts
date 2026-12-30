@@ -14,7 +14,7 @@ import { compraIdFromOcid } from "../../../shared/utils/ocid";
 import { sourceClock } from "../../../shared/utils/deadline";
 import { pickPartyContact } from "../../../shared/utils/contact-point";
 import type { IContactPoint } from "../../../shared/types/database";
-import type { IOpenCallDocument, IOpenCallItem, OpenCallStatus } from "../../../shared/types/monitor";
+import type { CallSource, IOpenCallDocument, IOpenCallItem, OpenCallStatus } from "../../../shared/types/monitor";
 
 export type ReleaseKind =
   | "llamado"
@@ -74,7 +74,11 @@ export interface ReleaseLike {
 
 export interface OpenCallProjection {
   compraId: string;
-  ocid: string;
+  /** Falta en un llamado que no viene del feed. */
+  ocid?: string | undefined;
+  /** Ver `IOpenCall.source`. */
+  source?: CallSource | undefined;
+  sourceUrl?: string | undefined;
   latestReleaseId: string;
   sourceReleaseIds: string[];
   title: string;

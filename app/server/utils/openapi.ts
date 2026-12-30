@@ -792,7 +792,7 @@ export const openApiDocument = {
         summary: 'Get an open call',
         parameters: [{ name: 'compraId', in: 'path', required: true, schema: { type: 'string' }, example: '1352393' }],
         responses: {
-          200: { description: 'The open call, enriched with `sourceUrl` (derived from ocid) and `savedByMe`.', content: { 'application/json': { schema: okWrapper({ $ref: '#/components/schemas/OpenCall' }) } } },
+          200: { description: 'The open call, enriched with `sourceUrl` and `savedByMe`.', content: { 'application/json': { schema: okWrapper({ $ref: '#/components/schemas/OpenCall' }) } } },
           404: { $ref: '#/components/responses/NotFound' },
         },
       },
@@ -1683,10 +1683,12 @@ export const openApiDocument = {
       },
       OpenCall: {
         type: 'object',
-        description: 'A live tender ("llamado"), keyed by `compraId`. Projected/merged from OCDS releases.',
+        description: 'A live tender ("llamado"), keyed by `compraId`. Projected/merged from OCDS releases. '
+          + 'A call with `source` comes from another official site: it has no `ocid` and no `classificationSet`.',
         properties: {
           compraId: { type: 'string', example: '1352393' },
-          ocid: { type: 'string', example: 'ocds-yfs5dr-1352393' },
+          ocid: { type: 'string', example: 'ocds-yfs5dr-1352393', description: 'Absent when the call has a `source`.' },
+          source: { type: 'string', enum: ['cnd'], description: 'Set when the call is not in the OCDS feed. `cnd`: published by the Corporación Nacional para el Desarrollo on llamados.cnd.org.uy.' },
           title: { type: 'string', example: 'Licitación Abreviada 28/2026', description: 'Procedure type and file number, as the source publishes it.' },
           subject: { type: 'string', example: 'Adquisición de hasta 5000 kilos de carne equina', description: 'What is being bought, in one line (≤140 chars). Taken from `description`.' },
           description: { type: 'string', description: 'Full text. Only in the single-call response.' },
@@ -1700,7 +1702,7 @@ export const openApiDocument = {
           classificationSet: { type: 'array', items: { type: 'string' }, description: 'Deduped SICE/OCDS classification ids — the category match key.' },
           estimatedValue: { type: 'number' },
           currency: { type: 'string' },
-          sourceUrl: { type: ['string', 'null'], format: 'uri', description: 'Public gov page, derived from ocid.' },
+          sourceUrl: { type: ['string', 'null'], format: 'uri', description: 'Official page of the call.' },
           firstSeenAt: { type: 'string', format: 'date-time', description: 'When this call was first ingested — the "is new?" signal.' },
           savedByMe: { type: 'boolean', description: 'Present when authenticated: whether you bookmarked it.' },
         },

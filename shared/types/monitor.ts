@@ -170,9 +170,16 @@ export interface IPliegoSummaryGeneration {
   receivedChars?: number | undefined
 }
 
+/** De dónde sale un llamado que no está en el feed de Compras Estatales. */
+export type CallSource = 'cnd'
+
 export interface IOpenCall extends Document {
   compraId: string
-  ocid: string
+  /** Falta en un llamado que no viene del feed. */
+  ocid?: string | undefined
+  source?: CallSource | undefined
+  /** La página oficial de un llamado con `source`. Leela con `callSourceUrl()`. */
+  sourceUrl?: string | undefined
   latestReleaseId?: string | undefined
   sourceReleaseIds: string[]
   title: string

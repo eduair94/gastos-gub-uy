@@ -54,6 +54,8 @@ async function main(): Promise<void> {
     ? { compraId: compra }
     : {
         status: { $in: ALERTABLE },
+        // El pliego que se prueba está en Compras Estatales.
+        source: { $exists: false },
         ...docsEmpty,
         ...(reprobe ? {} : { documentsProbedAt: { $exists: false } }),
       };
