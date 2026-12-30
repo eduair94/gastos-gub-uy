@@ -26,9 +26,8 @@ const MAX_ITEMS = 10
 export default defineEventHandler(async (event) => {
   await connectToDatabase()
 
-  const raw = getRouterParam(event, 'id')
-  if (!raw) throw createError({ statusCode: 400, statusMessage: 'Buyer ID is required' })
-  const buyerId = decodeURIComponent(raw)
+  const buyerId = getRouterParam(event, 'id', { decode: true })
+  if (!buyerId) throw createError({ statusCode: 400, statusMessage: 'Buyer ID is required' })
 
   const buyer = await BuyerPatternModel.findOne({ buyerId }, { _id: 0, name: 1 }).lean() as { name?: string } | null
   const name = buyer?.name?.trim()

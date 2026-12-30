@@ -72,7 +72,7 @@ const config = useRuntimeConfig()
 // instance these composables need is out of scope.
 const orgLd = useOrgLd()
 
-const buyerId = computed(() => decodeURIComponent(String(route.params.id ?? '')))
+const buyerId = computed(() => String(route.params.id ?? ''))
 const hasPortalGap = computed(() => losesPurchasesInFeed(buyerId.value))
 
 /**

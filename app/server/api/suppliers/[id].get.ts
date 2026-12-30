@@ -11,16 +11,13 @@ export default defineEventHandler(async (event) => {
   try {
     await connectToDatabase()
 
-    const supplierId = getRouterParam(event, 'id')
-    if (!supplierId) {
+    const requestedId = getRouterParam(event, 'id', { decode: true })
+    if (!requestedId) {
       throw createError({
         statusCode: 400,
         statusMessage: 'Supplier ID is required',
       })
     }
-
-    // Decode the supplier ID
-    const requestedId = decodeURIComponent(supplierId)
 
     // Un RUT puede tener dos fichas (`R/…` y `R…`), y mucha gente lo escribe sin
     // la letra. Los oferentes también llegan como 12 dígitos. El id exacto gana.

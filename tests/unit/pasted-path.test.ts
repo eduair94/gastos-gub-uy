@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { pastedPathRedirect as fix } from "../../app/server/utils/pasted-path";
 
 const cases: Array<[string, string]> = [
@@ -19,5 +21,14 @@ for (const same of ["/", "/contracts?search=a,", "/suppliers/X/ARGCUIT%2030-7085
 }
 // Nunca una dirección de otro dominio.
 for (const evil of ["//evil.example,", "/\\evil.example,", "https://evil.example,"]) assert.equal(fix(evil), null, evil);
+
+// Una dirección cortada («/buyers/60-1%E1») no se puede decodificar y `decodeURIComponent` falla: daba 500.
+// El enrutador ya decodifica los parámetros de una página. En la API, `getRouterParam` con `decode` no falla.
+for (const dir of ["pages", "server/api"]) {
+  const root = join(__dirname, "../../app", dir);
+  for (const file of readdirSync(root, { recursive: true, encoding: "utf8" }).filter(name => /\.(vue|ts)$/.test(name))) {
+    assert.ok(!/\bdecodeURIComponent\(/.test(readFileSync(join(root, file), "utf8")), `${dir}/${file} da 500 con una dirección cortada`);
+  }
+}
 
 console.log("pasted-path: OK");

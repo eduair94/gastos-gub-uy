@@ -19,9 +19,8 @@ import { attachSupplierIds } from '../../../utils/supplier-records'
 export default defineEventHandler(async (event) => {
   await connectToDatabase()
 
-  const raw = getRouterParam(event, 'id')
-  if (!raw) throw createError({ statusCode: 400, statusMessage: 'Supplier ID is required' })
-  const supplierId = decodeURIComponent(raw)
+  const supplierId = getRouterParam(event, 'id', { decode: true })
+  if (!supplierId) throw createError({ statusCode: 400, statusMessage: 'Supplier ID is required' })
 
   // El mismo RUT vive en el corpus con cuatro formas ("R/2148…", "R2148…", pelado, con
   // espacio final). Los 12 dígitos son la única forma que las alcanza a todas.

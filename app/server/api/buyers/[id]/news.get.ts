@@ -16,9 +16,8 @@ import { OrganismNewsModel } from '../../../utils/models'
 export default defineEventHandler(async (event) => {
   await connectToDatabase()
 
-  const raw = getRouterParam(event, 'id')
-  if (!raw) throw createError({ statusCode: 400, statusMessage: 'Buyer ID is required' })
-  const buyerId = decodeURIComponent(raw)
+  const buyerId = getRouterParam(event, 'id', { decode: true })
+  if (!buyerId) throw createError({ statusCode: 400, statusMessage: 'Buyer ID is required' })
 
   const doc = await OrganismNewsModel.findOne(
     { buyerId },
