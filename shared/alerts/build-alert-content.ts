@@ -1,4 +1,6 @@
 import type { IOpenCall } from "../types/monitor";
+import { changeLines } from "./call-change";
+import type { CallChange } from "./call-change";
 import { callSubject } from "../utils/call-subject";
 import { daysUntilDeadline } from "../utils/deadline";
 
@@ -36,6 +38,8 @@ export interface AlertCard {
   pliegoUrl: string | null;
   aiObjeto: string | null;
   matchedOn: { categories: string[]; keywords: string[] };
+  /** Qué cambió, en frases. Vacío en el aviso de un llamado nuevo. */
+  changes: string[];
   url: string;
   estimateUrl: string;
 }
@@ -59,6 +63,7 @@ type CallInput = Pick<
 export interface BuildAlertCardOptions {
   appBaseUrl: string;
   matchedOn?: { categories?: string[] | undefined; keywords?: string[] | undefined } | undefined;
+  change?: CallChange | undefined;
   now?: Date;
   /** Idioma del lector: decide a qué versión del sitio llevan los enlaces. */
   locale?: Locale | undefined;
@@ -130,6 +135,7 @@ export function buildAlertCard(call: CallInput, opts: BuildAlertCardOptions): Al
       categories: opts.matchedOn?.categories ?? [],
       keywords: opts.matchedOn?.keywords ?? [],
     },
+    changes: opts.change ? changeLines(opts.change, opts.locale) : [],
     url,
     estimateUrl: `${url}#estimacion`,
   };
@@ -184,7 +190,7 @@ export interface PushPayload {
 export function renderPushPayload(card: AlertCard, locale: Locale = "es"): PushPayload {
   return {
     title: card.objeto.length > 80 ? card.objeto.slice(0, 77) + "…" : card.objeto,
-    body: cardMetaLine(card, locale),
+    body: card.changes.join(" ") || cardMetaLine(card, locale),
     url: card.url,
     compraId: card.compraId,
   };
@@ -200,6 +206,7 @@ export function renderTelegramHtml(card: AlertCard, locale: Locale = "es"): stri
   const lines: string[] = [];
   lines.push(`<b>${esc(card.objeto)}</b>`);
   if (card.organismo) lines.push(esc(card.organismo));
+  if (card.changes.length) return [...lines, ...card.changes.map(change => `🔔 ${esc(change)}`)].join("\n");
   const meta: string[] = [];
   meta.push(card.presupuesto.formatted ? `${s.budget}: ${esc(card.presupuesto.formatted)}` : s.noBudget);
   if (card.modalidad) meta.push(`${s.method}: ${esc(card.modalidad)}`);

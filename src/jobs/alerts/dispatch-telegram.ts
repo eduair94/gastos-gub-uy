@@ -1,5 +1,5 @@
 /**
- * Telegram dispatch: drain pending `channel:'telegram'` alert notifications and
+ * Telegram dispatch: drain pending `channel:'telegram'` alert and change notifications and
  * deliver a rich HTML message (with "Ver llamado" / "Ver pliego" buttons) to the
  * user's linked chat. Instant only. Mirrors the retry accounting; a 403 (user
  * blocked the bot) deactivates the link so it stops being retried.
@@ -23,7 +23,7 @@ export interface TelegramDispatchResult {
 
 export async function dispatchTelegram(options?: { log?: (m: string) => void }): Promise<TelegramDispatchResult> {
   const log = options?.log ?? (() => {});
-  const pending = await NotificationModel.find({ type: "alert", channel: "telegram", status: "pending" }).lean();
+  const pending = await NotificationModel.find({ type: { $in: ["alert", "change"] }, channel: "telegram", status: "pending" }).lean();
   if (!pending.length) return { notifications: 0, sent: 0, failed: 0, unlinked: 0 };
 
   if (!isTelegramConfigured()) {
@@ -78,7 +78,7 @@ export async function dispatchTelegram(options?: { log?: (m: string) => void }):
         await NotificationModel.updateOne({ _id: n._id }, { $set: { status: "skipped", lastError: "call not found" } });
         continue;
       }
-      const card = buildAlertCard(call, { appBaseUrl: appBaseUrl(), matchedOn: n.matchedOn, locale });
+      const card = buildAlertCard(call, { appBaseUrl: appBaseUrl(), matchedOn: n.matchedOn, change: n.change, locale });
       const buttons: TelegramButton[] = [{ text: viewCall(locale), url: card.url }];
       if (card.pliegoUrl) buttons.push({ text: viewPliego(locale), url: card.pliegoUrl });
 

@@ -2,6 +2,7 @@ import { createError, defineEventHandler, readBody } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { SavedCallModel } from '../../../../shared/models/saved_call'
 import { OpenCallModel } from '../../../../shared/models/open_call'
+import { snapshotOf } from '../../../../shared/alerts/call-change'
 import { requireWrite } from '../../utils/auth'
 
 // Save (bookmark) a call, optionally with a reminder N days before its deadline.
@@ -15,8 +16,8 @@ export default defineEventHandler(async (event) => {
   }
 
   await connectToDatabase()
-  const exists = await OpenCallModel.exists({ compraId })
-  if (!exists) {
+  const call = await OpenCallModel.findOne({ compraId }).select('status tenderPeriod documents').lean()
+  if (!call) {
     throw createError({ statusCode: 404, statusMessage: 'Llamado no encontrado' })
   }
 
@@ -27,7 +28,7 @@ export default defineEventHandler(async (event) => {
 
   const saved = await SavedCallModel.findOneAndUpdate(
     { userId: user.uid, compraId },
-    { $set: set, $setOnInsert: { userId: user.uid, compraId } },
+    { $set: set, $setOnInsert: { userId: user.uid, compraId, seen: snapshotOf(call) } },
     { upsert: true, returnDocument: 'after' },
   ).lean()
 

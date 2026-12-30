@@ -25,6 +25,8 @@ export interface EmailCall {
   budget?: string | null | undefined;
   rubros?: string[] | undefined;
   matchedOn?: { categories?: string[] | undefined; keywords?: string[] | undefined } | undefined;
+  /** Qué cambió, en frases, si el correo es por un cambio. */
+  changes?: string[] | undefined;
 }
 
 export interface RenderedEmail {
@@ -96,6 +98,7 @@ function callBlock(call: EmailCall, locale: Locale): string {
 <tr><td style="padding:14px 16px;border:1px solid ${RULE};border-radius:10px">
 <a href="${esc(call.url)}" style="color:${INK};text-decoration:none;font-weight:700;font-size:15px;line-height:1.35">${esc(call.title)}</a>
 ${meta.length ? `<div style="color:${MUTED};font-size:13px;margin-top:4px">${meta.join(" · ")}</div>` : ""}
+${(call.changes ?? []).map(change => `<div style="font-size:14px;font-weight:700;margin-top:8px">${esc(change)}</div>`).join("")}
 ${call.budget ? `<div style="font-size:13px;margin-top:6px"><strong>${budgetLabel}:</strong> ${esc(call.budget)}</div>` : ""}
 <div style="font-size:13px;margin-top:6px"><strong>${deadlineLabel}:</strong> ${esc(fmtDate(call.endDate, locale))}${cd ? ` <span style="color:${MUTED}">(${esc(cd)})</span>` : ""}</div>
 ${rubros.length ? `<div style="color:${MUTED};font-size:12px;margin-top:6px">${esc(rubros.join(" · "))}</div>` : ""}
@@ -107,6 +110,7 @@ function callText(call: EmailCall, locale: Locale): string {
   const budgetLabel = locale === "en" ? "Budget" : "Presupuesto";
   const lines = [`• ${call.title}`];
   if (call.buyerName) lines.push(`  ${call.buyerName}`);
+  for (const change of call.changes ?? []) lines.push(`  ${change}`);
   if (call.budget) lines.push(`  ${budgetLabel}: ${call.budget}`);
   const cd = countdown(call.closesInDays, locale);
   lines.push(`  ${deadlineLabel}: ${fmtDate(call.endDate, locale)}${cd ? ` (${cd})` : ""}`);
@@ -133,6 +137,23 @@ export function renderAlertEmail(params: AlertParams): RenderedEmail {
     ? `We found ${n} new open call${n === 1 ? "" : "s"} matching your alerts.`
     : `Encontramos ${n} ${n === 1 ? "llamado nuevo" : "llamados nuevos"} que coinciden con tus alertas.`;
 
+  const inner = `<p style="margin:0 0 18px;font-size:14px;line-height:1.5">${intro}</p>${params.calls.map(c => callBlock(c, locale)).join("")}`;
+  const html = layout(inner, { unsubscribeUrl: params.unsubscribeUrl, appBaseUrl: params.appBaseUrl, locale });
+  const text = `${intro}\n\n${params.calls.map(c => callText(c, locale)).join("\n\n")}\n\n${params.unsubscribeUrl}`;
+  return { subject, html, text };
+}
+
+/** Cambios en llamados que la persona guardó. */
+export function renderChangeEmail(params: AlertParams): RenderedEmail {
+  const locale = params.locale ?? "es";
+  const n = params.calls.length;
+  const first = params.calls[0]?.title ?? "";
+  const subject = locale === "en"
+    ? n === 1 ? `Update on a tender you saved: ${first}` : `Updates on ${n} tenders you saved`
+    : n === 1 ? `Cambió un llamado que guardaste: ${first}` : `Cambiaron ${n} llamados que guardaste`;
+  const intro = locale === "en"
+    ? "You receive this notice because you saved the tender on the site."
+    : "Recibís este aviso porque guardaste el llamado en el sitio.";
   const inner = `<p style="margin:0 0 18px;font-size:14px;line-height:1.5">${intro}</p>${params.calls.map(c => callBlock(c, locale)).join("")}`;
   const html = layout(inner, { unsubscribeUrl: params.unsubscribeUrl, appBaseUrl: params.appBaseUrl, locale });
   const text = `${intro}\n\n${params.calls.map(c => callText(c, locale)).join("\n\n")}\n\n${params.unsubscribeUrl}`;

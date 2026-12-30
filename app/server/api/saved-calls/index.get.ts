@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
   const user = requireUser(event)
   await connectToDatabase()
 
-  const saved = await SavedCallModel.find({ userId: user.uid }).sort({ createdAt: -1 }).lean()
+  const saved = await SavedCallModel.find({ userId: user.uid }).select('-seen').sort({ createdAt: -1 }).lean()
   const compraIds = saved.map(s => s.compraId)
   const calls = await OpenCallModel.find({ compraId: { $in: compraIds } })
     .select('compraId ocid sourceUrl title buyer status tenderPeriod procurementMethodDetails')

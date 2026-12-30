@@ -220,7 +220,7 @@ export interface IOpenCall extends Document {
   updatedAt: Date
 }
 
-export type NotificationType = 'alert' | 'reminder' | 'award'
+export type NotificationType = 'alert' | 'change' | 'reminder' | 'award'
 export type NotificationStatus = 'pending' | 'sent' | 'failed' | 'skipped'
 
 export interface INotification extends Document {
@@ -229,6 +229,8 @@ export interface INotification extends Document {
   compraId: string
   watchIds: string[]
   matchedOn?: { categories?: string[] | undefined, keywords?: string[] | undefined } | undefined
+  /** Qué cambió, en un aviso `change`. Escribilo con `changeLines()`. */
+  change?: import('../alerts/call-change').CallChange | undefined
   // Unique — makes enqueue idempotent so a resync never double-notifies.
   // Format: `alert:{channel}:{uid}:{compraId}` (per-channel fan-out).
   dedupeKey: string
@@ -251,6 +253,8 @@ export interface ISavedCall extends Document {
   note?: string | undefined
   reminderDaysBefore?: number | undefined
   reminderSentAt?: Date | undefined
+  /** El estado del llamado que la persona ya conoce. Una diferencia genera un aviso `change`. */
+  seen?: import('../alerts/call-change').CallSnapshot | undefined
   createdAt: Date
   updatedAt: Date
 }

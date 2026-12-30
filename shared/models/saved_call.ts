@@ -12,6 +12,13 @@ const SavedCallSchema = new Schema<ISavedCall>(
     note: { type: String },
     reminderDaysBefore: { type: Number },
     reminderSentAt: { type: Date },
+    seen: {
+      type: new Schema({
+        status: { type: String, required: true },
+        endDate: { type: Date },
+        documents: { type: [String], default: [] },
+      }, { _id: false }),
+    },
   },
   { timestamps: true, collection: "saved_calls" }
 );

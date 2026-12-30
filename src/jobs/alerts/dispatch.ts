@@ -1,15 +1,16 @@
 /**
- * Alert dispatch: turn pending `alert` notifications into batched emails, one per
- * user per run. Instant users are dispatched at the tail of the hourly sync; daily
+ * Alert dispatch: turn pending `alert` and `change` notifications into batched emails, one per
+ * user and type per run. Instant users are dispatched at the tail of the hourly sync; daily
  * users are handled by the digest job (same code, different frequency filter).
  */
 import { NotificationModel } from "../../../shared/models/notification";
 import { OpenCallModel } from "../../../shared/models/open_call";
 import { UserModel } from "../../../shared/models/user";
 import type { IOpenCall, IUser, NotificationFrequency } from "../../../shared/types/monitor";
+import type { CallChange } from "../../../shared/alerts/call-change";
 import { buildAlertCard } from "../../../shared/alerts/build-alert-content";
 import { createMailer } from "../../services/mailer";
-import { renderAlertEmail } from "../../emails/templates";
+import { renderAlertEmail, renderChangeEmail } from "../../emails/templates";
 import type { EmailCall, Locale } from "../../emails/templates";
 
 export const MAX_ATTEMPTS = 5;
@@ -38,8 +39,9 @@ export function toEmailCall(
   call: IOpenCall,
   locale: Locale,
   matchedOn?: { categories?: string[] | undefined, keywords?: string[] | undefined } | undefined,
+  change?: CallChange | undefined,
 ): EmailCall {
-  const card = buildAlertCard(call, { appBaseUrl: appBaseUrl(), matchedOn, locale });
+  const card = buildAlertCard(call, { appBaseUrl: appBaseUrl(), matchedOn, change, locale });
   return {
     compraId: card.compraId,
     title: card.objeto,
@@ -51,6 +53,7 @@ export function toEmailCall(
     rubros: card.rubros,
     url: card.url,
     matchedOn: card.matchedOn,
+    changes: card.changes,
   };
 }
 
@@ -75,7 +78,7 @@ export interface DispatchOptions {
 }
 
 /**
- * Groups pending `alert` notifications by user, renders one bundled email each,
+ * Groups pending notifications by user and type, renders one bundled email each,
  * and marks the notifications sent/failed. Idempotent-ish: a failed send leaves
  * the notifications pending for the next run until MAX_ATTEMPTS.
  */
@@ -83,18 +86,17 @@ export async function dispatchAlerts(options: DispatchOptions): Promise<Dispatch
   const log = options.log ?? (() => {});
   const mailer = createMailer();
 
-  const pending = await NotificationModel.find({ type: "alert", channel: "email", status: "pending" }).lean();
+  const pending = await NotificationModel.find({ type: { $in: ["alert", "change"] }, channel: "email", status: "pending" }).lean();
   if (!pending.length) return { users: 0, emailsSent: 0, notificationsSent: 0, failed: 0 };
 
-  // Group notifications by user.
-  const byUser = new Map<string, typeof pending>();
+  // Un correo por persona y tipo: un cambio no se pierde entre los llamados nuevos.
+  const groups = new Map<string, typeof pending>();
   for (const n of pending) {
-    const arr = byUser.get(n.userId) ?? [];
-    arr.push(n);
-    byUser.set(n.userId, arr);
+    const key = `${n.type}:${n.userId}`;
+    groups.set(key, [...(groups.get(key) ?? []), n]);
   }
 
-  const users = await UserModel.find({ uid: { $in: [...byUser.keys()] } }).lean();
+  const users = await UserModel.find({ uid: { $in: [...new Set(pending.map(n => n.userId))] } }).lean();
   const userMap = new Map(users.map(u => [u.uid, u as unknown as IUser]));
 
   let emailsSent = 0;
@@ -102,8 +104,9 @@ export async function dispatchAlerts(options: DispatchOptions): Promise<Dispatch
   let failed = 0;
   const batchId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-  for (const [uid, notifs] of byUser) {
-    const user = userMap.get(uid);
+  for (const notifs of groups.values()) {
+    const { type, userId } = notifs[0]!;
+    const user = userMap.get(userId);
     if (!user || user.status !== "active" || !user.notificationPrefs?.enabled || !user.emailVerified) continue;
     if ((user.notificationPrefs.frequency ?? "instant") !== options.frequency) continue;
 
@@ -113,11 +116,14 @@ export async function dispatchAlerts(options: DispatchOptions): Promise<Dispatch
       .lean();
     if (!calls.length) continue;
 
-    // Map compraId → why-it-matched so each call block can show its trigger.
-    const matchedByCompra = new Map(notifs.map(n => [n.compraId, n.matchedOn]));
+    const callMap = new Map(calls.map(c => [c.compraId, c as unknown as IOpenCall]));
     const locale = (user.locale as Locale) ?? "es";
-    const emailCalls = calls.map(c => toEmailCall(c as unknown as IOpenCall, locale, matchedByCompra.get(c.compraId)));
-    const email = renderAlertEmail({
+    const emailCalls = notifs.flatMap((n) => {
+      const call = callMap.get(n.compraId);
+      return call ? [toEmailCall(call, locale, n.matchedOn, n.change)] : [];
+    });
+    const render = type === "change" ? renderChangeEmail : renderAlertEmail;
+    const email = render({
       calls: emailCalls,
       appBaseUrl: appBaseUrl(),
       unsubscribeUrl: unsubscribeUrl(user.unsubscribeToken),
@@ -155,5 +161,5 @@ export async function dispatchAlerts(options: DispatchOptions): Promise<Dispatch
   }
 
   log(`dispatch(${options.frequency}): ${emailsSent} emails, ${notificationsSent} notifications sent, ${failed} failed`);
-  return { users: byUser.size, emailsSent, notificationsSent, failed };
+  return { users: users.length, emailsSent, notificationsSent, failed };
 }

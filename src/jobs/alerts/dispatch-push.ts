@@ -1,5 +1,5 @@
 /**
- * Push dispatch: drain pending `channel:'push'` alert notifications and deliver a
+ * Push dispatch: drain pending `channel:'push'` alert and change notifications and deliver a
  * compact Web Push to each of the user's active devices. Instant only (runs at the
  * tail of the hourly sync). Mirrors the email dispatcher's retry accounting:
  * transient failures leave the row pending until MAX_ATTEMPTS; a dead subscription
@@ -24,7 +24,7 @@ export interface PushDispatchResult {
 
 export async function dispatchPush(options?: { log?: (m: string) => void }): Promise<PushDispatchResult> {
   const log = options?.log ?? (() => {});
-  const pending = await NotificationModel.find({ type: "alert", channel: "push", status: "pending" }).lean();
+  const pending = await NotificationModel.find({ type: { $in: ["alert", "change"] }, channel: "push", status: "pending" }).lean();
   if (!pending.length) return { notifications: 0, pushed: 0, failed: 0, deactivated: 0 };
 
   // Not configured → mark the queued rows skipped (a push subscription can't exist
@@ -79,7 +79,7 @@ export async function dispatchPush(options?: { log?: (m: string) => void }): Pro
         await NotificationModel.updateOne({ _id: n._id }, { $set: { status: "skipped", lastError: "call not found" } });
         continue;
       }
-      const card = buildAlertCard(call, { appBaseUrl: appBaseUrl(), matchedOn: n.matchedOn, locale });
+      const card = buildAlertCard(call, { appBaseUrl: appBaseUrl(), matchedOn: n.matchedOn, change: n.change, locale });
       const payload = JSON.stringify(renderPushPayload(card, locale));
 
       let anyOk = false;

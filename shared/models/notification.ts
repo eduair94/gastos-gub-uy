@@ -8,7 +8,7 @@ import { INotification } from "../types/monitor";
 // a double cron tick can never produce two emails for the same (type,user,call).
 const NotificationSchema = new Schema<INotification>(
   {
-    type: { type: String, required: true, enum: ["alert", "reminder", "award"] },
+    type: { type: String, required: true, enum: ["alert", "change", "reminder", "award"] },
     userId: { type: String, required: true },
     compraId: { type: String, required: true },
     // Which of the user's watches matched (alert type) — for the email body.
@@ -17,6 +17,7 @@ const NotificationSchema = new Schema<INotification>(
       categories: { type: [String], default: undefined },
       keywords: { type: [String], default: undefined },
     },
+    change: { type: Schema.Types.Mixed },
     dedupeKey: { type: String, required: true },
     // Per-channel fan-out: one row per (channel, user, call). `inapp` is the
     // persistent inbox item; the rest are external delivery outbox rows.

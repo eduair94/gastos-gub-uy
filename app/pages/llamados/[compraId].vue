@@ -300,6 +300,10 @@ function docHref(d: { url?: string }): string {
               class="calldetail__remind"
               @update:model-value="setReminder"
             />
+            <span
+              v-if="saved"
+              class="calldetail__follow"
+            >{{ t('llamados.followNote') }}</span>
           </template>
           <NuxtLink
             v-else-if="authEnabled"
@@ -417,6 +421,7 @@ function docHref(d: { url?: string }): string {
 .calldetail__facts { display: flex; flex-wrap: wrap; gap: var(--s-4); margin-bottom: var(--s-4); }
 .calldetail__fact { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--t-sm); }
 .calldetail__actions { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.calldetail__follow { flex-basis: 100%; color: var(--text-muted); font-size: var(--t-sm); }
 .calldetail__source { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--celeste-deep); text-decoration: none; font-size: var(--t-sm); }
 .calldetail__source:hover { text-decoration: underline; }
 .calldetail__remind { max-width: 120px; }

@@ -3,7 +3,8 @@
  *   1. project new/updated llamados from `releases` into `open_calls`
  *      and bring the calls that the CND and MEVIR publish only on their own sites
  *   2. match newly-opened calls against active watches → enqueue alerts
- *   3. dispatch batched emails to instant-frequency users
+ *   3. compare each saved call with what its owner already knows → enqueue changes
+ *   4. dispatch batched emails to instant-frequency users
  *
  * Run:  npx tsx src/jobs/sync-open-calls.ts
  */
@@ -13,6 +14,7 @@ import { syncCndCalls } from "./open-calls/cnd/sync";
 import { readMevirFiles, syncMevirCalls } from "./open-calls/mevir/sync";
 import { runMatching } from "./matching/run";
 import { dispatchAlerts } from "./alerts/dispatch";
+import { notifySavedCallChanges } from "./alerts/watch-saved-calls";
 import { dispatchPush } from "./alerts/dispatch-push";
 import { dispatchTelegram } from "./alerts/dispatch-telegram";
 import { summarizeOpenCall } from "./pliego/summarize";
@@ -60,6 +62,7 @@ async function main(): Promise<void> {
   });
   if (mevir.newlyOpenedCompraIds.length) await runMatching(mevir.newlyOpenedCompraIds, log);
   const newlyOpened = [...sync.newlyOpenedCompraIds, ...cnd.newlyOpenedCompraIds, ...mevir.newlyOpenedCompraIds];
+  await notifySavedCallChanges({ log }).catch(e => log(`saved calls failed: ${e instanceof Error ? e.message : String(e)}`));
   // Instant fan-out across every channel. Each is independent and degrades to a
   // no-op when its transport is unconfigured; a failure in one never blocks the
   // others. (The daily digest job handles frequency:'daily' email separately.)

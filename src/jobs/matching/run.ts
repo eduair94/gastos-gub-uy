@@ -7,11 +7,9 @@
  */
 import { OpenCallModel } from "../../../shared/models/open_call";
 import { WatchModel } from "../../../shared/models/watch";
-import { UserModel } from "../../../shared/models/user";
 import { NotificationModel } from "../../../shared/models/notification";
-import { PushSubscriptionModel } from "../../../shared/models/push_subscription";
-import type { NotificationChannel, OpenCallStatus } from "../../../shared/types/monitor";
-import { resolveChannels } from "../../../shared/alerts/channels";
+import type { OpenCallStatus } from "../../../shared/types/monitor";
+import { deliveryState, recipientChannels } from "../alerts/recipients";
 import { watchMatchesCall } from "./match";
 import type { WatchInput } from "./match";
 
@@ -69,43 +67,16 @@ export async function runMatching(compraIds: string[], log: (m: string) => void 
 
   if (!pairs.size) return { calls: calls.length, watches: watches.length, matchedPairs: 0, enqueued: 0 };
 
-  // Only deliverable users get notifications: active + master switch on. The
-  // per-channel gates (verified email / push subscription / linked chat) are
-  // applied below.
-  const userIds = Array.from(new Set([...pairs.values()].map(p => p.userId)));
-  const users = await UserModel.find({ uid: { $in: userIds } }).lean();
-  const userMap = new Map(users.map(u => [u.uid, u]));
-
-  // Which of these users have at least one active push subscription (one query).
-  const pushUserIds = new Set(
-    await PushSubscriptionModel.distinct("userId", { userId: { $in: userIds }, active: true }),
-  );
+  const channelsOf = await recipientChannels(Array.from(new Set([...pairs.values()].map(p => p.userId))));
 
   const ops: Parameters<typeof NotificationModel.bulkWrite>[0] = [];
   const matchedWatchIds = new Set<string>();
   const now = new Date();
 
   for (const p of pairs.values()) {
-    const u = userMap.get(p.userId);
-    if (!u || u.status !== "active" || !u.notificationPrefs?.enabled) continue;
-
-    const prefs = resolveChannels(u);
-    // Effective per-channel delivery: preference AND an actual connection.
-    const deliver: Record<NotificationChannel, boolean> = {
-      inapp: prefs.inapp,
-      email: prefs.email && !!u.emailVerified,
-      push: prefs.push && pushUserIds.has(p.userId),
-      telegram: prefs.telegram && !!u.telegram?.active,
-    };
-
-    let anyChannel = false;
-    for (const channel of ["inapp", "email", "push", "telegram"] as NotificationChannel[]) {
-      if (!deliver[channel]) continue;
-      anyChannel = true;
+    const channels = channelsOf.get(p.userId) ?? [];
+    for (const channel of channels) {
       const dedupeKey = `alert:${channel}:${p.userId}:${p.compraId}`;
-      // The inbox row is created already-delivered (it IS the delivery); external
-      // channels start pending for their dispatcher to drain.
-      const delivered = channel === "inapp";
       ops.push({
         updateOne: {
           filter: { dedupeKey },
@@ -117,17 +88,14 @@ export async function runMatching(compraIds: string[], log: (m: string) => void 
               watchIds: [...p.watchIds],
               matchedOn: { categories: [...p.categories], keywords: [...p.keywords] },
               dedupeKey,
-              channel,
-              status: delivered ? "sent" : "pending",
-              attempts: 0,
-              ...(delivered ? { sentAt: now } : {}),
+              ...deliveryState(channel, now),
             },
           },
           upsert: true,
         },
       });
     }
-    if (anyChannel) p.watchIds.forEach(id => matchedWatchIds.add(id));
+    if (channels.length) p.watchIds.forEach(id => matchedWatchIds.add(id));
   }
 
   let enqueued = 0;

@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { changeLines, type CallChange } from '#shared/alerts/call-change'
+
 definePageMeta({ middleware: 'auth' })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const api = useMonitorApi()
 
@@ -11,6 +13,7 @@ interface InboxItem {
   id: string
   compraId: string
   matchedOn: { categories?: string[], keywords?: string[] } | null
+  change: CallChange | null
   readAt: string | null
   createdAt: string
   call: {
@@ -61,6 +64,10 @@ function fmtBudget(v?: number, currency?: string): string | null {
 }
 
 const closesIn = useDeadlineLabel()
+
+function changes(item: InboxItem): string[] {
+  return item.change ? changeLines(item.change, locale.value === 'en' ? 'en' : 'es') : []
+}
 
 function chips(item: InboxItem): string[] {
   const m = item.matchedOn
@@ -192,6 +199,13 @@ async function markAll() {
               <template v-if="item.call?.buyer?.name">{{ item.call.buyer.name }}</template>
               <template v-if="item.call?.procurementMethodDetails"> · {{ item.call.procurementMethodDetails }}</template>
             </span>
+            <span
+              v-for="line in changes(item)"
+              :key="line"
+              class="inboxcard__change"
+            >
+              {{ line }}
+            </span>
             <span class="inboxcard__facts">
               <span
                 v-if="fmtBudget(item.call?.estimatedValue, item.call?.currency)"
@@ -285,6 +299,7 @@ async function markAll() {
 .inboxcard__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
 .inboxcard__title { font-weight: 700; font-size: var(--t-base); line-height: 1.35; }
 .inboxcard__meta { font-size: var(--t-sm); color: var(--text-muted); }
+.inboxcard__change { font-size: var(--t-sm); font-weight: 600; }
 .inboxcard__facts { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); font-size: var(--t-sm); margin-top: 2px; }
 .inboxcard__budget { font-weight: 600; font-family: var(--font-mono); }
 .inboxcard__closes { color: var(--text-muted); }
