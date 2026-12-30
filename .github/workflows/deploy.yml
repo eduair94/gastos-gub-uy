@@ -13,6 +13,10 @@ on:
         description: Mandar al dueño la carta de prueba de los pedidos automáticos
         type: boolean
         default: false
+      leer_convenios:
+        description: Leer ahora los convenios marco, sin esperar a las 07:40
+        type: boolean
+        default: false
 
 # Serialize deploys: never two builds at once. cancel-in-progress:false queues
 # a newer push behind the running deploy rather than killing it mid-swap.
@@ -113,3 +117,11 @@ jobs:
           set -euo pipefail
           cd /root/gastos-gub-uy
           npm run info-requests -- --test-to-owner
+
+      - name: Read the framework agreements now
+        if: ${{ inputs.leer_convenios }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /root/gastos-gub-uy
+          npm run refresh-framework-agreements
