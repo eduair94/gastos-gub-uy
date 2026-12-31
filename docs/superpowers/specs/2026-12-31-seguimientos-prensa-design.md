@@ -1,6 +1,6 @@
 # Prensa y seguimientos: diseño
 
-Fecha: 31 de diciembre de 2026. Estado: espera la aprobación del dueño.
+Fecha: 31 de diciembre de 2026. Estado: aprobado por el dueño el 31 de diciembre de 2026, sin ensayo.
 
 ## Objetivo
 
@@ -226,9 +226,7 @@ Cada etapa sale en su propio cambio y sirve sola.
 
 1. Archivo, API y MCP.
 2. Seguimientos y la ley de competitividad.
-3. Apertura automática. **Propuesta:** empieza con un ensayo de 5 días. Los temas quedan como `propuesto` y no se publican.
-
-   Al quinto día el dueño recibe la lista con los errores contados. Si ningún tema ata una nota ajena ni atribuye algo falso, se enciende. Los temas del ensayo pasan otra vez por el verificador antes de salir.
+3. Apertura automática. Publica desde el primer día, con el verificador. El dueño descartó el ensayo de 5 días.
 
 Al abrir un seguimiento automático, el dueño recibe un correo con el enlace. `scripts/withdraw-tracking.ts` lo retira y deja escrito el motivo.
 
