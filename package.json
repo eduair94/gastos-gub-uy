@@ -36,6 +36,8 @@
     "refresh-organism-news": "tsx src/jobs/refresh-organism-news.ts",
     "refresh-press": "tsx src/jobs/press/refresh-press.ts",
     "update-trackings": "tsx src/jobs/press/update-trackings.ts",
+    "open-trackings": "tsx src/jobs/press/open-trackings.ts",
+    "withdraw-tracking": "tsx scripts/withdraw-tracking.ts",
     "refresh-spending-trend": "tsx src/jobs/refresh-spending-trend.ts",
     "refresh-topic-spending": "tsx src/jobs/refresh-topic-spending.ts",
     "refresh-macro-table": "node scripts/refresh-macro-table.mjs",

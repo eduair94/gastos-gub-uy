@@ -1415,6 +1415,21 @@ class CronServer {
     );
     this.logger.info(`Press archive scheduled with expression: ${pressExpression} (Uruguay timezone)`);
 
+    // Los temas nuevos, dos veces por día. A otro minuto que el archivo: los dos escriben `trackings`.
+    const openTrackingsExpression = "22 9,18 * * *";
+    cron.schedule(
+      openTrackingsExpression,
+      async () => {
+        try {
+          await this.runJobProcess("jobs/press/open-trackings");
+        } catch (error) {
+          this.logger.error("Opening trackings failed:", error instanceof Error ? error : String(error));
+        }
+      },
+      { timezone: "America/Montevideo" }
+    );
+    this.logger.info(`Tracking openings scheduled with expression: ${openTrackingsExpression} (Uruguay timezone)`);
+
     // El contacto que es de otra empresa sale de la ficha. Los buscadores de contactos agregan datos
     // todo el día, y cuántas empresas comparten un sitio sólo se sabe mirando la colección entera.
     const foreignContactsExpression = "35 5 * * *";
