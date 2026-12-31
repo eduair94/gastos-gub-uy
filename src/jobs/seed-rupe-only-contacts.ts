@@ -8,10 +8,10 @@
 // seeded row is address-only until the continuous Tier-2 enrichment worker
 // here) finds contact details.
 //
-// Anti-joins rupe_registry against the awarded-supplier RUT set
-// (supplier_patterns), upserts a registry row for every RUT that never won, and
-// reconciles the reverse case (a registry row whose company has since won an
-// award) by flipping neverAwarded back to false.
+// Anti-joins rupe_registry against the RUTs of every award in `releases`,
+// upserts a registry row for every RUT that never won, and reconciles the
+// reverse case (a registry row whose company has since won an award) by
+// flipping neverAwarded back to false.
 if (!process.env.MONGO_SOCKET_TIMEOUT_MS) {
   process.env.MONGO_SOCKET_TIMEOUT_MS = String(10 * 60 * 1000);
 }
@@ -20,9 +20,9 @@ import { SupplierContactModel } from "../../shared/models/supplier_contacts";
 import { accountSuccessfulBulkResult, accountUnorderedBulkError, parseSeedLimit } from "./seed-rupe-only/batch";
 import { buildRegistryRow, type RegistryRowSet, type RupeSeedInput } from "./seed-rupe-only/build-row";
 import {
+  awardedRutSet,
   buildAwardedReconciliation,
   buildRegistryUpsert,
-  normalizeRupeRut,
   seedableRupeRut,
 } from "./seed-rupe-only/operations";
 
@@ -52,14 +52,28 @@ async function main() {
     connected = true;
     const db = mongoose.connection.db!;
 
-    console.log("📥 loading awarded-supplier RUT set from supplier_patterns...");
-    const awardedRuts = new Set<string>();
-    const patternsCursor = db.collection("supplier_patterns").find({}, { projection: { supplierId: 1 } });
-    for await (const doc of patternsCursor as AsyncIterable<{ supplierId?: string }>) {
-      const rut = normalizeRupeRut(doc.supplierId);
-      if (rut) awardedRuts.add(rut);
-    }
+    // TRAMPA: `supplier_patterns` no sirve para esto. No tiene a quien ganó sin un monto publicado,
+    // y el 31-12-2026 el directorio decía «sin adjudicaciones» de 733 empresas que sí ganaron.
+    console.log("📥 loading awarded-supplier RUT set from releases...");
+    const awardedRuts = awardedRutSet(await db.collection("releases").distinct("awards.suppliers.id"));
     console.log(`   ${awardedRuts.size} awarded RUTs`);
+
+    // Va antes de la siembra: una fila mala del RUPE corta el job, y las marcas falsas quedaban un mes más.
+    // Reconcile the reverse case: a row seeded as neverAwarded whose company has
+    // since won an award.
+    if (!dryRun) {
+      console.log("🔄 reconciling neverAwarded → false for RUTs that now have an award...");
+      let flipped = 0;
+      for (const batch of chunk([...awardedRuts], 5000)) {
+        const reconciliation = buildAwardedReconciliation(batch);
+        const res = await SupplierContactModel.updateMany(
+          reconciliation.filter,
+          reconciliation.update,
+        );
+        flipped += res.modifiedCount;
+      }
+      console.log(`   ${flipped} row(s) flipped back to awarded`);
+    }
 
     const rupeFilter: Record<string, unknown> = onlyActive ? { estado: "ACTIVO" } : {};
     const rupeCursor = db.collection("rupe_registry").find(rupeFilter, {
@@ -128,22 +142,6 @@ async function main() {
       : `${processed} processed (${upserted} inserted/upserted, ${matchedExisting} matched existing, ${unclassified} unclassified)`;
     console.log(`✅ scan complete: ${seen} RUPE rows scanned, ${outcome}, ${skippedAwarded} already-awarded (skipped), ${errors} error(s)`);
     if (errors) throw new Error(`RUPE-only contact seeding completed with ${errors} row error(s)`);
-
-    // Reconcile the reverse case: a row seeded as neverAwarded whose company has
-    // since won an award (a later supplier_patterns refresh added it).
-    if (!dryRun && awardedRuts.size) {
-      console.log("🔄 reconciling neverAwarded → false for RUTs that now have an award...");
-      let flipped = 0;
-      for (const batch of chunk([...awardedRuts], 5000)) {
-        const reconciliation = buildAwardedReconciliation(batch);
-        const res = await SupplierContactModel.updateMany(
-          reconciliation.filter,
-          reconciliation.update,
-        );
-        flipped += res.modifiedCount;
-      }
-      console.log(`   ${flipped} row(s) flipped back to awarded`);
-    }
 
     const registryTotal = await SupplierContactModel.countDocuments({ neverAwarded: true });
     console.log(`📊 supplier_contacts rows currently marked neverAwarded: ${registryTotal}`);

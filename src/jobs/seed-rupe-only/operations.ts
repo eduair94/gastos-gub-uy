@@ -28,6 +28,17 @@ export function normalizeRupeRut(value: unknown): string {
   return String(value ?? "").replace(/\D/g, "");
 }
 
+/**
+ * Los RUT que ganaron alguna compra, a partir de los ids de proveedor de todas las adjudicaciones.
+ *
+ * Una lista vacía es una lectura fallida: con ella el directorio diría que nadie ganó nunca.
+ */
+export function awardedRutSet(supplierIds: readonly unknown[]): Set<string> {
+  const ruts = new Set(supplierIds.map(normalizeRupeRut).filter(Boolean));
+  if (!ruts.size) throw new Error("No hay ningún RUT adjudicado en releases: no se marca a nadie");
+  return ruts;
+}
+
 /** Returns the normalized RUT only when the RUPE row belongs in the anti-join. */
 export function seedableRupeRut(value: unknown, awardedRuts: ReadonlySet<string>): string | null {
   const rut = normalizeRupeRut(value);

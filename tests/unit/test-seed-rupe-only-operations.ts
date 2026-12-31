@@ -1,6 +1,9 @@
 import assert from "node:assert";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { buildRegistryRow } from "../../src/jobs/seed-rupe-only/build-row";
 import {
+  awardedRutSet,
   buildAwardedReconciliation,
   buildRegistryUpsert,
   normalizeRupeRut,
@@ -12,6 +15,20 @@ assert.equal(normalizeRupeRut("R/21.000.298-0010"), rut);
 assert.equal(seedableRupeRut("21.000.298-0010", new Set()), rut);
 assert.equal(seedableRupeRut("R/21.000.298-0010", new Set([rut])), null);
 assert.equal(seedableRupeRut("R/", new Set()), null);
+
+// Quien ganó en cualquier grafía queda afuera de «sin adjudicaciones», aunque no tenga ficha.
+const awarded = awardedRutSet([`R${rut}`, "R/220666780010 ", "sin id", null]);
+assert.equal(seedableRupeRut(rut, awarded), null);
+assert.equal(seedableRupeRut("220666780010", awarded), null);
+assert.equal(seedableRupeRut("217463520014", awarded), "217463520014");
+assert.throws(() => awardedRutSet([]), /ningún RUT adjudicado/);
+assert.throws(() => awardedRutSet([null, ""]), /ningún RUT adjudicado/);
+const seedJob = readFileSync(join(__dirname, "../../src/jobs/seed-rupe-only-contacts.ts"), "utf8");
+assert.match(seedJob, /awardedRutSet\(await db\.collection\("releases"\)\.distinct\("awards\.suppliers\.id"\)\)/);
+assert.ok(
+  seedJob.indexOf("buildAwardedReconciliation(batch)") < seedJob.indexOf("await flushPending()"),
+  "corrige las marcas falsas antes de sembrar",
+);
 
 const row = buildRegistryRow({
   rut,
