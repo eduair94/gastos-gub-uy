@@ -3214,6 +3214,16 @@ a.party__name:hover { text-decoration: underline; }
   .refhelp__bubble { transition: opacity var(--dur) var(--ease); }
 }
 
+/* En la tarjeta del teléfono el chip va contra el margen izquierdo. Centrada, la explicación
+   salía de la pantalla: a 390px empezaba en x = -28 (31-12-2026). */
+@media (max-width: 760px) {
+  .refhelp__bubble {
+    left: 0;
+    transform: none;
+    max-width: min(260px, 75vw);
+  }
+}
+
 .reftable__note a {
   color: var(--celeste-deep);
   /* Underlined at rest: this link sits inline in a paragraph of muted
