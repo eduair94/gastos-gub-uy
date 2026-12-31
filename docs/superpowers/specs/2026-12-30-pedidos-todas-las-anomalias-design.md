@@ -10,14 +10,16 @@ Fecha: 2026-12-30. Estado: pedido por el dueño el 30-12-2026. Continúa [pedido
 
 ## Lo que no puede pasar
 
-- La cédula o el domicilio de quien firma aparecen en el sitio, en la base, en un log o en lo que recibe la IA como texto.
+- La cédula o el domicilio de quien firma aparecen en el sitio, en la base o en un log. Tampoco van en el texto que recibe la IA.
 - El sitio atribuye al organismo una frase que no escribió.
 - Un tercero publica algo en el sitio con un correo falso. El número de compra es público.
 - Una respuesta mal leída termina en una nota que acusa al organismo de no contestar.
 
 ## Medición del 30-12-2026
 
-La base tiene 7.355 anomalías de precio con veredicto. La IA explicó 7.001. Quedan 354: 109 `no` y 245 `uncertain`. Son unas 346 compras de 26 organismos. ASSE tiene 102, el Ministerio del Interior 76 y Defensa 47.
+La base tiene 7.355 anomalías de precio con veredicto. La IA explicó 7.001. Quedan 354: 109 `no` y 245 `uncertain`.
+
+Son unas 346 compras de 26 organismos. ASSE tiene 102, el Ministerio del Interior 76 y Defensa 47.
 
 ## Qué cambia
 
@@ -33,7 +35,7 @@ No se pide por las 7.001 que la IA explicó: el sitio ya no las señala.
 
 El ritmo semanal es una decisión del asistente. Más cartas por semana al mismo organismo abren más expedientes por el mismo tema y facilitan un rechazo por abuso. Con 20 compras por carta, ASSE recibe todo en seis semanas y casi todos los demás en la primera. El tope está en `LIMITS`, en [select.ts](../../../shared/info-requests/select.ts).
 
-**La nota pública conserva el filtro anterior.** Una compra con $ 600 de exceso alcanza para pedir un documento y no para una nota contra el organismo.
+**La nota pública conserva el filtro anterior.** Una compra con $ 600 de exceso alcanza para pedir un documento. No alcanza para una nota contra el organismo.
 
 El aviso al dueño y las 24 horas para cancelar siguen igual.
 
