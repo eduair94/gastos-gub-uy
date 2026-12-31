@@ -2916,6 +2916,7 @@
     "site": {
       "asked": "Este sitio pidió documentos de esta compra a {authority} el {date}.",
       "sent": "El plazo para contestar vence el {date}.",
+      "expired": "El plazo para contestar venció el {date}.",
       "answered": "El organismo contestó.",
       "denied": "El organismo negó la información.",
       "redirected": "El organismo derivó el pedido a otra vía.",
@@ -2923,7 +2924,7 @@
       "link": "Ver el pedido",
       "note": "Leer la nota",
       "reply": "Qué contestó el organismo",
-      "replyDek": "{authority} contestó el pedido de documentos de este sitio. Las citas son textuales.",
+      "replyDek": "{authority} contestó el pedido de documentos de este sitio. Las citas son textuales, del correo o de los documentos que mandó.",
       "on": "Respuesta del {date}"
     },
     "cause": {
@@ -2972,7 +2973,8 @@
       "delivered": "Vas a marcar que el correo a {authority} sí salió. Empieza a correr el plazo.",
       "overdue": "Vas a publicar una nota que dice que {authority} no contestó dentro del plazo.",
       "hold": "Vas a frenar la nota sobre {authority}. Si ya está publicada, sale del sitio.",
-      "holdReply": "Vas a frenar las citas de la respuesta de {authority}. Si ya están publicadas, salen del sitio."
+      "holdReply": "Vas a frenar las citas de la respuesta de {authority}. Si ya están publicadas, salen del sitio.",
+      "receipt": "Vas a marcar que el mensaje de {authority} sólo es un acuse de recibo. El plazo sigue."
     },
     "status": {
       "scheduled": "programado",

@@ -20,7 +20,7 @@ import { createLinkToken } from "../../shared/alerts/link-token";
 import { buildAnomalyRequest } from "../../shared/info-request";
 import { REQUEST_AUTHORITIES } from "../../shared/info-requests/authorities";
 import { ownerLink } from "../../shared/info-requests/owner-link";
-import { pendingMail } from "../../shared/info-requests/state";
+import { blockingMail } from "../../shared/info-requests/state";
 import { InfoRequestModel } from "../../shared/models/info_request";
 import { createMailer } from "../services/mailer";
 import { createOwnerMailbox } from "../services/owner-mailbox";
@@ -79,7 +79,7 @@ function realDeps(): Deps {
     linksWork: () => linksWork(secret),
     readReply: replyReader({ ...identity }, process.env),
     async notify(kind, r, reply) {
-      const seen = reply?.at ?? pendingMail(r).at(-1)?.at;
+      const seen = reply?.at ?? blockingMail(r).at(-1)?.at;
       const notice = renderNotice(kind, r, action =>
         `${appBaseUrl()}/pedidos/accion?token=${encodeURIComponent(createLinkToken(ownerLink(r.id, action, seen), secret, LINK_TTL_SEC))}`, reply);
       return (await mailer.send({ to: email, ...notice })).ok;

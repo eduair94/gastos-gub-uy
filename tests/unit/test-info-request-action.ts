@@ -137,6 +137,16 @@ async function main() {
   const quoted = world("answered", { replies: [answerAt(at), answerAt(other)] });
   const heldReply = await quoted.act("holdReply", at);
   check("frena sólo la respuesta del aviso", heldReply.ok && !!quoted.w.row.replies![0]!.heldAt && !quoted.w.row.replies![1]!.heldAt && quoted.w.row.status === "answered", quoted.w.row);
+  const wrong = world("answered", { dueAt: "2027-02-26", repliedAt: now, replies: [answerAt(at)] });
+  const undo = await wrong.act("receipt", at);
+  await wrong.act("receipt", at);
+  check("«sólo es un acuse» devuelve el plazo y frena sus citas", undo.status === "sent" && !wrong.w.row.repliedAt && !!wrong.w.row.replies![0]!.heldAt && wrong.w.row.mailDismissedAt?.getTime() === at.getTime() && wrong.w.writes === 1, wrong.w.row);
+  check("con la nota publicada, la nota vuelve a valer", (await world("answered", { dueAt: "2027-02-12", noteAt: now, notePurchases: NOTE, replies: [answerAt(at)] }).act("receipt", at)).status === "overdue");
+  const late2 = world("denied", { dueAt: "2027-02-12", replies: [answerAt(at)] });
+  await late2.act("extended", at);
+  check("una prórroga mal leída como respuesta se corrige", late2.w.row.status === "sent" && late2.w.row.dueAt === "2027-03-12", late2.w.row);
+  const acked = world("sent", { dueAt: "2027-02-12", notePurchases: NOTE, mail: [seenMail(at)], replies: [{ ...answerAt(at), kind: "acuse", model: "m" }] });
+  check("un acuse de la IA frena la nota hasta que el dueño lo descarta", !(await acked.act("overdue")).ok && (await acked.act("overdue", at)).ok);
   check("sin una respuesta que nombrar no hace nada", !(await world("answered").act("holdReply", at)).ok);
 
   if (failed) {

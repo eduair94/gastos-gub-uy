@@ -2916,6 +2916,7 @@
     "site": {
       "asked": "This site asked {authority} for documents of this purchase on {date}.",
       "sent": "The term to answer ends on {date}.",
+      "expired": "The term to answer ended on {date}.",
       "answered": "The agency answered.",
       "denied": "The agency refused the information.",
       "redirected": "The agency sent the request to another channel.",
@@ -2923,7 +2924,7 @@
       "link": "See the request",
       "note": "Read the note",
       "reply": "What the agency answered",
-      "replyDek": "{authority} answered this site's request for documents. The quotes are verbatim, in Spanish.",
+      "replyDek": "{authority} answered this site's request for documents. The quotes are verbatim, in Spanish, from the email or from the documents it sent.",
       "on": "Answer of {date}"
     },
     "cause": {
@@ -2972,7 +2973,8 @@
       "delivered": "You are about to record that the email to {authority} was sent. The term starts to run.",
       "overdue": "You are about to publish a note saying that {authority} did not answer in time.",
       "hold": "You are about to stop the note about {authority}. If it is already published, it leaves the site.",
-      "holdReply": "You are about to hold the quotes from {authority}'s answer. If they are already published, they leave the site."
+      "holdReply": "You are about to hold the quotes from {authority}'s answer. If they are already published, they leave the site.",
+      "receipt": "You are about to record that the message from {authority} is only an acknowledgement. The term keeps running."
     },
     "status": {
       "scheduled": "scheduled",

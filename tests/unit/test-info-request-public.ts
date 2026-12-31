@@ -21,7 +21,7 @@ console.log("🧪 pedido en la ficha");
 const shown = REQUEST_STATUSES.filter(s => publicInfoRequest(row(s)) !== null);
 check("sólo se ven los pedidos que salieron", shown.join() === "sent,answered,denied,redirected,overdue", shown);
 const seen = publicInfoRequest(row("sent"))!;
-check("muestra ocho datos y ninguno interno", Object.keys(seen).sort().join() === "authorityName,channel,dueAt,externalUrl,findings,noteId,sentAt,status" && !JSON.stringify(seen).includes("PRIVADO"), seen);
+check("muestra nueve datos y ninguno interno", Object.keys(seen).sort().join() === "authorityName,channel,dueAt,expired,externalUrl,findings,noteId,sentAt,status" && !JSON.stringify(seen).includes("PRIVADO"), seen);
 check("sin pedido no hay nada", publicInfoRequest(null) === null);
 
 const NOW = new Date("2027-02-17T12:00:00Z");

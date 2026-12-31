@@ -11,7 +11,7 @@
  */
 import { ImapFlow, type SearchObject } from "imapflow";
 import { simpleParser } from "mailparser";
-import { REQUEST_AUTHORITIES } from "../../shared/info-requests/authorities";
+import { PROCEDURES_PORTAL, REQUEST_AUTHORITIES } from "../../shared/info-requests/authorities";
 import { replyText } from "../../shared/info-requests/reply";
 import type { SeenMail } from "../../shared/info-requests/state";
 
@@ -81,13 +81,11 @@ export interface MailboxContext {
   authorities: string[];
 }
 
-/** El portal de trámites del Estado escribe por todos los organismos desde un solo dominio. */
-const PORTAL = "tramitesenlinea.gub.uy";
 const fold = (text: string): string => text.normalize("NFD").replace(/[\u0300-\u036F]/g, "").toLowerCase().trim();
 
 /** El portal avisa en nombre de otro organismo. El 29-12-2026 un acuse del MSP contó para tres. */
 function isForAnother(m: MessageHead, letter: LetterRef, c: MailboxContext): boolean {
-  if (domainOf(m.from) !== PORTAL || !m.name) return false;
+  if (domainOf(m.from) !== PROCEDURES_PORTAL || !m.name) return false;
   const name = fold(m.name);
   return name !== fold(letter.authority) && (name.startsWith("ministerio") || c.authorities.some(a => fold(a) === name));
 }
@@ -97,16 +95,32 @@ const ownerDomain = (domain: string): string => domain.split(".").slice(-3).join
 
 function isFromAuthority(m: MessageHead, letter: LetterRef): boolean {
   const domain = domainOf(m.from);
-  if (domain === PORTAL) return fold(m.name ?? "") === fold(letter.authority);
+  if (domain === PROCEDURES_PORTAL) return fold(m.name ?? "") === fold(letter.authority);
   return !!domain && ownerDomain(domain) === ownerDomain(domainOf(letter.address));
 }
 
-/** Gmail comprobó que el correo salió del dominio que dice. Sólo vale el primer encabezado: lo pone Gmail. */
+/** La propiedad de cada método que dice qué dominio comprobó Gmail. */
+const PROVES: Readonly<Record<string, readonly string[]>> = { dkim: ["header.i", "header.d"], spf: ["smtp.mailfrom"] };
+
+/**
+ * Gmail comprobó que el correo salió del dominio que dice. Sólo vale el primer encabezado: lo pone Gmail.
+ *
+ * TRAMPA: el encabezado repite direcciones que elige quien escribe. `dkim=pass+header.d=x.gub.uy@falso.com`
+ * es una dirección válida. Por eso cada método se lee al principio de su tramo y el dominio es lo que
+ * sigue a la última arroba. Una comilla, una barra o un paréntesis suelto lo vuelve dudoso: no vale.
+ */
 export function isAuthentic(results: string | undefined, domain: string): boolean {
-  if (!results || !/^\s*mx\.google\.com\s*;/i.test(results)) return false;
-  const signed = [...results.matchAll(/\bdkim=pass\b[^;]*?header\.[id]=@?([\w.-]+)/gi)].map(m => m[1]!);
-  const sent = [...results.matchAll(/\bspf=pass\b[^;]*?smtp\.mailfrom=(?:[^\s;@]*@)?([\w.-]+)/gi)].map(m => m[1]!);
-  return [...signed, ...sent].some(d => ownerDomain(d.toLowerCase()) === ownerDomain(domain));
+  if (!results || /["\\]/.test(results)) return false;
+  const [server, ...methods] = results.replace(/\([^()]*\)/g, " ").split(";").map(s => s.trim());
+  if (server?.toLowerCase() !== "mx.google.com" || methods.some(m => /[()]/.test(m))) return false;
+  return methods.some((m) => {
+    const [verdict, ...properties] = m.toLowerCase().split(/\s+/);
+    const [method, result] = verdict!.split("=");
+    return result === "pass" && properties.some((p) => {
+      const at = p.indexOf("=");
+      return !!PROVES[method!]?.includes(p.slice(0, at)) && ownerDomain(p.slice(at + 1).split("@").at(-1)!) === ownerDomain(domain);
+    });
+  });
 }
 
 const domainOf = (address: string): string => address.split("@")[1]?.toLowerCase() ?? "";

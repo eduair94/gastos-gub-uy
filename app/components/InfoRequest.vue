@@ -55,7 +55,7 @@ watch(open, (value) => {
           <strong>{{ t('infoRequest.site.asked', { authority: siteRequest.authorityName, date: formatDate(siteRequest.sentAt) }) }}</strong>
         </p>
         <p>
-          {{ t(`infoRequest.site.${siteRequest.status}`, { date: formatDate(siteRequest.dueAt) }) }}
+          {{ t(`infoRequest.site.${siteRequest.status === 'sent' && siteRequest.expired ? 'expired' : siteRequest.status}`, { date: formatDate(siteRequest.dueAt) }) }}
           <a
             v-if="siteRequest.externalUrl"
             :href="siteRequest.externalUrl"

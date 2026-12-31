@@ -36,7 +36,7 @@ export const infoRequestStore: RequestStore = {
   noticesDue: () => list({ noticeDue: { $ne: null } }),
   due: now => list({ status: "scheduled", sendAfter: { $lte: now } }),
   stale: before => list({ status: "sending", sendingAt: { $lt: before } }),
-  pastDue: today => list({ status: "sent", dueAt: { $lt: today }, noteHeldAt: null }),
+  pastDue: today => list({ status: "sent", dueAt: { $lt: today }, noteHeldAt: null, expiredAt: null }),
   async publish(id, now) {
     const result = await InfoRequestModel.updateOne(
       { _id: id, status: "sent", noteHeldAt: null, noteAfter: { $lte: now } },
@@ -57,10 +57,14 @@ export const infoRequestStore: RequestStore = {
     );
     return result.modifiedCount === 1;
   },
+  async siblingReplies(r) {
+    const rows = await list({ "_id": { $ne: r.id }, "authorityKey": r.authorityKey, "replies.0": { $exists: true } });
+    return rows.flatMap(x => (x.replies ?? []).map(({ from, at }) => ({ from, at })));
+  },
   async announceReply(id, at, notifiedAt, visibleAt) {
     await InfoRequestModel.updateOne(
       { "_id": id, "replies.at": at },
-      { $set: { "replies.$.notifiedAt": notifiedAt, ...(visibleAt ? { "replies.$.visibleAt": visibleAt } : {}) }, $max: { mailNotifiedAt: at } },
+      { $set: { "replies.$.notifiedAt": notifiedAt, ...(visibleAt ? { "replies.$.visibleAt": visibleAt } : {}) } },
     );
   },
   async markAnomalies(findings) {

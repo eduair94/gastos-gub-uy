@@ -43,18 +43,25 @@ El aviso al dueño y las 24 horas para cancelar siguen igual.
 buzón ─► ¿es del organismo? ─► texto sin datos personales ─► IA ─► ¿la cita está en el correo? ─► aviso ─► 24 h ─► ficha y anomalía
 ```
 
-1. **Remitente.** El mensaje cuenta si Gmail autenticó el dominio (DKIM o SPF) y el dominio es del organismo. Lo demás lo decide el dueño, como antes.
-2. **Vínculo.** Está en el hilo de la carta o nombra una compra del pedido. Un acuse del portal de trámites se reconoce por su texto.
-3. **Texto.** Se corta la carta citada. Se borran la identidad de quien firma y toda cédula, correo o teléfono. Un PDF escaneado pasa por el OCR de Gemini, que recibe el archivo entero.
-4. **Clasificación.** La IA elige el tipo de respuesta y una causa por artículo, con su cita. El sitio descarta la cita que no esté en el texto o que salga de nuestra carta. Sin una cita que pruebe el tipo, la respuesta queda `sin-leer` y decide el dueño.
+1. **Remitente.** El mensaje cuenta si Gmail autenticó el dominio (DKIM o SPF) y el dominio es del organismo. El encabezado de Gmail repite direcciones que elige quien escribe: ante una comilla o un paréntesis raro, no vale. Lo demás lo decide el dueño, como antes.
+2. **Vínculo.** Está en el hilo de la carta o nombra una compra del pedido. Un acuse del portal de trámites se reconoce por su texto exacto.
+3. **Texto.** Se corta la carta citada. Se borran la identidad de quien firma, todo domicilio declarado y toda cédula, correo o teléfono. Un PDF escaneado pasa por el OCR de Gemini, que recibe el archivo entero, y sólo si el correo ya se vinculó al pedido.
+4. **Clasificación.** La IA elige el tipo de respuesta y una causa por artículo, con su cita. El sitio busca esa cita y publica la frase entera del original: una cita cortada puede perder un «no». Descarta la que no está, la que sale de nuestra carta y la que no entra en 800 caracteres. Sin una cita que pruebe el tipo, la respuesta queda `sin-leer` y decide el dueño.
 5. **Publicación.** La ficha muestra la causa y la cita textual. Nunca un texto de la IA. El dueño puede frenarla antes o retirarla después.
 
 | Respuesta | Efecto |
 |---|---|
-| Acuse | Ninguno. No molesta al dueño |
+| Acuse del portal | Ninguno. No molesta al dueño |
+| Acuse que clasificó la IA | No molesta al dueño, pero frena la nota: al vencer, pregunta |
 | Prórroga | Suma 20 días hábiles, una vez |
 | Contestó | Cierra el plazo. Las citas esperan 24 horas |
 | Negó o derivó | Cierra el plazo. La ficha dice «contestó» hasta que pasan las 24 horas |
+
+El dueño corrige una lectura mal hecha con el enlace «Sólo es un acuse de recibo» o «Pidió prórroga». El job no cambia lo que marcó el dueño.
+
+Una falla de la IA se intenta otra vez durante tres días. Después lo lee el dueño.
+
+Un pedido vencido cuyas compras no alcanzan para una nota se cierra sin preguntar. Una respuesta tardía se lee igual, hasta 180 días después del envío.
 
 `error-carga`, `producto-distinto` e `incluye-otros` sacan la compra de «sin explicación» en todo el sitio. Las otras causas se muestran y la dejan: una urgencia no explica un precio.
 

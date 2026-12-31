@@ -2,7 +2,7 @@ import { verifyLinkToken } from '../../../shared/alerts/link-token'
 import { addBusinessDays, REQUEST_DAYS, uruguayClock } from '../../../shared/info-requests/deadline'
 import { extensionPatch, type RequestReply } from '../../../shared/info-requests/reply'
 import { type OwnerLink, parseOwnerLink } from '../../../shared/info-requests/owner-link'
-import { nextStatus, type OwnerAction, pendingMail, type RequestStatus } from '../../../shared/info-requests/state'
+import { blockingMail, nextStatus, type OwnerAction, REPLIED_STATUSES, type RequestStatus } from '../../../shared/info-requests/state'
 import type { OwnerActionResult, OwnerActionView } from '../../../shared/info-requests/views'
 import { type IInfoRequest, InfoRequestModel, updateInfoRequest } from '../../../shared/models/info_request'
 
@@ -23,7 +23,7 @@ export const infoRequestActionStore: ActionStore = {
 }
 
 /** El estado que deja cada acción. La prórroga y los frenos se reconocen por su fecha. */
-const RESULT: Record<Exclude<OwnerAction, 'extended' | 'hold' | 'holdReply'>, RequestStatus> = {
+const RESULT: Record<Exclude<OwnerAction, 'extended' | 'hold' | 'holdReply' | 'receipt'>, RequestStatus> = {
   cancel: 'cancelled',
   answered: 'answered',
   denied: 'denied',
@@ -52,7 +52,8 @@ function dismissedAt(r: IInfoRequest, seen: Date | undefined): Date | undefined 
 }
 
 function isDone(r: IInfoRequest, { action, seen }: OwnerLink): boolean {
-  if (action === 'extended') return !!r.extendedAt
+  if (action === 'extended') return !!r.extendedAt && !REPLIED_STATUSES.includes(r.status)
+  if (action === 'receipt') return !REPLIED_STATUSES.includes(r.status) && dismissedAt(r, seen) === r.mailDismissedAt
   if (action === 'hold') return !!r.noteHeldAt
   if (action === 'holdReply') return !!replyOf(r, seen)?.heldAt
   // Confirmar otra vez el vencido devuelve una nota retirada, o descarta un mensaje que no era respuesta.
@@ -66,14 +67,23 @@ function target(r: IInfoRequest, { action, seen }: OwnerLink, now: Date): Reques
   // Sin compras que nombrar no hay nota.
   if (action === 'overdue' && !r.notePurchases?.length) return null
   // Después de este aviso llegó otro mensaje: el dueño decide con el aviso nuevo.
-  if (action === 'overdue' && r.status === 'sent' && pendingMail({ mail: r.mail, mailDismissedAt: dismissedAt(r, seen), replies: r.replies }).length) return null
+  if (action === 'overdue' && r.status === 'sent' && blockingMail({ mail: r.mail, mailDismissedAt: dismissedAt(r, seen), replies: r.replies }).length) return null
+  // La nota ya publicada vuelve a valer.
+  if (action === 'receipt' && REPLIED_STATUSES.includes(r.status) && r.noteAt && !r.noteHeldAt) return 'overdue'
   return nextStatus(r.status, action)
+}
+
+/** Lo que el job leyó en ese mensaje estaba mal: sus citas no se publican. */
+function undone(r: IInfoRequest, seen: Date | undefined, now: Date): Partial<IInfoRequest> {
+  const wrong = replyOf(r, seen)
+  return { repliedAt: undefined, ...(wrong ? { replies: r.replies!.map(x => (x === wrong ? { ...x, heldAt: now } : x)) } : {}) }
 }
 
 function changes(r: IInfoRequest, { action, seen }: OwnerLink, now: Date): Partial<IInfoRequest> {
   if (action === 'extended') {
-    return { ...extensionPatch(r.dueAt, now), mailDismissedAt: dismissedAt(r, seen) }
+    return { ...(r.extendedAt ? {} : extensionPatch(r.dueAt, now)), ...undone(r, seen, now), mailDismissedAt: dismissedAt(r, seen) }
   }
+  if (action === 'receipt') return { ...undone(r, seen, now), mailDismissedAt: dismissedAt(r, seen) }
   if (action === 'delivered') {
     const sentAt = r.sendingAt ?? now
     return { sentAt, dueAt: addBusinessDays(uruguayClock(sentAt).day, REQUEST_DAYS), lastError: undefined }

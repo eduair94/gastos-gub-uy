@@ -7,9 +7,10 @@
  * TRAMPA: Gmail borra spam y papelera a los 30 días. Por eso el buzón se lee cada día desde el envío y el
  * último mensaje queda en la base.
  */
+import { PROCEDURES_PORTAL } from "../../../shared/info-requests/authorities";
 import { isSendingHour, nextSendSlot, uruguayClock } from "../../../shared/info-requests/deadline";
 import { mergePurchases, type RequestPurchase } from "../../../shared/info-requests/select";
-import { pendingMail, type SeenMail } from "../../../shared/info-requests/state";
+import { blockingMail, pendingMail, type SeenMail } from "../../../shared/info-requests/state";
 import { deliverNotice, type Deps, failIfLost, letterRef, mustNotify, type RequestPatch, requireLinks, type StoredRequest } from "./run";
 
 const HOUR_MS = 3_600_000;
@@ -28,16 +29,28 @@ function describeMail(messages: SeenMail[]): string {
 
 /** Lo que el buzón deja sin resolver. Un mensaje no tapa los días sin lectura: el dueño ve las dos cosas. */
 function mailDoubt(r: StoredRequest): string | null {
-  const pending = pendingMail(r);
+  const pending = blockingMail(r);
   return [...(pending.length ? [describeMail(pending)] : []), ...(r.mailGap ? [GAP] : [])].join(". Además, ") || null;
 }
 
 /** Hay un mensaje sin decidir que el dueño todavía no conoce. */
-const hasNewMail = (r: StoredRequest): boolean => pendingMail(r).some(m => !r.mailNotifiedAt || m.at > r.mailNotifiedAt);
+function hasNewMail(r: StoredRequest): boolean {
+  const told = new Set((r.replies ?? []).filter(x => x.notifiedAt).map(x => x.at.getTime()));
+  return pendingMail(r).some(m => !told.has(m.at.getTime()) && (!r.mailNotifiedAt || m.at > r.mailNotifiedAt));
+}
 
-/** Lo leído hoy más lo guardado: Gmail pudo borrar un mensaje, o el dueño moverlo de spam. */
-function mergeMail(before: SeenMail[] = [], now: SeenMail[]): SeenMail[] | undefined {
-  const all = [...new Map([...before, ...now].map(m => [`${m.from} ${m.at.getTime()}`, m])).values()];
+const keyOf = (m: { from: string; at: Date }): string => `${m.from} ${m.at.getTime()}`;
+
+/**
+ * Lo leído hoy más lo guardado: Gmail pudo borrar un mensaje, o el dueño moverlo de spam.
+ *
+ * Salen los mensajes que contestan otra carta al mismo organismo. También los del portal que hoy la
+ * búsqueda ya no atribuye a este: antes contaban para todos.
+ */
+function mergeMail(before: SeenMail[] = [], now: SeenMail[], others: ReadonlySet<string>): SeenMail[] | undefined {
+  const today = new Set(now.map(keyOf));
+  const kept = before.filter(m => m.from !== PROCEDURES_PORTAL || m.hidden || today.has(keyOf(m)));
+  const all = [...new Map([...kept, ...now].map(m => [keyOf(m), m])).values()].filter(m => !others.has(keyOf(m)));
   return all.length ? all : undefined;
 }
 
@@ -53,18 +66,22 @@ async function readMail(d: Deps, r: StoredRequest): Promise<{ r: StoredRequest; 
     return { r, readable: false };
   }
   const now = d.now();
-  const patch: RequestPatch = { mailCheckedAt: now, mail: mergeMail(r.mail, finding.messages) };
+  const own = new Set((r.replies ?? []).map(keyOf));
+  const others = new Set((await d.store.siblingReplies(r)).map(keyOf).filter(k => !own.has(k)));
+  const patch: RequestPatch = { mailCheckedAt: now, mail: mergeMail(r.mail, finding.messages, others) };
   if (now.getTime() - (r.mailCheckedAt ?? since).getTime() > MAX_GAP_MS) patch.mailGap = true;
   if (r.mailWarned === "unread") patch.mailWarned = undefined;
   return await save(d, r, patch) ? { r: { ...r, ...patch }, readable: true } : null;
 }
 
-/** Lo que HOY pasa el filtro de la nota, con la diferencia de hoy. */
-async function openPurchases(d: Deps): Promise<(r: StoredRequest) => RequestPurchase[]> {
+/** `note`: lo que HOY pasa el filtro de la nota, con la diferencia de hoy. `minor`: sigue sin explicación y no alcanza. */
+async function openPurchases(d: Deps): Promise<(r: StoredRequest) => { note: RequestPurchase[]; minor: boolean }> {
   const candidates = await d.collect();
   return (r) => {
     const asked = new Set(r.purchases.flatMap(p => p.items.map(i => i.anomalyId)));
-    return mergePurchases(candidates.filter(c => c.notable && c.purchase.items.every(i => asked.has(i.anomalyId)))).map(c => c.purchase);
+    const open = candidates.filter(c => c.purchase.items.every(i => asked.has(i.anomalyId)));
+    const note = mergePurchases(open.filter(c => c.notable)).map(c => c.purchase);
+    return { note, minor: !note.length && open.length > 0 };
   };
 }
 
@@ -77,15 +94,16 @@ function doubt(r: StoredRequest, readable: boolean, open: RequestPurchase[]): st
   return open.length ? null : "las compras ya no cumplen el filtro de precio";
 }
 
-async function askOwner(d: Deps, r: StoredRequest, reason: string, open: RequestPurchase[], lost: string[]): Promise<void> {
+/** `false` si el aviso no llegó. */
+async function askOwner(d: Deps, r: StoredRequest, reason: string, open: RequestPurchase[], lost: string[]): Promise<boolean> {
   // Pregunta una vez. Sólo un mensaje nuevo repite la pregunta.
-  if (r.overdueNoticeAt && !hasNewMail(r)) return;
+  if (r.overdueNoticeAt && !hasNewMail(r)) return true;
   await requireLinks(d);
   const patch: RequestPatch = {
     overdueNoticeAt: d.now(), overdueReason: reason, noteAfter: undefined, notePurchases: open.length ? open : undefined,
-    mailNotifiedAt: pendingMail(r).at(-1)?.at ?? r.mailNotifiedAt,
+    mailNotifiedAt: blockingMail(r).at(-1)?.at ?? r.mailNotifiedAt,
   };
-  if (await mustNotify(d, "due", { ...r, ...patch }, lost)) await save(d, r, patch);
+  return await mustNotify(d, "due", { ...r, ...patch }, lost) && await save(d, r, patch);
 }
 
 async function announce(d: Deps, r: StoredRequest, notePurchases: RequestPurchase[], lost: string[]): Promise<void> {
@@ -107,13 +125,21 @@ export async function reviewOverdue(d: Deps): Promise<number> {
     const mail = await readMail(d, row);
     if (!mail) continue;
     let { r } = mail;
-    const open = openOf(r);
+    const { note: open, minor } = openOf(r);
     // El Estado corrigió algo. Lo que vio el dueño ya no vale: se borra antes de preguntar o avisar de
     // nuevo, para que un enlace viejo no publique un precio corregido.
     if ((r.noteAfter || r.overdueNoticeAt) && itemsOf(r.notePurchases) !== itemsOf(open)) {
       const reset: RequestPatch = { notePurchases: undefined, noteAfter: undefined, overdueNoticeAt: undefined };
       if (!await save(d, r, reset)) continue;
       r = { ...r, ...reset };
+    }
+    // Ninguna compra alcanza para una nota: no hay nada que publicar ni que preguntar cada hora. La
+    // respuesta que llegue después se lee igual.
+    if (minor) {
+      const pending = mailDoubt(r);
+      const told = !pending || await askOwner(d, r, pending, open, lost);
+      if (told && await save(d, r, { expiredAt: d.now() })) d.log(`pedido ${r.id}: venció y no alcanza para una nota`);
+      continue;
     }
     const reason = doubt(r, mail.readable, open);
     if (reason) {

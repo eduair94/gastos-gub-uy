@@ -100,7 +100,7 @@ function world(purchases = [purchase("1", "a"), purchase("2", "b")]) {
       noticesDue: () => pick(r => !!r.noticeDue),
       due: now => pick(r => r.status === "scheduled" && !!r.sendAfter && r.sendAfter <= now),
       stale: before => pick(r => r.status === "sending" && !!r.sendingAt && r.sendingAt < before),
-      pastDue: today => pick(r => r.status === "sent" && !!r.dueAt && r.dueAt < today && !r.noteHeldAt),
+      pastDue: today => pick(r => r.status === "sent" && !!r.dueAt && r.dueAt < today && !r.noteHeldAt && !r.expiredAt),
       publish: (id, now) => {
         w.beforePublish();
         const row = w.rows.find(r => r.id === id && r.status === "sent" && !r.noteHeldAt && !!r.noteAfter && r.noteAfter <= now);
@@ -115,10 +115,10 @@ function world(purchases = [purchase("1", "a"), purchase("2", "b")]) {
         if (row) Object.assign(row, structuredClone(patch), { replies: [...(row.replies ?? []), structuredClone(reply)] });
         return Promise.resolve(!!row);
       },
+      siblingReplies: r => Promise.resolve(w.rows.filter(x => x.id !== r.id && x.authorityKey === r.authorityKey).flatMap(x => x.replies ?? [])),
       announceReply: (id, at, notifiedAt, visibleAt) => {
         const row = w.rows.find(r => r.id === id)!;
         Object.assign(row.replies!.find(x => x.at.getTime() === at.getTime())!, { notifiedAt, visibleAt });
-        row.mailNotifiedAt = at;
         return Promise.resolve();
       },
       markAnomalies: (findings) => {
@@ -445,6 +445,63 @@ async function main() {
   v.clock = new Date(MONDAY);
   await reviewOverdue(v.deps);
   check("y no frena la nota al vencer", kinds(v) === "unanswered", v.notices.map(n => n.kind));
+
+  v = await sentWorld(m => ({ ...says("acuse")(m), model: "m" }));
+  await ingestReplies(v.deps);
+  await announceReplies(v.deps);
+  await watchMail(v.deps);
+  check("un acuse que clasificó la IA tampoco molesta", v.notices.length === 0);
+  v.clock = new Date("2027-02-05T12:00:05Z");
+  await watchMail(v.deps);
+  v.clock = new Date(MONDAY);
+  await reviewOverdue(v.deps);
+  check("pero al vencer pregunta: pudo ser la respuesta", kinds(v) === "due" && !v.rows[0]!.noteAfter, v.notices.map(n => n.kind));
+
+  v = await sentWorld(says("nego"));
+  await ingestReplies(v.deps);
+  v.replies = [replyMail(), replyMail("2027-01-19T13:00:00Z")];
+  v.reading = says("respondio");
+  await ingestReplies(v.deps);
+  check("los documentos que llegan después cambian un «negó» que leyó el job", v.rows[0]!.status === "answered");
+  v.replies = [replyMail("2027-01-19T14:00:00Z")];
+  v.reading = says("nego");
+  await ingestReplies(v.deps);
+  check("un «negó» posterior no cambia un «contestó»", v.rows[0]!.status === "answered");
+  v = await sentWorld(says("respondio"));
+  v.rows[0]!.status = "denied";
+  await ingestReplies(v.deps);
+  check("lo que marcó el dueño no cambia", v.rows[0]!.status === "denied");
+
+  v = await sentWorld(() => { throw new Error("x"); });
+  v.clock = new Date("2027-01-23T12:00:05Z");
+  await ingestReplies(v.deps);
+  check("después de tres días de fallas lo lee el dueño", v.rows[0]!.replies?.[0]?.kind === "sin-leer", v.rows[0]);
+
+  v = await sentWorld(says("respondio"));
+  v.rows.push({ ...structuredClone(v.rows[0]!), id: "2", purchases: [purchase("9", "z")] });
+  v.reading = (m: ReplyMail) => (v.paidReads === 1 ? says("respondio")(m) : null);
+  await ingestReplies(v.deps);
+  await watchMail(v.deps);
+  check("la respuesta a una carta no cuenta para la otra", v.rows[0]!.status === "answered" && v.rows[1]!.status === "sent" && !v.rows[1]!.mail && v.notices.length === 0, v.rows[1]);
+  v.rows[1]!.mail = [{ from: "tramitesenlinea.gub.uy", at: new Date("2027-01-18T12:00:00Z"), hidden: false }];
+  await watchMail(v.deps);
+  check("un acuse del portal guardado para otro organismo se borra", !v.rows[1]!.mail, v.rows[1]);
+
+  v = await overdueWorld();
+  v.candidates.forEach((x) => { x.notable = false; });
+  await reviewOverdue(v.deps);
+  const reads = v.inboxReads.length;
+  await reviewOverdue(v.deps);
+  check("sin compras para una nota se cierra sin molestar ni leer el buzón otra vez", v.notices.length === 0 && !!v.rows[0]!.expiredAt && v.rows[0]!.status === "sent" && v.inboxReads.length === reads, v.rows[0]);
+  v = await overdueWorld();
+  v.candidates.forEach((x) => { x.notable = false; });
+  v.inbox = mail("2027-02-01T12:00:00Z");
+  v.noticeWorks = false;
+  await reviewOverdue(v.deps).catch(() => {});
+  check("con un mensaje pendiente y el aviso caído no se cierra", !v.rows[0]!.expiredAt);
+  v.noticeWorks = true;
+  await reviewOverdue(v.deps);
+  check("con el aviso entregado sí", kinds(v) === "due" && !!v.rows[0]!.expiredAt, v.rows[0]);
 
   v = await sentWorld(says("sin-leer"));
   await ingestReplies(v.deps);

@@ -1,4 +1,5 @@
 import { buildOverdueNote } from '../../../shared/info-requests/note'
+import { uruguayClock } from '../../../shared/info-requests/deadline'
 import { publicStatus, visibleFindings } from '../../../shared/info-requests/reply'
 import { pendingMail, PUBLIC_STATUSES } from '../../../shared/info-requests/state'
 import type { PublicInfoRequest, PublicNote } from '../../../shared/info-requests/views'
@@ -27,6 +28,7 @@ export function publicInfoRequest(r: InfoRequestRow | null, compraId?: string, n
     status: publicStatus(r, now),
     sentAt: r.sentAt ?? null,
     dueAt: r.dueAt ?? null,
+    expired: !!r.dueAt && r.dueAt < uruguayClock(now).day,
     externalUrl: r.externalUrl ?? null,
     noteId: hasNote(r) ? String(r._id) : null,
     findings: visibleFindings(r, now)

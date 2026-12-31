@@ -1,7 +1,7 @@
 /** Los avisos al dueño. Llevan el texto del pedido SIN la identidad: pasan por el correo del sitio. */
 import { buildOverdueNote, noteText } from "../../../shared/info-requests/note";
 import type { ReplyKind, RequestReply } from "../../../shared/info-requests/reply";
-import type { OwnerAction } from "../../../shared/info-requests/state";
+import type { OwnerAction, RequestStatus } from "../../../shared/info-requests/state";
 import { type RenderedEmail, renderPlainEmail } from "../../emails/templates";
 import type { NoticeKind, StoredRequest } from "./run";
 
@@ -16,9 +16,11 @@ const LABELS: Record<OwnerAction, string> = {
   overdue: "No hubo respuesta: publicar la nota",
   hold: "No publicar la nota",
   holdReply: "No publicar estas citas",
+  receipt: "Sólo es un acuse de recibo",
 };
 
 const REPLIES: OwnerAction[] = ["answered", "denied", "redirected", "extended"];
+const STATUS: Partial<Record<RequestStatus, string>> = { sent: "en plazo", overdue: "vencido sin respuesta", answered: "contestado", denied: "negado", redirected: "derivado" };
 
 function when(at: Date): string {
   return new Intl.DateTimeFormat("es-UY", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Montevideo" }).format(at);
@@ -43,15 +45,15 @@ function replyContent(r: StoredRequest, reply: RequestReply): { subject: string;
   const files = reply.attachments ? ` Adjuntos: ${reply.attachments}${reply.unread ? `, sin leer enteros: ${reply.unread}` : ""}.` : "";
   const next = reply.kind === "sin-leer"
     ? "No pude comprobar qué dice. Leelo en tu Gmail y marcalo acá."
-    : reply.kind === "prorroga"
+    : reply.kind === "prorroga" && r.status === "sent"
       ? `Ya sumé la prórroga: el plazo vence el ${day(r.dueAt!)}.`
       : reply.findings.length
         ? `Estas citas se publican solas en la ficha de cada compra el ${when(reply.visibleAt!)}. Si ves un error o un dato personal, frenalas antes.`
-        : "No encontré una explicación del precio que pueda citar. El estado del pedido ya quedó marcado.";
+        : `No encontré una explicación del precio que pueda citar. El pedido figura como ${STATUS[r.status] ?? r.status}. Si está mal, corregilo acá.`;
   return {
     subject: `${r.authorityName} ${SAYS[reply.kind]}`,
     lead: `Llegó un correo de ${reply.from}.${files} ${next}`,
-    actions: [...(reply.findings.length ? ["holdReply" as const] : []), ...REPLIES],
+    actions: [...(reply.findings.length ? ["holdReply" as const] : []), ...REPLIES, "receipt"],
   };
 }
 
@@ -98,8 +100,8 @@ function content(kind: NoticeKind, r: StoredRequest): { subject: string; lead: s
   if (kind === "mail" && r.status === "sent") {
     return {
       subject: `¿Respondió ${who}? Revisá tu Gmail`,
-      lead: `${sentence(r.overdueReason!)}. Si es la respuesta, una prórroga o un rebote, marcalo acá. Si sólo es un acuse de recibo, no hagas nada: el plazo sigue y te pregunto cuando venza.`,
-      actions: [...REPLIES, "bounced"],
+      lead: `${sentence(r.overdueReason!)}. Si es la respuesta, una prórroga o un rebote, marcalo acá. Si sólo es un acuse de recibo, también marcalo: el plazo sigue.`,
+      actions: [...REPLIES, "receipt", "bounced"],
     };
   }
   if (kind === "mail") {

@@ -47,10 +47,13 @@ export async function extractScannedPdfText(
   return ocrPdf(bytes, options);
 }
 
-/** The same reading for a PDF already in memory, such as a mail attachment. */
+/**
+ * The same reading for a PDF already in memory, such as a mail attachment.
+ * With `strict`, a failed call throws, so the caller can tell it from a PDF with no text.
+ */
 export async function ocrPdf(
   bytes: Uint8Array,
-  options: Omit<PliegoOcrOptions, "downloadTimeoutMs">,
+  options: Omit<PliegoOcrOptions, "downloadTimeoutMs"> & { strict?: boolean | undefined },
 ): Promise<string | null> {
   if (!options.apiKey || !bytes.length || bytes.length > MAX_OCR_PDF_BYTES) return null;
   const encoded = Buffer.from(bytes).toString("base64");
@@ -61,6 +64,7 @@ export async function ocrPdf(
   // Único camino de IA que NO pasa por `callStructured`. El agente Claude del
   // servidor 104 recibe texto, no binarios, y esto manda el PDF entero en
   // `inlineData`. Gemini es el proveedor de la escalera que lo lee.
+  let failed = false;
   for (const model of models) {
     try {
       const result = await callGeminiStructured<{ text: string }>({
@@ -78,7 +82,9 @@ export async function ocrPdf(
       if (text) return text;
     } catch {
       // A retired/rate-limited model must not prevent trying the next candidate.
+      failed = true;
     }
   }
+  if (failed && options.strict) throw new Error("OCR failed");
   return null;
 }

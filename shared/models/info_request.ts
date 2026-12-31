@@ -29,6 +29,8 @@ export interface IInfoRequest {
   /** Último día del plazo, "YYYY-MM-DD" en Uruguay. */
   dueAt?: string | undefined;
   extendedAt?: Date | undefined;
+  /** Venció, y ninguna de sus compras alcanza para una nota pública. El job deja de reclamar. */
+  expiredAt?: Date | undefined;
   overdueNoticeAt?: Date | undefined;
   /** Aviso al dueño sin entregar. El job lo repite hasta que llega. */
   noticeDue?: "sent" | "problem" | "published" | undefined;
@@ -124,6 +126,7 @@ const InfoRequestSchema = new Schema<IInfoRequest>(
     sentAt: { type: Date },
     dueAt: { type: String },
     extendedAt: { type: Date },
+    expiredAt: { type: Date },
     overdueNoticeAt: { type: Date },
     noticeDue: { type: String, enum: ["sent", "problem", "published"] },
     overdueReason: { type: String },

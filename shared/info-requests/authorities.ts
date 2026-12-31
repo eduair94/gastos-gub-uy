@@ -16,6 +16,9 @@ export interface RequestAuthority {
   verifiedAt: string;
 }
 
+/** El portal de trámites del Estado escribe por todos los organismos desde un solo dominio. */
+export const PROCEDURES_PORTAL = "tramitesenlinea.gub.uy";
+
 /**
  * Por clave de `requestAuthorityKey`. Cada dirección se leyó en su `sourceUrl`.
  *

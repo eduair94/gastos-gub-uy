@@ -94,6 +94,16 @@ check("los da todos, sólo con dominio, fecha y si están en spam", JSON.stringi
   check("no lee lo que está en spam", (await read(from("mesa@asse.test", "Spam")))?.length === 0);
   check("no lee un remitente que Gmail no autenticó", (await read(from("mesa@asse.test"), "mx.google.com; dkim=fail header.i=@asse.test; spf=softfail smtp.mailfrom=mesa@asse.test"))?.length === 0);
   check("la firma de otro dominio no sirve", !isAuthentic("mx.google.com; dkim=pass header.i=@falso.test; spf=pass smtp.mailfrom=x@falso.test", "asse.com.uy"));
+  const forged = "dkim=pass+header.d=asse.test@falso.test";
+  for (const [name, results] of [
+    ["SPF de otro dominio", `mx.google.com; spf=pass (google.com: domain of ${forged} designates 1.2.3.4 as permitted sender) smtp.mailfrom=${forged}`],
+    ["SPF dudoso", `mx.google.com; spf=softfail (google.com: domain of transitioning ${forged} does not designate) smtp.mailfrom=${forged}`],
+    ["DKIM con otra arroba", "mx.google.com; dkim=pass header.i=x.asse.test@falso.test header.s=s"],
+    ["una dirección entre comillas", 'mx.google.com; spf=pass smtp.mailfrom="x; dkim=pass header.i=@asse.test"@falso.test'],
+    ["un paréntesis sin cerrar", "mx.google.com; spf=pass (domain of a) dkim=pass header.i=@asse.test) smtp.mailfrom=x@falso.test"],
+    ["una firma que falla", "mx.google.com; dkim=fail header.i=@asse.test; dkim=pass header.i=@falso.test"],
+  ] as const) check(`no engaña ${name}`, !isAuthentic(results, "asse.test"));
+  check("vale sólo SPF, o sólo DKIM", isAuthentic("mx.google.com; spf=pass (google.com: ok) smtp.mailfrom=mesa@asse.test", "asse.test") && isAuthentic("mx.google.com; dkim=pass header.i=@asse.test header.s=s header.b=x; spf=none smtp.mailfrom=x@otro.test", "asse.test"));
   check("un encabezado que no puso Gmail no sirve", !isAuthentic(`falso.test; ${PASS}`, "asse.test"));
   check("un subdominio del organismo sirve", isAuthentic("mx.google.com; dkim=pass header.d=asse.com.uy", "correo.asse.com.uy"));
   check("sin la carta enviada no lee nada", await gmail(from("mesa@asse.test")).box.readReplies(LETTER, SINCE, () => false) === null);

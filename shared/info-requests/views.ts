@@ -19,6 +19,8 @@ export interface PublicInfoRequest {
   status: RequestStatus;
   sentAt: Date | string | null;
   dueAt: string | null;
+  /** Pasó el último día del plazo. No dice que falte la respuesta. */
+  expired: boolean;
   externalUrl: string | null;
   /** La nota pública, si el plazo venció sin respuesta. */
   noteId: string | null;

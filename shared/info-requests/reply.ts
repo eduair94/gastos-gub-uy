@@ -2,7 +2,8 @@
  * La respuesta de un organismo a un pedido: qué dijo y qué se publica.
  *
  * REGLA: la IA clasifica, pero no redacta. El sitio publica una causa de lista cerrada y una cita
- * textual. `verifyReading` descarta toda cita que no esté en el correo del organismo.
+ * textual. `verifyReading` busca la cita en el correo y publica la frase entera del original, no la que
+ * escribió la IA: una cita cortada puede perder un «no».
  *
  * TRAMPA: el correo repite nuestra carta, con la cédula y el domicilio de quien firma. `replyText` la
  * corta y `redact` borra los datos personales. Las dos corren antes de la IA y antes de guardar.
@@ -74,21 +75,43 @@ export function publicStatus(r: { status: RequestStatus; replies?: RequestReply[
 /** Una prórroga abre otro plazo: la nota anterior deja de valer. */
 export function extensionPatch(dueAt: string | undefined, now: Date) {
   return {
-    dueAt: addBusinessDays(dueAt ?? uruguayClock(now).day, REQUEST_DAYS), extendedAt: now, overdueNoticeAt: undefined, overdueReason: undefined,
+    dueAt: addBusinessDays(dueAt ?? uruguayClock(now).day, REQUEST_DAYS), extendedAt: now, expiredAt: undefined, overdueNoticeAt: undefined, overdueReason: undefined,
     noteAfter: undefined, notePurchases: undefined, noteAt: undefined, noteHeldAt: undefined, mailGap: undefined, mailWarned: undefined,
   };
 }
 
 const fold = (text: string): string => text.normalize("NFD").replace(/[\u0300-\u036F]/g, "").toLowerCase();
-/** Sólo letras y números, para comparar una cita sin que importen los saltos de línea. */
-const plain = (text: string): string => fold(text).replace(/[^a-z0-9]+/g, " ").trim();
+
+interface Word { word: string; start: number; end: number }
+
+/** Las palabras con su lugar en el texto. Una cita se compara así, sin signos ni saltos de línea. */
+function wordsOf(text: string): Word[] {
+  const words: Word[] = [];
+  let open: Word | null = null;
+  for (let i = 0; i < text.length; i++) {
+    const c = fold(text[i]!).replace(/[^a-z0-9]/g, "");
+    if (!c) open = null;
+    else if (open) {
+      open.word += c;
+      open.end = i + 1;
+    }
+    else words.push(open = { word: c, start: i, end: i + 1 });
+  }
+  return words;
+}
+export const plain = (text: string): string => wordsOf(text.normalize("NFC")).map(w => w.word).join(" ");
 const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Dónde empieza el mensaje citado, en los clientes de correo que usan los organismos. */
+/**
+ * Dónde empieza el mensaje citado, en los clientes de correo que usan los organismos.
+ *
+ * TRAMPA: una respuesta también empieza con «El precio…». La línea «El lun… escribió:» no cruza un
+ * renglón vacío ni otra línea que empiece igual.
+ */
 const QUOTED = [
-  /^\s*-{2,}\s*(mensaje original|original message|forwarded message|mensaje reenviado)/im,
-  /^\s*El .{5,200}escribi[oó]:\s*$/ims,
-  /^\s*On .{5,200}wrote:\s*$/ims,
+  /^[ \t]*-{2,}\s*(mensaje original|original message|forwarded message|mensaje reenviado)/im,
+  /^[ \t]*El (?:(?!\n[ \t]*\n|\n[ \t]*El )[^]){5,200}?escribi[oó]:[ \t]*$/im,
+  /^[ \t]*On (?:(?!\n[ \t]*\n|\n[ \t]*On )[^]){5,200}?wrote:[ \t]*$/im,
   /^\s*\*?(De|From):\*? .+\n(?:.*\n){0,4}?\s*\*?(Enviado|Enviado el|Sent|Fecha|Date|Para|To):/im,
 ];
 
@@ -100,6 +123,24 @@ export function replyText(text: string): string {
 }
 
 const HIDDEN = "[dato personal]";
+/** Palabras de una dirección que no dicen de quién es. */
+const COMMON = /^(calle|avenida|avda|bulevar|boulevard|camino|ruta|pasaje|esquina|entre|casi|apto|apartamento|barrio|departamento|kilometro|solar|manzana|montevideo|canelones|maldonado|uruguay)$/;
+
+/** La calle y el número, como los escriba quien los copia: «Falsa N.º 123». */
+function streetPattern(address: string): RegExp | null {
+  const street = address.split(",")[0]!.replace(/\b(ap(to|artamento)?|esc|torre|piso|unidad)\b.*$/i, "");
+  const [, name = "", number] = /^(.*\S)\s+(\d{1,5})\b\D*$/.exec(street) ?? [];
+  const words = (name.match(/[\p{L}\p{N}]+/gu) ?? []).filter(w => !COMMON.test(fold(w)));
+  if (!number || !words.length) return null;
+  return new RegExp(`(?<!\\p{L})${words.map(looseWord).join("[\\s,.]+")}(?!\\p{L})[^\\d\\n]{0,15}\\s*${number}(?!\\d)`, "giu");
+}
+
+/** Queda en el texto una palabra del nombre o de la dirección de quien firma. */
+export function namesOwner(text: string, identity: Record<string, string>): boolean {
+  const own = plain(`${identity.name ?? ""} ${identity.address ?? ""}`).split(" ").filter(w => w.length > 3 && !COMMON.test(w));
+  const said = new Set(plain(text).split(" "));
+  return own.some(w => said.has(w));
+}
 
 /** Borra la identidad de quien firma y todo documento, correo o teléfono de una persona. */
 export function redact(text: string, identity: Record<string, string>): string {
@@ -109,6 +150,10 @@ export function redact(text: string, identity: Record<string, string>): string {
   const words = name.split(/\s+/).filter(w => w.length > 3);
   let out = text.normalize("NFC");
   for (const v of values) out = out.replace(new RegExp(v.trim().split(/\s+/).map(looseWord).join("[\\s,]+"), "gi"), HIDDEN);
+  const street = streetPattern(identity.address ?? "");
+  if (street) out = out.replace(street, HIDDEN);
+  // Una resolución repite el domicilio de quien pide.
+  out = out.replace(/(domicili(?:o|ado|ada)\b[^;]{0,20}?\ben\b)[^;]{0,100}/gi, `$1 ${HIDDEN}`);
   if (digits.length > 5) out = out.replace(new RegExp([...digits].join("[.\\-\\s]?"), "g"), HIDDEN);
   for (const w of words) out = out.replace(new RegExp(`(?<!\\p{L})${looseWord(w)}(?!\\p{L})`, "giu"), HIDDEN);
   return out
@@ -131,20 +176,35 @@ export interface RawReading {
 }
 
 const QUOTE_MIN = 20;
-const QUOTE_MAX = 500;
+/** Una frase más larga no se publica. Cortarla puede cambiar lo que dice. */
+const QUOTE_MAX = 800;
+/** El fin de una frase, o el saludo a quien firma. El punto de una inicial o de «N.º» no la termina. */
+const STOP = /(?<!(?<!\p{L})\p{L})[.;!?](?=\s+[\p{Lu}\p{N}"«(\[-]|\s*$)|\n[ \t]*\n|\[dato personal\][^\n]{0,20}[:,][ \t]*\n/gu;
 
-/** La cita está en el texto del organismo y no viene de nuestra carta. */
-function isQuoted(quote: string | undefined, source: string, letter: string): quote is string {
-  const q = plain(quote ?? "");
-  return q.length >= QUOTE_MIN && ` ${source} `.includes(` ${q} `) && !letter.includes(q);
+/** Encuentra una cita y devuelve la frase entera del original, o `null` si no está o es de nuestra carta. */
+function quoteFinder(text: string, letterText: string): (quote: string | undefined) => string | null {
+  const words = wordsOf(text);
+  const source = ` ${words.map(w => w.word).join(" ")} `;
+  const letter = ` ${plain(letterText)} `;
+  const stops = [...text.matchAll(STOP)].map(m => m.index + m[0].length);
+  return (quote) => {
+    const q = plain(quote ?? "");
+    const at = q.length < QUOTE_MIN || letter.includes(` ${q} `) ? -1 : source.indexOf(` ${q} `);
+    if (at < 0) return null;
+    const first = source.slice(0, at + 1).split(" ").length - 2;
+    const { start } = words[first]!;
+    const { end } = words[first + q.split(" ").length - 1]!;
+    const from = stops.filter(s => s <= start).at(-1) ?? 0;
+    const to = stops.find(s => s >= end) ?? text.length;
+    return text.slice(from, to).replace(/\s+/g, " ").trim();
+  };
 }
 
-/** El tipo y los hallazgos que tienen su cita en el texto. Sin una cita para el tipo, `sin-leer`. */
-export function verifyReading(raw: RawReading, text: string, letterBody: string, purchases: readonly RequestPurchase[]): Pick<RequestReply, "kind" | "findings"> {
-  const source = plain(text);
-  const letter = plain(letterBody);
+/** El tipo y los hallazgos que tienen su cita en `text`. Sin una cita para el tipo, `sin-leer`. */
+export function verifyReading(raw: RawReading, text: string, letterText: string, purchases: readonly RequestPurchase[]): Pick<RequestReply, "kind" | "findings"> {
+  const find = quoteFinder(text, letterText);
   const kind = REPLY_KINDS.find(k => k === raw.kind);
-  if (!kind || !isQuoted(raw.kindQuote, source, letter)) return { kind: "sin-leer", findings: [] };
+  if (!kind || !find(raw.kindQuote)) return { kind: "sin-leer", findings: [] };
 
   const findings = new Map<string, ReplyFinding>();
   for (const f of kind === "respondio" ? raw.findings ?? [] : []) {
@@ -152,9 +212,8 @@ export function verifyReading(raw: RawReading, text: string, letterBody: string,
     const cause = REPLY_CAUSES.find(c => c === f.cause);
     // Con varios artículos, la IA tiene que decir de cuál habla.
     const item = purchase && (purchase.items.length === 1 ? purchase.items[0] : purchase.items[(f.item ?? 0) - 1]);
-    if (!purchase || !cause || !item || !isQuoted(f.quote, source, letter)) continue;
-    const quote = f.quote.replace(/\s+/g, " ").trim();
-    if (quote.length > QUOTE_MAX || quote.includes(HIDDEN)) continue;
+    const quote = find(f.quote);
+    if (!purchase || !cause || !item || !quote || quote.length > QUOTE_MAX || quote.includes(HIDDEN)) continue;
     findings.set(item.anomalyId, { compraId: purchase.compraId, releaseId: purchase.releaseId, anomalyId: item.anomalyId, item: item.description, cause, quote });
   }
   return { kind, findings: [...findings.values()] };

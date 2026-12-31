@@ -33,7 +33,7 @@ export interface RequestStore {
   noticesDue(): Promise<StoredRequest[]>;
   due(now: Date): Promise<StoredRequest[]>;
   stale(before: Date): Promise<StoredRequest[]>;
-  /** Vencidos sin respuesta, salvo los que el dueño frenó. */
+  /** Vencidos sin respuesta, salvo los que el dueño frenó y los que no alcanzan para una nota. */
   pastDue(today: string): Promise<StoredRequest[]>;
   /** Atómica: publica la nota si pasaron las 24 horas y el dueño no la frenó. */
   publish(id: string, now: Date): Promise<boolean>;
@@ -45,6 +45,8 @@ export interface RequestStore {
   replied(): Promise<StoredRequest[]>;
   /** Atómica: agrega una respuesta y cambia el estado, si el pedido sigue igual. */
   addReply(r: StoredRequest, reply: RequestReply, patch: RequestPatch): Promise<boolean>;
+  /** Los mensajes que ya se leyeron como respuesta a otra carta al mismo organismo. */
+  siblingReplies(r: StoredRequest): Promise<{ from: string; at: Date }[]>;
   /** Marca una respuesta como avisada. No toca un estado que cambió el dueño. */
   announceReply(id: string, at: Date, notifiedAt: Date, visibleAt: Date | undefined): Promise<void>;
   /** Deja en las anomalías estos hallazgos y ninguno más. Devuelve cuántas quedaron marcadas. */
@@ -104,7 +106,7 @@ export async function requireLinks(d: Deps): Promise<void> {
 export function releasePatch(address: string): RequestPatch {
   return {
     status: "scheduled", address, notifiedAt: undefined, sendAfter: undefined, sendingAt: undefined, sentAt: undefined,
-    dueAt: undefined, extendedAt: undefined, overdueNoticeAt: undefined, noticeDue: undefined, lastError: undefined,
+    dueAt: undefined, extendedAt: undefined, expiredAt: undefined, overdueNoticeAt: undefined, noticeDue: undefined, lastError: undefined,
     overdueReason: undefined, noteAfter: undefined, notePurchases: undefined, noteAt: undefined, noteHeldAt: undefined,
     mail: undefined, mailCheckedAt: undefined, mailNotifiedAt: undefined,
     mailDismissedAt: undefined, mailWarned: undefined, mailGap: undefined, repliedAt: undefined, replies: undefined,
