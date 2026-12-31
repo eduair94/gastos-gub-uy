@@ -2,13 +2,14 @@
  {
   "path": "/",
   "title": "Seguí el dinero. Peso a peso.",
-  "description": "Explorá 2.245.372 contratos del Estado uruguayo: quién compra, quién vende y cuánto se paga. Datos abiertos oficiales, buscables y comparables.",
+  "description": "Explorá 2.258.467 contratos del Estado uruguayo: quién compra, quién vende y cuánto se paga. Datos abiertos oficiales, buscables y comparables.",
   "headings": [
    "Gasto por año",
    "Quién cobra más",
    "Quién gasta más",
    "Qué mirar de cerca",
-   "Sancionadas, y con contratos del Estado"
+   "Sancionadas, y con contratos del Estado",
+   "Qué opinan del sitio"
   ]
  },
  {
@@ -38,6 +39,7 @@
    "Lo que el Estado paga por perder juicios",
    "Alertas de precio",
    "Alertas sin explicar",
+   "Pedidos de información",
    "Errores de carga",
    "Proveedores señalados",
    "Proveedores con errores",
@@ -51,8 +53,7 @@
    "Pauta oficial",
    "Tendencias",
    "La agenda del día",
-   "Evolución del gasto",
-   "Cuentas públicas"
+   "Evolución del gasto"
   ]
  },
  {
@@ -73,9 +74,9 @@
    "Qué se publica y cuándo",
    "Prensa que menciona a un organismo del registro",
    "El resumen redactado es semanal",
+   "Análisis de adjudicaciones y alertas estadísticas en el período 21/12/2026 al 27/12/2026",
    "Semana del 14/12/2026 al 20/12/2026: 1.943 procesos adjudicados por $1.469 millones, con fuerte concentración en diez co",
    "Una sola adjudicación de UTE concentra el 82% de los $11.598 millones publicados en la semana, mientras un centro de sal",
-   "Diez adjudicaciones concentran cerca de la mitad del monto semanal; el sistema registra 29 alertas de severidad alta o c",
    "Cómo se arma esto y qué no tocamos",
    "Cómo leer esta página",
    "Fuentes",
@@ -94,7 +95,7 @@
  {
   "path": "/analytics/anticipacion",
   "title": "Anticipación de llamados",
-  "description": "Estimación de cuándo cada organismo público podría publicar su próximo llamado en cada rubro, calculada a partir de su historial de compras. No es un anuncio oficial.",
+  "description": "Cuándo podría publicar cada organismo su próximo llamado en cada rubro, según su historial de compras. Es una estimación, no un anuncio oficial.",
   "headings": []
  },
  {
@@ -116,7 +117,7 @@
  {
   "path": "/analytics/cuentas-publicas",
   "title": "Cuánto entra, cuánto sale y cuánto se ve acá",
-  "description": "Cuánto recauda y cuánto gasta el Estado uruguayo desde 1999 según el MEF: impuestos, BPS, sueldos, jubilaciones y compras. Y qué parte de ese gasto se ve en este sitio.",
+  "description": "Cuánto recauda y cuánto gasta el Estado uruguayo desde 1999, según el MEF: impuestos, BPS, sueldos y compras. Y qué parte ve este sitio.",
   "headings": [
    "Qué parte del gasto público ves en este sitio",
    "A dónde fue el gasto de 2025",
@@ -156,8 +157,8 @@
    "Qué dicen que es el principal problema del país",
    "Evaluación contra expectativas",
    "Intención de voto",
-   "Cómo elegimos qué mostrar, y qué dejamos afuera",
-   "Qué dejamos afuera"
+   "Opción, vía El Observador",
+   "El Observador y Udelar"
   ]
  },
  {
@@ -174,7 +175,7 @@
  {
   "path": "/analytics/evolucion-gasto",
   "title": "¿Aumentó el gasto, o solo bajó el peso?",
-  "description": "Cuánto gastó el Estado uruguayo en compras cada año desde 2002, con la inflación descontada: qué parte del aumento es precio, qué parte es más organismos reportando y qué contratos explican cada salto.",
+  "description": "Cuánto gastó el Estado uruguayo en compras cada año desde 2002, sin la inflación: qué parte del aumento es precio y qué contratos explican cada salto.",
   "headings": [
    "Qué mide esta página",
    "La serie, año por año",
@@ -193,7 +194,7 @@
  {
   "path": "/analytics/genero",
   "title": "Gasto público en políticas de género y diversidad",
-  "description": "Cuánto gasta el Estado uruguayo en políticas de género y diversidad: por organismo, proveedor, año y administración, con cada contrato enlazado a su ficha y al expediente oficial, y el método de detección publicado.",
+  "description": "Cuánto gasta el Estado uruguayo en políticas de género y diversidad, por organismo, proveedor y año. Cada contrato enlaza su expediente oficial.",
   "headings": [
    "Novedades de la semana",
    "Gasto medible por año",
@@ -208,7 +209,7 @@
  {
   "path": "/analytics/intendencias",
   "title": "Las Intendencias, peso por habitante",
-  "description": "Cuánto gasta cada gobierno departamental en compras públicas y cuánto es por habitante. Comparación de los 19 departamentos con datos oficiales de Compras Estatales.",
+  "description": "Cuánto gasta cada gobierno departamental en compras públicas y cuánto es por habitante. Los 19 departamentos, con datos oficiales.",
   "headings": [
    "El gasto en 2025",
    "Gasto por habitante",
@@ -226,7 +227,7 @@
  {
   "path": "/analytics/omisos",
   "title": "Funcionarios declarados omisos",
-  "description": "Nómina pública de funcionarios del Estado uruguayo declarados omisos en su obligación de presentar la declaración jurada de bienes e ingresos, por organismo y por año.",
+  "description": "Los funcionarios del Estado uruguayo declarados omisos en presentar su declaración jurada de bienes e ingresos, por organismo y por año.",
   "headings": [
    "Organismos con más omisos"
   ]
@@ -234,7 +235,7 @@
  {
   "path": "/analytics/organismos",
   "title": "El gasto del Estado, por organismo",
-  "description": "Compras públicas agrupadas por tipo de organismo: intendencias, ministerios, salud, entes y educación. Quién gasta más, con datos oficiales de Compras Estatales.",
+  "description": "Compras públicas por tipo de organismo: intendencias, ministerios, salud, entes y educación. Quién gasta más, con datos oficiales.",
   "headings": [
    "Quién gasta más",
    "Gasto por año"
@@ -243,7 +244,7 @@
  {
   "path": "/analytics/partidos",
   "title": "Compras públicas por partido",
-  "description": "Comparación descriptiva de las compras públicas de los 19 departamentos de Uruguay, agrupadas por el partido gobernante. Mapa y datos abiertos, sin juicio de gestión.",
+  "description": "Las compras públicas de los 19 departamentos de Uruguay, agrupadas por el partido gobernante. Mapa y datos abiertos, sin juicio de gestión.",
   "headings": [
    "Comparación por partido: Gasto por habitante"
   ]
@@ -254,6 +255,9 @@
   "description": "Todos los pedidos de la Ley 18.381 que envió este sitio por compras con precios sin una explicación clara: el organismo, la fecha, el plazo y la respuesta.",
   "headings": [
    "Historial",
+   "Ministerio de Defensa Nacional",
+   "Ministerio de Salud Pública",
+   "Administración de los Servicios de Salud del Estado",
    "Qué pedimos",
    "Cómo seguir un pedido"
   ]
@@ -274,7 +278,7 @@
  {
   "path": "/analytics/proveedores-errores-carga",
   "title": "Errores de carga recurrentes por proveedor y organismo",
-  "description": "Qué proveedores y organismos repiten los mismos errores de carga (cantidades, moneda, precio) en las compras del Estado uruguayo. Cruce actualizado cada 24 horas.",
+  "description": "Qué proveedores y organismos repiten errores de carga (cantidades, moneda, precio) en las compras del Estado uruguayo. Se actualiza cada día.",
   "headings": [
    "Patrones",
    "Concentración por proveedor",
@@ -303,7 +307,7 @@
  {
   "path": "/analytics/senales",
   "title": "Señales de gestión",
-  "description": "Concentración en un proveedor, adjudicaciones en tanda, compra directa, plazos exprés y sobreprecios sin explicación, medidos organismo por organismo sobre los datos abiertos de Compras Estatales.",
+  "description": "Concentración en un proveedor, compra directa, plazos cortos y sobreprecios sin explicación, organismo por organismo, con datos abiertos oficiales.",
   "headings": [
    "Qué mide cada señal"
   ]
@@ -337,7 +341,7 @@
  {
   "path": "/apoyar",
   "title": "Este sitio también se paga con la tuya",
-  "description": "Con la tuya es independiente. No cobra, no muestra publicidad y no recibe fondos del Estado ni de partidos. Lo mantiene una persona, con aportes de quienes lo usan.",
+  "description": "Con la tuya es independiente: no cobra, no tiene publicidad y no recibe fondos del Estado ni de partidos. Una persona lo mantiene, con aportes de sus lectores.",
   "headings": [
    "Aportá una vez o cuando quieras",
    "Qué pagan los aportes",
@@ -351,18 +355,18 @@
   "description": "Las adjudicaciones más grandes publicadas cada semana por el Estado uruguayo, con análisis hecho por IA y un reporte objetivo de señales estadísticas.",
   "headings": [
    "Recibí el expediente en tu correo",
+   "Empresa nueva gana su primera adjudicación por $ 62,4 millones",
+   "Alerta por precio de camisa de vestir para dama",
+   "Cancillería gastó $ 4,6 millones en pasajes aéreos a un solo proveedor",
+   "Ingeniatica S.A.S. concentró 90,7% del rubro Mantenimiento Portuario en 2026",
+   "Memoria DDR4: 10 empresas subieron precios más de 10% en un año",
    "UTE reitera gasto observado de $ 4,9 millones",
    "ENDOVASCULAR MEDICAL SUPPLIERS S.A. concentró 99,6% del rubro de válvulas en 2026",
+   "Análisis de adjudicaciones y alertas estadísticas en el período 21/12/2026 al 27/12/2026",
    "Auditoría Interna: $ 8,4 millones adjudicados en un mes, 41 veces la mediana",
    "Junta Departamental de Montevideo gastó $ 49,6 millones en un mes",
    "Semana del 14/12/2026 al 20/12/2026: 1.943 procesos adjudicados por $1.469 millones, con fuerte concentración en diez co",
-   "Precio de CEFUROXIME-AXETIL (COMPRIMIDO) de Laboratorio Ion S.A. fuera de rango esperado",
-   "Alerta por precio de Furosemida: $ 24 por comprimido",
-   "Una sola adjudicación de UTE concentra el 82% de los $11.598 millones publicados en la semana, mientras un centro de sal",
-   "Precio de broche para engrapadora supera 6 veces el rango esperado",
-   "Diez adjudicaciones concentran cerca de la mitad del monto semanal; el sistema registra 29 alertas de severidad alta o c",
-   "Consejo de Secundaria: $ 253,7 millones adjudicados en un mes",
-   "Precio de tornillo para yeso excede rango esperado"
+   "Precio de CEFUROXIME-AXETIL (COMPRIMIDO) de Laboratorio Ion S.A. fuera de rango esperado"
   ]
  },
  {
@@ -374,7 +378,7 @@
  {
   "path": "/canales-youtube",
   "title": "La política uruguaya en YouTube",
-  "description": "Directorio verificado de canales de YouTube uruguayos que sirven para seguir el dinero público: el Parlamento, los organismos que compran, los medios que informan y los partidos. Con la prueba de identidad de cada canal y sus últimos videos.",
+  "description": "Canales de YouTube uruguayos para seguir el dinero público: Parlamento, organismos, medios y partidos, con la prueba de identidad de cada uno.",
   "headings": [
    "Sobre la orientación política",
    "Lo último",
@@ -387,7 +391,7 @@
  {
   "path": "/colaboradores",
   "title": "Quiénes hacen este sitio",
-  "description": "El código es abierto y los datos son del Estado. Acá está quién puso cada parte: las personas que escribieron el código, los registros públicos de los que sale cada cifra y el software libre sobre el que corre todo.",
+  "description": "Quién escribe el código, de qué registros públicos sale cada cifra y qué software libre usa Con la tuya, contribuyente. Proyecto de código abierto.",
   "headings": [
    "Personas",
    "Fuentes de datos",
@@ -398,9 +402,15 @@
  {
   "path": "/comparativa",
   "title": "Servicios y plataformas de licitaciones en Uruguay",
-  "description": "Precios 2026, funciones y cobertura de 14 plataformas de licitaciones en Uruguay: Gubly, ClearBid, Tenderis, LicitaPro y más. Control diario y con fuentes.",
+  "description": "Precios 2026, funciones y cobertura de 19 plataformas de licitaciones en Uruguay: Gubly, ClearBid, Tenderis, LicitaPro y más. Control diario y con fuentes.",
   "headings": [
    "Cuál conviene según lo que necesitás",
+   "Sólo un aviso por correo, al menor precio",
+   "Que una IA lea el pliego",
+   "Llamados que no están en Compras Estatales",
+   "Que otro arme y presente la oferta",
+   "Saber a qué precio se adjudica y quién compite",
+   "Licitar en varios países",
    "Comparación por función",
    "Precio de entrada (plan pago más barato)",
    "Todo en pesos (aprox.)",
@@ -413,18 +423,11 @@
    "Des@rrollo Soluciones",
    "alertas.uy",
    "LicitaUY",
+   "Simple Compras Públicas",
+   "VIGÍA",
    "Licitaciones.uy",
    "Trexia",
-   "iaLicitaciones",
-   "LatamCompra",
-   "B2BTenders",
-   "Licitaciones Pública",
-   "ProveedorUY",
-   "LICITAIA",
-   "Plataformas de varios países",
-   "No responden",
-   "Preguntas frecuentes",
-   "Metodología y objetividad"
+   "TrendContrax"
   ]
  },
  {
@@ -440,6 +443,7 @@
    "Control Ciudadano",
    "datospublicos.uy",
    "DATA Uruguay",
+   "Monitor de Compras Públicas",
    "El Estado",
    "Compras Estatales (ARCE)",
    "Observatorio de Compras Públicas",
@@ -447,6 +451,12 @@
    "Portal de Transparencia Presupuestaria (OPP)",
    "JUTEP y Transparencia Pública",
    "Cómo se hace en otros lados",
+   "¿Dónde van mis impuestos? (Civio)",
+   "Querido Diário",
+   "Portal da Transparência",
+   "Presupuesto Abierto",
+   "QuiénEsQuién.Wiki",
+   "Open Contracting Partnership",
    "Cómo se armó esto"
   ]
  },
@@ -467,9 +477,9 @@
   "title": "Convenios marco vigentes en Uruguay",
   "description": "Los convenios marco del Estado uruguayo: qué cubre cada uno, cuándo vence y si se prorrogó. Aviso gratis por correo 90 y 30 días antes.",
   "headings": [
-   "Llamados abiertos para entrar en un convenio",
-   "Convenios vigentes",
-   "Preguntas frecuentes"
+   "22 convenios vigentes",
+   "Preguntas frecuentes",
+   "Fuentes"
   ]
  },
  {
@@ -486,7 +496,7 @@
  {
   "path": "/curros",
   "title": "Curros en evidencia",
-  "description": "Casos de corrupción en compras públicas del Uruguay destapados por prensa, auditorías y la Justicia, cada uno cruzado con los datos oficiales de Compras Estatales y con sus fuentes.",
+  "description": "Casos de corrupción en compras públicas de Uruguay, según prensa, auditorías y la Justicia, cruzados con los datos oficiales y con sus fuentes.",
   "headings": [
    "Caso Buena Estrella: la limpieza de los hospitales de ASSE",
    "Bella Unión: el exdirector que contrató a su propia empresa de ambulancias",
@@ -527,7 +537,7 @@
  {
   "path": "/gastos",
   "title": "A dónde va tu plata.",
-  "description": "Las compras públicas del Uruguay agrupadas como crítica: quién cobra, quién gasta, qué compra el Estado y qué no cierra. Con datos abiertos oficiales de Compras Estatales.",
+  "description": "Las compras públicas de Uruguay por tema: quién cobra, quién gasta, qué compra el Estado y qué no cierra. Con datos abiertos de Compras Estatales.",
   "headings": [
    "El Estado no te puede dar un total confiable",
    "Cuántas compras hace el Estado, por año",
@@ -548,9 +558,16 @@
   "headings": [
    "Los tipos de compra y sus topes",
    "Los pasos",
+   "Inscribite en el RUPE",
+   "Encontrá el llamado",
+   "Leé el pliego",
+   "Pedí la clave para cotizar",
+   "Cotizá en línea",
+   "Mirá la apertura",
    "Venderle a todos los organismos a la vez",
    "Preguntas frecuentes",
-   "Seguí por acá"
+   "Seguí por acá",
+   "Fuentes oficiales"
   ]
  },
  {
@@ -559,10 +576,16 @@
   "description": "Los pasos para inscribirse en el Registro Único de Proveedores del Estado: qué cuesta, qué documento sirve y en qué estado tenés que estar para ofertar.",
   "headings": [
    "Los pasos",
+   "Cargá tus datos en línea",
+   "Verificá los documentos",
+   "Esperá la validación",
    "Cuándo inscribirte",
    "Después de inscribirte",
+   "No hay certificado",
+   "Vos mantenés los datos",
    "Preguntas frecuentes",
-   "Seguí por acá"
+   "Seguí por acá",
+   "Fuentes oficiales"
   ]
  },
  {
@@ -945,6 +968,12 @@
   ]
  },
  {
+  "path": "/investigaciones/informes",
+  "title": "Informes diarios de gasto público",
+  "description": "Las noticias de gasto público del día, cruzadas con el registro de compras. Los escribe un modelo de IA, sin revisión humana.",
+  "headings": []
+ },
+ {
   "path": "/investigaciones/intendencia-montevideo",
   "title": "Montevideo en rojo: en qué gastó la Intendencia mientras el déficit se multiplicaba por ocho",
   "description": "En 2024 la Intendencia de Montevideo cerró con el mayor déficit en una década — USD 82,6 millones, ocho veces el del año anterior. Mientras tanto siguió pa",
@@ -1223,35 +1252,32 @@
   "description": "Licitaciones y compras del Estado con el plazo de recepción todavía abierto. Incluye los llamados que la CND, MEVIR y Salto Grande publican en su propio sitio.",
   "headings": [
    "¿Empresa, ciudadano o prensa?",
-   "Giroscopio con luz Led",
-   "TENSORES VARIAS MEDIDAS PORTA CANDADO",
-   "Compra Directa D203480A/2026",
-   "Cartuchos para impresora",
-   "Servicio Mantenimiento Aires Acondicionados y Equipos Industriales",
-   "Adquisición de insumos para el mantenimiento de áreas de instrucción",
-   "ADQUISICIÓN DE 1 AUTO, 5 CAMIONETAS Y 2 MINIBUSES MEDIANTE PROCEDIMIENTO DE PERMUTA PARA LAS 4 SEDES DEL CENUR LITORAL N",
-   "Llamado a interesados para brindar backline genérico, en el marco del 34° Festival del Lago de Andresito",
-   "ARRENDAMIENTO DE FRESADORA CON TRACTOR, OPERARIOS Y COMBUSTIBLE",
-   "162700-000232-26 | MANTENIMIENTO Eléctrico",
-   "Adquisición de artículos para apoyo de la Brigada II - Dpto. Durazno. Items 2- Lockers no tienen porque ser inteligentes",
-   "Adecuación del vehículo marca Hyundai, modelo H-100. Restitucion de files de asientos",
-   "EXTINTOR PORTÁTIL AVD 9 LITROS. 15 KG",
-   "Contratación de hasta 360 horas de trabajo de miniexcavadora con operario para el área de SSEE de la Jefatura Comercial ",
-   "ADQUISICIÓN DE MATERIALES PARA LA CAPACITACIÓN EN MOVILIDAD EN INCIDENTES CON VEHÍCULOS ELÉCTRICOS",
-   "Suministro dispensador de agua",
-   "Adquisición de malla sombra y duchero",
-   "ABLACIÓN DE CAMPO PULSADO (PFA)",
-   "DISEÑO Y ELABORACION DE JUEGO DIDACTICO",
-   "Invitamos a cotizar dos camillas para Policlínica. Envío a cargo del vendedor. Pago SIIF",
-   "Insumos médicos, ped 28546, servicio proveeduría",
-   "Se adjuntan especificaciones Por consultas enviar correo a [email protected]",
-   "COMPRAS MEDICACIÓN enero/febrero 2027 VER ADJUNTO COTIZAR SOLAMENTE EN LINEA"
+   "Licitación Pública SG 790 - CONSTRUCCIÓN DE UN NUEVO EDIFICIO DESTINADO A TALLER DE MANTENIMIENTO ELÉCTRICO EN EL COMPLE",
+   "Se invita a cotizar los insumos requeridos, indicados en el formulario médico adjunto. Acción de amparo",
+   "Invitación a cotizar los insumos requeridos, indicados en el formulario adjunto. Acción de amparo",
+   "Estudios preferentemente de la zona. Pago SIIF",
+   "Contratación de un servicio mudanza para traslado de mobiliario y enseres por cambio de domicilio de magistrados en todo",
+   "MANTENIMIENTO DE TERMOCICLADOR EN TIEMPO REAL",
+   "Autoelevador eléctrico",
+   "Contratar el servicio de transporte de productos envasados desde Planta La Teja hasta instalaciones indicadas por ANCAP ",
+   "Frutas, verduras y huevos",
+   "Pan Flauta Sede 2027",
+   "COMPRA DE REACTIVOS E INSUMOS PARA LABORATORIO",
+   "MEDICAMENTOS",
+   "COMPRA PARA FARMACIA RAP SALTO: METFORMINA 850MG COMP, *SOLO CON ENTREGA INMEDIATA*",
+   "Compra de guillotina según plano para Molinos de Cemento 1 y 2 de Planta Minas",
+   "Compra de materiales varios según planos para recomponer stock en Depósito de Planta Minas",
+   "VAJILLA DESCARTABLES ENERO 2027",
+   "DESCARTABLES PARA SECTOR DE ALIMENTACIÓN, SE ADJUNTAN ESPECIFICACIONES",
+   "Suministro de Medicamentos para el Hospital de Minas. Cotizar de acuerdo al listado adjunto, Anexo I el cual forma parte",
+   "Bulones",
+   "PEDIDO LIMPIEZA Y PAPEL CAMILLA ENERO 2027"
   ]
  },
  {
   "path": "/parlamento",
   "title": "Qué se dijo en el Parlamento",
-  "description": "Cada sesión de Diputados y del Senado resumida en lenguaje llano, con el minuto exacto del video para escuchar cada tema. Hecho sobre los subtítulos automáticos del canal oficial de cada cámara.",
+  "description": "Cada sesión de Diputados y del Senado resumida en lenguaje llano, con el minuto del video de cada tema. Sale de los subtítulos automáticos.",
   "headings": [
    "Sesión de la Cámara de Representantes: Fondo Arrocero, Multas de Tránsito y Bebidas Energizantes",
    "Parlamento reconoció la labor de migrantes y organizaciones de apoyo",
@@ -1272,13 +1298,14 @@
    "Sesión de la Cámara de Representantes: Ley de Competitividad, financiamiento del INALE y licencias para padres.",
    "Senado aprobó apoyos a la lechería y beneficios para ONGs",
    "Parlamento debate el futuro del agua: ¿cómo nos afecta?",
-   "Sesión de la Cámara de Representantes: Interpelación a la Ministra de Salud y otros temas."
+   "Sesión de la Cámara de Representantes: Interpelación a la Ministra de Salud y otros temas.",
+   "Armá tu Parlamento: de los votos a las bancas"
   ]
  },
  {
   "path": "/pauta",
   "title": "La publicidad del Estado, y quién la cobra",
-  "description": "Cuánto gasta el Estado uruguayo en publicidad y propaganda, qué organismos la pagan y qué medios y agencias la reciben. Datos abiertos oficiales de Compras Estatales.",
+  "description": "Cuánto gasta el Estado uruguayo en publicidad, qué organismos la pagan y qué medios y agencias la reciben. Con datos abiertos oficiales.",
   "headings": [
    "Quién recibe la pauta",
    "Quién la paga",
@@ -1294,6 +1321,7 @@
    "Qué datos tratamos",
    "Con qué base legal y para qué",
    "Con quién los compartimos",
+   "El asistente con IA",
    "Analítica y qué mandamos a Google y a Microsoft",
    "Cuánto tiempo los conservamos",
    "Tus derechos",
@@ -1310,7 +1338,7 @@
  {
   "path": "/proveedores/contactos",
   "title": "Directorio de contactos de proveedores",
-  "description": "Directorio descargable de datos de contacto de 103.587 proveedores del Estado uruguayo: email, sitio web, teléfono y rubro. CSV, Excel, JSON y vCard.",
+  "description": "Directorio descargable de datos de contacto de 104.043 proveedores del Estado uruguayo: email, sitio web, teléfono y rubro. CSV, Excel, JSON y vCard.",
   "headings": [
    "Filtros"
   ]
@@ -1338,7 +1366,7 @@
  {
   "path": "/suppliers",
   "title": "Proveedores del Estado",
-  "description": "Directorio de 45.115 proveedores del Estado uruguayo, con montos cobrados, organismos compradores y contratos.",
+  "description": "Directorio de 45.458 proveedores del Estado uruguayo, con montos cobrados, organismos compradores y contratos.",
   "headings": [
    "Empresas industriales que le venden al Estado",
    "Empresas chicas, contratos grandes",
@@ -1362,7 +1390,7 @@
  {
   "path": "/timbre-profesional",
   "title": "Valor del timbre profesional 2027 y 2026",
-  "description": "Timbre profesional: $ 290 desde el 1/1/2027, $ 270 hasta el 31/12/2026. Valores de recetas, certificados médicos, balances y declaraciones juradas.",
+  "description": "Timbre profesional: $ 290 desde el 1/1/2027, $ 270 hasta el 31/12/2026. También recetas, certificados médicos y balances.",
   "headings": [
    "Escritos, declaraciones y documentos",
    "Recetas, certificados médicos y actos de salud",
