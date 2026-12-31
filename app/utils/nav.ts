@@ -196,6 +196,7 @@ export function buildNav(localePath: (path: string) => string): NavNode[] {
             { key: 'invNichos', to: localePath('/investigaciones/nichos-para-venderle-al-estado'), icon: 'mdi-handshake' },
             { key: 'invVivienda', to: localePath('/investigaciones/vivienda-promovida'), icon: 'mdi-home-city-outline' },
             { key: 'invDiario', to: localePath('/investigaciones/diario'), icon: 'mdi-calendar-text-outline' },
+            { key: 'invInformes', to: localePath('/investigaciones/informes'), icon: 'mdi-file-document-outline' },
             { key: 'invCanales', to: localePath('/investigaciones/canales-privados'), icon: 'mdi-television-play' },
           ],
         },

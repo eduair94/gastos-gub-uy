@@ -1,6 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { execSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import vuetify, { transformAssetUrls } from 'vite-plugin-vuetify'
 import { consentBootScript, consentNoscriptCss } from './utils/consent-boot'
@@ -646,6 +646,10 @@ export default defineNuxtConfig({
       // sitemaps si nadie fija el dueño de cada URL. Lo fija server/plugins/sitemap.ts.
       pages: {
         includeAppSources: true,
+        // Un informe diario es un archivo en docs/. El escáner de rutas no llena `[fecha]`.
+        urls: readdirSync(new URL('../docs/informes-diarios', import.meta.url))
+          .filter(name => name.endsWith('.md'))
+          .map(name => `/investigaciones/informes/${name.slice(0, -3)}`),
         exclude: [
           '/app/**',
           '/auth/**',
