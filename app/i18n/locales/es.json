@@ -1431,7 +1431,7 @@
   "pedidos": {
     "eyebrow": "Ley 18.381 de acceso a la información",
     "title": "Pedidos de información enviados",
-    "lead": "Cuando una compra tiene un precio que nadie explica, este sitio le pide los documentos al organismo. Acá están todos los pedidos que salieron, con su plazo y su respuesta.",
+    "lead": "Cuando una compra tiene un precio por encima de lo habitual y sin una explicación clara, este sitio le pide los documentos al organismo. Acá están todos los pedidos que salieron, con su plazo y su respuesta.",
     "stats": {
       "requests": "pedidos enviados",
       "purchases": "sobre {n} compra | sobre {n} compras",
@@ -1449,7 +1449,7 @@
     "follow": {
       "title": "Cómo seguir un pedido",
       "term": "El organismo tiene veinte días hábiles para contestar. Puede extender el plazo otros veinte, por escrito y con motivos.",
-      "late": "«Plazo vencido» indica que pasó la fecha. «Sin respuesta» indica además que revisamos el correo y no encontramos una respuesta.",
+      "late": "«Plazo vencido» indica que pasó la fecha. «Sin respuesta» indica además que revisamos el correo en los últimos dos días y no encontramos una respuesta.",
       "answer": "Lo que contesta el organismo sobre un precio aparece en la ficha de la compra, con la cita textual.",
       "yours": "Vos también podés pedir los documentos. La ficha de cada compra te arma el pedido."
     },
@@ -1482,7 +1482,7 @@
       "filtered": "Ningún pedido coincide con esos filtros.",
       "none": "Todavía no hay pedidos enviados."
     },
-    "disclaimer": "Un pedido no acusa a nadie. Pide los documentos de una compra con un precio muy por encima de lo habitual.",
+    "disclaimer": "Un pedido no acusa a nadie. Pide los documentos de una compra con un precio por encima del máximo habitual de nuestros registros. En algunas la diferencia es chica o puede tener una explicación.",
     "toUnexplained": "Ver las compras sin explicación",
     "spanish": "Los pedidos y los datos de cada compra están en español."
   },
@@ -1801,7 +1801,7 @@
       },
       "pedidosInformacion": {
         "title": "Pedidos de información",
-        "dek": "Los documentos que este sitio pidió por precios sin explicación: a quién, cuándo y qué contestaron."
+        "dek": "Los documentos que este sitio pidió por precios sin una explicación clara: a quién, cuándo y qué contestaron."
       },
       "erroresCarga": {
         "title": "Errores de carga",
@@ -2868,7 +2868,7 @@
     },
     "pedidosInformacion": {
       "title": "Pedidos de información al Estado — historial público",
-      "description": "Todos los pedidos de la Ley 18.381 que envió este sitio por compras con precios sin explicación: el organismo, la fecha, el plazo y la respuesta."
+      "description": "Todos los pedidos de la Ley 18.381 que envió este sitio por compras con precios sin una explicación clara: el organismo, la fecha, el plazo y la respuesta."
     },
     "providerAnomalies": {
       "title": "Proveedores con sobreprecios sin explicación — Uruguay",

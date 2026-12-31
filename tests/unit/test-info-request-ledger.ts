@@ -17,7 +17,7 @@ let next = 0;
 const row = (status: IInfoRequest["status"], extra: Partial<IInfoRequest> = {}): IInfoRequest & { _id: string } => ({
   _id: String(++next).padStart(24, "0"), authorityKey: "66", authorityName: "OSE", channel: "email", address: "PRIVADO", title: "PRIVADO", body: "PRIVADO",
   lastError: "PRIVADO", overdueReason: "PRIVADO", mail: [{ from: "PRIVADO", at: NOW, hidden: false }], status,
-  createdAt: NOW, sentAt: new Date("2027-02-01T13:00:00Z"), dueAt: "2027-03-02",
+  createdAt: NOW, mailDismissedAt: NOW, mailCheckedAt: NOW, sentAt: new Date("2027-02-01T13:00:00Z"), dueAt: "2027-03-02",
   purchases: ["7", "8"].map(compraId => ({
     compraId, releaseId: `adjudicacion-${compraId}`, organism: "OSE Sur", suppliers: ["PRIVADO"], officialUrl: "PRIVADO", excessUyu: 5,
     items: [{ anomalyId: "PRIVADO", description: "GUANTE", unitPrice: 10, currency: "UYU" }],
@@ -38,6 +38,7 @@ check("sólo entran los que salieron", listed.join() === "sent,answered,denied,r
 check("sin fecha de envío no entra", status("sent", { sentAt: undefined }) === null);
 check("el último día sigue en plazo y al otro día venció", status("sent", { dueAt: "2027-02-17" }) === "sent" && status("sent", { dueAt: PAST }) === "expired");
 check("con la nota retirada dice que venció, no que falta la respuesta", status("overdue", { dueAt: PAST }) === "overdue" && status("overdue", { dueAt: PAST, noteHeldAt: NOW }) === "expired");
+check("con un mensaje sin decidir o el buzón sin leer, tampoco lo afirma", [{ mailDismissedAt: undefined }, { mailGap: true }, { mailCheckedAt: new Date("2027-02-15T11:00:00Z") }].every(x => status("overdue", { dueAt: PAST, ...x }) === "expired"));
 check("«negó» espera el aviso al dueño", status("denied", { replies: [reply("nego")] }) === "answered" && status("denied", { replies: [reply("nego", SHOWN)] }) === "denied");
 
 

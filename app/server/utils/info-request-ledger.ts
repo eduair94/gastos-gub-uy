@@ -3,15 +3,16 @@ import { publicStatus, visibleFindings } from '../../../shared/info-requests/rep
 import { PUBLIC_STATUSES, REPLIED_STATUSES } from '../../../shared/info-requests/state'
 import type { LedgerGroup, LedgerRequest, LedgerStatus, RequestLedger } from '../../../shared/info-requests/views'
 import type { IInfoRequest } from '../../../shared/models/info_request'
-import { type InfoRequestRow, publicInfoRequest } from './info-request-public'
+import { type InfoRequestRow, publicInfoRequest, silenceIsProven } from './info-request-public'
 
 /** Lo mínimo para contar, filtrar y ordenar. La página trae enteros sólo los pedidos que muestra. */
 export const LEDGER_FIELDS = {
   'authorityKey': 1, 'authorityName': 1, 'status': 1, 'sentAt': 1, 'dueAt': 1, 'noteHeldAt': 1, 'purchases.compraId': 1,
-  'replies.at': 1, 'replies.kind': 1, 'replies.visibleAt': 1, 'replies.heldAt': 1,
+  'mail.at': 1, 'mailDismissedAt': 1, 'mailGap': 1, 'mailCheckedAt': 1, 'replies.at': 1, 'replies.kind': 1, 'replies.visibleAt': 1, 'replies.heldAt': 1,
 } as const
 
-export type LedgerIndexRow = Pick<IInfoRequest, 'authorityKey' | 'authorityName' | 'status' | 'sentAt' | 'dueAt' | 'noteHeldAt' | 'replies'>
+type StatusFields = Pick<IInfoRequest, 'status' | 'sentAt' | 'dueAt' | 'noteHeldAt' | 'mail' | 'mailDismissedAt' | 'mailGap' | 'mailCheckedAt' | 'replies'>
+export type LedgerIndexRow = StatusFields & Pick<IInfoRequest, 'authorityKey' | 'authorityName'>
   & { _id?: unknown, purchases: { compraId: string }[] }
 
 const GROUPS: Record<LedgerStatus, LedgerGroup> = {
@@ -19,10 +20,10 @@ const GROUPS: Record<LedgerStatus, LedgerGroup> = {
 }
 
 /** El estado público, o null si el pedido no salió. */
-export function ledgerStatus(r: Pick<LedgerIndexRow, 'status' | 'sentAt' | 'dueAt' | 'noteHeldAt' | 'replies'>, now: Date): LedgerStatus | null {
+export function ledgerStatus(r: StatusFields, now: Date): LedgerStatus | null {
   if (!r.sentAt || !PUBLIC_STATUSES.includes(r.status)) return null
-  // Con la nota retirada, el sitio dice que pasó la fecha y no afirma que falte la respuesta.
-  const status = r.status === 'overdue' && r.noteHeldAt ? 'sent' : publicStatus(r, now)
+  // Con la nota retirada o un mensaje sin decidir, dice que pasó la fecha y no afirma que falte la respuesta.
+  const status = r.status === 'overdue' && (r.noteHeldAt || !silenceIsProven(r, now)) ? 'sent' : publicStatus(r, now)
   return status === 'sent' && r.dueAt && r.dueAt < uruguayClock(now).day ? 'expired' : status as LedgerStatus
 }
 

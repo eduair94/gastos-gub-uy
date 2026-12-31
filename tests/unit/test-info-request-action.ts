@@ -149,6 +149,10 @@ async function main() {
     await both.act("receipt", at);
     check(`si ese también era un acuse, se reabre (${name})`, both.w.row.status === "overdue" && !both.w.row.repliedAt, both.w.row);
   }
+  for (const noteAt of [now, undefined]) {
+    const byHand = world("answered", { dueAt: "2027-02-12", noteAt, notePurchases: NOTE, repliedAt: at, replies: [{ ...answerAt(other), kind: "sin-leer" }] });
+    check(`una respuesta en papel que marcó el dueño sobrevive a un acuse posterior (${noteAt ? "con" : "sin"} nota)`, (await byHand.act("receipt", other)).status === "answered" && byHand.w.row.repliedAt === at, byHand.w.row);
+  }
   const open2 = world("sent", { dueAt: "2027-02-12", mail: [seenMail(at), seenMail(other)] });
   await open2.act("receipt", other);
   check("descartar un mensaje deja el anterior sin decidir", blockingMail(open2.w.row).map(m => m.at.getTime()).join() === String(at.getTime()), open2.w.row);

@@ -251,11 +251,11 @@
  {
   "path": "/analytics/pedidos-informacion",
   "title": "Pedidos de información enviados",
-  "description": "Todos los pedidos de la Ley 18.381 que envió este sitio por compras con precios sin explicación: el organismo, la fecha, el plazo y la respuesta.",
+  "description": "Todos los pedidos de la Ley 18.381 que envió este sitio por compras con precios sin una explicación clara: el organismo, la fecha, el plazo y la respuesta.",
   "headings": [
+   "Historial",
    "Qué pedimos",
-   "Cómo seguir un pedido",
-   "Historial"
+   "Cómo seguir un pedido"
   ]
  },
  {

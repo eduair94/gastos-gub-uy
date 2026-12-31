@@ -65,8 +65,14 @@ function hasOtherAnswer(r: IInfoRequest, seen: Date | undefined): boolean {
     || pendingMail(r).some(m => other(m.at))
 }
 
-/** Un «sólo es un acuse» o una prórroga dejan el pedido como está. */
-const staysReplied = (r: IInfoRequest, seen: Date | undefined): boolean => REPLIED_STATUSES.includes(r.status) && hasOtherAnswer(r, seen)
+/**
+ * Un «sólo es un acuse» o una prórroga dejan el pedido como está.
+ *
+ * El dueño puede marcar una respuesta que no está en el buzón: llegó en papel o desde otro dominio. Un
+ * mensaje posterior a esa marca no pudo ser la respuesta.
+ */
+const staysReplied = (r: IInfoRequest, seen: Date | undefined): boolean =>
+  REPLIED_STATUSES.includes(r.status) && ((!!seen && !!r.repliedAt && seen > r.repliedAt) || hasOtherAnswer(r, seen))
 
 function isDone(r: IInfoRequest, { action, seen }: OwnerLink): boolean {
   if (action === 'extended') return isSettled(r, seen, 'prorroga') || (!!r.extendedAt && !REPLIED_STATUSES.includes(r.status))

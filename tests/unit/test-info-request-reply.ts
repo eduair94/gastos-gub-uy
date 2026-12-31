@@ -78,6 +78,10 @@ for (const [source, quote] of [
   check(`conserva la negación: «${source.slice(0, 45).replace(/\n/g, " ")}…»`, !!shown?.startsWith("No "), shown);
 }
 check("dos frases separadas siguen separadas", publish("Se remite la resolución adjunta. El precio cargado corresponde a la caja.", "precio cargado corresponde a la caja") === "El precio cargado corresponde a la caja.");
+const started = Date.now();
+publish(`${"\n".repeat(30_000)}${`${" ".repeat(40)}\n`.repeat(3_000)}${QUOTE}.`, QUOTE);
+replyText("\n".repeat(30_000));
+check("miles de renglones vacíos no la traban", Date.now() - started < 2_000, Date.now() - started);
 check("una frase demasiado larga no se corta: no se publica", publish(`No ${"y además ".repeat(100)}${QUOTE}.`, QUOTE) === undefined);
 check("una negativa no lleva citas de precio", verify(finding(), "nego").findings.length === 0);
 check("reconoce el número entero de la compra", namesPurchase("compra N.º 1300001.", PURCHASES) && !namesPurchase("RUT 213000015555", PURCHASES));

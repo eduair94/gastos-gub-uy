@@ -24,7 +24,7 @@ export default defineEventHandler(async (event): Promise<{ success: true, data: 
   const index = await InfoRequestModel
     .find({ status: { $in: PUBLIC_STATUSES }, sentAt: { $ne: null } }, LEDGER_FIELDS).maxTimeMS(5000).lean<LedgerIndexRow[]>()
   const { ids, ...summary } = ledgerIndex(index, { group, authority, page, limit: LIMIT }, now)
-  const rows = await InfoRequestModel.find({ _id: { $in: ids } }, { body: 0, title: 0, address: 0, mail: 0 }).maxTimeMS(5000).lean<(IInfoRequest & { _id: unknown })[]>()
+  const rows = await InfoRequestModel.find({ _id: { $in: ids } }, { body: 0, title: 0, address: 0 }).maxTimeMS(5000).lean<(IInfoRequest & { _id: unknown })[]>()
   const byId = new Map(rows.map(row => [String(row._id), row]))
   return {
     success: true,

@@ -1148,7 +1148,7 @@ export const readPaths = {
       tags: ['Investigations'],
       operationId: 'listInformationRequests',
       summary: 'Information requests that the site sent',
-      description: 'Every request that the site sent to an organism under the access-to-information law (18.381), newest first, 20 per page. A request asks for the documents of up to 20 purchases with an unexplained price. **It accuses nobody.** `expired` means that the last day passed. `overdue` also means that the mailbox was read and has no answer.',
+      description: 'Every request that the site sent to an organism under the access-to-information law (18.381), newest first, 20 per page. A request asks for the documents of up to 20 purchases with a price above the usual maximum and no clear explanation. **It accuses nobody.** `expired` means that the last day passed. `overdue` also means that the mailbox was read in the last two days and has no answer.',
       parameters: [
         pageParam(),
         query('status', '`waiting`: within the term. `late`: the last day passed. `replied`: answered, denied or redirected.', { type: 'string', enum: ['waiting', 'late', 'replied'] }),

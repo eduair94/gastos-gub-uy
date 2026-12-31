@@ -69,10 +69,14 @@ export function exampleNote(): PublicNote {
 /** El buzón se lee una vez por día. Pasado este rato, no consta que siga sin respuesta. */
 const MAIL_FRESH_MS = 48 * 3_600_000
 
+/** El buzón se leyó hace poco y no tiene un mensaje sin decidir. Sólo entonces consta la falta de respuesta. */
+export function silenceIsProven(r: Pick<IInfoRequest, 'mail' | 'mailDismissedAt' | 'mailGap' | 'mailCheckedAt' | 'replies'>, now: Date): boolean {
+  return !pendingMail(r).length && !r.mailGap && !!r.mailCheckedAt && now.getTime() - r.mailCheckedAt.getTime() < MAIL_FRESH_MS
+}
+
 /** La nota pública de un pedido vencido, o null si no se publicó. */
 export function publicNote(r: InfoRequestRow | null, now: Date = new Date()): PublicNote | null {
   if (!r || !hasNote(r) || !r.sentAt || !r.dueAt || !r.noteAt || !r.notePurchases) return null
-  const mailRead = !!r.mailCheckedAt && now.getTime() - r.mailCheckedAt.getTime() < MAIL_FRESH_MS
   return {
     id: String(r._id),
     path: `/investigaciones/sin-respuesta/${String(r._id)}`,
@@ -81,7 +85,7 @@ export function publicNote(r: InfoRequestRow | null, now: Date = new Date()): Pu
     sentAt: r.sentAt,
     dueAt: r.dueAt,
     noteAt: r.noteAt,
-    press: r.status === 'overdue' && !pendingMail(r).length && !r.mailGap && mailRead,
+    press: r.status === 'overdue' && silenceIsProven(r, now),
     note: buildOverdueNote({
       authorityName: r.authorityName,
       purchases: r.notePurchases,

@@ -84,6 +84,9 @@ const fold = (text: string): string => text.normalize("NFD").replace(/[\u0300-\u
 
 interface Word { word: string; start: number; end: number }
 
+/** Quita los espacios de fin de línea y deja un renglón vacío: miles seguidos vuelven lentas las búsquedas. */
+const squeeze = (text: string): string => text.replace(/\r\n?/g, "\n").split("\n").map(line => line.trimEnd()).join("\n").replace(/\n{3,}/g, "\n\n");
+
 /** Las palabras con su lugar en el texto. Una cita se compara así, sin signos ni saltos de línea. */
 function wordsOf(text: string): Word[] {
   const words: Word[] = [];
@@ -117,7 +120,7 @@ const QUOTED = [
 
 /** Lo que escribió el organismo, sin el mensaje que contesta. */
 export function replyText(text: string): string {
-  const clean = text.replace(/\r\n?/g, "\n");
+  const clean = squeeze(text);
   const cut = Math.min(...QUOTED.map(q => clean.search(q)).map(i => (i < 0 ? clean.length : i)));
   return clean.slice(0, cut).split("\n").filter(line => !/^\s*>/.test(line)).join("\n").trim();
 }
@@ -225,9 +228,9 @@ function quoteFinder(text: string, letterText: string): (quote: string | undefin
   };
 }
 
-/** El tipo y los hallazgos que tienen su cita en `text`. Sin una cita para el tipo, `sin-leer`. */
-export function verifyReading(raw: RawReading, text: string, letterText: string, purchases: readonly RequestPurchase[]): Pick<RequestReply, "kind" | "findings"> {
-  const find = quoteFinder(text, letterText);
+/** El tipo y los hallazgos que tienen su cita en `source`. Sin una cita para el tipo, `sin-leer`. */
+export function verifyReading(raw: RawReading, source: string, letterText: string, purchases: readonly RequestPurchase[]): Pick<RequestReply, "kind" | "findings"> {
+  const find = quoteFinder(squeeze(source), letterText);
   const kind = REPLY_KINDS.find(k => k === raw.kind);
   if (!kind || !find(raw.kindQuote)) return { kind: "sin-leer", findings: [] };
 

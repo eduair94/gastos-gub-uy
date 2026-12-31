@@ -34,6 +34,7 @@ const EN: Record<string, string> = {
   'Recopilatorio': 'Collection',
   'Recopilatorios': 'Collections',
   'Sobreprecios': 'Overpricing',
+  'Ley 18.381': 'Law 18.381',
 }
 
 export function shareKicker(kicker: string, locale: string): string {

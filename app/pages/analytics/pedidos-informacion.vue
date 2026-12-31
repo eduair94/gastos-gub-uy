@@ -21,20 +21,24 @@ const TONES: Record<LedgerStatus, string> = {
   sent: 'celeste', expired: 'neutral', overdue: 'alerta', answered: 'activo', denied: 'alerta', redirected: 'neutral',
 }
 
-const page = ref(pageFromQuery(route.query.page))
-const group = ref<LedgerGroup | ''>(LEDGER_GROUPS.find(g => g === queryText(route.query.estado)) ?? '')
-const authority = ref<string | null>(queryText(route.query.organismo) || null)
-
-watch([group, authority], () => {
-  page.value = 1
-})
-watch([page, group, authority], () => {
+/** El filtro vive en la dirección: el enlace que alguien comparte muestra lo mismo. */
+interface View { page: number, group: LedgerGroup | '', authority: string | null }
+const view = computed<View>(() => ({
+  page: pageFromQuery(route.query.page),
+  group: LEDGER_GROUPS.find(g => g === queryText(route.query.estado)) ?? '',
+  authority: queryText(route.query.organismo) || null,
+}))
+function show(change: Partial<View>) {
+  const next = { ...view.value, page: 1, ...change }
   router.replace({ query: {
-    ...(group.value ? { estado: group.value } : {}),
-    ...(authority.value ? { organismo: authority.value } : {}),
-    ...(page.value > 1 ? { page: String(page.value) } : {}),
+    ...(next.group ? { estado: next.group } : {}),
+    ...(next.authority ? { organismo: next.authority } : {}),
+    ...(next.page > 1 ? { page: String(next.page) } : {}),
   } })
-})
+}
+const page = computed({ get: () => view.value.page, set: value => show({ page: value }) })
+const group = computed({ get: () => view.value.group, set: value => show({ group: value }) })
+const authority = computed({ get: () => view.value.authority, set: value => show({ authority: value }) })
 
 const { data: res, pending, error } = await useFetch<{ data: RequestLedger }>('/api/info-requests', {
   query: computed(() => ({
@@ -99,37 +103,6 @@ useSeo(() => ({
       :items="stats"
       :columns="4"
     />
-
-    <div class="ped__guide">
-      <section class="ped__box">
-        <h2>{{ t('pedidos.asked.title') }}</h2>
-        <p>{{ t('pedidos.asked.dek') }}</p>
-        <ul lang="es">
-          <li
-            v-for="document in ANOMALY_DOCUMENTS"
-            :key="document"
-          >
-            {{ document }}
-          </li>
-        </ul>
-      </section>
-      <section class="ped__box">
-        <h2>{{ t('pedidos.follow.title') }}</h2>
-        <ul>
-          <li>{{ t('pedidos.follow.term') }}</li>
-          <li>{{ t('pedidos.follow.late') }}</li>
-          <li>{{ t('pedidos.follow.answer') }}</li>
-          <li>{{ t('pedidos.follow.yours') }}</li>
-        </ul>
-        <p>
-          <a
-            :href="LAW_URL"
-            target="_blank"
-            rel="noopener external"
-          >{{ t('overdueNote.lawLink') }}</a>
-        </p>
-      </section>
-    </div>
 
     <h2 class="ped__h">
       {{ t('pedidos.list') }}
@@ -256,6 +229,37 @@ useSeo(() => ({
       </ol>
     </PaginatedList>
 
+    <div class="ped__guide">
+      <section class="ped__box">
+        <h2>{{ t('pedidos.asked.title') }}</h2>
+        <p>{{ t('pedidos.asked.dek') }}</p>
+        <ul lang="es">
+          <li
+            v-for="document in ANOMALY_DOCUMENTS"
+            :key="document"
+          >
+            {{ document }}
+          </li>
+        </ul>
+      </section>
+      <section class="ped__box">
+        <h2>{{ t('pedidos.follow.title') }}</h2>
+        <ul>
+          <li>{{ t('pedidos.follow.term') }}</li>
+          <li>{{ t('pedidos.follow.late') }}</li>
+          <li>{{ t('pedidos.follow.answer') }}</li>
+          <li>{{ t('pedidos.follow.yours') }}</li>
+        </ul>
+        <p>
+          <a
+            :href="LAW_URL"
+            target="_blank"
+            rel="noopener external"
+          >{{ t('overdueNote.lawLink') }}</a>
+        </p>
+      </section>
+    </div>
+
     <p class="ped__foot">
       {{ t('pedidos.disclaimer') }}
       <NuxtLink :to="localePath('/analytics/unexplained')">
@@ -276,7 +280,7 @@ useSeo(() => ({
 .ped__hero h1 { margin: var(--s-2) 0 var(--s-3); font-size: clamp(1.7rem, 6vw, var(--t-3xl)); line-height: 1.1; }
 .ped__lead { max-width: 80ch; margin: 0; color: var(--text-muted); }
 
-.ped__guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); margin-top: var(--s-4); }
+.ped__guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); margin-top: var(--s-6); }
 .ped__box { padding: var(--s-4) var(--s-5); border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--surface); font-size: var(--t-sm); line-height: 1.55; }
 .ped__box h2 { margin: 0 0 var(--s-2); font-size: var(--t-md); }
 .ped__box p { margin: 0 0 var(--s-2); }
@@ -302,8 +306,8 @@ useSeo(() => ({
 .ped__dates dt { font-size: var(--t-xs); color: var(--text-muted); }
 .ped__dates dd { margin: 0; }
 .ped__links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0; font-size: var(--t-sm); }
-.ped__what { min-width: 0; }
-.ped__count { margin: 0 0 var(--s-2); font-size: var(--t-xs); color: var(--text-muted); }
+.ped__what { display: grid; align-content: start; gap: var(--s-3); min-width: 0; }
+.ped__count { margin: 0; font-size: var(--t-xs); color: var(--text-muted); }
 
 .ped a { color: var(--celeste-deep); }
 .ped__foot { max-width: 88ch; margin: var(--s-5) 0 0; font-size: var(--t-xs); line-height: 1.6; color: var(--text-muted); }
