@@ -2921,8 +2921,20 @@
       "redirected": "El organismo derivó el pedido a otra vía.",
       "overdue": "Venció el plazo sin respuesta.",
       "link": "Ver el pedido",
-      "note": "Leer la nota"
-    }
+      "note": "Leer la nota",
+      "reply": "Qué contestó el organismo",
+      "replyDek": "{authority} contestó el pedido de documentos de este sitio. Las citas son textuales.",
+      "on": "Respuesta del {date}"
+    },
+    "cause": {
+      "error-carga": "Reconoce un error de carga",
+      "producto-distinto": "Dice que es otro producto",
+      "incluye-otros": "Dice que el precio incluye otros costos",
+      "urgencia": "Lo atribuye a la urgencia",
+      "proveedor-unico": "Dice que había un solo proveedor",
+      "precio-confirmado": "Confirma el precio y no da un motivo"
+    },
+    "answered": "Contestó el organismo"
   },
   "overdueNote": {
     "kicker": "Pedido sin respuesta",
@@ -2959,7 +2971,8 @@
       "bounced": "Vas a marcar que el correo a {authority} no llegó. Se frenan los pedidos a este organismo.",
       "delivered": "Vas a marcar que el correo a {authority} sí salió. Empieza a correr el plazo.",
       "overdue": "Vas a publicar una nota que dice que {authority} no contestó dentro del plazo.",
-      "hold": "Vas a frenar la nota sobre {authority}. Si ya está publicada, sale del sitio."
+      "hold": "Vas a frenar la nota sobre {authority}. Si ya está publicada, sale del sitio.",
+      "holdReply": "Vas a frenar las citas de la respuesta de {authority}. Si ya están publicadas, salen del sitio."
     },
     "status": {
       "scheduled": "programado",

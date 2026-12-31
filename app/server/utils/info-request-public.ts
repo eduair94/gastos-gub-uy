@@ -1,4 +1,5 @@
 import { buildOverdueNote } from '../../../shared/info-requests/note'
+import { publicStatus, visibleFindings } from '../../../shared/info-requests/reply'
 import { pendingMail, PUBLIC_STATUSES } from '../../../shared/info-requests/state'
 import type { PublicInfoRequest, PublicNote } from '../../../shared/info-requests/views'
 import type { IInfoRequest } from '../../../shared/models/info_request'
@@ -12,19 +13,25 @@ function hasNote(r: InfoRequestRow): boolean {
   return !!r._id && !!r.noteAt && !r.noteHeldAt && !!r.notePurchases?.length && NOTE_STATUSES.includes(r.status)
 }
 
-/** Lo que la ficha muestra de un pedido del sitio. Nombra cada campo: nada interno sale por descuido. */
-export function publicInfoRequest(r: InfoRequestRow | null): PublicInfoRequest | null {
+/**
+ * Lo que la ficha muestra de un pedido del sitio. Nombra cada campo: nada interno sale por descuido.
+ * `compraId` deja sólo las citas de esa compra: un pedido lleva hasta veinte.
+ */
+export function publicInfoRequest(r: InfoRequestRow | null, compraId?: string, now: Date = new Date()): PublicInfoRequest | null {
   if (!r || !PUBLIC_STATUSES.includes(r.status)) return null
   // Con la nota retirada, el sitio tampoco afirma que venció sin respuesta.
   if (r.status === 'overdue' && r.noteHeldAt) return null
   return {
     authorityName: r.authorityName,
     channel: r.channel,
-    status: r.status,
+    status: publicStatus(r, now),
     sentAt: r.sentAt ?? null,
     dueAt: r.dueAt ?? null,
     externalUrl: r.externalUrl ?? null,
     noteId: hasNote(r) ? String(r._id) : null,
+    findings: visibleFindings(r, now)
+      .filter(f => f.compraId === compraId)
+      .map(({ item, cause, quote, at }) => ({ item, cause, quote, at })),
   }
 }
 
@@ -68,7 +75,7 @@ export function publicNote(r: InfoRequestRow | null, now: Date = new Date()): Pu
     id: String(r._id),
     path: `/investigaciones/sin-respuesta/${String(r._id)}`,
     authorityName: r.authorityName,
-    status: r.status,
+    status: publicStatus(r, now),
     sentAt: r.sentAt,
     dueAt: r.dueAt,
     noteAt: r.noteAt,
@@ -79,7 +86,7 @@ export function publicNote(r: InfoRequestRow | null, now: Date = new Date()): Pu
       sentAt: r.sentAt,
       dueAt: r.dueAt,
       noteAt: r.noteAt,
-      status: r.status,
+      status: publicStatus(r, now),
       extended: !!r.extendedAt,
       repliedAt: r.repliedAt,
     }),

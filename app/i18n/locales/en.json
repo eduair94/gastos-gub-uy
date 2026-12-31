@@ -2921,8 +2921,20 @@
       "redirected": "The agency sent the request to another channel.",
       "overdue": "The term ended without an answer.",
       "link": "See the request",
-      "note": "Read the note"
-    }
+      "note": "Read the note",
+      "reply": "What the agency answered",
+      "replyDek": "{authority} answered this site's request for documents. The quotes are verbatim, in Spanish.",
+      "on": "Answer of {date}"
+    },
+    "cause": {
+      "error-carga": "Admits a data-entry error",
+      "producto-distinto": "Says it is a different product",
+      "incluye-otros": "Says the price includes other costs",
+      "urgencia": "Attributes it to urgency",
+      "proveedor-unico": "Says there was a single supplier",
+      "precio-confirmado": "Confirms the price and gives no reason"
+    },
+    "answered": "The agency answered"
   },
   "overdueNote": {
     "kicker": "Unanswered request",
@@ -2959,7 +2971,8 @@
       "bounced": "You are about to record that the email to {authority} did not arrive. Requests to this agency stop.",
       "delivered": "You are about to record that the email to {authority} was sent. The term starts to run.",
       "overdue": "You are about to publish a note saying that {authority} did not answer in time.",
-      "hold": "You are about to stop the note about {authority}. If it is already published, it leaves the site."
+      "hold": "You are about to stop the note about {authority}. If it is already published, it leaves the site.",
+      "holdReply": "You are about to hold the quotes from {authority}'s answer. If they are already published, they leave the site."
     },
     "status": {
       "scheduled": "scheduled",

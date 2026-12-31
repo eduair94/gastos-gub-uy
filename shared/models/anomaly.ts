@@ -1,5 +1,6 @@
 import { Schema } from "mongoose";
 import { mongoose } from "../connection/database";
+import { REPLY_CAUSES } from "../info-requests/reply";
 import { IAnomaly } from "../types/database";
 
 // Anomaly Schema
@@ -85,6 +86,16 @@ const AnomalySchema = new Schema<IAnomaly>(
         aboveLegalMax: { type: Boolean },
         bundle: { type: [{ _id: false, value: { type: Number }, count: { type: Number } }], default: undefined },
       },
+    },
+    // Lo que contestó el organismo a un pedido de la Ley 18.381. Lo escribe
+    // src/jobs/info-requests/replies.ts en cada corrida, con una cita textual ya comprobada.
+    officialReply: {
+      cause: { type: String, enum: REPLY_CAUSES },
+      // El organismo explicó el precio: el hallazgo deja de estar «sin explicación».
+      explains: { type: Boolean },
+      quote: { type: String },
+      at: { type: Date },
+      requestId: { type: String },
     },
     // Second-stage LLM triage. Advisory only — never overrides the statistical
     // flag, only annotates it. Declared explicitly so mongoose strict mode does

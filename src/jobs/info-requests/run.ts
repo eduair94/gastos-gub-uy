@@ -10,14 +10,15 @@
 import { buildAnomalyRequest } from "../../../shared/info-request";
 import type { RequestAuthority } from "../../../shared/info-requests/authorities";
 import { addBusinessDays, isSendingHour, nextSendSlot, REQUEST_DAYS, uruguayClock } from "../../../shared/info-requests/deadline";
+import type { ReplyFinding, RequestReply } from "../../../shared/info-requests/reply";
 import { type Candidate, planRequests, type PriorRequest, type RequestPurchase } from "../../../shared/info-requests/select";
 import type { RequestStatus } from "../../../shared/info-requests/state";
 import type { IInfoRequest } from "../../../shared/models/info_request";
-import type { OwnerMailbox } from "../../services/owner-mailbox";
+import type { LetterRef, OwnerMailbox, ReplyMail } from "../../services/owner-mailbox";
 import { type OwnerIdentity, type OwnerMailer, type OwnerSendResult, signLetter } from "../../services/owner-mailer";
 
 export type StoredRequest = IInfoRequest & { id: string };
-export type NoticeKind = "scheduled" | "sent" | "problem" | "due" | "unanswered" | "published" | "mail";
+export type NoticeKind = "scheduled" | "sent" | "problem" | "due" | "unanswered" | "published" | "mail" | "reply";
 /** Una clave con `undefined` borra el campo. */
 export type RequestPatch = Partial<IInfoRequest>;
 
@@ -38,6 +39,16 @@ export interface RequestStore {
   publish(id: string, now: Date): Promise<boolean>;
   /** Los que se buscan en el buzón cada día: en plazo, o con la nota publicada. */
   watching(today: string): Promise<StoredRequest[]>;
+  /** Los enviados que todavía pueden recibir una respuesta. */
+  awaiting(since: Date): Promise<StoredRequest[]>;
+  /** Con alguna respuesta leída. */
+  replied(): Promise<StoredRequest[]>;
+  /** Atómica: agrega una respuesta y cambia el estado, si el pedido sigue igual. */
+  addReply(r: StoredRequest, reply: RequestReply, patch: RequestPatch): Promise<boolean>;
+  /** Marca una respuesta como avisada. No toca un estado que cambió el dueño. */
+  announceReply(id: string, at: Date, notifiedAt: Date, visibleAt: Date | undefined): Promise<void>;
+  /** Deja en las anomalías estos hallazgos y ninguno más. Devuelve cuántas quedaron marcadas. */
+  markAnomalies(findings: (ReplyFinding & { at: Date; requestId: string })[]): Promise<number>;
   /** Atómica: escribe sólo si el pedido sigue en `from` y, si se pasa `dueAt`, con ese plazo. */
   update(id: string, from: RequestStatus, patch: RequestPatch, dueAt?: string): Promise<boolean>;
 }
@@ -53,7 +64,9 @@ export interface Deps {
   collect(): Promise<Candidate[]>;
   /** El sitio acepta los enlaces firmados. Sin esto, el dueño no puede cancelar. */
   linksWork(): Promise<boolean>;
-  notify(kind: NoticeKind, request: StoredRequest): Promise<boolean>;
+  /** Lee un mensaje del organismo. `null` si no se puede atribuir a este pedido. Un error se reintenta. */
+  readReply(mail: ReplyMail, request: StoredRequest): Promise<RequestReply | null>;
+  notify(kind: NoticeKind, request: StoredRequest, reply?: RequestReply): Promise<boolean>;
   log(message: string): void;
 }
 
@@ -61,8 +74,8 @@ export interface Deps {
 const STALE_MS = 30 * 60_000;
 
 /** Un aviso perdido termina la corrida con error, y el cron lo reporta. */
-export async function mustNotify(d: Deps, kind: NoticeKind, r: StoredRequest, lost: string[]): Promise<boolean> {
-  const ok = await d.notify(kind, r);
+export async function mustNotify(d: Deps, kind: NoticeKind, r: StoredRequest, lost: string[], reply?: RequestReply): Promise<boolean> {
+  const ok = await d.notify(kind, r, reply);
   if (!ok) lost.push(`${kind} ${r.id}`);
   return ok;
 }
@@ -94,7 +107,7 @@ export function releasePatch(address: string): RequestPatch {
     dueAt: undefined, extendedAt: undefined, overdueNoticeAt: undefined, noticeDue: undefined, lastError: undefined,
     overdueReason: undefined, noteAfter: undefined, notePurchases: undefined, noteAt: undefined, noteHeldAt: undefined,
     mail: undefined, mailCheckedAt: undefined, mailNotifiedAt: undefined,
-    mailDismissedAt: undefined, mailWarned: undefined, mailGap: undefined, repliedAt: undefined,
+    mailDismissedAt: undefined, mailWarned: undefined, mailGap: undefined, repliedAt: undefined, replies: undefined,
   };
 }
 
@@ -161,6 +174,10 @@ export async function closeStale(d: Deps): Promise<number> {
 
 /** El `Message-ID` de la carta. El buzón la busca por acá. */
 export const letterId = (id: string): string => `<pedido-${id}@conlatuya.checkleaked.cc>`;
+
+/** Cómo reconoce el buzón la carta y su respuesta. */
+export const letterRef = (r: StoredRequest): LetterRef =>
+  ({ messageId: letterId(r.id), address: r.address ?? "", authority: r.authorityName, compraIds: r.purchases.map(p => p.compraId) });
 
 /** Los hallazgos que HOY pasan el filtro, por huella. */
 async function openFindings(d: Pick<Deps, "collect">): Promise<Set<string>> {

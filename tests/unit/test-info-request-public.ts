@@ -21,11 +21,22 @@ console.log("🧪 pedido en la ficha");
 const shown = REQUEST_STATUSES.filter(s => publicInfoRequest(row(s)) !== null);
 check("sólo se ven los pedidos que salieron", shown.join() === "sent,answered,denied,redirected,overdue", shown);
 const seen = publicInfoRequest(row("sent"))!;
-check("muestra siete datos y ninguno interno", Object.keys(seen).sort().join() === "authorityName,channel,dueAt,externalUrl,noteId,sentAt,status" && !JSON.stringify(seen).includes("PRIVADO"), seen);
+check("muestra ocho datos y ninguno interno", Object.keys(seen).sort().join() === "authorityName,channel,dueAt,externalUrl,findings,noteId,sentAt,status" && !JSON.stringify(seen).includes("PRIVADO"), seen);
 check("sin pedido no hay nada", publicInfoRequest(null) === null);
 
-console.log("🧪 nota pública");
 const NOW = new Date("2027-02-17T12:00:00Z");
+console.log("🧪 respuesta en la ficha");
+const finding = (compraId: string) => ({ compraId, releaseId: "PRIVADO", anomalyId: "PRIVADO", item: "GUANTE", cause: "error-carga" as const, quote: `cita ${compraId}` });
+const replied = (status: IInfoRequest["status"], kind: "respondio" | "nego", extra: object = {}): IInfoRequest => ({
+  ...row(status), replies: [{ at: new Date("2027-02-10T12:00:00Z"), from: "PRIVADO", kind, attachments: 1, unread: 0, model: "PRIVADO", findings: [finding("7"), finding("8")], visibleAt: new Date("2027-02-12T12:00:00Z"), ...extra }],
+});
+const answer = publicInfoRequest(replied("answered", "respondio"), "7", NOW)!;
+check("muestra las citas de esa compra y nada interno", answer.findings.map(f => f.quote).join() === "cita 7" && !JSON.stringify(answer).includes("PRIVADO"), answer);
+check("antes de las 24 horas y frenadas no se ven", [{ visibleAt: undefined }, { visibleAt: new Date("2027-02-18T12:00:00Z") }, { heldAt: NOW }].every(x => publicInfoRequest(replied("answered", "respondio", x), "7", NOW)!.findings.length === 0));
+check("«negó» espera el aviso al dueño", publicInfoRequest(replied("denied", "nego", { visibleAt: undefined }), "7", NOW)!.status === "answered" && publicInfoRequest(replied("denied", "nego"), "7", NOW)!.status === "denied");
+check("lo que marcó el dueño a mano se ve enseguida", publicInfoRequest(row("denied"), "7", NOW)!.status === "denied");
+
+console.log("🧪 nota pública");
 const bought = (compraId: string, supplier: string) => ({
   compraId, releaseId: `adjudicacion-${compraId}`, organism: "OSE Sur", suppliers: [supplier], officialUrl: `https://oficial.test/${compraId}`, excessUyu: 50_000,
   items: [{ anomalyId: "a", description: "GUANTE", unitPrice: 10, currency: "UYU" }],

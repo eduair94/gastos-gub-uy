@@ -237,6 +237,13 @@ useSeo(() => ({
                 <span class="flag__verdictl">{{ t('unexplained.verdict') }}</span>
                 {{ reason(a) }}
               </p>
+              <p
+                v-if="a.officialReply?.cause"
+                class="flag__verdict"
+              >
+                <span class="flag__verdictl">{{ t('infoRequest.answered') }}</span>
+                {{ t(`infoRequest.cause.${a.officialReply.cause}`) }}
+              </p>
             </div>
 
             <v-icon

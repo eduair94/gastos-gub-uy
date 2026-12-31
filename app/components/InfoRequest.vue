@@ -21,6 +21,8 @@ const props = defineProps<{
   purchase: InfoRequestPurchase
   buyerId?: string | undefined
   siteRequest?: PublicInfoRequest | null | undefined
+  /** The page shows the agency's quotes next to the price alert when there is one. */
+  showReply?: boolean
 }>()
 
 const { t } = useI18n()
@@ -65,6 +67,10 @@ watch(open, (value) => {
             :to="localePath(`/investigaciones/sin-respuesta/${siteRequest.noteId}`)"
           >{{ t('infoRequest.site.note') }}</NuxtLink>
         </p>
+        <OfficialReply
+          v-if="showReply"
+          :request="siteRequest"
+        />
       </div>
       <p class="ir__p">
         {{ t('infoRequest.dek') }}

@@ -1,5 +1,6 @@
 import { verifyLinkToken } from '../../../shared/alerts/link-token'
 import { addBusinessDays, REQUEST_DAYS, uruguayClock } from '../../../shared/info-requests/deadline'
+import { extensionPatch, type RequestReply } from '../../../shared/info-requests/reply'
 import { type OwnerLink, parseOwnerLink } from '../../../shared/info-requests/owner-link'
 import { nextStatus, type OwnerAction, pendingMail, type RequestStatus } from '../../../shared/info-requests/state'
 import type { OwnerActionResult, OwnerActionView } from '../../../shared/info-requests/views'
@@ -21,8 +22,8 @@ export const infoRequestActionStore: ActionStore = {
   update: updateInfoRequest,
 }
 
-/** El estado que deja cada acción. La prórroga y el freno de la nota se reconocen por su fecha. */
-const RESULT: Record<Exclude<OwnerAction, 'extended' | 'hold'>, RequestStatus> = {
+/** El estado que deja cada acción. La prórroga y los frenos se reconocen por su fecha. */
+const RESULT: Record<Exclude<OwnerAction, 'extended' | 'hold' | 'holdReply'>, RequestStatus> = {
   cancel: 'cancelled',
   answered: 'answered',
   denied: 'denied',
@@ -42,6 +43,9 @@ export function isSignedLink(token: string, secret: string, now: Date = new Date
   return readToken(token, secret, now) !== null
 }
 
+/** La respuesta que nombraba el aviso. */
+const replyOf = (r: IInfoRequest, seen: Date | undefined): RequestReply | undefined => r.replies?.find(x => x.at.getTime() === seen?.getTime())
+
 /** Hasta dónde quedan descartados los mensajes. Un enlace viejo no retrocede la fecha. */
 function dismissedAt(r: IInfoRequest, seen: Date | undefined): Date | undefined {
   return seen && (!r.mailDismissedAt || seen > r.mailDismissedAt) ? seen : r.mailDismissedAt
@@ -50,6 +54,7 @@ function dismissedAt(r: IInfoRequest, seen: Date | undefined): Date | undefined 
 function isDone(r: IInfoRequest, { action, seen }: OwnerLink): boolean {
   if (action === 'extended') return !!r.extendedAt
   if (action === 'hold') return !!r.noteHeldAt
+  if (action === 'holdReply') return !!replyOf(r, seen)?.heldAt
   // Confirmar otra vez el vencido devuelve una nota retirada, o descarta un mensaje que no era respuesta.
   if (action === 'overdue' && (r.noteHeldAt || r.mailGap || dismissedAt(r, seen) !== r.mailDismissedAt)) return false
   return r.status === RESULT[action]
@@ -57,20 +62,17 @@ function isDone(r: IInfoRequest, { action, seen }: OwnerLink): boolean {
 
 function target(r: IInfoRequest, { action, seen }: OwnerLink, now: Date): RequestStatus | null {
   if ((action === 'overdue' || action === 'hold') && !(r.dueAt && r.dueAt < uruguayClock(now).day)) return null
+  if (action === 'holdReply' && !replyOf(r, seen)) return null
   // Sin compras que nombrar no hay nota.
   if (action === 'overdue' && !r.notePurchases?.length) return null
   // Después de este aviso llegó otro mensaje: el dueño decide con el aviso nuevo.
-  if (action === 'overdue' && r.status === 'sent' && pendingMail({ mail: r.mail, mailDismissedAt: dismissedAt(r, seen) }).length) return null
+  if (action === 'overdue' && r.status === 'sent' && pendingMail({ mail: r.mail, mailDismissedAt: dismissedAt(r, seen), replies: r.replies }).length) return null
   return nextStatus(r.status, action)
 }
 
-/** Una prórroga abre otro plazo: la nota anterior deja de valer. */
-const NO_NOTE = { noteAfter: undefined, notePurchases: undefined, noteAt: undefined, noteHeldAt: undefined, mailGap: undefined, mailWarned: undefined } satisfies Partial<IInfoRequest>
-
 function changes(r: IInfoRequest, { action, seen }: OwnerLink, now: Date): Partial<IInfoRequest> {
   if (action === 'extended') {
-    const from = r.dueAt ?? uruguayClock(now).day
-    return { dueAt: addBusinessDays(from, REQUEST_DAYS), extendedAt: now, overdueNoticeAt: undefined, overdueReason: undefined, mailDismissedAt: dismissedAt(r, seen), ...NO_NOTE }
+    return { ...extensionPatch(r.dueAt, now), mailDismissedAt: dismissedAt(r, seen) }
   }
   if (action === 'delivered') {
     const sentAt = r.sendingAt ?? now
@@ -78,6 +80,7 @@ function changes(r: IInfoRequest, { action, seen }: OwnerLink, now: Date): Parti
   }
   if (action === 'overdue') return { noteAt: r.noteAt ?? now, noteHeldAt: undefined, mailDismissedAt: dismissedAt(r, seen), mailGap: undefined, mailWarned: undefined }
   if (action === 'hold') return { noteHeldAt: now }
+  if (action === 'holdReply') return { replies: r.replies?.map(x => (x === replyOf(r, seen) ? { ...x, heldAt: now } : x)) }
   if (action === 'answered' || action === 'denied' || action === 'redirected') return { repliedAt: r.repliedAt ?? now }
   return action === 'bounced' ? { lastError: 'el dueño marcó que el correo no llegó' } : {}
 }

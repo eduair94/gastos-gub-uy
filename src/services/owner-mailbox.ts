@@ -4,18 +4,41 @@
  * REGLA: ante la duda, `unreadable`. «No encontré nada» sólo vale si la misma sesión encontró antes la
  * carta enviada: eso prueba que es el buzón correcto y que la búsqueda anda.
  *
- * TRAMPA: es el correo personal de una persona. Abrí cada carpeta en sólo lectura. No devuelvas ni
- * escribas en un log asuntos, textos ni direcciones completas.
+ * TRAMPA: es el correo personal de una persona. Abrí cada carpeta en sólo lectura. No escribas en un log
+ * ni en la base asuntos, textos ni direcciones completas. `readReplies` devuelve el texto de un mensaje
+ * sólo si Gmail autenticó al remitente y el dominio es del organismo: el número de compra es público, y
+ * cualquiera puede escribir un correo que lo nombre.
  */
 import { ImapFlow, type SearchObject } from "imapflow";
+import { simpleParser } from "mailparser";
 import { REQUEST_AUTHORITIES } from "../../shared/info-requests/authorities";
+import { replyText } from "../../shared/info-requests/reply";
 import type { SeenMail } from "../../shared/info-requests/state";
 
 export interface LetterRef {
   /** Con sus ángulos, como salió en la carta. */
   messageId: string;
   address: string;
+  /** El nombre del organismo, como firma en el portal de trámites. */
+  authority: string;
   compraIds: string[];
+}
+
+export interface ReplyAttachment {
+  filename: string;
+  content: Buffer;
+}
+
+/** Un mensaje del organismo, listo para leer. */
+export interface ReplyMail {
+  from: string;
+  at: Date;
+  /** Contesta en el hilo de nuestra carta. */
+  inThread: boolean;
+  subject: string;
+  /** Sin el mensaje citado. */
+  text: string;
+  attachments: ReplyAttachment[];
 }
 
 export type MailboxFinding =
@@ -25,12 +48,17 @@ export type MailboxFinding =
 export interface OwnerMailbox {
   /** Los mensajes que pueden ser una respuesta, un rebote o una prórroga, desde `since`. */
   findReply(letter: LetterRef, since: Date): Promise<MailboxFinding>;
+  /** Los mensajes auténticos del organismo que `known` no tiene. `null` si no se pudo leer. */
+  readReplies(letter: LetterRef, since: Date, known: (at: Date) => boolean): Promise<ReplyMail[] | null>;
 }
 
 export interface MessageHead {
   from: string;
+  /** El nombre que acompaña a la dirección. */
+  name?: string | undefined;
   at: Date;
   threadId?: string | undefined;
+  uid?: number | undefined;
 }
 
 export interface ImapSession {
@@ -38,6 +66,8 @@ export interface ImapSession {
   folders(): Promise<[all: string, junk: string, trash: string] | null>;
   /** Texto en la sintaxis del buscador de Gmail, o un hilo entero. */
   search(folder: string, query: string | { threadId: string }): Promise<MessageHead[]>;
+  /** El mensaje entero, como llegó. */
+  source(folder: string, uid: number): Promise<Buffer>;
   close(): Promise<void>;
 }
 
@@ -47,6 +77,36 @@ export interface MailboxContext {
   siteSender: string;
   /** Dominios de los otros organismos con pedidos propios. */
   otherDomains: string[];
+  /** Los nombres de todos los organismos con pedidos propios. */
+  authorities: string[];
+}
+
+/** El portal de trámites del Estado escribe por todos los organismos desde un solo dominio. */
+const PORTAL = "tramitesenlinea.gub.uy";
+const fold = (text: string): string => text.normalize("NFD").replace(/[\u0300-\u036F]/g, "").toLowerCase().trim();
+
+/** El portal avisa en nombre de otro organismo. El 29-12-2026 un acuse del MSP contó para tres. */
+function isForAnother(m: MessageHead, letter: LetterRef, c: MailboxContext): boolean {
+  if (domainOf(m.from) !== PORTAL || !m.name) return false;
+  const name = fold(m.name);
+  return name !== fold(letter.authority) && (name.startsWith("ministerio") || c.authorities.some(a => fold(a) === name));
+}
+
+/** `transparencia.asse.com.uy` y `asse.com.uy` son el mismo dueño. */
+const ownerDomain = (domain: string): string => domain.split(".").slice(-3).join(".");
+
+function isFromAuthority(m: MessageHead, letter: LetterRef): boolean {
+  const domain = domainOf(m.from);
+  if (domain === PORTAL) return fold(m.name ?? "") === fold(letter.authority);
+  return !!domain && ownerDomain(domain) === ownerDomain(domainOf(letter.address));
+}
+
+/** Gmail comprobó que el correo salió del dominio que dice. Sólo vale el primer encabezado: lo pone Gmail. */
+export function isAuthentic(results: string | undefined, domain: string): boolean {
+  if (!results || !/^\s*mx\.google\.com\s*;/i.test(results)) return false;
+  const signed = [...results.matchAll(/\bdkim=pass\b[^;]*?header\.[id]=@?([\w.-]+)/gi)].map(m => m[1]!);
+  const sent = [...results.matchAll(/\bspf=pass\b[^;]*?smtp\.mailfrom=(?:[^\s;@]*@)?([\w.-]+)/gi)].map(m => m[1]!);
+  return [...signed, ...sent].some(d => ownerDomain(d.toLowerCase()) === ownerDomain(domain));
 }
 
 const domainOf = (address: string): string => address.split("@")[1]?.toLowerCase() ?? "";
@@ -65,37 +125,67 @@ export function replyQueries(letter: LetterRef, since: Date, c: MailboxContext):
 }
 
 export function ownerMailbox(open: () => Promise<ImapSession>, context: MailboxContext): OwnerMailbox {
-  async function read(session: ImapSession, letter: LetterRef, since: Date): Promise<MailboxFinding> {
+  type Found = MessageHead & { folder: string; hidden: boolean; inThread: boolean };
+
+  /** `null` si la sesión no prueba nada: falta una carpeta o no aparece la carta enviada. */
+  async function find(session: ImapSession, letter: LetterRef, since: Date): Promise<Found[] | null> {
     const folders = await session.folders();
-    if (!folders) return { state: "unreadable" };
+    if (!folders) return null;
     const [sent] = await session.search(folders[0], `rfc822msgid:${letter.messageId.replace(/[<>]/g, "")}`);
-    if (!sent?.threadId) return { state: "unreadable" };
+    if (!sent?.threadId) return null;
 
     // Un mensaje sale en varias búsquedas.
-    const found = new Map<string, SeenMail>();
+    const found = new Map<string, Found>();
     for (const folder of folders) {
       const thread = await session.search(folder, { threadId: sent.threadId });
-      const heads = thread.filter(m => m.at >= since && m.from.toLowerCase() !== context.owner.toLowerCase());
-      for (const query of replyQueries(letter, since, context)) heads.push(...await session.search(folder, query));
-      for (const m of heads) found.set(`${m.from} ${m.at.getTime()}`, { from: domainOf(m.from) || "un remitente sin dominio", at: m.at, hidden: folder !== folders[0] });
+      const replies = thread.filter(m => m.at >= since && m.from.toLowerCase() !== context.owner.toLowerCase());
+      const others: MessageHead[] = [];
+      for (const query of replyQueries(letter, since, context)) others.push(...await session.search(folder, query));
+      const add = (m: MessageHead, inThread: boolean) => found.set(`${m.from} ${m.at.getTime()}`, { ...m, folder, hidden: folder !== folders[0], inThread });
+      for (const m of others) if (!isForAnother(m, letter, context)) add(m, false);
+      for (const m of replies) add(m, true);
     }
-    return { state: "read", messages: [...found.values()].sort((a, b) => a.at.getTime() - b.at.getTime()) };
+    return [...found.values()].sort((a, b) => a.at.getTime() - b.at.getTime());
+  }
+
+  async function withSession<T>(use: (session: ImapSession) => Promise<T | null>): Promise<T | null> {
+    let session: ImapSession | undefined;
+    try {
+      session = await open();
+      return await use(session);
+    }
+    catch {
+      return null; // el mensaje de un error de IMAP puede repetir datos del buzón
+    }
+    finally {
+      await session?.close().catch(() => {});
+    }
   }
 
   return {
     async findReply(letter, since) {
-      let session: ImapSession | undefined;
-      try {
-        session = await open();
-        return await read(session, letter, since);
-      }
-      catch {
-        return { state: "unreadable" }; // el mensaje de un error de IMAP puede repetir datos del buzón
-      }
-      finally {
-        await session?.close().catch(() => {});
-      }
+      const found = await withSession(session => find(session, letter, since));
+      if (!found) return { state: "unreadable" };
+      return { state: "read", messages: found.map(m => ({ from: domainOf(m.from) || "un remitente sin dominio", at: m.at, hidden: m.hidden })) };
     },
+    readReplies: (letter, since, known) => withSession(async (session) => {
+      const found = await find(session, letter, since);
+      if (!found) return null;
+      const mails: ReplyMail[] = [];
+      for (const m of found) {
+        // Lo que está en spam lo mira el dueño.
+        if (m.hidden || m.uid === undefined || known(m.at) || !isFromAuthority(m, letter)) continue;
+        const parsed = await simpleParser(await session.source(m.folder, m.uid));
+        const results = parsed.headerLines.find(h => h.key === "authentication-results")?.line.replace(/^[^:]*:/, "").replace(/\s+/g, " ");
+        if (!isAuthentic(results, domainOf(m.from))) continue;
+        mails.push({
+          from: domainOf(m.from), at: m.at, inThread: m.inThread, subject: parsed.subject ?? "", text: replyText(parsed.text ?? ""),
+          // Los logos de la firma llegan como adjuntos del cuerpo.
+          attachments: parsed.attachments.filter(a => !a.related).map(a => ({ filename: a.filename ?? "", content: a.content })),
+        });
+      }
+      return mails;
+    }),
   };
 }
 
@@ -127,8 +217,18 @@ async function openGmail(host: string, user: string, pass: string): Promise<Imap
       return messages.map((m) => {
         const at = new Date(m.internalDate ?? m.envelope?.date ?? Number.NaN);
         if (Number.isNaN(at.getTime())) throw new Error("mensaje sin fecha");
-        return { from: m.envelope?.from?.[0]?.address ?? "", at, threadId: m.threadId };
+        const from = m.envelope?.from?.[0];
+        return { from: from?.address ?? "", name: from?.name, at, threadId: m.threadId, uid: m.uid };
       });
+    },
+    async source(folder, uid) {
+      if (current !== folder) {
+        await client.mailboxOpen(folder, { readOnly: true });
+        current = folder;
+      }
+      const message = await client.fetchOne(String(uid), { source: true }, { uid: true });
+      if (!message || !message.source) throw new Error("mensaje sin contenido");
+      return message.source;
     },
     close: () => client.logout(),
   };
@@ -143,5 +243,6 @@ export function createOwnerMailbox(env: NodeJS.ProcessEnv): OwnerMailbox | null 
     owner: user,
     siteSender: /[^\s<>]+@[^\s<>]+/.exec(env.ALERTS_FROM_EMAIL ?? "")?.[0] ?? "onboarding@resend.dev",
     otherDomains: [...new Set(Object.values(REQUEST_AUTHORITIES).flatMap(a => a.address ? [domainOf(a.address)] : []))],
+    authorities: Object.values(REQUEST_AUTHORITIES).map(a => a.name),
   });
 }

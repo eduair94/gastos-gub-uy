@@ -725,6 +725,13 @@ useSeo(() => ({
               >
                 {{ aiOf(a)!.reason }}
               </p>
+              <p
+                v-if="a.officialReply?.cause"
+                class="flags__air"
+              >
+                <strong>{{ t('infoRequest.answered') }}:</strong>
+                {{ t(`infoRequest.cause.${a.officialReply.cause}`) }}
+              </p>
             </div>
 
             <div class="flags__r">

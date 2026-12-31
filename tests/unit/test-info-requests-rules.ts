@@ -6,7 +6,7 @@
 import { buildAnomalyRequest, INFO_REQUEST_TOPIC_KEYS } from "../../shared/info-request";
 import { REQUEST_AUTHORITIES, requestAuthorityKey, type RequestAuthority } from "../../shared/info-requests/authorities";
 import { addBusinessDays, isBusinessDay, nextSendSlot, uruguayClock } from "../../shared/info-requests/deadline";
-import { type Candidate, mergePurchases, planRequests, type PriorRequest, qualifies, type RequestPurchase } from "../../shared/info-requests/select";
+import { askable, type Candidate, mergePurchases, planRequests, type PriorRequest, qualifies, type RequestPurchase } from "../../shared/info-requests/select";
 import { nextStatus, type RequestStatus } from "../../shared/info-requests/state";
 
 let failed = 0;
@@ -31,7 +31,7 @@ function purchase(compraId: string, excessUyu: number, item = "ARTICULO"): Reque
     items: [{ anomalyId: `${compraId}-${item}`, description: item, unitPrice: 1234.5, currency: "UYU" }],
   };
 }
-const candidate = (authorityKey: string, compraId: string, excess: number, item?: string): Candidate => ({ authorityKey, purchase: purchase(compraId, excess, item) });
+const candidate = (authorityKey: string, compraId: string, excess: number, item?: string): Candidate => ({ authorityKey, notable: true, purchase: purchase(compraId, excess, item) });
 
 console.log("🧪 autoridad");
 check("una unidad responde por su inciso", requestAuthorityKey("29-6") === "29");
@@ -39,7 +39,7 @@ check("las cámaras y su comisión son cuerpos distintos", requestAuthorityKey("
 check("la Junta no es la Intendencia", requestAuthorityKey("98-2") === "98-2");
 check("sin organismo no hay autoridad", requestAuthorityKey(null) === null && requestAuthorityKey("") === null);
 
-console.log("🧪 filtro");
+console.log("🧪 filtro de la nota");
 const base = { price: 200, ceiling: 100, excessUyu: 20_000, scoredAt: hoursAgo(48), versionMatches: true };
 check("entra en el límite exacto", qualifies(base, now));
 check("menos del doble no entra", !qualifies({ ...base, price: 199 }, now));
@@ -49,36 +49,32 @@ check("un veredicto reciente espera", !qualifies({ ...base, scoredAt: hoursAgo(4
 check("sin fecha de veredicto no entra", !qualifies({ ...base, scoredAt: null }, now));
 check("un veredicto de otra versión no entra", !qualifies({ ...base, versionMatches: false }, now));
 check("un techo en cero no entra", !qualifies({ ...base, ceiling: 0 }, now));
+console.log("🧪 filtro del pedido");
+check("pide también con un exceso chico o sin cotización", askable({ ...base, price: 101, excessUyu: 170 }, now) && askable({ ...base, excessUyu: null }, now));
+check("no pide con un veredicto reciente, viejo o sin fecha", !askable({ ...base, scoredAt: hoursAgo(47) }, now) && !askable({ ...base, versionMatches: false }, now) && !askable({ ...base, scoredAt: null }, now));
 
 console.log("🧪 agrupación y topes");
 const merged = mergePurchases([candidate("29", "1", 30_000, "A"), candidate("29", "1", 25_000, "B")]);
 check("dos artículos de una compra van juntos", merged.length === 1 && merged[0]!.purchase.items.length === 2 && merged[0]!.purchase.excessUyu === 55_000, merged);
 
 const row = (name: string, extra: Partial<RequestAuthority> = {}): RequestAuthority => ({ name, channel: "email", address: "a@b.gub.uy", sourceUrl: "https://b.gub.uy", verifiedAt: "2026-12-25", ...extra });
-const authorities: Record<string, RequestAuthority> = { 29: row("ASSE", { trial: true }), 66: row("OSE"), 12: row("MSP"), 3: row("MDN"), 27: row("INAU"), 4: row("Interior", { channel: "saip", address: undefined }) };
+const authorities: Record<string, RequestAuthority> = { 29: row("ASSE"), 66: row("OSE"), 12: row("MSP"), 3: row("MDN"), 27: row("INAU"), 4: row("Interior", { channel: "saip", address: undefined }) };
 const plan = (list: Candidate[], prior: PriorRequest[] = []) => planRequests(list, prior, authorities, now);
 const prior = (authorityKey: string, status: RequestStatus, days: number): PriorRequest => ({ authorityKey, status, createdAt: daysAgo(days) });
 
 const six = [1, 2, 3, 4, 5, 6].map(n => candidate("66", String(n), n * 30_000));
-check("cinco compras por pedido, las de mayor exceso", plan(six)[0]?.purchases.map(p => p.compraId).join() === "6,5,4,3,2", plan(six));
-check("un pedido por autoridad cada 30 días", plan(six, [prior("66", "answered", 29)]).length === 0 && plan(six, [prior("66", "answered", 31)]).length === 1);
+const many = Array.from({ length: 25 }, (_, i) => candidate("66", String(i + 1), (i + 1) * 100));
+check("veinte compras por pedido, las de mayor exceso", plan(many)[0]?.purchases.length === 20 && plan(many)[0]!.purchases[0]!.compraId === "25" && plan(many)[0]!.purchases[19]!.compraId === "6", plan(many));
+check("un pedido por autoridad por semana", plan(six, [prior("66", "sent", 4.9)]).length === 0 && plan(six, [prior("66", "sent", 5)]).length === 1);
+check("un pedido sin respuesta no frena el siguiente", (["sent", "overdue", "answered", "denied", "redirected"] as const).every(s => plan(six, [prior("66", s, 10)]).length === 1));
 const four = ["66", "12", "3", "27"].map((k, i) => candidate(k, String(i), 30_000 + i));
-check("tres pedidos por semana, primero el mayor exceso", plan(four).map(r => r.authorityKey).join() === "27,3,12", plan(four));
+check("todos los organismos el mismo día, primero el mayor exceso", plan(four).map(r => r.authorityKey).join() === "27,3,12,66", plan(four));
 check("un pedido abierto frena a su autoridad, tenga la edad que tenga", (["scheduled", "sending", "uncertain", "needs_owner"] as const).every(s => plan(six, [prior("66", s, 90)]).length === 0));
-check("los 30 días cuentan desde el último envío, no desde la creación", plan(six, [{ ...prior("66", "sent", 90), sentAt: daysAgo(5) }]).length === 0);
-check("un pedido liberado gasta el tope de la semana", plan([four[0]!], ["12", "3", "27"].map(k => prior(k, "scheduled", 60))).length === 0
-  && plan([four[0]!], ["12", "3", "27"].map(k => ({ ...prior(k, "sent", 60), sentAt: daysAgo(2) }))).length === 0);
-check("los pedidos de la semana ya gastaron el tope", plan([four[0]!], ["12", "3", "27"].map(k => prior(k, "sent", 2))).length === 0);
-check("un cancelado no gasta el tope", plan([four[0]!], ["66", "12", "3"].map(k => prior(k, "cancelled", 2))).length === 1);
-check("un rebotado no gasta el tope de los demás", plan([four[0]!], ["12", "3", "27"].map(k => prior(k, "failed", 2))).length === 1);
+check("la semana cuenta desde el último envío, no desde la creación", plan(six, [{ ...prior("66", "sent", 90), sentAt: daysAgo(4) }]).length === 0);
+check("los pedidos a otros organismos no frenan", plan([four[0]!], ["12", "3", "27"].map(k => prior(k, "sent", 2))).length === 1);
+check("un cancelado no frena", plan([four[0]!], [prior("66", "cancelled", 1)]).length === 1);
 check("un rebotado frena a su autoridad hasta que lo liberen", plan([four[0]!], [prior("66", "failed", 90)]).length === 0);
 check("sin canal de correo no hay pedido", plan([candidate("4", "1", 90_000), candidate("99", "2", 90_000)]).length === 0);
-
-const asse = [candidate("29", "1", 90_000), candidate("29", "2", 80_000)];
-check("la prueba lleva una sola compra", plan(asse)[0]?.purchases.length === 1);
-check("la prueba abierta frena el resto", (["scheduled", "sent", "overdue", "uncertain"] as const).every(s => plan(asse, [prior("29", s, 90)]).length === 0));
-check("una respuesta libera el resto", (["answered", "denied", "redirected"] as const).every(s => plan(asse, [prior("29", s, 31)])[0]?.purchases.length === 2));
-check("una prueba cancelada se puede repetir", plan(asse, [prior("29", "cancelled", 1)])[0]?.purchases.length === 1);
 
 console.log("🧪 días hábiles");
 check("Año Nuevo, carnaval y turismo no son hábiles", ["2027-01-01", "2027-02-08", "2027-02-09", "2027-03-24", "2027-03-26"].every(d => !isBusinessDay(d)));
@@ -110,10 +106,11 @@ check("no acusa a nadie", !/anomal|sobreprecio|irregular/i.test(letter.title + l
 check("no deja huecos", !/undefined|null|NaN/.test(letter.title + letter.body));
 check("muestra el precio publicado", letter.body.includes("$ 1.234,50"), letter.body.slice(0, 900));
 check("una compra va en singular", buildAnomalyRequest("OSE", [purchase("7", 1)]).title.endsWith("compra N.º 7"));
+const wide = buildAnomalyRequest("ASSE", Array.from({ length: 20 }, (_, i) => purchase(String(1_300_000 + i), 1)));
+check("el asunto de un pedido largo nombra cinco compras y cuenta el resto", wide.title.endsWith("1300004 y 15 más") && wide.body.includes("1300019"), wide.title);
 check("el panel de los lectores no cambia", INFO_REQUEST_TOPIC_KEYS.length === 6);
 
 console.log("🧪 registro");
-check("ASSE empieza con una prueba", REQUEST_AUTHORITIES["29"]?.trial === true);
 for (const [key, a] of Object.entries(REQUEST_AUTHORITIES)) {
   check(`${key} tiene canal verificado`, (a.channel !== "email" || /^[^\s@]+@[^\s@]+\.[a-z]+$/.test(a.address ?? "")) && a.sourceUrl.startsWith("https://") && /^\d{4}-\d\d-\d\d$/.test(a.verifiedAt), a);
 }

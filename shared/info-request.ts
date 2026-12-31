@@ -167,6 +167,9 @@ export const ANOMALY_DOCUMENTS = [
   "Si el precio publicado tiene un error de carga, el documento que lo corrige.",
 ] as const;
 
+/** A longer list does not fit in the subject of a mail. */
+const TITLE_PURCHASES = 5;
+
 export function publishedPrice(amount: number, currency: string): string {
   const figure = new Intl.NumberFormat("es-UY", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
   return `${currency === "UYU" ? "$" : currency} ${figure}`;
@@ -197,7 +200,9 @@ export function buildAnomalyRequest(authorityName: string, purchases: readonly R
     ...CLOSING,
   ].join("\n\n");
 
-  const numbers = purchases.map(p => p.compraId).join(", ");
+  const shown = purchases.slice(0, TITLE_PURCHASES).map(p => p.compraId).join(", ");
+  const rest = purchases.length - TITLE_PURCHASES;
+  const numbers = rest > 0 ? `${shown} y ${rest} más` : shown;
   return { title: `Solicitud de acceso a la información (Ley 18.381): ${one ? "compra" : "compras"} N.º ${numbers}`, body };
 }
 

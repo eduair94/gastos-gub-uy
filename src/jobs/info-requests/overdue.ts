@@ -10,7 +10,7 @@
 import { isSendingHour, nextSendSlot, uruguayClock } from "../../../shared/info-requests/deadline";
 import { mergePurchases, type RequestPurchase } from "../../../shared/info-requests/select";
 import { pendingMail, type SeenMail } from "../../../shared/info-requests/state";
-import { deliverNotice, type Deps, failIfLost, letterId, mustNotify, type RequestPatch, requireLinks, type StoredRequest } from "./run";
+import { deliverNotice, type Deps, failIfLost, letterRef, mustNotify, type RequestPatch, requireLinks, type StoredRequest } from "./run";
 
 const HOUR_MS = 3_600_000;
 /** Menos que los 30 días de Gmail, con margen para un mensaje que ya llevaba días. */
@@ -47,7 +47,7 @@ const save = (d: Deps, r: StoredRequest, patch: RequestPatch): Promise<boolean> 
 /** Lee el buzón y guarda lo que encontró. `null` si el dueño cambió el pedido en el medio. */
 async function readMail(d: Deps, r: StoredRequest): Promise<{ r: StoredRequest; readable: boolean } | null> {
   const since = r.sendingAt ?? r.sentAt!;
-  const finding = await d.mailbox.findReply({ messageId: letterId(r.id), address: r.address ?? "", compraIds: r.purchases.map(p => p.compraId) }, since);
+  const finding = await d.mailbox.findReply(letterRef(r), since);
   if (finding.state === "unreadable") {
     d.log(`no pude revisar el buzón por el pedido ${r.id}`);
     return { r, readable: false };
@@ -59,12 +59,12 @@ async function readMail(d: Deps, r: StoredRequest): Promise<{ r: StoredRequest; 
   return await save(d, r, patch) ? { r: { ...r, ...patch }, readable: true } : null;
 }
 
-/** Lo que HOY sigue sin explicación, con la diferencia de hoy. */
+/** Lo que HOY pasa el filtro de la nota, con la diferencia de hoy. */
 async function openPurchases(d: Deps): Promise<(r: StoredRequest) => RequestPurchase[]> {
   const candidates = await d.collect();
   return (r) => {
     const asked = new Set(r.purchases.flatMap(p => p.items.map(i => i.anomalyId)));
-    return mergePurchases(candidates.filter(c => c.purchase.items.every(i => asked.has(i.anomalyId)))).map(c => c.purchase);
+    return mergePurchases(candidates.filter(c => c.notable && c.purchase.items.every(i => asked.has(i.anomalyId)))).map(c => c.purchase);
   };
 }
 

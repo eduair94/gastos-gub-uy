@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { PublicInfoRequest } from '#shared/info-requests/views'
 import { organismFilter, organismLabel } from '#shared/organism-body'
 import { catalogCode } from '#shared/utils/catalog-code'
 import { rutFromSupplierId } from '#shared/utils/supplier-id'
@@ -449,6 +450,7 @@ const sharesItems = computed(() => {
   }))
 })
 const noItemMatch = computed(() => itemGroups.value.length > 0 && filteredItemGroups.value.length === 0)
+const siteRequest = computed<PublicInfoRequest | null>(() => (contract.value as any)?.infoRequest ?? null)
 const aiVerdict = computed<any | null>(() => {
   const v = aiFlag.value?.aiVerdict
   return v && typeof v.explainable === 'string' ? v : null
@@ -1614,6 +1616,8 @@ useSeo(() => ({
                 <span v-if="aiFlag.expectedRange">{{ t('anomalies.expected') }}: {{ aiMoney(aiFlag.expectedRange.min) }} – {{ aiMoney(aiFlag.expectedRange.max) }}</span>
               </div>
 
+              <OfficialReply :request="siteRequest" />
+
               <div
                 v-if="aiEvidence.length"
                 class="airev__ev"
@@ -1681,7 +1685,8 @@ useSeo(() => ({
             v-if="infoRequestPurchase"
             :purchase="infoRequestPurchase"
             :buyer-id="contract?.buyer?.id"
-            :site-request="(contract as any)?.infoRequest"
+            :site-request="siteRequest"
+            :show-reply="!aiVerdict"
           />
 
           <!-- ===== Resumen: who, then the process facts =====

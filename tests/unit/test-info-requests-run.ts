@@ -10,7 +10,9 @@ import { toCandidate } from "../../src/jobs/info-requests/candidate";
 import { renderNotice } from "../../src/jobs/info-requests/notices";
 import { closeStale, type Deps, type NoticeKind, notifyPending, releasePatch, retryNotices, selectRequests, sendDue, type StoredRequest } from "../../src/jobs/info-requests/run";
 import { reviewOverdue, watchMail } from "../../src/jobs/info-requests/overdue";
-import type { MailboxFinding } from "../../src/services/owner-mailbox";
+import { announceReplies, ingestReplies, publishFindings } from "../../src/jobs/info-requests/replies";
+import type { RequestReply } from "../../shared/info-requests/reply";
+import type { MailboxFinding, ReplyMail } from "../../src/services/owner-mailbox";
 import type { OwnerLetter, OwnerSendResult } from "../../src/services/owner-mailer";
 
 let failed = 0;
@@ -38,7 +40,7 @@ const mail = (...dates: string[]): MailboxFinding => ({ state: "read", messages:
 function world(purchases = [purchase("1", "a"), purchase("2", "b")]) {
   const w = {
     clock: new Date(TUESDAY_9),
-    candidates: purchases.map((p): Candidate => ({ authorityKey: "66", purchase: p })),
+    candidates: purchases.map((p): Candidate => ({ authorityKey: "66", notable: true, purchase: p })),
     rows: [] as StoredRequest[],
     letters: [] as OwnerLetter[],
     notices: [] as { kind: NoticeKind; status: RequestStatus; text: string }[],
@@ -47,6 +49,10 @@ function world(purchases = [purchase("1", "a"), purchase("2", "b")]) {
     linksWork: true,
     inbox: mail() as MailboxFinding,
     inboxReads: [] as Date[],
+    replies: [] as ReplyMail[] | null,
+    reading: (_m: ReplyMail, _r: StoredRequest): RequestReply | null => null,
+    paidReads: 0,
+    marked: [] as { anomalyId: string; requestId: string }[],
     beforePublish: () => {},
     beforeUpdate: () => {},
     authorities: structuredClone(AUTHORITIES),
@@ -73,9 +79,14 @@ function world(purchases = [purchase("1", "a"), purchase("2", "b")]) {
         w.inboxReads.push(since);
         return Promise.resolve(w.inbox);
       },
+      readReplies: (_letter, _since, known) => Promise.resolve(w.replies && w.replies.filter(m => !known(m.at))),
     },
-    notify: (kind, r) => {
-      if (w.noticeWorks) w.notices.push({ kind, status: r.status, text: JSON.stringify([r, renderNotice(kind, r, a => `https://sitio.test/${a}`)]) });
+    readReply: (m, r) => {
+      w.paidReads++;
+      return Promise.resolve(w.reading(m, r));
+    },
+    notify: (kind, r, reply) => {
+      if (w.noticeWorks) w.notices.push({ kind, status: r.status, text: JSON.stringify([r, renderNotice(kind, r, a => `https://sitio.test/${a}`, reply)]) });
       return Promise.resolve(w.noticeWorks);
     },
     store: {
@@ -97,6 +108,23 @@ function world(purchases = [purchase("1", "a"), purchase("2", "b")]) {
         return Promise.resolve(!!row);
       },
       watching: today => pick(r => (r.status === "sent" && r.dueAt! >= today) || (r.status === "overdue" && !!r.noteAt && !r.noteHeldAt)),
+      awaiting: since => pick(r => ["sent", "overdue", "answered", "denied", "redirected"].includes(r.status) && r.sentAt! >= since),
+      replied: () => pick(r => !!r.replies?.length),
+      addReply: (r, reply, patch) => {
+        const row = w.rows.find(x => x.id === r.id && x.status === r.status && x.dueAt === r.dueAt);
+        if (row) Object.assign(row, structuredClone(patch), { replies: [...(row.replies ?? []), structuredClone(reply)] });
+        return Promise.resolve(!!row);
+      },
+      announceReply: (id, at, notifiedAt, visibleAt) => {
+        const row = w.rows.find(r => r.id === id)!;
+        Object.assign(row.replies!.find(x => x.at.getTime() === at.getTime())!, { notifiedAt, visibleAt });
+        row.mailNotifiedAt = at;
+        return Promise.resolve();
+      },
+      markAnomalies: (findings) => {
+        w.marked = findings.map(({ anomalyId, requestId }) => ({ anomalyId, requestId }));
+        return Promise.resolve(findings.length);
+      },
       update: (id, from, patch, dueAt) => {
         w.beforeUpdate();
         const row = w.rows.find(r => r.id === id && r.status === from && (!dueAt || r.dueAt === dueAt));
@@ -149,7 +177,7 @@ async function main() {
 
   console.log("🧪 cambios antes de salir");
   w = await scheduled([purchase("1", "a", "a2"), purchase("2", "b")]);
-  w.candidates = [{ authorityKey: "66", purchase: purchase("1", "a") }];
+  w.candidates = [{ authorityKey: "66", notable: true, purchase: purchase("1", "a") }];
   w.clock = new Date(WEDNESDAY_10);
   await sendDue(w.deps);
   const text = w.letters[0]!.text;
@@ -352,10 +380,89 @@ async function main() {
   await reviewOverdue(v.deps);
   check("una prórroga marcada durante la corrida no se pisa", !v.rows[0]!.overdueNoticeAt && !v.rows[0]!.noteAfter && v.rows[0]!.status === "sent", v.rows[0]);
 
+  v = await overdueWorld();
+  v.candidates[1]!.notable = false;
+  await reviewOverdue(v.deps);
+  check("la nota no nombra una compra que sólo alcanzaba para el pedido", v.rows[0]!.notePurchases?.map(p => p.compraId).join() === "1", v.rows[0]);
+
+  console.log("🧪 la respuesta, del buzón a la anomalía");
+  const REPLY_AT = "2027-01-19T12:00:00Z";
+  const replyMail = (at = REPLY_AT): ReplyMail => ({ from: "ose.test", at: new Date(at), inThread: true, subject: "Re", text: "", attachments: [] });
+  const says = (kind: RequestReply["kind"], quotes: string[] = []) => (m: ReplyMail): RequestReply => ({
+    at: m.at, from: m.from, kind, attachments: 1, unread: 0,
+    findings: quotes.map(q => ({ compraId: "1", releaseId: "adjudicacion-1", anomalyId: "a", item: "ARTICULO a", cause: "error-carga", quote: q })),
+  });
+  const sentWorld = async (reading: (m: ReplyMail) => RequestReply | null) => {
+    const x = await scheduled();
+    x.clock = new Date(WEDNESDAY_10);
+    await sendDue(x.deps);
+    x.notices.length = 0;
+    x.replies = [replyMail()];
+    x.inbox = mail(REPLY_AT);
+    x.reading = reading;
+    x.clock = new Date("2027-01-20T12:00:05Z");
+    return x;
+  };
+  v = await sentWorld(says("respondio", ["El precio unitario publicado tiene un error."]));
+  await ingestReplies(v.deps);
+  await ingestReplies(v.deps);
+  check("la lee y la paga una vez, y marca el pedido como contestado", v.paidReads === 1 && v.rows[0]!.status === "answered" && !!v.rows[0]!.repliedAt, v.rows[0]);
+  await announceReplies(v.deps);
+  await announceReplies(v.deps);
+  await watchMail(v.deps);
+  check("avisa una vez, con la cita", kinds(v) === "reply" && v.notices[0]!.text.includes("tiene un error"), v.notices);
+  await publishFindings(v.deps);
+  check("no publica antes de las 24 horas", v.marked.length === 0);
+  v.clock = new Date("2027-01-21T13:00:05Z");
+  await publishFindings(v.deps);
+  check("después la cita pasa a su anomalía", v.marked.length === 1 && v.marked[0]!.anomalyId === "a", v.marked);
+  v.rows[0]!.replies![0]!.heldAt = v.clock;
+  await publishFindings(v.deps);
+  check("si el dueño la frena, sale de la anomalía", v.marked.length === 0);
+
+  v = await sentWorld(says("respondio", ["El precio unitario publicado tiene un error."]));
+  await ingestReplies(v.deps);
+  v.noticeWorks = false;
+  await announceReplies(v.deps).catch(() => {});
+  v.clock = new Date("2027-02-20T13:00:05Z");
+  await publishFindings(v.deps);
+  check("sin aviso entregado no publica nunca", v.marked.length === 0 && !v.rows[0]!.replies![0]!.visibleAt);
+
+  v = await sentWorld(says("prorroga"));
+  await ingestReplies(v.deps);
+  check("una prórroga suma veinte días hábiles", v.rows[0]!.status === "sent" && v.rows[0]!.dueAt === "2027-03-12" && !!v.rows[0]!.extendedAt, v.rows[0]);
+  v.replies = [replyMail(), replyMail("2027-01-19T13:00:00Z")];
+  await ingestReplies(v.deps);
+  check("un segundo aviso de prórroga no suma otra", v.rows[0]!.dueAt === "2027-03-12");
+
+  v = await sentWorld(says("acuse"));
+  await ingestReplies(v.deps);
+  await announceReplies(v.deps);
+  await watchMail(v.deps);
+  check("un acuse no cambia el pedido ni molesta al dueño", v.rows[0]!.status === "sent" && v.notices.length === 0, v.notices);
+  v.clock = new Date("2027-02-05T12:00:05Z");
+  await watchMail(v.deps);
+  v.clock = new Date(MONDAY);
+  await reviewOverdue(v.deps);
+  check("y no frena la nota al vencer", kinds(v) === "unanswered", v.notices.map(n => n.kind));
+
+  v = await sentWorld(says("sin-leer"));
+  await ingestReplies(v.deps);
+  await announceReplies(v.deps);
+  await watchMail(v.deps);
+  check("lo que no se pudo leer lo decide el dueño, con un solo aviso", kinds(v) === "reply" && v.rows[0]!.status === "sent" && !v.rows[0]!.replies![0]!.visibleAt, v.notices);
+  v.clock = new Date(MONDAY);
+  await reviewOverdue(v.deps);
+  check("y frena la nota hasta que decida", kinds(v) === "reply,due" && !v.rows[0]!.noteAfter);
+
+  v = await sentWorld(() => { throw new Error("CONTENIDO-PRIVADO"); });
+  const readError = await ingestReplies(v.deps).then(() => "", (e: Error) => e.message);
+  check("una lectura fallida se reintenta y no repite el correo en el error", readError.includes("sin leer") && !readError.includes("PRIVADO") && !v.rows[0]!.replies);
+
   console.log("🧪 lo que dice la nota");
   const twoItems = [purchase("1", "a"), purchase("1", "b")];
   v = world();
-  v.candidates = twoItems.map((p, i): Candidate => ({ authorityKey: "66", purchase: { ...p, excessUyu: i ? 2_000_000 : 30_000 } }));
+  v.candidates = twoItems.map((p, i): Candidate => ({ authorityKey: "66", notable: true, purchase: { ...p, excessUyu: i ? 2_000_000 : 30_000 } }));
   await selectRequests(v.deps);
   await notifyPending(v.deps);
   v.clock = new Date(WEDNESDAY_10);
@@ -470,7 +577,7 @@ async function main() {
   const anomaly = {
     releaseId: "adjudicacion-1", dataVersion: "c1", detectedValue: 300, currency: "USD", expectedRange: { max: 100 },
     metadata: { supplierName: "P", itemQuantity: 10, itemClassification: { description: "GUANTE" } },
-    aiVerdict: { dataVersion: "c1", scoredAt: new Date("2027-01-01T00:00:00Z") },
+    aiVerdict: { explainable: "no", dataVersion: "c1", scoredAt: new Date("2027-01-01T00:00:00Z") },
   };
   const release = { id: "adjudicacion-1", ocid: "ocds-yfs5dr-1", date: new Date("2026-10-05T00:00:00Z"), buyer: { id: "3-1", name: "Dirección General de Secretaría de Estado" } };
   const rates = { byMonth: { "2026-10": { usd: 40 } }, latestUi: null };
@@ -478,7 +585,10 @@ async function main() {
   const c = toCandidate(anomaly, release, "OBJETO", rates, now);
   check("pasa el exceso a pesos del mes de la compra", c?.purchase.excessUyu === 80_000, c);
   check("la clave es la autoridad y el nombre dice el ministerio", c?.authorityKey === "3" && c.purchase.organism.startsWith("Ministerio de Defensa"), c);
-  check("sin cotización no entra", toCandidate(anomaly, release, "", { byMonth: {}, latestUi: null }, now) === null);
+  check("sin cotización se pide igual, pero no va a una nota", (({ notable, purchase: p }) => !notable && p.excessUyu === 0)(toCandidate(anomaly, release, "", { byMonth: {}, latestUi: null }, now)!));
+  check("sin explicación y con exceso alto puede ir a una nota", c?.notable === true);
+  check("una dudosa se pide y no va a una nota", toCandidate({ ...anomaly, aiVerdict: { ...anomaly.aiVerdict, explainable: "uncertain" } }, release, "", rates, now)?.notable === false);
+  check("un exceso chico se pide y no va a una nota", toCandidate({ ...anomaly, detectedValue: 110 }, release, "", rates, now)?.notable === false);
   check("con un veredicto viejo no entra", toCandidate({ ...anomaly, dataVersion: "c2" }, release, "", rates, now) === null);
   check("sin número de compra no entra", toCandidate(anomaly, { ...release, ocid: undefined }, "", rates, now) === null);
   check("una cantidad en cero vale uno", toCandidate({ ...anomaly, currency: "UYU", detectedValue: 30_100, metadata: { ...anomaly.metadata, itemQuantity: 0 } }, release, "", rates, now)?.purchase.excessUyu === 30_000);

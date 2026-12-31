@@ -130,6 +130,15 @@ async function main() {
   check("la página sabe que ya no se puede", view?.allowed === false && view.status === "sent" && view.authorityName === "OSE", view);
   check("la vista no muestra ni el texto ni la dirección", !/CUERPO|a@b/.test(JSON.stringify(view)));
 
+  console.log("🧪 citas de una respuesta");
+  const at = new Date("2027-02-10T12:00:00Z");
+  const other = new Date("2027-02-11T12:00:00Z");
+  const answerAt = (d: Date) => ({ at: d, from: "ose.test", kind: "respondio" as const, attachments: 0, unread: 0, findings: [] });
+  const quoted = world("answered", { replies: [answerAt(at), answerAt(other)] });
+  const heldReply = await quoted.act("holdReply", at);
+  check("frena sólo la respuesta del aviso", heldReply.ok && !!quoted.w.row.replies![0]!.heldAt && !quoted.w.row.replies![1]!.heldAt && quoted.w.row.status === "answered", quoted.w.row);
+  check("sin una respuesta que nombrar no hace nada", !(await world("answered").act("holdReply", at)).ok);
+
   if (failed) {
     console.error(`\n❌ ${failed} fallas`);
     process.exit(1);

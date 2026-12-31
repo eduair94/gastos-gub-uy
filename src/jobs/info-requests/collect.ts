@@ -1,13 +1,12 @@
-/** Los casos que hoy pasan el filtro, leídos de la base. */
+/** Las compras con una anomalía sin explicación confirmada, leídas de la base. */
 import type { Candidate } from "../../../shared/info-requests/select";
 import { AnomalyModel, ReleaseModel } from "../../../shared/models";
-import { UNEXPLAINED_PRICE } from "../../../shared/utils/unexplained";
 import { loadRateTable } from "../lib/rate-table";
 import { type AnomalyRow, type ReleaseRow, toCandidate } from "./candidate";
 
 export async function collectCandidates(now: Date): Promise<Candidate[]> {
-  const anomalies = await AnomalyModel.find({ type: "price_spike", ...UNEXPLAINED_PRICE })
-    .select("releaseId dataVersion detectedValue currency expectedRange metadata.supplierName metadata.itemQuantity metadata.itemClassification aiVerdict.dataVersion aiVerdict.scoredAt")
+  const anomalies = await AnomalyModel.find({ type: "price_spike", "aiVerdict.explainable": { $in: ["no", "uncertain"] }, "officialReply.explains": { $ne: true } })
+    .select("releaseId dataVersion detectedValue currency expectedRange metadata.supplierName metadata.itemQuantity metadata.itemClassification aiVerdict.explainable aiVerdict.dataVersion aiVerdict.scoredAt")
     .lean() as unknown as AnomalyRow[];
   const releases = await ReleaseModel.find({ id: { $in: [...new Set(anomalies.map(a => a.releaseId))] } })
     .select("id ocid date buyer")

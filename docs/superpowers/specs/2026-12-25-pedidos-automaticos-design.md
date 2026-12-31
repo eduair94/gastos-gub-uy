@@ -1,6 +1,6 @@
 # Pedidos automáticos de información por anomalías
 
-Fecha: 2026-12-25. Estado: aprobado por el dueño el 25-12-2026. Issue: [#30](https://github.com/eduair94/gastos-gub-uy/issues/30).
+Fecha: 2026-12-25. Estado: aprobado por el dueño el 25-12-2026. Los filtros, los topes, la prueba de ASSE y «publicar los documentos» cambiaron el 30-12-2026: ver [pedidos por todas las anomalías](2026-12-30-pedidos-todas-las-anomalias-design.md). Issue: [#30](https://github.com/eduair94/gastos-gub-uy/issues/30).
 
 ## Qué se pide
 

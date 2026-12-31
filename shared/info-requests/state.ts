@@ -16,7 +16,7 @@ export const REQUEST_STATUSES: readonly RequestStatus[] = [
   "scheduled", "sending", "sent", "needs_owner", "answered", "denied", "redirected", "overdue", "cancelled", "failed", "uncertain",
 ];
 
-export const OWNER_ACTIONS = ["cancel", "answered", "denied", "redirected", "extended", "bounced", "delivered", "overdue", "hold"] as const;
+export const OWNER_ACTIONS = ["cancel", "answered", "denied", "redirected", "extended", "bounced", "delivered", "overdue", "hold", "holdReply"] as const;
 export type OwnerAction = (typeof OWNER_ACTIONS)[number];
 
 /** Lo único que ve el público. El resto son pasos internos. */
@@ -36,9 +36,16 @@ export interface SeenMail {
   hidden: boolean;
 }
 
-/** Los mensajes que el dueño todavía no dijo qué son, del más viejo al más nuevo. */
-export function pendingMail(r: { mail?: SeenMail[] | undefined; mailDismissedAt?: Date | undefined }): SeenMail[] {
-  return (r.mail ?? []).filter(m => !r.mailDismissedAt || m.at > r.mailDismissedAt).sort((a, b) => a.at.getTime() - b.at.getTime());
+export interface MailState {
+  mail?: SeenMail[] | undefined;
+  mailDismissedAt?: Date | undefined;
+  replies?: { at: Date; kind: string }[] | undefined;
+}
+
+/** Los mensajes que ni el dueño ni el job dijeron qué son, del más viejo al más nuevo. */
+export function pendingMail(r: MailState): SeenMail[] {
+  const read = new Set((r.replies ?? []).filter(x => x.kind !== "sin-leer").map(x => x.at.getTime()));
+  return (r.mail ?? []).filter(m => !read.has(m.at.getTime()) && (!r.mailDismissedAt || m.at > r.mailDismissedAt)).sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
 const TRANSITIONS: Readonly<Partial<Record<RequestStatus, Partial<Record<OwnerAction, RequestStatus>>>>> = {
@@ -48,9 +55,9 @@ const TRANSITIONS: Readonly<Partial<Record<RequestStatus, Partial<Record<OwnerAc
   sent: { ...REPLIES, extended: "sent", bounced: "failed", overdue: "overdue", hold: "sent" },
   overdue: { ...REPLIES, extended: "sent", bounced: "failed", overdue: "overdue", hold: "overdue" },
   // Una respuesta mal marcada se corrige con otro de los tres enlaces.
-  answered: { ...REPLIES, hold: "answered" },
-  denied: { ...REPLIES, hold: "denied" },
-  redirected: { ...REPLIES, hold: "redirected" },
+  answered: { ...REPLIES, hold: "answered", holdReply: "answered" },
+  denied: { ...REPLIES, hold: "denied", holdReply: "denied" },
+  redirected: { ...REPLIES, hold: "redirected", holdReply: "redirected" },
 };
 
 export function nextStatus(from: RequestStatus, action: OwnerAction): RequestStatus | null {

@@ -44,7 +44,15 @@ export async function extractScannedPdfText(
   } catch {
     return null;
   }
+  return ocrPdf(bytes, options);
+}
 
+/** The same reading for a PDF already in memory, such as a mail attachment. */
+export async function ocrPdf(
+  bytes: Uint8Array,
+  options: Omit<PliegoOcrOptions, "downloadTimeoutMs">,
+): Promise<string | null> {
+  if (!options.apiKey || !bytes.length || bytes.length > MAX_OCR_PDF_BYTES) return null;
   const encoded = Buffer.from(bytes).toString("base64");
   const models = options.models?.length
     ? options.models

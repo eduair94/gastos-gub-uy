@@ -125,6 +125,14 @@ export interface IAnomaly extends Document {
   currency?: string
   sourceYear?: number
   dataVersion?: string
+  /** Lo que contestó el organismo a un pedido del sitio (Ley 18.381). */
+  officialReply?: {
+    cause: import('../info-requests/reply').ReplyCause
+    explains: boolean
+    quote: string
+    at: Date
+    requestId: string
+  }
   metadata: {
     supplierName?: string
     buyerName?: string

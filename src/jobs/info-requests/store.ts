@@ -1,6 +1,9 @@
 /** `RequestStore` sobre la colección `info_requests`. */
 import type { IInfoRequest } from "../../../shared/models/info_request";
-import { InfoRequestModel, updateInfoRequest } from "../../../shared/models/info_request";
+import { explainsPrice } from "../../../shared/info-requests/reply";
+import { REPLIED_STATUSES } from "../../../shared/info-requests/state";
+import { AnomalyModel } from "../../../shared/models";
+import { InfoRequestModel, patchUpdate, updateInfoRequest } from "../../../shared/models/info_request";
 import type { RequestStore, StoredRequest } from "./run";
 
 type Row = IInfoRequest & { _id: unknown };
@@ -45,5 +48,32 @@ export const infoRequestStore: RequestStore = {
     { status: "sent", dueAt: { $gte: today } },
     { status: "overdue", noteAt: { $ne: null }, noteHeldAt: null },
   ] }),
+  awaiting: since => list({ status: { $in: ["sent", "overdue", ...REPLIED_STATUSES] }, sentAt: { $gte: since } }),
+  replied: () => list({ "replies.0": { $exists: true } }),
+  async addReply(r, reply, patch) {
+    const result = await InfoRequestModel.updateOne(
+      { "_id": r.id, "status": r.status, "dueAt": r.dueAt ?? null, "replies.at": { $ne: reply.at } },
+      { ...patchUpdate(patch), $push: { replies: reply } },
+    );
+    return result.modifiedCount === 1;
+  },
+  async announceReply(id, at, notifiedAt, visibleAt) {
+    await InfoRequestModel.updateOne(
+      { "_id": id, "replies.at": at },
+      { $set: { "replies.$.notifiedAt": notifiedAt, ...(visibleAt ? { "replies.$.visibleAt": visibleAt } : {}) }, $max: { mailNotifiedAt: at } },
+    );
+  },
+  async markAnomalies(findings) {
+    const versions = findings.map(f => f.anomalyId);
+    await AnomalyModel.updateMany({ "officialReply.requestId": { $exists: true }, "dataVersion": { $nin: versions } }, { $unset: { officialReply: "" } });
+    if (!findings.length) return 0;
+    const result = await AnomalyModel.bulkWrite(findings.map(f => ({
+      updateOne: {
+        filter: { releaseId: f.releaseId, dataVersion: f.anomalyId },
+        update: { $set: { officialReply: { cause: f.cause, explains: explainsPrice(f.cause), quote: f.quote, at: f.at, requestId: f.requestId } } },
+      },
+    })));
+    return result.matchedCount;
+  },
   update: updateInfoRequest,
 };

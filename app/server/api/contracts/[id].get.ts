@@ -279,7 +279,7 @@ export default defineEventHandler(async (event) => {
         ? { ...callBidders, bidders: await attachSupplierIds(callBidders.bidders ?? []) }
         : null,
       tcr,
-      infoRequest: publicInfoRequest(infoRequest),
+      infoRequest: publicInfoRequest(infoRequest, compraId ?? undefined),
       // The amount restated in today's pesos (see above). `realNativeCurrency`
       // lets the page note when a conversion from USD/EUR also happened.
       realTodayAmount,

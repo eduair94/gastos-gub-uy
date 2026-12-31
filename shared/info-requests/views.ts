@@ -1,7 +1,16 @@
 /** Lo que la API le entrega a las páginas sobre un pedido. */
 import type { RequestChannel } from "./authorities";
 import type { OverdueNote } from "./note";
+import type { ReplyCause } from "./reply";
 import type { OwnerAction, RequestStatus } from "./state";
+
+/** Qué dijo el organismo sobre el precio de un artículo. La cita es textual. */
+export interface PublicFinding {
+  item: string;
+  cause: ReplyCause;
+  quote: string;
+  at: Date | string;
+}
 
 /** Lo que ve cualquiera en la ficha. `sentAt` cruza la API como texto. */
 export interface PublicInfoRequest {
@@ -13,6 +22,7 @@ export interface PublicInfoRequest {
   externalUrl: string | null;
   /** La nota pública, si el plazo venció sin respuesta. */
   noteId: string | null;
+  findings: PublicFinding[];
 }
 
 /** La nota de un pedido vencido. Las fechas cruzan la API como texto. */

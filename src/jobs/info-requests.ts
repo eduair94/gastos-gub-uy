@@ -1,10 +1,11 @@
 #!/usr/bin/env tsx
 
 /**
- * Pedidos automáticos de información (Ley 18.381) sobre compras con un precio sin explicación.
+ * Pedidos automáticos de información (Ley 18.381) sobre toda compra con un precio sin explicación confirmada.
  *
  * Firma el dueño. Recibe un aviso y tiene 24 horas para cancelar. Después el pedido sale solo, desde
- * su buzón. Los pasos y sus reglas están en `info-requests/run.ts`.
+ * su buzón. Los pasos y sus reglas están en `info-requests/run.ts`. La respuesta del organismo se lee sola
+ * y sus citas pasan a la anomalía: `info-requests/replies.ts`.
  *
  *   npm run info-requests -- --dry-run          # muestra qué pediría hoy; no escribe ni envía
  *   npm run info-requests -- --test-to-owner    # manda una carta de ejemplo al dueño; no toca la base
@@ -29,6 +30,8 @@ import { collectCandidates } from "./info-requests/collect";
 import { renderNotice } from "./info-requests/notices";
 import { closeStale, type Deps, notifyPending, planToday, releasePatch, retryNotices, selectRequests, sendDue } from "./info-requests/run";
 import { reviewOverdue, watchMail } from "./info-requests/overdue";
+import { replyReader } from "./info-requests/reader";
+import { announceReplies, ingestReplies, publishFindings } from "./info-requests/replies";
 import { infoRequestStore } from "./info-requests/store";
 
 /** Más que el plazo con su prórroga: el enlace del aviso sirve hasta el final. */
@@ -74,10 +77,11 @@ function realDeps(): Deps {
     store: infoRequestStore,
     collect: () => collectCandidates(new Date()),
     linksWork: () => linksWork(secret),
-    async notify(kind, r) {
-      const seen = pendingMail(r).at(-1)?.at;
+    readReply: replyReader({ ...identity }, process.env),
+    async notify(kind, r, reply) {
+      const seen = reply?.at ?? pendingMail(r).at(-1)?.at;
       const notice = renderNotice(kind, r, action =>
-        `${appBaseUrl()}/pedidos/accion?token=${encodeURIComponent(createLinkToken(ownerLink(r.id, action, seen), secret, LINK_TTL_SEC))}`);
+        `${appBaseUrl()}/pedidos/accion?token=${encodeURIComponent(createLinkToken(ownerLink(r.id, action, seen), secret, LINK_TTL_SEC))}`, reply);
       return (await mailer.send({ to: email, ...notice })).ok;
     },
     log,
@@ -118,7 +122,7 @@ async function testToOwner(): Promise<void> {
   let seen = false;
   for (let i = 0; i < 6 && !seen; i++) {
     if (i) await new Promise(resolve => setTimeout(resolve, 5_000));
-    seen = (await mailbox.findReply({ messageId, address: email, compraIds: ["0000000"] }, since)).state === "read";
+    seen = (await mailbox.findReply({ messageId, address: email, authority: "Organismo de prueba", compraIds: ["0000000"] }, since)).state === "read";
   }
   log(`lectura del buzón: ${seen ? "encuentra la carta y busca respuestas" : "NO anda; sin eso, cada vencido lo decide el dueño"}`);
   if (result.outcome !== "sent" || !links || !seen) process.exitCode = 1;
@@ -165,6 +169,9 @@ async function main(): Promise<void> {
   await runSteps([
     closeStale,
     ...(has("--send") ? [retryNotices] : []),
+    // Las respuestas se leen antes de elegir y de reclamar: cambian el estado de los pedidos.
+    ...(has("--select") ? [ingestReplies] : []),
+    ...(has("--send") ? [announceReplies, publishFindings] : []),
     ...(has("--select") ? [selectRequests, watchMail] : []),
     ...(has("--send") ? [notifyPending, sendDue, reviewOverdue] : []),
   ]);

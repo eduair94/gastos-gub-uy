@@ -1,5 +1,6 @@
 /** Los avisos al dueño. Llevan el texto del pedido SIN la identidad: pasan por el correo del sitio. */
 import { buildOverdueNote, noteText } from "../../../shared/info-requests/note";
+import type { ReplyKind, RequestReply } from "../../../shared/info-requests/reply";
 import type { OwnerAction } from "../../../shared/info-requests/state";
 import { type RenderedEmail, renderPlainEmail } from "../../emails/templates";
 import type { NoticeKind, StoredRequest } from "./run";
@@ -14,6 +15,7 @@ const LABELS: Record<OwnerAction, string> = {
   delivered: "El correo sí salió",
   overdue: "No hubo respuesta: publicar la nota",
   hold: "No publicar la nota",
+  holdReply: "No publicar estas citas",
 };
 
 const REPLIES: OwnerAction[] = ["answered", "denied", "redirected", "extended"];
@@ -27,6 +29,34 @@ function day(value: string): string {
 }
 
 const sentence = (text: string): string => text[0]!.toUpperCase() + text.slice(1);
+
+const SAYS: Record<ReplyKind, string> = {
+  "acuse": "acusó recibo",
+  "prorroga": "pidió prórroga",
+  "respondio": "contestó",
+  "nego": "negó la información",
+  "derivo": "derivó el pedido a otra vía",
+  "sin-leer": "escribió",
+};
+
+function replyContent(r: StoredRequest, reply: RequestReply): { subject: string; lead: string; actions: OwnerAction[] } {
+  const files = reply.attachments ? ` Adjuntos: ${reply.attachments}${reply.unread ? `, sin leer enteros: ${reply.unread}` : ""}.` : "";
+  const next = reply.kind === "sin-leer"
+    ? "No pude comprobar qué dice. Leelo en tu Gmail y marcalo acá."
+    : reply.kind === "prorroga"
+      ? `Ya sumé la prórroga: el plazo vence el ${day(r.dueAt!)}.`
+      : reply.findings.length
+        ? `Estas citas se publican solas en la ficha de cada compra el ${when(reply.visibleAt!)}. Si ves un error o un dato personal, frenalas antes.`
+        : "No encontré una explicación del precio que pueda citar. El estado del pedido ya quedó marcado.";
+  return {
+    subject: `${r.authorityName} ${SAYS[reply.kind]}`,
+    lead: `Llegó un correo de ${reply.from}.${files} ${next}`,
+    actions: [...(reply.findings.length ? ["holdReply" as const] : []), ...REPLIES],
+  };
+}
+
+const findingsText = (reply: RequestReply): string =>
+  reply.findings.map(f => `Compra N.º ${f.compraId}, ${f.item}\nCausa: ${f.cause}\n«${f.quote}»`).join("\n\n");
 
 function content(kind: NoticeKind, r: StoredRequest): { subject: string; lead: string; actions: OwnerAction[] } {
   const who = r.authorityName;
@@ -113,8 +143,8 @@ function noteQuote(r: StoredRequest): string {
   }));
 }
 
-export function renderNotice(kind: NoticeKind, r: StoredRequest, link: (action: OwnerAction) => string): RenderedEmail {
-  const { subject, lead, actions } = content(kind, r);
+export function renderNotice(kind: NoticeKind, r: StoredRequest, link: (action: OwnerAction) => string, reply?: RequestReply): RenderedEmail {
+  const { subject, lead, actions } = reply ? replyContent(r, reply) : content(kind, r);
   // Con la nota ya publicada, el mismo enlace descarta el mensaje.
   const label = (a: OwnerAction) => (a === "overdue" && r.status === "overdue" ? "No es una respuesta: dejar la nota" : LABELS[a]);
   const showsNote = !!r.notePurchases && (kind === "due" || kind === "unanswered" || kind === "published");
@@ -122,7 +152,7 @@ export function renderNotice(kind: NoticeKind, r: StoredRequest, link: (action: 
     subject,
     lead,
     links: actions.map(a => ({ label: label(a), url: link(a) })),
-    quote: showsNote ? noteQuote(r) : `Para: ${r.address ?? r.channel}\nAsunto: ${r.title}\n\n${r.body}`,
+    quote: reply?.findings.length ? findingsText(reply) : showsNote ? noteQuote(r) : `Para: ${r.address ?? r.channel}\nAsunto: ${r.title}\n\n${r.body}`,
     foot: "Aviso interno de los pedidos automáticos de información.",
   });
 }

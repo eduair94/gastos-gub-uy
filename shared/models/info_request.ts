@@ -3,6 +3,7 @@ import type { Model } from "mongoose";
 import { mongoose } from "../connection/database";
 import type { RequestChannel } from "../info-requests/authorities";
 import type { RequestPurchase } from "../info-requests/select";
+import { REPLY_CAUSES, REPLY_KINDS, type RequestReply } from "../info-requests/reply";
 import { REQUEST_STATUSES, type RequestStatus, type SeenMail } from "../info-requests/state";
 
 /**
@@ -53,6 +54,8 @@ export interface IInfoRequest {
   /** Hubo demasiados días sin leer el buzón: Gmail pudo borrar una respuesta. */
   mailGap?: boolean | undefined;
   repliedAt?: Date | undefined;
+  /** Lo que contestó el organismo, leído por el job. Sin asunto, sin direcciones y sin datos personales. */
+  replies?: RequestReply[] | undefined;
   /** Dónde se ve el pedido, si el canal lo publica. */
   externalUrl?: string | undefined;
   lastError?: string | undefined;
@@ -79,6 +82,28 @@ const PurchaseSchema = new Schema(
 
 const MailSchema = new Schema<SeenMail>(
   { from: { type: String }, at: { type: Date, required: true }, hidden: { type: Boolean } },
+  { _id: false },
+);
+
+const ReplySchema = new Schema<RequestReply>(
+  {
+    at: { type: Date, required: true },
+    from: { type: String },
+    kind: { type: String, required: true, enum: REPLY_KINDS },
+    attachments: { type: Number, default: 0 },
+    unread: { type: Number, default: 0 },
+    findings: {
+      type: [new Schema({
+        compraId: String, releaseId: String, anomalyId: String, item: String, quote: String,
+        cause: { type: String, enum: REPLY_CAUSES },
+      }, { _id: false })],
+      default: [],
+    },
+    model: { type: String },
+    notifiedAt: { type: Date },
+    visibleAt: { type: Date },
+    heldAt: { type: Date },
+  },
   { _id: false },
 );
 
@@ -113,6 +138,7 @@ const InfoRequestSchema = new Schema<IInfoRequest>(
     mailWarned: { type: String, enum: ["unread", "gap"] },
     mailGap: { type: Boolean },
     repliedAt: { type: Date },
+    replies: { type: [ReplySchema], default: undefined },
     externalUrl: { type: String },
     lastError: { type: String },
   },
@@ -129,6 +155,17 @@ export const InfoRequestModel: Model<IInfoRequest>
   = (mongoose.models.InfoRequest as Model<IInfoRequest>)
     || mongoose.model<IInfoRequest>("InfoRequest", InfoRequestSchema);
 
+/** Una clave con `undefined` borra el campo. */
+export function patchUpdate(patch: Partial<IInfoRequest>) {
+  const entries = Object.entries(patch);
+  const set = entries.filter(([, value]) => value !== undefined);
+  const unset = entries.filter(([, value]) => value === undefined).map(([key]) => [key, 1] as const);
+  return {
+    ...(set.length ? { $set: Object.fromEntries(set) } : {}),
+    ...(unset.length ? { $unset: Object.fromEntries(unset) } : {}),
+  };
+}
+
 /**
  * Escribe sólo si el pedido sigue en el estado `from`. Devuelve si escribió.
  *
@@ -136,12 +173,6 @@ export const InfoRequestModel: Model<IInfoRequest>
  * Una prórroga conserva el estado y cambia el plazo: con `dueAt`, tampoco se pisa.
  */
 export async function updateInfoRequest(id: string, from: RequestStatus, patch: Partial<IInfoRequest>, dueAt?: string): Promise<boolean> {
-  const entries = Object.entries(patch);
-  const set = entries.filter(([, value]) => value !== undefined);
-  const unset = entries.filter(([, value]) => value === undefined).map(([key]) => [key, 1] as const);
-  const result = await InfoRequestModel.updateOne({ _id: id, status: from, ...(dueAt ? { dueAt } : {}) }, {
-    ...(set.length ? { $set: Object.fromEntries(set) } : {}),
-    ...(unset.length ? { $unset: Object.fromEntries(unset) } : {}),
-  });
+  const result = await InfoRequestModel.updateOne({ _id: id, status: from, ...(dueAt ? { dueAt } : {}) }, patchUpdate(patch));
   return result.matchedCount === 1;
 }
