@@ -226,7 +226,9 @@ Cada etapa sale en su propio cambio y sirve sola.
 
 1. Archivo, API y MCP.
 2. Seguimientos y la ley de competitividad.
-3. Apertura automática. **Propuesta:** empieza con un ensayo de 5 días. Los temas quedan como `propuesto` y no se publican. Al quinto día el dueño recibe la lista con los errores contados. Si ningún tema ata una nota ajena ni atribuye algo falso, se enciende. Los temas del ensayo pasan otra vez por el verificador antes de salir.
+3. Apertura automática. **Propuesta:** empieza con un ensayo de 5 días. Los temas quedan como `propuesto` y no se publican.
+
+   Al quinto día el dueño recibe la lista con los errores contados. Si ningún tema ata una nota ajena ni atribuye algo falso, se enciende. Los temas del ensayo pasan otra vez por el verificador antes de salir.
 
 Al abrir un seguimiento automático, el dueño recibe un correo con el enlace. `scripts/withdraw-tracking.ts` lo retira y deja escrito el motivo.
 
