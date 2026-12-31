@@ -27,7 +27,7 @@ export function pressFilter(query: Record<string, unknown>): Record<string, unkn
   if (text('q')) {
     const words = terms(text('q').slice(0, 120)).slice(0, 8)
     // «de la» no tiene ninguna palabra buscable. Sin esto devolvería todo el archivo.
-    if (!words.length) throw new PressQueryError('`q` necesita al menos una palabra de tres letras')
+    if (!words.length) throw new PressQueryError('`q` necesita una palabra que distinga notas. «de», «que» y «uruguay» no alcanzan')
     and.push(...words.map(wordFilter))
   }
   const outlets = parseQueryList(query.medio, true)
