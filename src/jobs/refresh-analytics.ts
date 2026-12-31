@@ -47,6 +47,7 @@ import {
 } from '../../shared/models'
 import { supplierKeyExpr } from '../../shared/utils/supplier-id'
 import { Logger } from '../services/logger-service'
+import { pruneUntouched } from './lib/prune-untouched'
 import {
   AWARD_SUPPLIER_ID,
   AWARD_SUPPLIER_NAME,
@@ -322,6 +323,10 @@ export class AnalyticsRefresher {
       })),
       'suppliers',
     )
+
+    const { deleted, refused } = await pruneUntouched(SupplierPatternModel, new Date(started), suppliers.length)
+    if (refused) this.logger.warn(`  suppliers: ${refused} fichas sin escribir en esta corrida. Son demasiadas: no se borró ninguna.`)
+    else if (deleted) this.logger.info(`  suppliers: ${deleted} fichas abandonadas borradas`)
 
     this.logger.info(
       `Supplier patterns: ${suppliers.length} in ${((Date.now() - started) / 1000).toFixed(1)}s`,
