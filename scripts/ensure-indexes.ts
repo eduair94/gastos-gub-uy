@@ -659,6 +659,18 @@ async function main(): Promise<void> {
       await organismNews.createIndex({ fetchedAt: 1 }, { background: true })
       console.log('✅ organism_news indexes ensured (buyerId unique, fetchedAt)')
 
+      // press_items: el archivo de titulares de src/jobs/press/refresh-press.ts. `url` es la clave.
+      // Los compuestos sirven los filtros de /api/prensa en orden de fecha, y firstSeenAt el feed de cambios.
+      const pressItems = client.db(DB_NAME).collection('press_items')
+      await pressItems.createIndex({ url: 1 }, { unique: true, background: true })
+      await pressItems.createIndex({ publishedAt: -1, _id: -1 }, { background: true })
+      await pressItems.createIndex({ outletId: 1, publishedAt: -1 }, { background: true })
+      await pressItems.createIndex({ political: 1, publishedAt: -1 }, { background: true })
+      await pressItems.createIndex({ terms: 1, publishedAt: -1 }, { background: true })
+      await pressItems.createIndex({ firstSeenAt: 1, _id: 1 }, { background: true })
+      await client.db(DB_NAME).collection('press_outlets').createIndex({ outletId: 1 }, { unique: true, background: true })
+      console.log('✅ press_items + press_outlets indexes ensured')
+
       // parl_sessions / parl_transcripts: sesiones del Parlamento resumidas en lenguaje
       // llano, escritas por src/jobs/parlamento/refresh-sessions.ts. videoId unique es la
       // clave del upsert; sessionDate descendente es el orden de la página; el compuesto

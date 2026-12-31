@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+<channel>
+<item>
+		<title>Un recorrido</title>
+		<link>https://brecha.com.uy/un-recorrido/</link>
+		
+		<dc:creator><![CDATA[Brecha]]></dc:creator>
+		<pubDate>Wed, 30 Dec 2026 03:00:00 +0000</pubDate>
+				<category><![CDATA[Anuario 2026]]></category>
+		<category><![CDATA[Edición 2145]]></category>
+		<guid isPermaLink="false">https://brecha.com.uy/?p=131247</guid>
+
+					
+										
+					
+		
+		
+			</item>
+<item>
+		<title>Trump o la impunidad sin freno</title>
+		<link>https://brecha.com.uy/trump-o-la-impunidad-sin-freno/</link>
+		
+		<dc:creator><![CDATA[Carlos Fazio]]></dc:creator>
+		<pubDate>Tue, 29 Dec 2026 20:07:24 +0000</pubDate>
+				<category><![CDATA[Edición 2145]]></category>
+		<category><![CDATA[Mundo]]></category>
+		<category><![CDATA[Cuba]]></category>
+		<category><![CDATA[Estados Unidos]]></category>
+		<category><![CDATA[geopolítica]]></category>
+		<category><![CDATA[guerra]]></category>
+		<category><![CDATA[imperialismo]]></category>
+		<guid isPermaLink="false">https://brecha.com.uy/?p=131240</guid>
+
+					
+										
+					
+		
+		
+			</item>
+<item>
+		<title>Los infiltrados</title>
+		<link>https://brecha.com.uy/los-infiltrados-2/</link>
+		
+		<dc:creator><![CDATA[Emiliano Cardozo]]></dc:creator>
+		<pubDate>Wed, 23 Dec 2026 03:22:00 +0000</pubDate>
+				<category><![CDATA[Edición 2144]]></category>
+		<category><![CDATA[Uruguay]]></category>
+		<category><![CDATA[Educación]]></category>
+		<category><![CDATA[Fuerzas de Defensa de Israel]]></category>
+		<category><![CDATA[Gaza]]></category>
+		<category><![CDATA[genocidio]]></category>
+		<category><![CDATA[Israel]]></category>
+		<guid isPermaLink="false">https://brecha.com.uy/?p=131183</guid>
+
+					
+										
+					
+		
+		
+				<dc:creator><![CDATA[Francisco Claramunt]]></dc:creator>
+	</item>
+</channel>
+</rss>

@@ -19,6 +19,8 @@
  * notas ni las respaldamos. Por eso cada resultado sale con su medio, su fecha y su enlace.
  */
 
+import { decodeFeedText as decode } from './utils/feed-text'
+
 export interface NewsItem {
   title: string
   link: string
@@ -59,21 +61,6 @@ export function newsRssUrl(organismName: string): string {
   const q = encodeURIComponent(buildQuery(organismName))
   // gl/ceid uruguayos: sin eso el feed devuelve prensa de toda la región.
   return `https://news.google.com/rss/search?q=${q}&hl=es-419&gl=UY&ceid=UY:es-419`
-}
-
-const ENTITIES: Record<string, string> = {
-  amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'', nbsp: ' ', ndash: '–', mdash: '—',
-}
-
-function decode(raw: string): string {
-  return raw
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
-    .replace(/&([a-zA-Z]+);/g, (m, n) => ENTITIES[n] ?? m)
-    .replace(/<[^>]*>/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
 }
 
 function norm(s: string): string {

@@ -336,6 +336,10 @@ export default defineNuxtConfig({
     // Los convenios marco los escribe un job una vez por día. Los seguimientos son de cada persona: sin caché.
     '/api/convenios-marco': apiCache(30 * 60),
 
+    // El archivo de titulares suma notas cada media hora.
+    '/api/prensa': listCache(5 * 60),
+    '/api/prensa/medios': apiCache(5 * 60),
+
     // Sesiones del Parlamento: el job las escribe una vez por día, así que la
     // lista y cada ficha se pueden servir de caché por media hora.
     '/api/parlamento': apiCache(30 * 60),

@@ -8,6 +8,8 @@
  * Los `parameters` van escritos en el lugar, nunca con `$ref`: `undocumented-params.ts` lee `name` e `in`.
  */
 
+import { PRESS_TYPES } from '../../../shared/press/query'
+
 type Schema = Record<string, unknown>
 type Properties = Record<string, Schema>
 
@@ -64,6 +66,16 @@ const bilingual = (properties: Properties) => ({
 const source = { outlet: text(), title: text(), url: text(), date: text('`YYYY-MM-DD` or `YYYY-MM`.') }
 
 const SUPPLIER_CATEGORIES = ['medio-tv', 'medio-radio', 'medio-prensa', 'medio-digital', 'medio-via-publica', 'agencia-publicidad', 'productora', 'organismo-publico', 'empresa', 'cooperativa', 'persona'] as const
+
+// ---- Prensa ----
+export const pressFilters = [
+  query('q', 'Words of the headline. Every word must appear, in any order. Case and accents do not matter. A word of 5 letters or more also matches its longer forms. Capped at 120 characters.', { type: 'string', maxLength: 120 }, 'ley competitividad'),
+  query('medio', 'Outlet id, or several joined by commas. `/api/prensa/medios` lists them.', { type: 'string' }, 'el-pais,la-diaria'),
+  query('tipo', '`prensa`: newspapers, radio and TV. `oficial`: the Presidency.', { type: 'string', enum: PRESS_TYPES }),
+  query('politica', '`1`: only headlines about Uruguayan politics.', { type: 'string', enum: ['1'] }),
+  query('desde', 'First day, `YYYY-MM-DD`, Montevideo time.', { type: 'string', format: 'date' }),
+  query('hasta', 'Last day, included.', { type: 'string', format: 'date' }),
+]
 
 // ---- Contactos ----
 const contactFilters = [
@@ -1312,6 +1324,36 @@ export const readPaths = {
           found: rows({ host: text(), url: text(), name: text(), quote: text('Sentence copied from its site.'), price: maybeText(), since: instant() }),
         })),
       },
+    },
+  },
+
+  // ---- Prensa ----
+  '/api/prensa': {
+    get: {
+      tags: ['Media'],
+      operationId: 'searchPress',
+      summary: 'Search headlines of Uruguayan newspapers and of the Presidency',
+      description: 'Headlines that 13 Uruguayan outlets and the Presidency published since this archive started, newest first. It returns the headline, the outlet, the date and the link, never the text of the article. **The site did not verify the content.** `/api/prensa/medios` says from when each outlet is read.',
+      parameters: [...pressFilters, pageParam(500), limitParam(30, 60)],
+      responses: {
+        200: ok('A page of headlines.', object({
+          items: rows({
+            outlet: object({ id: text(), name: text() }), sourceType: choice(PRESS_TYPES, '`oficial` is the State about itself.'), title: text(), url: text('The article, on the site of its outlet.'),
+            section: maybeText('Section, as the outlet names it.'), publishedAt: instant('Date given by the outlet. The Presidency gives the day only.'), firstSeenAt: instant('When this site saw it.'), political: flag('The headline or its section is about Uruguayan politics. A word rule decides it.'),
+          }),
+          pagination: pages, notice: text('Show it next to the headlines.'),
+        })),
+        400: failure('A filter has a value that does not exist, or `q` has no searchable word.'),
+      },
+    },
+  },
+  '/api/prensa/medios': {
+    get: {
+      tags: ['Media'],
+      operationId: 'listPressOutlets',
+      summary: 'Outlets in the press archive',
+      description: 'Every outlet with its id for the `medio` filter, how many headlines the archive has and when it was last read. An outlet with an old `lastReadAt` is failing: its silence is not a lack of news.',
+      responses: { 200: ok('The outlets.', object({ outlets: rows({ id: text(), name: text(), type: choice(PRESS_TYPES), items: integer(), since: maybeInstant('First read.'), lastReadAt: maybeInstant('Last good read.') }) })) },
     },
   },
 

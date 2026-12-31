@@ -66,6 +66,10 @@ export * from "./derived_caso";
 // Press coverage of each organism procurement (organism_news). See shared/news-search.ts.
 export * from "./organism_news";
 
+// El archivo de titulares y el estado de cada lector (press_items, press_outlets). Ver shared/press.
+export * from "./press_item";
+export * from "./press_outlet";
+
 // Spending topics — subject-of-spending rollups (topic_spending) and the
 // per-contract classification behind them (topic_contracts)
 export * from "./topic_spending";

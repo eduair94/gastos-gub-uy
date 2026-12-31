@@ -9,7 +9,7 @@
  */
 
 import { assistantPaths, assistantTag } from './openapi-assistant'
-import { readPaths, readSchemas } from './openapi-reads'
+import { pressFilters, readPaths, readSchemas } from './openapi-reads'
 
 const APP_NAME = 'Con la tuya contribuyente'
 
@@ -1119,6 +1119,20 @@ export const openApiDocument = {
           { name: 'supplierId', in: 'query', description: 'Supplier id or bare 12-digit RUT. Any spelling matches every spelling of the same supplier.', schema: { type: 'string' }, example: '211203010017' },
           { name: 'buyerId', in: 'query', schema: { type: 'string' } },
           { name: 'minAmount', in: 'query', description: 'Minimum `amount.primaryAmount` (UYU).', schema: { type: 'number' } },
+        ],
+        responses: CHANGES_RESPONSES,
+      },
+    },
+
+    '/api/v1/prensa/changes': {
+      get: {
+        tags: ['Integration'],
+        summary: 'New headlines since a cursor',
+        description: 'Headlines in the order this site saw them, with the filters of `/api/prensa`. Works like `/api/v1/tenders/changes`. The site did not verify the content of any headline.',
+        parameters: [
+          SINCE_PARAM,
+          { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50, default: 25 } },
+          ...pressFilters,
         ],
         responses: CHANGES_RESPONSES,
       },

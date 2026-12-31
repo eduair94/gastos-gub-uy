@@ -489,6 +489,25 @@ export const tools: ToolDef[] = [
     run: (c, a) => c.get(`/api/parlamento/${encodeURIComponent(a.videoId)}/transcripcion`, { q: a.q }),
   },
   {
+    name: 'search_press',
+    title: 'Search Uruguayan headlines',
+    description: 'Searches headlines of 13 Uruguayan outlets and of the Presidency, newest first: outlet, date and link, never the article. Nobody verified them: attribute each one to its outlet and link it. The archive starts on 2026-12-31. For what Parliament voted use list_publications, kind parliament.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        q: { ...str, description: 'Words of the headline in Spanish. All of them must appear, so send two or three.' },
+        medio: { ...str, description: 'Outlet ids joined by commas: el-pais, el-observador, la-diaria, montevideo-portal, busqueda, brecha, caras-y-caretas, subrayado, telenoche, telemundo, el-telegrafo, el-pueblo, en-perspectiva, presidencia.' },
+        tipo: { type: 'string', enum: ['prensa', 'oficial'], description: 'oficial: the Presidency about itself.' },
+        politica: { type: 'string', enum: ['1'], description: '1: only Uruguayan politics.' },
+        desde: { ...str, description: 'YYYY-MM-DD' },
+        hasta: { ...str, description: 'YYYY-MM-DD, included.' },
+        page,
+        limit,
+      },
+    },
+    run: (c, a) => c.get('/api/prensa', a),
+  },
+  {
     name: 'list_endpoints',
     title: 'Look at the public API',
     description: 'Lists every public read of the API with its parameters. Use it when no other tool answers, then call_endpoint.',

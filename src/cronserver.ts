@@ -1394,6 +1394,21 @@ class CronServer {
     );
     this.logger.info(`Organism news refresh scheduled with expression: ${organismNewsExpression} (Uruguay timezone)`);
 
+    // Los titulares de la prensa y de Presidencia, cada media hora: un pedido por medio.
+    const pressExpression = "7,37 * * * *";
+    cron.schedule(
+      pressExpression,
+      async () => {
+        try {
+          await this.runJobProcess("jobs/press/refresh-press");
+        } catch (error) {
+          this.logger.error("Press archive refresh failed:", error instanceof Error ? error : String(error));
+        }
+      },
+      { timezone: "America/Montevideo" }
+    );
+    this.logger.info(`Press archive scheduled with expression: ${pressExpression} (Uruguay timezone)`);
+
     // El contacto que es de otra empresa sale de la ficha. Los buscadores de contactos agregan datos
     // todo el día, y cuántas empresas comparten un sitio sólo se sabe mirando la colección entera.
     const foreignContactsExpression = "35 5 * * *";
