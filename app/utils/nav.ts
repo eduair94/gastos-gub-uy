@@ -113,7 +113,7 @@ export function buildNav(localePath: (path: string) => string): NavNode[] {
             { key: 'sentenciasJudiciales', to: localePath('/analytics/sentencias'), icon: 'mdi-scale-balance' },
             { key: 'anomalies', to: localePath('/analytics/anomalies'), icon: 'mdi-flag-outline' },
             { key: 'unexplained', to: localePath('/analytics/unexplained'), icon: 'mdi-help-rhombus-outline' },
-            { key: 'pedidosInformacion', to: localePath('/analytics/pedidos-informacion'), icon: 'mdi-email-fast-outline' },
+            { key: 'pedidosInformacion', to: localePath('/analytics/pedidos-informacion'), icon: 'mdi-email-outline' },
             { key: 'erroresCarga', to: localePath('/analytics/errores-carga'), icon: 'mdi-database-alert-outline' },
             { key: 'providerAnomalies', to: localePath('/analytics/proveedores-anomalias'), icon: 'mdi-account-alert-outline' },
             { key: 'providerLoadErrors', to: localePath('/analytics/proveedores-errores-carga'), icon: 'mdi-clipboard-alert-outline' },
