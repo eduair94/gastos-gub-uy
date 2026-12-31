@@ -3,7 +3,7 @@
 // pie no suma nada a la primera carga.
 import type { FeedbackKind } from '#shared/feedback/site-feedback'
 
-export type FeedbackSource = 'footer' | 'drawer' | 'error_page' | 'deeplink'
+export type FeedbackSource = 'footer' | 'drawer' | 'error_page' | 'deeplink' | 'tracking'
 
 interface FeedbackDialogState {
   open: boolean

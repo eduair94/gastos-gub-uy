@@ -25,17 +25,20 @@ const FOREIGN = /\b(?:trump|milei|lula|maduro|petro|netanyahu|putin|eeuu|estados
 
 export function isPolitical({ title, section }: Headline): boolean {
   const where = foldText(section ?? '')
-  if (OTHER_SECTION.test(where)) return false
+  if (isElsewhere({ section })) return false
   const text = foldText(title)
   return POLITICAL_SECTION.test(where) || POLITICAL_WORDS.test(text) || (/\bgobierno\b/.test(text) && !FOREIGN.test(text))
 }
+
+/** La nota es de otro país o de otra cosa, según la sección que le puso el medio. */
+export const isElsewhere = ({ section }: Pick<Headline, 'section'>): boolean => OTHER_SECTION.test(foldText(section ?? ''))
 
 const EXCLUDED_SECTION = /policial|sucesos|necrolog|obituario/
 
 /** Causas penales, muertes, salud y vida privada de una persona. Un error ahí daña a alguien. */
 const EXCLUDED_WORDS = new RegExp([
   // penal
-  'imputad\\w*', 'imputacion\\w*', 'imput(?:a|o|an|aron)', 'formaliz\\w+', 'condenad\\w*', 'condena', 'prision', 'preso', 'presa', 'carcel', 'detenid\\w*',
+  'imputad\\w*', 'imputacion\\w*', 'imput(?:a|o|an|aron)', 'formaliz\\w+', 'conden[ao]\\w*', 'prision', 'preso', 'presa', 'carcel', 'detenid\\w*',
   'fiscalia', 'fiscal(?:es)?', 'denuncia(?:s)? penal(?:es)?', 'delitos?', 'homicidi\\w*', 'asesin\\w*', 'mato', 'femicid\\w*', 'abuso sexual', 'violacion(?:es)? sexual(?:es)?', 'narcotrafic\\w*', 'estafa\\w*', 'juicio',
   // muerte
   'murio', 'murieron', 'muertes?', 'muert[oa]s?', 'fallec\\w*', 'suicid\\w*', 'velatorio', 'velorio', 'despidieron a', 'despiden a', 'restos de',

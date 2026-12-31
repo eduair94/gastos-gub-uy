@@ -22,6 +22,7 @@ export const EXAMPLES = {
   '/parlamento/[videoId]': '/parlamento/_OZ3gdhqyn4',
   '/products/[code]': '/products/7843',
   '/recopilatorios/[slug]': '/recopilatorios/carnaval-montevideo',
+  '/seguimientos/[slug]': '/seguimientos/ley-de-competitividad',
   '/suppliers/[...id]': '/suppliers/R/213815180017',
 }
 

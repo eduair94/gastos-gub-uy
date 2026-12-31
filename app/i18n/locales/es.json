@@ -55,6 +55,7 @@
     "plataformas": "Otras plataformas",
     "canalesYt": "Canales de YouTube",
     "parlamento": "Qué se dijo en el Parlamento",
+    "seguimientos": "Seguimiento de temas políticos",
     "more": "Más",
     "explorar": "Explorar",
     "senales": "Qué revisar",
@@ -153,6 +154,8 @@
       "times": "{n} vez | {n} veces",
       "flags": "{n} alerta | {n} alertas",
       "budgetLines": "{n} partida | {n} partidas",
+      "events": "{n} hecho | {n} hechos",
+      "outlets": "{n} medio | {n} medios",
       "votes": "{n} votación | {n} votaciones",
       "channels": "{n} canal | {n} canales",
       "rulings": "{n} resolución | {n} resoluciones",
@@ -2732,6 +2735,13 @@
       "title": "{name} en YouTube: qué publica y cuánto habla de gasto público",
       "description": "El canal de YouTube de {name}: {what} Con su prueba de identidad, sus cifras y sus videos sobre gasto público."
     },
+    "trackings": {
+      "title": "Seguimientos: decisiones políticas con su cronología",
+      "description": "Temas del Parlamento y del gobierno uruguayo, cada uno con su cronología, el texto oficial, las notas de prensa y lo que todavía no se sabe."
+    },
+    "tracking": {
+      "title": "{title}: cronología y fuentes"
+    },
     "parl": {
       "title": "Qué se dijo en el Parlamento uruguayo, sesión por sesión",
       "description": "Cada sesión de Diputados y del Senado resumida en lenguaje llano, con el minuto del video de cada tema. Sale de los subtítulos automáticos."
@@ -3292,6 +3302,38 @@
     "body": "Este simulador parte de una encuesta o de la elección de 2024. Movés los votos de cada partido y ves cómo quedarían los 99 diputados y los 30 senadores.",
     "credit": "Lo creó Rodrigo Valdez Pagliari para su sitio Voto cantado. No es nuestro. Es un cálculo con las reglas uruguayas de reparto, no un pronóstico.",
     "cta": "Abrir el simulador en voto-cantado.com"
+  },
+  "trackings": {
+    "eyebrow": "Seguimientos",
+    "title": "Decisiones políticas, paso a paso",
+    "lead": "Cada tema junta en una página el texto oficial, las votaciones y las notas de prensa, en orden de fecha y con su enlace.",
+    "lastEvent": "Último hecho: {date}",
+    "closed": "sin novedades",
+    "closedLong": "sin novedades desde hace más de 60 días",
+    "howTitle": "Cómo se arma",
+    "howOpen": "Un tema se abre con un hecho oficial y notas de tres medios de dueños distintos. Algunos los escribe una persona. Otros los arma un programa y la página lo avisa.",
+    "howPress": "De cada nota se toma el titular, el medio, la fecha y el enlace. El sitio no resume notas de prensa ni verifica lo que dicen.",
+    "see": "Ver las decisiones que seguimos",
+    "toParliament": "Qué se dijo en el Parlamento",
+    "toAgenda": "La agenda del día",
+    "toApi": "La API de titulares",
+    "back": "Todos los seguimientos",
+    "autoNotice": "Esta página la armó un programa. Un modelo de IA escribió el título, la pregunta, el resumen y la lista de lo que no se sabe. Sólo leyó el texto oficial. La cronología son textos literales, con su enlace.",
+    "lawTitle": "Qué dice la ley",
+    "unknownTitle": "Qué no se sabe",
+    "report": "Reportar un error",
+    "correctionsTitle": "Correcciones",
+    "timelineTitle": "Cronología",
+    "timelineHelp": "Lo más nuevo va primero. Un titular es del medio que lo publicó: el sitio no verificó su contenido. El recuento de una votación sale de los subtítulos del video y puede tener errores.",
+    "older": "Ver el hecho anterior | Ver los {n} hechos anteriores",
+    "kind": {
+      "prensa": "Prensa",
+      "presidencia": "Presidencia",
+      "votacion": "Votación",
+      "norma": "Norma",
+      "pedido-informes": "Pedido de informes",
+      "nota-editorial": "Resumen del sitio"
+    }
   },
   "parl": {
     "eyebrow": "Parlamento",
@@ -4670,6 +4712,7 @@
       "call": "Llamado",
       "product": "Artículo",
       "session": "Sesión",
+      "tracking": "Seguimiento",
       "page": "Página"
     },
     "next": {
@@ -4696,6 +4739,10 @@
       "session": {
         "a": "¿Qué se votó en «{name}» y con qué resultado?",
         "b": "¿Qué dijeron sobre el presupuesto en «{name}»?"
+      },
+      "tracking": {
+        "a": "¿Qué cambió en «{name}» y cuándo?",
+        "b": "¿Qué falta saber sobre «{name}»?"
       }
     },
     "fail": {

@@ -155,6 +155,12 @@ useSeo(() => ({
           >
             {{ t('parl.sourceChannels') }}
           </NuxtLink>
+          <NuxtLink
+            class="disc__link"
+            :to="localePath('/seguimientos')"
+          >
+            {{ t('trackings.see') }}
+          </NuxtLink>
         </v-card>
       </section>
 
@@ -329,6 +335,7 @@ useSeo(() => ({
   display: inline-flex;
   align-items: center;
   min-height: 24px;
+  margin-inline-end: var(--s-4);
   font-size: var(--t-sm);
   color: var(--celeste-deep);
 }

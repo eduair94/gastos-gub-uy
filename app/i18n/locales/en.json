@@ -55,6 +55,7 @@
     "plataformas": "Other platforms",
     "canalesYt": "YouTube channels",
     "parlamento": "What was said in Parliament",
+    "seguimientos": "Political topics we follow",
     "more": "More",
     "explorar": "Explore",
     "senales": "What to check",
@@ -153,6 +154,8 @@
       "times": "{n} time | {n} times",
       "flags": "{n} flag | {n} flags",
       "budgetLines": "{n} budget line | {n} budget lines",
+      "events": "{n} event | {n} events",
+      "outlets": "{n} outlet | {n} outlets",
       "votes": "{n} vote | {n} votes",
       "channels": "{n} channel | {n} channels",
       "rulings": "{n} ruling | {n} rulings",
@@ -2732,6 +2735,13 @@
       "title": "{name} on YouTube: how much it covers public spending",
       "description": "Verified profile of the {name} YouTube channel: {what} With its identity proof, measured figures and latest videos on Uruguayan public spending and politics."
     },
+    "trackings": {
+      "title": "Tracked topics: political decisions with their timeline",
+      "description": "Topics of the Uruguayan Parliament and government, each with its timeline, the official text, the press stories and what is still unknown."
+    },
+    "tracking": {
+      "title": "{title}: timeline and sources"
+    },
     "parl": {
       "title": "What was said in the Uruguayan Parliament, session by session",
       "description": "Every session of the lower house and the Senate in plain language, with the minute of the video for each topic. Built on automatic captions."
@@ -3292,6 +3302,38 @@
     "body": "This simulator starts from a poll or from the 2024 election. Move each party's votes and see how the 99 deputies and 30 senators would be split. The site is in Spanish.",
     "credit": "Rodrigo Valdez Pagliari created it for the site Voto cantado. It is not ours. It is a calculation under Uruguay's seat-allocation rules, not a forecast.",
     "cta": "Open the simulator at voto-cantado.com"
+  },
+  "trackings": {
+    "eyebrow": "Tracked topics",
+    "title": "Political decisions, step by step",
+    "lead": "Each topic puts the official text, the votes and the press stories on one page, in date order and with their links.",
+    "lastEvent": "Last event: {date}",
+    "closed": "no news",
+    "closedLong": "no news for more than 60 days",
+    "howTitle": "How it is made",
+    "howOpen": "A topic opens with an official fact and stories from three outlets with different owners. A person writes some of them. A program builds the others, and the page says so.",
+    "howPress": "From each story we take the headline, the outlet, the date and the link. The site does not summarise press stories or verify what they say.",
+    "see": "See the decisions we follow",
+    "toParliament": "What was said in Parliament",
+    "toAgenda": "Today's agenda",
+    "toApi": "The headlines API",
+    "back": "All tracked topics",
+    "autoNotice": "A program built this page. An AI model wrote the title, the question, the summary and the list of what is not known. It read only the official text. The timeline is literal text, with its links.",
+    "lawTitle": "What the law says",
+    "unknownTitle": "What is not known",
+    "report": "Report an error",
+    "correctionsTitle": "Corrections",
+    "timelineTitle": "Timeline",
+    "timelineHelp": "The newest comes first. A headline belongs to the outlet that published it: the site did not verify its content. A vote count comes from the video captions and can have errors.",
+    "older": "See the earlier event | See the {n} earlier events",
+    "kind": {
+      "prensa": "Press",
+      "presidencia": "Presidency",
+      "votacion": "Vote",
+      "norma": "Law",
+      "pedido-informes": "Request for information",
+      "nota-editorial": "Written by this site"
+    }
   },
   "parl": {
     "eyebrow": "Parliament",
@@ -4670,6 +4712,7 @@
       "call": "Open call",
       "product": "Item",
       "session": "Session",
+      "tracking": "Tracked topic",
       "page": "Page"
     },
     "next": {
@@ -4696,6 +4739,10 @@
       "session": {
         "a": "What was voted in “{name}”, and with what result?",
         "b": "What did they say about the budget in “{name}”?"
+      },
+      "tracking": {
+        "a": "What changed in “{name}”, and when?",
+        "b": "What is still unknown about “{name}”?"
       }
     },
     "fail": {

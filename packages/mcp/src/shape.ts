@@ -35,6 +35,7 @@ const SLUG_PAGES: [RegExp, string][] = [
   [/^\/api\/recopilatorios/, '/recopilatorios/'],
   [/^\/api\/investigaciones\/diario/, '/investigaciones/diario/'],
   [/^\/api\/blog/, '/blog/'],
+  [/^\/api\/seguimientos/, '/seguimientos/'],
 ]
 
 const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined)

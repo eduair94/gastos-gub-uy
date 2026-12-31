@@ -254,6 +254,7 @@ export function buildNav(localePath: (path: string) => string): NavNode[] {
             { key: 'comparativa', to: localePath('/comparativa'), icon: 'mdi-compare' },
             { key: 'plataformas', to: localePath('/comparativa-transparencia'), icon: 'mdi-account-eye-outline' },
             { key: 'canalesYt', to: localePath('/canales-youtube'), icon: 'mdi-youtube' },
+            { key: 'seguimientos', to: localePath('/seguimientos'), icon: 'mdi-timeline-clock-outline' },
             { key: 'parlamento', to: localePath('/parlamento'), icon: 'mdi-bank-outline' },
             { key: 'developers', to: localePath('/developers'), icon: 'mdi-code-tags' },
             // A Nitro server route, not a Nuxt page: vue-router resolves /docs to

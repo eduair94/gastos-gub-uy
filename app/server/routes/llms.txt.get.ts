@@ -67,6 +67,7 @@ Cada contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 - [Llamados que se vienen](${site}/analytics/anticipacion): compras previstas en los planes anuales de los organismos.
 - [Encuestas de opinión](${site}/analytics/encuestas): cada una con su ficha técnica, sin promediarlas.
 - [Qué se dijo en el Parlamento](${site}/parlamento): cada sesión resumida, con las votaciones y el video.
+- [Seguimientos](${site}/seguimientos): decisiones políticas con su cronología, el texto oficial, las notas de prensa y lo que falta saber.
 - [Estadísticas generales](${site}/estadisticas) y [mapa del gasto](${site}/analytics/mapa).
 
 ## Investigaciones

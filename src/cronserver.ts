@@ -1404,6 +1404,12 @@ class CronServer {
         } catch (error) {
           this.logger.error("Press archive refresh failed:", error instanceof Error ? error : String(error));
         }
+        // Un medio caído no frena los seguimientos: los demás trajeron notas.
+        try {
+          await this.runJobProcess("jobs/press/update-trackings");
+        } catch (error) {
+          this.logger.error("Trackings update failed:", error instanceof Error ? error : String(error));
+        }
       },
       { timezone: "America/Montevideo" }
     );

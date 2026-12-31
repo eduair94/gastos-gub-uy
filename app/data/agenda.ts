@@ -407,7 +407,7 @@ const CONTENT = {
     pressEmpty: 'No hay notas guardadas',
     pressEmptyBody: 'Es lo habitual: el archivo suma alrededor de una nota nueva por semana en todo el sitio.',
     pressWarn: [
-      'Esto no es «lo que apareció desde ayer». El job de prensa reescribe el archivo entero en cada corrida y no guarda cuándo vio cada nota por primera vez, así que sólo podemos ordenar por la fecha de publicación del medio. Responder «qué es nuevo» requiere un cambio en el modelo que todavía no hicimos.',
+      'Esto no es «lo que apareció desde ayer». Este bloque reescribe su archivo en cada corrida y ordena por la fecha de publicación del medio. Los titulares nuevos de los diarios están en el archivo de prensa, que guarda cuándo vio cada nota. Se consulta por la API y arma los seguimientos.',
       'La clasificación en prensa, comunicación oficial y partidaria la hacemos nosotros por el dominio del medio. Es un piso, no un censo: puede haber otros portales institucionales entre los medios cuyo nombre no delata el origen.',
       'Los enlaces guardados son redirecciones del buscador de noticias, no direcciones directas del medio, y esas redirecciones caducan.',
       'No guardamos ni mostramos el cuerpo de ninguna nota. No hay resumen automático de prensa en esta página, y no lo va a haber: sin cuerpo, un resumen sería un resumen de titulares, o sea inventar.',
@@ -564,7 +564,7 @@ const CONTENT = {
     pressEmpty: 'No stored items',
     pressEmptyBody: 'That is usual: the archive gains roughly one new item a week across the whole site.',
     pressWarn: [
-      'This is not "what appeared since yesterday". The press job rewrites the whole archive on each run and does not record when it first saw each item, so we can only order by the outlet\'s publication date. Answering "what is new" requires a model change we have not made yet.',
+      'This is not "what appeared since yesterday". This block rewrites its archive on each run and orders by the outlet\'s publication date. New headlines are in the press archive, which records when it saw each story. You can query it through the API, and it builds the tracked topics.',
       'The classification into press, official communication and party is ours, by the outlet\'s domain. It is a floor, not a census: there may be other institutional portals among the outlets whose name does not give away the origin.',
       'The stored links are news-search redirects, not direct outlet addresses, and those redirects expire.',
       'We neither store nor display the body of any item. There is no automatic press summary on this page, and there will not be: without a body, a summary would be a summary of headlines, which is to say invention.',

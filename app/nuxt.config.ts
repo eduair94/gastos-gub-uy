@@ -339,6 +339,8 @@ export default defineNuxtConfig({
     // El archivo de titulares suma notas cada media hora.
     '/api/prensa': listCache(5 * 60),
     '/api/prensa/medios': apiCache(5 * 60),
+    '/api/seguimientos': listCache(5 * 60),
+    '/api/seguimientos/**': apiCache(5 * 60),
 
     // Sesiones del Parlamento: el job las escribe una vez por día, así que la
     // lista y cada ficha se pueden servir de caché por media hora.
@@ -682,6 +684,7 @@ export default defineNuxtConfig({
       years: { sources: ['/api/__sitemap__/years'] },
       canales: { sources: ['/api/__sitemap__/canales'] },
       parlamento: { sources: ['/api/__sitemap__/parlamento'] },
+      seguimientos: { sources: ['/api/__sitemap__/seguimientos'] },
     },
   },
 })

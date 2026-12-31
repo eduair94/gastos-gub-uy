@@ -41,6 +41,7 @@ export const PUBLICATIONS = {
   daily_notes: { list: '/api/investigaciones/diario', one: '/api/investigaciones/diario', params: ['page', 'limit'], rename: {}, about: 'one measured finding per day' },
   newsletter: { list: '/api/blog', one: '/api/blog', params: ['page', 'limit'], rename: {}, about: 'weekly and daily summaries of new spending' },
   parliament: { list: '/api/parlamento', one: '/api/parlamento', params: ['chamber', 'page', 'limit'], rename: {}, about: 'each session of Parliament: topics, votes and video' },
+  trackings: { list: '/api/seguimientos', one: '/api/seguimientos', params: ['page', 'limit'], rename: {}, about: 'political topics the site follows: the official text, a dated timeline of votes and headlines, and what is still unknown' },
   unanswered_requests: { list: '/api/info-requests/notes', one: '/api/info-requests/notes', params: [], rename: {}, about: 'information requests that a public body did not answer in time' },
 } as const satisfies Record<string, { list: string, one: string, params: readonly string[], rename: Record<string, string>, about: string }>
 

@@ -236,6 +236,17 @@ const vote = { t: integer('Second of the video.'), inFavor: integer(), present: 
 
 const topSpend = rows({ id: text(), name: text(), total: number('UYU.') })
 
+const twoLanguages = object({ es: text(), en: text() })
+const trackingSource = object({ name: text(), url: text() })
+const trackingEvent = {
+  key: text(), date: instant(), kind: choice(['prensa', 'presidencia', 'votacion', 'norma', 'pedido-informes', 'nota-editorial'], 'Where the event comes from.'), text: text('Literal headline or official text, or a sentence of the site when `kind` is `nota-editorial`.'),
+  textEn: maybeText('Only the sentences of the site are translated.'), sources: list(trackingSource), outletId: maybeText(), sourceType: maybeText(),
+}
+const trackingHead = {
+  slug: text(), origin: choice(['curado', 'automatico']), status: choice(['publicado', 'cerrado'], '`cerrado`: no events in 60 days.'),
+  title: twoLanguages, question: twoLanguages, summary: { ...twoLanguages, description: 'The short answer.' }, openedAt: instant(), lastEventAt: instant(),
+}
+
 export const readPaths = {
   // ---- Agenda, cambio y lugares ----
   '/api/agenda': {
@@ -1354,6 +1365,42 @@ export const readPaths = {
       summary: 'Outlets in the press archive',
       description: 'Every outlet with its id for the `medio` filter, how many headlines the archive has and when it was last read. An outlet with an old `lastReadAt` is failing: its silence is not a lack of news.',
       responses: { 200: ok('The outlets.', object({ outlets: rows({ id: text(), name: text(), type: choice(PRESS_TYPES), items: integer(), since: maybeInstant('First read.'), lastReadAt: maybeInstant('Last good read.') }) })) },
+    },
+  },
+
+  // ---- Seguimientos ----
+  '/api/seguimientos': {
+    get: {
+      tags: ['Media'],
+      operationId: 'listTrackings',
+      summary: 'Political topics the site follows',
+      description: 'Topics with a public timeline, the one with the latest event first. A person writes the `curado` ones. A program opens the `automatico` ones from an official text and headlines of three different outlets.',
+      parameters: [pageParam(500), limitParam(20, 60)],
+      responses: {
+        200: ok('A page of topics.', object({
+          items: rows({ ...trackingHead, lastEvent: nullable(object(trackingEvent)), eventCount: integer(), outletCount: integer('Outlets quoted in the timeline.') }),
+          pagination: pages,
+        })),
+      },
+    },
+  },
+  '/api/seguimientos/{slug}': {
+    get: {
+      tags: ['Media'],
+      operationId: 'getTracking',
+      summary: 'One political topic with its timeline',
+      description: 'The question, the short answer, literal quotes of the law, the dated timeline and what is still unknown. **A `prensa` event is a headline: attribute it to its outlet.** A `votacion` event comes from automatic captions: check the video.',
+      parameters: [path('slug', 'Slug of the topic. `/api/seguimientos` lists them.', 'ley-de-competitividad')],
+      responses: {
+        200: ok('The topic.', object({
+          ...trackingHead, outletCount: integer('Outlets quoted in the timeline.'),
+          quotes: rows({ cite: text(), text: text('Literal text, in Spanish.'), note: nullable(twoLanguages), source: trackingSource }),
+          events: rows(trackingEvent, 'Newest first.'),
+          unknowns: { type: 'array', items: twoLanguages, description: 'What is not known yet. Say it when you answer about the topic.' },
+          corrections: rows({ date: instant(), text: twoLanguages }),
+        })),
+        404: failure('The topic does not exist, or it was withdrawn.'),
+      },
     },
   },
 

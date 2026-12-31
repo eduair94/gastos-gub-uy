@@ -612,6 +612,11 @@ const sourceGroups = computed(() =>
           {{ w }}
         </li>
       </ul>
+      <p class="ag-cta">
+        <NuxtLink :to="localePath('/seguimientos')">
+          {{ t('trackings.see') }} →
+        </NuxtLink>
+      </p>
     </InvSection>
 
     <!-- El semanal -->

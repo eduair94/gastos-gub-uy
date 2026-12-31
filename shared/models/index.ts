@@ -114,3 +114,6 @@ export * from "./info_request";
 // Los convenios marco vigentes y quién pidió aviso de su vencimiento (framework_agreements, agreement_follows)
 export * from "./framework_agreement";
 export * from "./agreement_follow";
+
+// Los seguimientos de temas políticos (trackings)
+export * from "./tracking";

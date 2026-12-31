@@ -1364,6 +1364,15 @@
   ]
  },
  {
+  "path": "/seguimientos",
+  "title": "Decisiones políticas, paso a paso",
+  "description": "Temas del Parlamento y del gobierno uruguayo, cada uno con su cronología, el texto oficial, las notas de prensa y lo que todavía no se sabe.",
+  "headings": [
+   "¿Quién puede importar un producto que ya tiene importador?",
+   "Cómo se arma"
+  ]
+ },
+ {
   "path": "/suppliers",
   "title": "Proveedores del Estado",
   "description": "Directorio de 45.458 proveedores del Estado uruguayo, con montos cobrados, organismos compradores y contratos.",
