@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { organismFilter, organismLabel } from '#shared/organism-body'
+import type { CombinedSupplier } from '#shared/utils/combine-supplier-records'
+import { rutFromSupplierId, supplierFilterValue } from '#shared/utils/supplier-id'
 import { supplierPath } from '#shared/utils/supplier-path'
 import { toQueryListParam } from '#shared/utils/query-list'
 
@@ -72,15 +74,25 @@ const supplierId = computed(() => {
 /** The API takes the id as ONE path segment, so the slash must be escaped. */
 const encodedId = computed(() => encodeURIComponent(supplierId.value))
 
-/** The page's own URL, where the slash stays a separator. One canonical per
- *  supplier: the encoded and unencoded forms must not both be indexable. */
-const pagePath = computed(() => supplierPath(supplierId.value))
-
 const { data: detailRes, error: detailError } = await useFetch<any>(
   () => `/api/suppliers/${encodedId.value}`,
 )
 
-const supplier = computed<SupplierPattern | null>(() => detailRes.value?.data?.supplier ?? null)
+/**
+ * Los totales de la empresa entera. El feed cambió la grafía del RUT durante 2025: antes `R/…`,
+ * ahora `R…`, y `supplier_patterns` tiene una ficha por grafía. El 31-12-2026 hay 7.246 RUT con más
+ * de una. Las dos URL muestran la misma suma. Una respuesta vieja de la caché no trae `combined`.
+ */
+const combined = computed<CombinedSupplier | null>(() => detailRes.value?.data?.combined ?? null)
+
+const supplier = computed<SupplierPattern | null>(() => {
+  const record = detailRes.value?.data?.supplier
+  return record ? { ...record, ...combined.value } : null
+})
+
+/** The page's canonical URL, where the slash stays a separator. One per company: neither the
+ *  encoded form nor the page of the RUT's other spelling may be indexable. */
+const pagePath = computed(() => supplierPath(combined.value?.canonicalId ?? supplierId.value))
 
 // Un RUT sin la grafía del corpus («213300470015», «21-330047-0015») responde con la
 // ficha de ese RUT. La URL pasa a la de esa ficha, para que exista una sola.
@@ -89,28 +101,6 @@ if (recordId && recordId !== supplierId.value) {
   await navigateTo(localePath(supplierPath(recordId)), { redirectCode: 301, replace: true })
 }
 
-/**
- * Las otras fichas del mismo RUT. El feed cambió la grafía del id durante 2025: antes
- * `R/…`, ahora `R…`. El 22-12-2026 hay 7.111 proveedores con las dos fichas. El total
- * de cada una cuenta sólo los contratos de su grafía, y la vieja termina en 2025.
- */
-const otherRecordNotes = computed(() => groupOtherRecords(
-  detailRes.value?.data?.otherRecords ?? [],
-  supplier.value?.supplierId ?? supplierId.value,
-).map((r) => {
-  const first = r.years[0]
-  const last = r.years[r.years.length - 1]
-  return {
-    id: r.supplierId,
-    linkable: r.linkable,
-    text: t('suppliers.detail.otherRecord', {
-      contracts: formatNumber(r.totalContracts),
-      contractWord: t('seo.units.contrato', r.totalContracts),
-      amount: formatMoney(r.totalValue, 'UYU', { compact: true }),
-      years: first === last ? String(first ?? '—') : `${first}–${last}`,
-    }),
-  }
-}))
 /** DEI industrial-registry record when this supplier's RUT is registered (else null). */
 const dei = computed(() => detailRes.value?.data?.dei ?? null)
 /** RUPE state-provider record (91.7% coverage), including the literal registration state. */
@@ -144,6 +134,16 @@ if (import.meta.server && notFound.value) {
 // above and cannot change for this id, so reading it once here is safe.
 const exists = !notFound.value
 
+const RUT_DIGITS = 12
+
+const supplierRut = computed(() => {
+  const digits = supplierId.value.replace(/\D/g, '')
+  return digits.length === RUT_DIGITS ? digits : ''
+})
+
+/** Un RUT pelado pide los contratos de todas sus grafías. Otro id pide sólo los suyos: 23 ids extranjeros tienen 12 dígitos y no son un RUT. */
+const contractsOf = computed(() => rutFromSupplierId(supplierId.value) ?? supplierId.value)
+
 // ---- Their contracts ----------------------------------------------
 // Read from /api/contracts rather than the `recentContracts` the supplier
 // endpoint bundles: that one's projection drops `amount` and `buyer.id`, so
@@ -153,7 +153,7 @@ const exists = !notFound.value
 // `Promise.all`. En fila sumaban 1,3 s antes de mostrar la ficha (30-12-2026).
 const listRequest = useFetch<any>('/api/contracts', {
   query: computed(() => ({
-    supplierIds: supplierId.value,
+    supplierIds: contractsOf.value,
     limit: 8,
     sortBy: 'date',
     sortOrder: 'desc',
@@ -164,12 +164,12 @@ const listRequest = useFetch<any>('/api/contracts', {
 // The oldest contract, for the "first contract" stat. One indexed row.
 const firstRequest = useFetch<any>('/api/contracts', {
   query: computed(() => ({
-    supplierIds: supplierId.value,
+    supplierIds: contractsOf.value,
     limit: 1,
     sortBy: 'date',
     sortOrder: 'asc',
   })),
-  key: computed(() => `supplier-first-${supplierId.value}`),
+  key: computed(() => `supplier-first-${contractsOf.value}`),
   immediate: exists,
 })
 
@@ -181,20 +181,13 @@ const firstRequest = useFetch<any>('/api/contracts', {
  * "R/214803890012 " (trailing space), "R211003420017" (no slash) and bare, so only a digit
  * normalisation reaches all four. Absent for most suppliers, and absence means nothing.
  */
-const RUT_DIGITS = 12
-
-const supplierRut = computed(() => {
-  const digits = supplierId.value.replace(/\D/g, '')
-  return digits.length === RUT_DIGITS ? digits : ''
-})
-
 const sancionesRequest = useFetch<any>('/api/analytics/sanciones', {
   query: computed(() => ({ rut: supplierRut.value, limit: 1 })),
   immediate: Boolean(supplierRut.value),
 })
 
 const statsRequest = useFetch<any>('/api/contracts/stats', {
-  query: computed(() => ({ supplierIds: supplierId.value })),
+  query: computed(() => ({ supplierIds: contractsOf.value })),
   immediate: exists,
 })
 
@@ -456,20 +449,12 @@ useSeo(() => ({
         </div>
       </dl>
 
-      <!-- El total de arriba cuenta un solo código del RUT. Sin este aviso la ficha
-           vieja presenta un historial que termina en 2025 como si fuera completo. -->
+      <!-- Quien busca un solo código en los datos oficiales encuentra menos contratos. -->
       <p
-        v-for="note in otherRecordNotes"
-        :key="note.id"
+        v-if="combined && combined.supplierIds.length > 1"
         class="otherrec"
       >
-        {{ note.text }}
-        <NuxtLink
-          v-if="note.linkable"
-          :to="localePath(supplierPath(note.id))"
-        >
-          {{ t('suppliers.detail.otherRecordLink', { id: note.id }) }}
-        </NuxtLink>
+        {{ t('suppliers.detail.combinedRecords', { ids: combined.supplierIds.join(', ') }) }}
       </p>
 
       <!-- ===== The record in one paragraph =====
@@ -646,7 +631,7 @@ useSeo(() => ({
               class="rank__row"
             >
               <NuxtLink
-                :to="localePath({ path: '/contracts', query: { suppliers: supplier.supplierId, tag: '', ...organismFilter(b.id, b.name) } })"
+                :to="localePath({ path: '/contracts', query: { suppliers: supplierFilterValue(supplier.supplierId, supplier.name), tag: '', ...organismFilter(b.id, b.name) } })"
                 rel="nofollow"
                 class="rank__link"
               >
@@ -719,7 +704,7 @@ useSeo(() => ({
           <h2>{{ t('suppliers.detail.contractsTitle') }}</h2>
           <NuxtLink
             v-if="contracts.length"
-            :to="localePath({ path: '/contracts', query: { suppliers: supplier.supplierId } })"
+            :to="localePath({ path: '/contracts', query: { suppliers: supplierFilterValue(supplier.supplierId, supplier.name) } })"
             rel="nofollow"
             class="block__all"
           >
@@ -916,7 +901,6 @@ useSeo(() => ({
   line-height: 1.5;
   color: var(--text);
 }
-.otherrec a { color: var(--celeste-deep); }
 
 /* ---- Stat row ---- */
 .stats {

@@ -6,6 +6,7 @@ import { ReleaseModel, SupplierPatternModel, SupplierContactModel } from '../../
 import { sanitizeContact } from '../../utils/contacts'
 import { mainSupplierRecord, rutFromSearch } from '../../utils/query'
 import { fetchSupplierRecords } from '../../utils/supplier-records'
+import { combineSupplierRecords } from '../../../../shared/utils/combine-supplier-records'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -36,7 +37,7 @@ export default defineEventHandler(async (event) => {
     }
 
     const decodedSupplierId = supplierPattern.supplierId
-    // Las otras fichas del mismo RUT: el total de esta página no las incluye.
+    // Las otras fichas del mismo RUT. `supplier` no las incluye. `combined` suma todas.
     const otherRecords = records
       .filter(r => r.supplierId !== decodedSupplierId)
       .map(r => ({
@@ -88,12 +89,14 @@ export default defineEventHandler(async (event) => {
     // Cross-reference the state-provider registry (RUPE) by RUT — 91.7% coverage,
     // so this fills the location gap DEI leaves. Both queried; the UI shows the
     // RUPE card only when DEI isn't present (DEI is the richer record).
-    const [dei, rupe, contactDoc] = await Promise.all([
+    const [dei, rupe, contactDocs] = await Promise.all([
       fetchDei([decodedSupplierId]).then(m => m.get(decodedSupplierId) ?? null),
       fetchRupe([decodedSupplierId]).then(m => m.get(decodedSupplierId) ?? null),
       // Contact enrichment (email/website/phone + method and evidence provenance).
-      SupplierContactModel.findOne({ supplierId: decodedSupplierId }).lean(),
+      // Cada grafía del RUT tiene su documento. Gana el de esta ficha, y si falta sirve el de la otra.
+      SupplierContactModel.find({ supplierId: { $in: [decodedSupplierId, ...otherRecords.map(r => r.supplierId)] } }).lean(),
     ])
+    const contactDoc = contactDocs.find(c => c.supplierId === decodedSupplierId) ?? contactDocs[0]
     const contact = contactDoc ? sanitizeContact(contactDoc as never) : null
 
     return {
@@ -101,6 +104,7 @@ export default defineEventHandler(async (event) => {
       data: {
         supplier: supplierPattern,
         otherRecords,
+        combined: combineSupplierRecords(rut ? records : [supplierPattern]),
         dei,
         rupe,
         contact,

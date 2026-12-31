@@ -1,5 +1,6 @@
 import { SupplierPatternModel } from '../../utils/models'
 import { connectToDatabase } from '../../utils/database'
+import { canonicalSupplierRows } from '../../../../shared/utils/combine-supplier-records'
 import { supplierPath } from '../../../../shared/utils/supplier-path'
 
 /** See buyers.ts for why this is a separate, named sitemap source. */
@@ -11,7 +12,8 @@ export default defineSitemapEventHandler(async () => {
 
   await connectToDatabase()
   const suppliers = await SupplierPatternModel.find({}).select('supplierId lastAwardAt').lean()
-  const urls = suppliers.map(s => ({
+  // Un RUT con dos grafías tiene dos fichas y una sola URL canónica. Acá va sólo la canónica.
+  const urls = canonicalSupplierRows(suppliers).map(s => ({
     // `supplierPath`, NOT `encodeURIComponent`: the slash inside a supplier id is
     // a path separator. Encoding it produced a URL the page then canonicalised
     // away, which disavowed all 43,015 rows of this sitemap. See the helper.
