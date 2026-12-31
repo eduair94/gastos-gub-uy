@@ -1,8 +1,8 @@
 import { verifyLinkToken } from '../../../shared/alerts/link-token'
 import { addBusinessDays, REQUEST_DAYS, uruguayClock } from '../../../shared/info-requests/deadline'
-import { extensionPatch, type RequestReply } from '../../../shared/info-requests/reply'
+import { extensionPatch, replyAction, type RequestReply } from '../../../shared/info-requests/reply'
 import { type OwnerLink, parseOwnerLink } from '../../../shared/info-requests/owner-link'
-import { blockingMail, nextStatus, type OwnerAction, REPLIED_STATUSES, type RequestStatus } from '../../../shared/info-requests/state'
+import { blockingMail, nextStatus, type OwnerAction, pendingMail, REPLIED_STATUSES, type RequestStatus } from '../../../shared/info-requests/state'
 import type { OwnerActionResult, OwnerActionView } from '../../../shared/info-requests/views'
 import { type IInfoRequest, InfoRequestModel, updateInfoRequest } from '../../../shared/models/info_request'
 
@@ -51,9 +51,26 @@ function dismissedAt(r: IInfoRequest, seen: Date | undefined): Date | undefined 
   return seen && (!r.mailDismissedAt || seen > r.mailDismissedAt) ? seen : r.mailDismissedAt
 }
 
+/** El dueño ya dijo qué es ese mensaje. Lo que clasificó la IA lleva `model`. */
+function isSettled(r: IInfoRequest, seen: Date | undefined, kind: RequestReply['kind']): boolean {
+  const reply = replyOf(r, seen)
+  return reply?.kind === kind && !reply.model
+}
+
+/** Otro mensaje contestó, o puede haber contestado. Entonces el pedido no vuelve a «sin respuesta». */
+function hasOtherAnswer(r: IInfoRequest, seen: Date | undefined): boolean {
+  const other = (at: Date) => at.getTime() !== seen?.getTime()
+  const open = (at: Date) => !r.mailDismissedAt || at > r.mailDismissedAt
+  return (r.replies ?? []).some(x => other(x.at) && (x.kind === 'sin-leer' ? open(x.at) : x.kind !== 'prorroga' && !!replyAction(x.kind)))
+    || pendingMail(r).some(m => other(m.at))
+}
+
+/** Un «sólo es un acuse» o una prórroga dejan el pedido como está. */
+const staysReplied = (r: IInfoRequest, seen: Date | undefined): boolean => REPLIED_STATUSES.includes(r.status) && hasOtherAnswer(r, seen)
+
 function isDone(r: IInfoRequest, { action, seen }: OwnerLink): boolean {
-  if (action === 'extended') return !!r.extendedAt && !REPLIED_STATUSES.includes(r.status)
-  if (action === 'receipt') return !REPLIED_STATUSES.includes(r.status) && dismissedAt(r, seen) === r.mailDismissedAt
+  if (action === 'extended') return isSettled(r, seen, 'prorroga') || (!!r.extendedAt && !REPLIED_STATUSES.includes(r.status))
+  if (action === 'receipt') return isSettled(r, seen, 'acuse')
   if (action === 'hold') return !!r.noteHeldAt
   if (action === 'holdReply') return !!replyOf(r, seen)?.heldAt
   // Confirmar otra vez el vencido devuelve una nota retirada, o descarta un mensaje que no era respuesta.
@@ -68,22 +85,33 @@ function target(r: IInfoRequest, { action, seen }: OwnerLink, now: Date): Reques
   if (action === 'overdue' && !r.notePurchases?.length) return null
   // Después de este aviso llegó otro mensaje: el dueño decide con el aviso nuevo.
   if (action === 'overdue' && r.status === 'sent' && blockingMail({ mail: r.mail, mailDismissedAt: dismissedAt(r, seen), replies: r.replies }).length) return null
+  if (action === 'receipt' && !seen) return null
+  if ((action === 'receipt' || action === 'extended') && staysReplied(r, seen)) return r.status
   // La nota ya publicada vuelve a valer.
   if (action === 'receipt' && REPLIED_STATUSES.includes(r.status) && r.noteAt && !r.noteHeldAt) return 'overdue'
   return nextStatus(r.status, action)
 }
 
-/** Lo que el job leyó en ese mensaje estaba mal: sus citas no se publican. */
-function undone(r: IInfoRequest, seen: Date | undefined, now: Date): Partial<IInfoRequest> {
-  const wrong = replyOf(r, seen)
-  return { repliedAt: undefined, ...(wrong ? { replies: r.replies!.map(x => (x === wrong ? { ...x, heldAt: now } : x)) } : {}) }
+/**
+ * El dueño dice qué es el mensaje del aviso, y sus citas no se publican.
+ *
+ * TRAMPA: decide sobre ese mensaje y ninguno más. Descartar también los anteriores borraba una respuesta
+ * verdadera, y el sitio volvía a decir que el organismo no contestó.
+ */
+function settled(r: IInfoRequest, seen: Date | undefined, kind: RequestReply['kind'], now: Date): Partial<IInfoRequest> {
+  if (!seen) return {}
+  const known = replyOf(r, seen)
+  const from = r.mail?.find(m => m.at.getTime() === seen.getTime())?.from ?? ''
+  const reply: RequestReply = { ...(known ?? { at: seen, from, attachments: 0, unread: 0, findings: [] }), kind, model: undefined, notifiedAt: known?.notifiedAt ?? now, heldAt: now }
+  return { replies: known ? r.replies!.map(x => (x === known ? reply : x)) : [...(r.replies ?? []), reply] }
 }
 
 function changes(r: IInfoRequest, { action, seen }: OwnerLink, now: Date): Partial<IInfoRequest> {
   if (action === 'extended') {
-    return { ...(r.extendedAt ? {} : extensionPatch(r.dueAt, now)), ...undone(r, seen, now), mailDismissedAt: dismissedAt(r, seen) }
+    const said = settled(r, seen, 'prorroga', now)
+    return staysReplied(r, seen) ? said : { ...(r.extendedAt ? {} : extensionPatch(r.dueAt, now)), ...said, repliedAt: undefined }
   }
-  if (action === 'receipt') return { ...undone(r, seen, now), mailDismissedAt: dismissedAt(r, seen) }
+  if (action === 'receipt') return { ...settled(r, seen, 'acuse', now), ...(staysReplied(r, seen) ? {} : { repliedAt: undefined }) }
   if (action === 'delivered') {
     const sentAt = r.sendingAt ?? now
     return { sentAt, dueAt: addBusinessDays(uruguayClock(sentAt).day, REQUEST_DAYS), lastError: undefined }

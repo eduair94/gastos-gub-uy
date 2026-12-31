@@ -124,15 +124,26 @@ export function replyText(text: string): string {
 
 const HIDDEN = "[dato personal]";
 /** Palabras de una dirección que no dicen de quién es. */
-const COMMON = /^(calle|avenida|avda|bulevar|boulevard|camino|ruta|pasaje|esquina|entre|casi|apto|apartamento|barrio|departamento|kilometro|solar|manzana|montevideo|canelones|maldonado|uruguay)$/;
+const COMMON = /^(calle|avenida|avda|av|bulevar|bvar|boulevard|camino|cno|ruta|km|pasaje|esquina|esq|entre|casi|apto|apartamento|barrio|departamento|kilometro|solar|manzana|montevideo|canelones|maldonado|uruguay)$/;
 
-/** La calle y el número, como los escriba quien los copia: «Falsa N.º 123». */
+/** Un número con o sin punto de miles. */
+const looseNumber = (digits: string): string => `(?<!\\d)${[...digits].join("[.,]?")}(?!\\d)`;
+
+/**
+ * La calle y el número, como los escriba quien los copia: «Falsa N.º 123», «Falsa 123/4».
+ *
+ * Exige hasta el primer número que tenga un nombre adelante. Lo que sigue se borra si también está.
+ */
 function streetPattern(address: string): RegExp | null {
-  const street = address.split(",")[0]!.replace(/\b(ap(to|artamento)?|esc|torre|piso|unidad)\b.*$/i, "");
-  const [, name = "", number] = /^(.*\S)\s+(\d{1,5})\b\D*$/.exec(street) ?? [];
-  const words = (name.match(/[\p{L}\p{N}]+/gu) ?? []).filter(w => !COMMON.test(fold(w)));
-  if (!number || !words.length) return null;
-  return new RegExp(`(?<!\\p{L})${words.map(looseWord).join("[\\s,.]+")}(?!\\p{L})[^\\d\\n]{0,15}\\s*${number}(?!\\d)`, "giu");
+  const words = (address.split(",")[0]!.normalize("NFC").replace(/\bs\s*\/\s*n\b/gi, "").match(/\p{L}+|\d+/gu) ?? []).filter(w => !COMMON.test(fold(w)));
+  if (!words.length) return null;
+  const isNumber = (w: string) => /^\d/.test(w);
+  const number = words.findIndex((w, i) => i > 0 && isNumber(w));
+  const needed = number < 0 ? words.length : number + 1;
+  const loose = (w: string) => (isNumber(w) ? looseNumber(w) : `(?<!\\p{L})${looseWord(w)}(?!\\p{L})`);
+  const gap = "[^\\d\\n]{0,15}\\s*";
+  const rest = words.slice(needed).reduceRight((tail, w) => `(?:${gap}${loose(w)}${tail})?`, "");
+  return new RegExp(words.slice(0, needed).map(loose).join(gap) + rest, "giu");
 }
 
 /** Queda en el texto una palabra del nombre o de la dirección de quien firma. */
@@ -152,6 +163,8 @@ export function redact(text: string, identity: Record<string, string>): string {
   for (const v of values) out = out.replace(new RegExp(v.trim().split(/\s+/).map(looseWord).join("[\\s,]+"), "gi"), HIDDEN);
   const street = streetPattern(identity.address ?? "");
   if (street) out = out.replace(street, HIDDEN);
+  // El kilómetro o el código postal ubican la casa aunque falte la calle.
+  for (const n of (identity.address ?? "").match(/\d{5,}/g) ?? []) out = out.replace(new RegExp(looseNumber(n), "g"), HIDDEN);
   // Una resolución repite el domicilio de quien pide.
   out = out.replace(/(domicili(?:o|ado|ada)\b[^;]{0,20}?\ben\b)[^;]{0,100}/gi, `$1 ${HIDDEN}`);
   if (digits.length > 5) out = out.replace(new RegExp([...digits].join("[.\\-\\s]?"), "g"), HIDDEN);
@@ -178,8 +191,20 @@ export interface RawReading {
 const QUOTE_MIN = 20;
 /** Una frase más larga no se publica. Cortarla puede cambiar lo que dice. */
 const QUOTE_MAX = 800;
-/** El fin de una frase, o el saludo a quien firma. El punto de una inicial o de «N.º» no la termina. */
-const STOP = /(?<!(?<!\p{L})\p{L})[.;!?](?=\s+[\p{Lu}\p{N}"«(\[-]|\s*$)|\n[ \t]*\n|\[dato personal\][^\n]{0,20}[:,][ \t]*\n/gu;
+/**
+ * El fin de una frase, o el saludo a quien firma.
+ *
+ * TRAMPA: un corte de más puede quitarle el «No» a la cita, y uno de menos sólo la alarga. Ante la duda no
+ * corta: ni después de una abreviatura («Sr.», «Nro.»), ni antes de un número, ni dentro de una lista.
+ */
+const ABBREVIATION = "(?:\\p{L}|\\p{Lu}\\p{L}{1,4}|sr|sra|sres|dr|dra|ing|cr|cra|arq|esc|lic|nro|nros|no|núm|num|art|arts|res|exp|expte|inc|lit|lic|pág|pag|aprox|ref|cód|cod|cant|unid|máx|mín)";
+const LIST_ITEM = "[ \\t]*(?:[-•*–·]|\\(?(?:\\d{1,2}|\\p{L})[.)])";
+const STOP = new RegExp([
+  `(?<!(?<!\\p{L})${ABBREVIATION})\\.(?=\\s+[\\p{Lu}"«(\\[]|\\s*$)(?!\\s*\\n${LIST_ITEM})`,
+  `[;!?](?=\\s+[\\p{Lu}"«(\\[]|\\s*$)(?!\\s*\\n${LIST_ITEM})`,
+  `(?<!:[ \\t]*)\\n[ \\t]*\\n(?!\\s*${LIST_ITEM})`,
+  "\\[dato personal\\][^\\n]{0,20}[:,][ \\t]*\\n",
+].join("|"), "gu");
 
 /** Encuentra una cita y devuelve la frase entera del original, o `null` si no está o es de nuestra carta. */
 function quoteFinder(text: string, letterText: string): (quote: string | undefined) => string | null {

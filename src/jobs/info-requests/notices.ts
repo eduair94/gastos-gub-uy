@@ -100,7 +100,7 @@ function content(kind: NoticeKind, r: StoredRequest): { subject: string; lead: s
   if (kind === "mail" && r.status === "sent") {
     return {
       subject: `¿Respondió ${who}? Revisá tu Gmail`,
-      lead: `${sentence(r.overdueReason!)}. Si es la respuesta, una prórroga o un rebote, marcalo acá. Si sólo es un acuse de recibo, también marcalo: el plazo sigue.`,
+      lead: `${sentence(r.overdueReason!)}. Si es la respuesta, una prórroga o un rebote, marcalo acá. Si el último mensaje sólo es un acuse de recibo, también marcalo: el plazo sigue.`,
       actions: [...REPLIES, "receipt", "bounced"],
     };
   }

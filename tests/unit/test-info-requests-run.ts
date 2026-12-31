@@ -482,10 +482,25 @@ async function main() {
   v.reading = (m: ReplyMail) => (v.paidReads === 1 ? says("respondio")(m) : null);
   await ingestReplies(v.deps);
   await watchMail(v.deps);
-  check("la respuesta a una carta no cuenta para la otra", v.rows[0]!.status === "answered" && v.rows[1]!.status === "sent" && !v.rows[1]!.mail && v.notices.length === 0, v.rows[1]);
+  check("la respuesta a una carta no se avisa por la otra, y queda guardada", v.rows[0]!.status === "answered" && v.rows[1]!.status === "sent" && v.rows[1]!.mail?.length === 1 && v.notices.length === 0, v.rows[1]);
+  const answeredBoth = structuredClone(v.rows);
   v.rows[1]!.mail = [{ from: "tramitesenlinea.gub.uy", at: new Date("2027-01-18T12:00:00Z"), hidden: false }];
   await watchMail(v.deps);
-  check("un acuse del portal guardado para otro organismo se borra", !v.rows[1]!.mail, v.rows[1]);
+  check("un acuse del portal guardado para otro organismo se borra", v.rows[1]!.mail?.map(m => m.from).join() === "ose.test", v.rows[1]);
+  v.rows = structuredClone(answeredBoth);
+  v.candidates = [{ authorityKey: "66", notable: true, purchase: purchase("9", "z") }];
+  v.clock = new Date("2027-02-05T12:00:05Z");
+  await watchMail(v.deps);
+  v.clock = new Date(MONDAY);
+  await reviewOverdue(v.deps);
+  v.clock = new Date(TUESDAY);
+  await reviewOverdue(v.deps);
+  check("si pudo contestar las dos cartas, la nota de la otra no sale: decide el dueño", v.rows[1]!.status === "sent" && !v.rows[1]!.noteAfter && kinds(v) === "due", v.notices.map(n => n.kind));
+  v.rows = structuredClone(answeredBoth);
+  Object.assign(v.rows[1]!, { status: "overdue", noteAt: new Date("2027-01-18T12:00:00Z"), notePurchases: v.rows[1]!.purchases, mail: undefined });
+  v.notices.length = 0;
+  await watchMail(v.deps);
+  check("con la nota de la otra publicada, sí se avisa", kinds(v) === "mail", v.notices.map(n => n.kind));
 
   v = await overdueWorld();
   v.candidates.forEach((x) => { x.notable = false; });

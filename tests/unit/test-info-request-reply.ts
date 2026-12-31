@@ -42,6 +42,14 @@ for (const text of ["Calle Falsa 123 Montevideo", "calle FALSA N.º 123 de Monte
   check(`borra «${text.replace("\n", " ")}»`, !/falsa|123/i.test(redact(`El señor, ${text}, solicita.`, IDENTITY)), redact(text, IDENTITY));
 }
 check("una calle con número en el nombre", !/julio|1234/i.test(redact("vive en 18 de Julio N° 1234 apto 5", { ...IDENTITY, address: "18 de Julio 1234 apto 5, Montevideo" })));
+for (const address of ["Calle Falsa 1234/502, Montevideo", "Calle Falsa 1234A", "Calle Falsa 1234 Montevideo 11800", "Falsa 1234 bis", "Calle Falsa 1234 entre Uno y Dos", "Av. Falsa esq. Otra 1234"]) {
+  const text = redact(address.includes("Otra") ? "vive en Falsa y Otra, 1234 de esta ciudad" : "vive en Falsa Nº 1.234 de esta ciudad", { ...IDENTITY, address });
+  check(`borra la calle escrita como «${address}»`, !/falsa|234/i.test(text), text);
+}
+for (const [address, said] of [["Ruta 3 km 12500, Rincón", "Ruta 3, kilómetro 12.500"], ["Camino Real km 12500", "km. 12.500 del Camino"], ["Ruta 3 km 12500", "RUTA 3 KM 12500"], ["Paraje Falso s/n", "Paraje  Falso"]] as const) {
+  const text = redact(`con casa en ${said}, solicita`, { ...IDENTITY, address });
+  check(`borra «${said}»`, !/12\.?500|falso/i.test(text), text);
+}
 const dirty = redact("VISTO: la solicitud de PEREZ GOMEZ, Juan, C.I. 12345678 y 1.234.567-8, con domicilio en CALLE FALSA 123, Montevideo, juan@correo.test, tel. 099 123 456. Firma: 4.321.987-6.", IDENTITY);
 check("borra la identidad en cualquier grafía", !/perez|gomez|juan|1\.?234|falsa|099|4\.321/i.test(dirty), dirty);
 check("deja precios, compras y expedientes", redact("Compra 1300001, $ 1.234.567,80, expediente 12/001/3/8746/2026", IDENTITY) === "Compra 1300001, $ 1.234.567,80, expediente 12/001/3/8746/2026", redact("Compra 1300001, $ 1.234.567,80, expediente 12/001/3/8746/2026", IDENTITY));
@@ -59,6 +67,17 @@ const publish = (source: string, quote: string) => verifyReading({ kind: "respon
 check("publica el original y no lo que escribió la IA", publish("No, es correcto el precio publicado de $ 1.500.", "No es correcto el precio publicado de $ 1,500") === "No, es correcto el precio publicado de $ 1.500.", publish("No, es correcto el precio publicado de $ 1.500.", "No es correcto el precio publicado de $ 1,500"));
 check("completa la frase cortada", publish("Se contesta. No es cierto que\nel precio N.º 1 tenga un error de carga. Fin.", "tenga un error de carga") === "No es cierto que el precio N.º 1 tenga un error de carga."
   && publish("Se contesta. No es cierto que\nel precio N.º 1 tenga un error de carga. Fin.", "el precio N.º 1 tenga un error de carga") === "No es cierto que el precio N.º 1 tenga un error de carga.");
+for (const [source, quote] of [
+  ["No es exacto, según el Sr. Pérez, que el precio publicado tenga un error de carga.", "que el precio publicado tenga un error de carga"],
+  ["No corresponde afirmar respecto de la compra Nro. 1300001 que el precio tenga un error de carga.", "que el precio tenga un error de carga"],
+  ["No surge del Exp. Administrativo que el precio tenga un error de carga.", "que el precio tenga un error de carga"],
+  ["No es cierto lo siguiente:\n\n- que la compra sea directa.\n\n- que el precio tenga un error de carga.", "que el precio tenga un error de carga"],
+  ["No es cierto lo siguiente:\n1) La compra fue directa.\n2) El precio tiene un error de carga.", "El precio tiene un error de carga"],
+] as const) {
+  const shown = publish(source, quote);
+  check(`conserva la negación: «${source.slice(0, 45).replace(/\n/g, " ")}…»`, !!shown?.startsWith("No "), shown);
+}
+check("dos frases separadas siguen separadas", publish("Se remite la resolución adjunta. El precio cargado corresponde a la caja.", "precio cargado corresponde a la caja") === "El precio cargado corresponde a la caja.");
 check("una frase demasiado larga no se corta: no se publica", publish(`No ${"y además ".repeat(100)}${QUOTE}.`, QUOTE) === undefined);
 check("una negativa no lleva citas de precio", verify(finding(), "nego").findings.length === 0);
 check("reconoce el número entero de la compra", namesPurchase("compra N.º 1300001.", PURCHASES) && !namesPurchase("RUT 213000015555", PURCHASES));

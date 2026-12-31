@@ -33,10 +33,10 @@ function mailDoubt(r: StoredRequest): string | null {
   return [...(pending.length ? [describeMail(pending)] : []), ...(r.mailGap ? [GAP] : [])].join(". Además, ") || null;
 }
 
-/** Hay un mensaje sin decidir que el dueño todavía no conoce. */
-function hasNewMail(r: StoredRequest): boolean {
+/** Hay un mensaje sin decidir que el dueño todavía no conoce. `quiet`: los que ya conoce por otra carta. */
+function hasNewMail(r: StoredRequest, quiet: ReadonlySet<string> = new Set()): boolean {
   const told = new Set((r.replies ?? []).filter(x => x.notifiedAt).map(x => x.at.getTime()));
-  return pendingMail(r).some(m => !told.has(m.at.getTime()) && (!r.mailNotifiedAt || m.at > r.mailNotifiedAt));
+  return pendingMail(r).some(m => !told.has(m.at.getTime()) && !quiet.has(keyOf(m)) && (!r.mailNotifiedAt || m.at > r.mailNotifiedAt));
 }
 
 const keyOf = (m: { from: string; at: Date }): string => `${m.from} ${m.at.getTime()}`;
@@ -44,13 +44,12 @@ const keyOf = (m: { from: string; at: Date }): string => `${m.from} ${m.at.getTi
 /**
  * Lo leído hoy más lo guardado: Gmail pudo borrar un mensaje, o el dueño moverlo de spam.
  *
- * Salen los mensajes que contestan otra carta al mismo organismo. También los del portal que hoy la
- * búsqueda ya no atribuye a este: antes contaban para todos.
+ * Salen los del portal que hoy la búsqueda ya no atribuye a este organismo: antes contaban para todos.
  */
-function mergeMail(before: SeenMail[] = [], now: SeenMail[], others: ReadonlySet<string>): SeenMail[] | undefined {
+function mergeMail(before: SeenMail[] = [], now: SeenMail[]): SeenMail[] | undefined {
   const today = new Set(now.map(keyOf));
   const kept = before.filter(m => m.from !== PROCEDURES_PORTAL || m.hidden || today.has(keyOf(m)));
-  const all = [...new Map([...kept, ...now].map(m => [keyOf(m), m])).values()].filter(m => !others.has(keyOf(m)));
+  const all = [...new Map([...kept, ...now].map(m => [keyOf(m), m])).values()];
   return all.length ? all : undefined;
 }
 
@@ -66,9 +65,7 @@ async function readMail(d: Deps, r: StoredRequest): Promise<{ r: StoredRequest; 
     return { r, readable: false };
   }
   const now = d.now();
-  const own = new Set((r.replies ?? []).map(keyOf));
-  const others = new Set((await d.store.siblingReplies(r)).map(keyOf).filter(k => !own.has(k)));
-  const patch: RequestPatch = { mailCheckedAt: now, mail: mergeMail(r.mail, finding.messages, others) };
+  const patch: RequestPatch = { mailCheckedAt: now, mail: mergeMail(r.mail, finding.messages) };
   if (now.getTime() - (r.mailCheckedAt ?? since).getTime() > MAX_GAP_MS) patch.mailGap = true;
   if (r.mailWarned === "unread") patch.mailWarned = undefined;
   return await save(d, r, patch) ? { r: { ...r, ...patch }, readable: true } : null;
@@ -168,7 +165,10 @@ export async function watchMail(d: Deps): Promise<number> {
     const mail = await readMail(d, row);
     if (!mail) continue;
     const { r } = mail;
-    if (hasNewMail(r)) {
+    // Un correo que ya se avisó por otra carta al mismo organismo no se avisa dos veces durante el plazo.
+    // TRAMPA: puede contestar las dos cartas. Por eso queda guardado y frena la nota de ésta.
+    const quiet = new Set(r.status === "sent" ? (await d.store.siblingReplies(r)).map(keyOf) : []);
+    if (hasNewMail(r, quiet)) {
       found++;
       const patch: RequestPatch = { mailNotifiedAt: pendingMail(r).at(-1)!.at, ...(r.mailGap ? { mailWarned: "gap" } : {}) };
       if (await mustNotify(d, "mail", { ...r, overdueReason: mailDoubt(r)! }, lost)) await save(d, r, patch);

@@ -6,7 +6,7 @@
 import { type ActionStore, applyOwnerAction, describeOwnerAction, isSignedLink } from "../../app/server/utils/info-request-action";
 import { createLinkToken } from "../../shared/alerts/link-token";
 import { ownerLink } from "../../shared/info-requests/owner-link";
-import type { OwnerAction, RequestStatus } from "../../shared/info-requests/state";
+import { blockingMail, type OwnerAction, type RequestStatus } from "../../shared/info-requests/state";
 import type { IInfoRequest } from "../../shared/models/info_request";
 
 let failed = 0;
@@ -124,7 +124,7 @@ async function main() {
   check("la respuesta guarda su fecha", dismissed.w.row.repliedAt?.getTime() === now.getTime());
   const longer = world("overdue", { dueAt: "2027-02-12", noteAt: now, noteAfter: now, mail: [seenMail(ack)] });
   await longer.act("extended", ack);
-  check("una prórroga baja la nota y cierra ese mensaje", longer.w.row.mailDismissedAt?.getTime() === ack.getTime() && longer.w.row.status === "sent" && !longer.w.row.noteAt && !longer.w.row.noteAfter, longer.w.row);
+  check("una prórroga baja la nota y cierra ese mensaje", blockingMail(longer.w.row).length === 0 && longer.w.row.status === "sent" && !longer.w.row.noteAt && !longer.w.row.noteAfter, longer.w.row);
 
   const view = await describeOwnerAction(world("sent", { dueAt: "2027-02-12" }).store, token("cancel"), SECRET, now);
   check("la página sabe que ya no se puede", view?.allowed === false && view.status === "sent" && view.authorityName === "OSE", view);
@@ -140,8 +140,21 @@ async function main() {
   const wrong = world("answered", { dueAt: "2027-02-26", repliedAt: now, replies: [answerAt(at)] });
   const undo = await wrong.act("receipt", at);
   await wrong.act("receipt", at);
-  check("«sólo es un acuse» devuelve el plazo y frena sus citas", undo.status === "sent" && !wrong.w.row.repliedAt && !!wrong.w.row.replies![0]!.heldAt && wrong.w.row.mailDismissedAt?.getTime() === at.getTime() && wrong.w.writes === 1, wrong.w.row);
+  check("«sólo es un acuse» devuelve el plazo y frena sus citas", undo.status === "sent" && !wrong.w.row.repliedAt && !!wrong.w.row.replies![0]!.heldAt && wrong.w.row.replies![0]!.kind === "acuse" && wrong.w.writes === 1, wrong.w.row);
   check("con la nota publicada, la nota vuelve a valer", (await world("answered", { dueAt: "2027-02-12", noteAt: now, notePurchases: NOTE, replies: [answerAt(at)] }).act("receipt", at)).status === "overdue");
+  for (const [name, first] of [["contestó", "respondio"], ["no se pudo leer", "sin-leer"]] as const) {
+    const both = world("answered", { dueAt: "2027-02-12", noteAt: now, notePurchases: NOTE, repliedAt: at, replies: [{ ...answerAt(at), kind: first }, { ...answerAt(other), kind: "sin-leer" }] });
+    const kept = await both.act("receipt", other);
+    check(`un acuse posterior no borra el mensaje que ${name}`, kept.ok && kept.status === "answered" && both.w.row.repliedAt === at && !both.w.row.replies![0]!.heldAt && both.w.row.replies![1]!.kind === "acuse", both.w.row);
+    await both.act("receipt", at);
+    check(`si ese también era un acuse, se reabre (${name})`, both.w.row.status === "overdue" && !both.w.row.repliedAt, both.w.row);
+  }
+  const open2 = world("sent", { dueAt: "2027-02-12", mail: [seenMail(at), seenMail(other)] });
+  await open2.act("receipt", other);
+  check("descartar un mensaje deja el anterior sin decidir", blockingMail(open2.w.row).map(m => m.at.getTime()).join() === String(at.getTime()), open2.w.row);
+  const answeredFirst = world("answered", { dueAt: "2027-02-12", repliedAt: at, replies: [answerAt(at), { ...answerAt(other), kind: "sin-leer" }] });
+  await answeredFirst.act("extended", other);
+  check("una prórroga posterior no reabre lo contestado", answeredFirst.w.row.status === "answered" && answeredFirst.w.row.dueAt === "2027-02-12" && !answeredFirst.w.row.extendedAt, answeredFirst.w.row);
   const late2 = world("denied", { dueAt: "2027-02-12", replies: [answerAt(at)] });
   await late2.act("extended", at);
   check("una prórroga mal leída como respuesta se corrige", late2.w.row.status === "sent" && late2.w.row.dueAt === "2027-03-12", late2.w.row);
