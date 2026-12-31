@@ -1143,6 +1143,32 @@ export const readPaths = {
       },
     },
   },
+  '/api/info-requests': {
+    get: {
+      tags: ['Investigations'],
+      operationId: 'listInformationRequests',
+      summary: 'Information requests that the site sent',
+      description: 'Every request that the site sent to an organism under the access-to-information law (18.381), newest first, 20 per page. A request asks for the documents of up to 20 purchases with an unexplained price. **It accuses nobody.** `expired` means that the last day passed. `overdue` also means that the mailbox was read and has no answer.',
+      parameters: [
+        pageParam(),
+        query('status', '`waiting`: within the term. `late`: the last day passed. `replied`: answered, denied or redirected.', { type: 'string', enum: ['waiting', 'late', 'replied'] }),
+        query('authority', 'Key of the organism, from `authorities`.', { type: 'string' }),
+      ],
+      responses: {
+        200: ok('Requests.', object({
+          requests: rows({
+            authorityName: text(), channel: choice(['email', 'saip', 'quesabes'], 'How the request went out.'), status: choice(['sent', 'expired', 'overdue', 'answered', 'denied', 'redirected']),
+            sentAt: instant(), dueAt: maybeText('Last day of the term, `YYYY-MM-DD`.'), extended: flag('The organism extended the term.'), repliedAt: maybeInstant('When the site recorded the answer.'),
+            externalUrl: maybeText('Public page of the request, if the channel has one.'), noteId: maybeText('Id for `/api/info-requests/notes/{id}`.'),
+            purchases: rows({ compraId: text(), releaseId: text('Id for `/api/contracts/{id}`.'), organism: text(), items: list(text()), causes: list(text(), 'What the organism answered about the price. The quote is in the purchase.') }),
+          }),
+          pagination: totalPages,
+          totals: object({ requests: integer(), purchases: integer(), waiting: integer(), late: integer(), replied: integer() }, 'Over every request sent, without the filters.'),
+          authorities: rows({ key: text(), name: text(), requests: integer() }),
+        })),
+      },
+    },
+  },
   '/api/info-requests/notes': {
     get: {
       tags: ['Investigations'],

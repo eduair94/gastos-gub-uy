@@ -242,6 +242,7 @@ export default defineNuxtConfig({
       '/alertas': '/app/alertas',
       '/anomalias': '/analytics/anomalies',
       '/sobreprecios': '/analytics/unexplained',
+      '/pedidos': '/analytics/pedidos-informacion',
       '/casos': '/investigaciones/casos',
       '/diario': '/investigaciones/diario',
       '/encuestas': '/analytics/encuestas',

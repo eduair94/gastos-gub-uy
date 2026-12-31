@@ -53,6 +53,7 @@ Cada contrato enlaza a su ficha oficial en comprasestatales.gub.uy.
 
 - [Alertas y anomalías](${site}/analytics/anomalies): contratos que se apartan del patrón de precio, proveedor o frecuencia.
 - [Sobreprecios sin explicación](${site}/analytics/unexplained): compras muy por encima del precio habitual, revisadas con IA.
+- [Pedidos de información](${site}/analytics/pedidos-informacion): los pedidos de la Ley 18.381 que envió el sitio, con su plazo y su respuesta.
 - [El gasto de cada año](${site}/gastos): cuánto, quién compró, a quién y los contratos que más pesaron.
 - [El gasto por organismo](${site}/analytics/organismos), [por departamento](${site}/analytics/intendencias) y [por partido gobernante](${site}/analytics/partidos).
 - [Evolución del gasto](${site}/analytics/evolucion-gasto): por qué cambia el gasto entre años, separando inflación, cobertura y volumen real.

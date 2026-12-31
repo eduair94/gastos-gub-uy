@@ -65,6 +65,17 @@ Un pedido vencido cuyas compras no alcanzan para una nota se cierra sin pregunta
 
 `error-carga`, `producto-distinto` e `incluye-otros` sacan la compra de «sin explicación» en todo el sitio. Las otras causas se muestran y la dejan: una urgencia no explica un precio.
 
+El enlace decide sólo sobre el mensaje de ese aviso. Un pedido contestado vuelve a «en plazo» únicamente si ningún otro mensaje contestó ni quedó sin leer.
+
+Un correo puede contestar dos cartas al mismo organismo. Se avisa una vez, por la carta de su hilo. En la otra queda guardado y frena la nota: al vencer, decide el dueño.
+
+## Historial público
+
+`/analytics/pedidos-informacion` muestra todos los pedidos enviados, del más nuevo al más viejo: organismo, fecha de envío, plazo, prórroga, estado, compras y qué contestó sobre cada precio. Se filtra por estado y por organismo, y el enlace guarda el filtro. `/pedidos` lleva a esa página.
+
+- «Plazo vencido» sólo dice que pasó la fecha. «Sin respuesta» aparece cuando la nota está publicada. Con la nota retirada, vuelve a «plazo vencido».
+- No muestra el texto de la carta ni nombra al proveedor. Tampoco los pedidos programados, cancelados, rebotados o dudosos.
+
 ## Error corregido
 
 El portal de trámites escribe por todos los organismos desde `tramitesenlinea.gub.uy`. El 29-12-2026 tres acuses del MSP contaron también para ASSE y Defensa. Ahora el nombre del remitente decide de quién es el mensaje.

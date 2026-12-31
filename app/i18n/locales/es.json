@@ -24,6 +24,7 @@
     "buyers": "Organismos",
     "anomalies": "Alertas",
     "unexplained": "Alertas sin explicar",
+    "pedidosInformacion": "Pedidos de información",
     "omisos": "Declaraciones omitidas",
     "sanciones": "Sancionadas",
     "timbre": "Timbre profesional",
@@ -1427,6 +1428,64 @@
       "body": "Esperá un minuto y volvé a intentar."
     }
   },
+  "pedidos": {
+    "eyebrow": "Ley 18.381 de acceso a la información",
+    "title": "Pedidos de información enviados",
+    "lead": "Cuando una compra tiene un precio que nadie explica, este sitio le pide los documentos al organismo. Acá están todos los pedidos que salieron, con su plazo y su respuesta.",
+    "stats": {
+      "requests": "pedidos enviados",
+      "purchases": "sobre {n} compra | sobre {n} compras",
+      "waiting": "esperan respuesta",
+      "waitingHint": "dentro del plazo",
+      "late": "con el plazo vencido",
+      "lateHint": "pasó la fecha límite",
+      "replied": "con respuesta",
+      "repliedHint": "contestó, negó o derivó"
+    },
+    "asked": {
+      "title": "Qué pedimos",
+      "dek": "De cada compra pedimos copia digital de estos documentos:"
+    },
+    "follow": {
+      "title": "Cómo seguir un pedido",
+      "term": "El organismo tiene veinte días hábiles para contestar. Puede extender el plazo otros veinte, por escrito y con motivos.",
+      "late": "«Plazo vencido» indica que pasó la fecha. «Sin respuesta» indica además que revisamos el correo y no encontramos una respuesta.",
+      "answer": "Lo que contesta el organismo sobre un precio aparece en la ficha de la compra, con la cita textual.",
+      "yours": "Vos también podés pedir los documentos. La ficha de cada compra te arma el pedido."
+    },
+    "list": "Historial",
+    "filter": {
+      "status": "Filtrar por estado",
+      "all": "Todos",
+      "waiting": "Esperan respuesta",
+      "late": "Plazo vencido",
+      "replied": "Con respuesta",
+      "authority": "Organismo",
+      "authorityExample": "Ej.: Ministerio de Salud Pública"
+    },
+    "status": {
+      "sent": "Espera respuesta",
+      "expired": "Plazo vencido",
+      "overdue": "Sin respuesta",
+      "answered": "Contestó",
+      "denied": "Negó la información",
+      "redirected": "Derivó el pedido"
+    },
+    "extended": "Con prórroga",
+    "sentAt": "Enviado",
+    "dueAt": "Vence el plazo",
+    "repliedAt": "Respuesta registrada",
+    "purchases": "{n} compra en este pedido | {n} compras en este pedido",
+    "more": "Ver {n} compra más | Ver {n} compras más",
+    "purchase": "Compra N.º {id}",
+    "empty": {
+      "filtered": "Ningún pedido coincide con esos filtros.",
+      "none": "Todavía no hay pedidos enviados."
+    },
+    "disclaimer": "Un pedido no acusa a nadie. Pide los documentos de una compra con un precio muy por encima de lo habitual.",
+    "toUnexplained": "Ver las compras sin explicación",
+    "spanish": "Los pedidos y los datos de cada compra están en español."
+  },
   "unexplained": {
     "eyebrow": "Sin explicación",
     "title": "compras que la IA no pudo explicar",
@@ -1739,6 +1798,10 @@
       "unexplained": {
         "title": "Alertas sin explicar",
         "dek": "Las alertas que ni la revisión con IA pudo justificar. La señal más fuerte."
+      },
+      "pedidosInformacion": {
+        "title": "Pedidos de información",
+        "dek": "Los documentos que este sitio pidió por precios sin explicación: a quién, cuándo y qué contestaron."
       },
       "erroresCarga": {
         "title": "Errores de carga",
@@ -2803,6 +2866,10 @@
       "title": "Sobreprecios sin explicación — compras públicas del Uruguay",
       "description": "Compras del Estado uruguayo pagadas por encima del techo habitual y que, tras una revisión con IA, no tienen explicación legítima visible."
     },
+    "pedidosInformacion": {
+      "title": "Pedidos de información al Estado — historial público",
+      "description": "Todos los pedidos de la Ley 18.381 que envió este sitio por compras con precios sin explicación: el organismo, la fecha, el plazo y la respuesta."
+    },
     "providerAnomalies": {
       "title": "Proveedores con sobreprecios sin explicación — Uruguay",
       "description": "Qué proveedores y compradores concentran los sobreprecios que la IA no pudo explicar en las compras del Estado uruguayo. Cruce actualizado cada 24 horas."
@@ -2923,6 +2990,7 @@
       "overdue": "Venció el plazo sin respuesta.",
       "link": "Ver el pedido",
       "note": "Leer la nota",
+      "all": "Ver todos los pedidos del sitio",
       "reply": "Qué contestó el organismo",
       "replyDek": "{authority} contestó el pedido de documentos de este sitio. Las citas son textuales, del correo o de los documentos que mandó.",
       "on": "Respuesta del {date}"

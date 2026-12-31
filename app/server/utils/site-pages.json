@@ -249,6 +249,16 @@
   ]
  },
  {
+  "path": "/analytics/pedidos-informacion",
+  "title": "Pedidos de información enviados",
+  "description": "Todos los pedidos de la Ley 18.381 que envió este sitio por compras con precios sin explicación: el organismo, la fecha, el plazo y la respuesta.",
+  "headings": [
+   "Qué pedimos",
+   "Cómo seguir un pedido",
+   "Historial"
+  ]
+ },
+ {
   "path": "/analytics/proveedores-anomalias",
   "title": "Proveedores detrás de las alertas sin explicación",
   "description": "Qué proveedores y compradores concentran los sobreprecios que la IA no pudo explicar en las compras del Estado uruguayo. Cruce actualizado cada 24 horas.",

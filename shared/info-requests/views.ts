@@ -59,3 +59,47 @@ export interface OwnerActionResult {
   ok: boolean;
   status: RequestStatus | null;
 }
+
+/**
+ * El estado de un pedido en el historial público.
+ *
+ * `expired` dice que pasó la fecha. `overdue` dice además que se revisó el buzón y no hay respuesta.
+ */
+export type LedgerStatus = "sent" | "expired" | "overdue" | "answered" | "denied" | "redirected";
+
+/** Los filtros del historial. */
+export const LEDGER_GROUPS = ["waiting", "late", "replied"] as const;
+export type LedgerGroup = (typeof LEDGER_GROUPS)[number];
+
+/** Una compra de un pedido. `causes` es lo que contestó el organismo; la cita está en la ficha. */
+export interface LedgerPurchase {
+  compraId: string;
+  releaseId: string;
+  organism: string;
+  items: string[];
+  causes: ReplyCause[];
+}
+
+/** Un pedido enviado, en el historial público. */
+export interface LedgerRequest {
+  authorityName: string;
+  channel: RequestChannel;
+  status: LedgerStatus;
+  sentAt: Date | string;
+  dueAt: string | null;
+  /** El organismo pidió una prórroga: `dueAt` ya la incluye. */
+  extended: boolean;
+  /** Fecha de la respuesta, si contestó. */
+  repliedAt: Date | string | null;
+  externalUrl: string | null;
+  noteId: string | null;
+  purchases: LedgerPurchase[];
+}
+
+export interface RequestLedger {
+  requests: LedgerRequest[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+  /** Sobre todos los pedidos enviados, sin los filtros. */
+  totals: Record<LedgerGroup, number> & { requests: number; purchases: number };
+  authorities: { key: string; name: string; requests: number }[];
+}

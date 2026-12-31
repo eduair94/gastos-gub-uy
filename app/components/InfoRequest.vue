@@ -66,6 +66,7 @@ watch(open, (value) => {
             v-if="siteRequest.noteId"
             :to="localePath(`/investigaciones/sin-respuesta/${siteRequest.noteId}`)"
           >{{ t('infoRequest.site.note') }}</NuxtLink>
+          <NuxtLink :to="localePath('/analytics/pedidos-informacion')">{{ t('infoRequest.site.all') }}</NuxtLink>
         </p>
         <OfficialReply
           v-if="showReply"

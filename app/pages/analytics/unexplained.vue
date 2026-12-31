@@ -133,6 +133,12 @@ useSeo(() => ({
         {{ t('unexplained.method') }}
       </p>
       <NuxtLink
+        :to="localePath('/analytics/pedidos-informacion')"
+        class="method__link"
+      >
+        {{ t('nav.pedidosInformacion') }} →
+      </NuxtLink>
+      <NuxtLink
         :to="localePath('/analytics/anomalies')"
         class="method__link"
       >

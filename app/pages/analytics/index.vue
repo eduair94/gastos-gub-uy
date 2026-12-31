@@ -35,6 +35,7 @@ const CARD_EMOJI: Record<string, string> = {
   anomalies: '🚩',
   rss: '📡',
   unexplained: '🔎',
+  pedidosInformacion: '📨',
   erroresCarga: '🧾',
   providerAnomalies: '🏢',
   providerLoadErrors: '🧮',

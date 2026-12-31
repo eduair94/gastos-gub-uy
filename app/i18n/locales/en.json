@@ -24,6 +24,7 @@
     "buyers": "Agencies",
     "anomalies": "Flags",
     "unexplained": "Unexplained alerts",
+    "pedidosInformacion": "Information requests",
     "omisos": "Undeclared assets",
     "sanciones": "Sanctioned firms",
     "timbre": "Professional stamp",
@@ -1427,6 +1428,64 @@
       "body": "Wait a minute and try again."
     }
   },
+  "pedidos": {
+    "eyebrow": "Law 18.381 on access to information",
+    "title": "Information requests sent",
+    "lead": "When nothing explains the price of a purchase, this site asks the agency for the documents. Here is every request that went out, with its deadline and its answer.",
+    "stats": {
+      "requests": "requests sent",
+      "purchases": "about {n} purchase | about {n} purchases",
+      "waiting": "await an answer",
+      "waitingHint": "within the deadline",
+      "late": "past the deadline",
+      "lateHint": "the last day has passed",
+      "replied": "with an answer",
+      "repliedHint": "answered, denied or redirected"
+    },
+    "asked": {
+      "title": "What we ask for",
+      "dek": "For each purchase we ask for a digital copy of these documents:"
+    },
+    "follow": {
+      "title": "How to follow a request",
+      "term": "The agency has twenty business days to answer. It can extend the term by another twenty, in writing and with reasons.",
+      "late": "“Past the deadline” means that the date has passed. “No answer” also means that we checked the mailbox and found no answer.",
+      "answer": "What the agency says about a price appears on the page of the purchase, quoted word for word.",
+      "yours": "You can ask for the documents too. The page of each purchase writes the request for you."
+    },
+    "list": "Record",
+    "filter": {
+      "status": "Filter by status",
+      "all": "All",
+      "waiting": "Awaiting an answer",
+      "late": "Past the deadline",
+      "replied": "With an answer",
+      "authority": "Agency",
+      "authorityExample": "E.g. Ministerio de Salud Pública"
+    },
+    "status": {
+      "sent": "Awaiting an answer",
+      "expired": "Past the deadline",
+      "overdue": "No answer",
+      "answered": "Answered",
+      "denied": "Denied the information",
+      "redirected": "Redirected the request"
+    },
+    "extended": "Extended",
+    "sentAt": "Sent",
+    "dueAt": "Deadline",
+    "repliedAt": "Answer recorded",
+    "purchases": "{n} purchase in this request | {n} purchases in this request",
+    "more": "See {n} more purchase | See {n} more purchases",
+    "purchase": "Purchase No. {id}",
+    "empty": {
+      "filtered": "No request matches those filters.",
+      "none": "No request has been sent yet."
+    },
+    "disclaimer": "A request accuses nobody. It asks for the documents of a purchase with a price far above the usual one.",
+    "toUnexplained": "See the unexplained purchases",
+    "spanish": "The requests and the details of each purchase are in Spanish."
+  },
   "unexplained": {
     "eyebrow": "Unexplained",
     "title": "purchases the AI could not explain",
@@ -1739,6 +1798,10 @@
       "unexplained": {
         "title": "Unexplained alerts",
         "dek": "The flags not even the AI review could justify. The strongest signal."
+      },
+      "pedidosInformacion": {
+        "title": "Information requests",
+        "dek": "The documents this site asked for because of unexplained prices: from whom, when and what they answered."
       },
       "erroresCarga": {
         "title": "Data-load errors",
@@ -2803,6 +2866,10 @@
       "title": "Unexplained overprices — Uruguay's public procurement",
       "description": "Uruguayan state purchases paid above the usual price ceiling that, after an AI review, have no visible legitimate explanation."
     },
+    "pedidosInformacion": {
+      "title": "Information requests to the State — public record",
+      "description": "Every request this site sent under Uruguay's Law 18.381 about purchases with unexplained prices: the agency, the date, the deadline and the answer."
+    },
     "providerAnomalies": {
       "title": "Providers with unexplained overprices — Uruguay",
       "description": "Which providers and buyers concentrate the overprices the AI could not explain in Uruguay's public spending. Cross-reference updated every 24 hours."
@@ -2923,6 +2990,7 @@
       "overdue": "The term ended without an answer.",
       "link": "See the request",
       "note": "Read the note",
+      "all": "See all the requests of this site",
       "reply": "What the agency answered",
       "replyDek": "{authority} answered this site's request for documents. The quotes are verbatim, in Spanish, from the email or from the documents it sent.",
       "on": "Answer of {date}"
