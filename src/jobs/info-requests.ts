@@ -82,7 +82,9 @@ function realDeps(): Deps {
       const seen = reply?.at ?? blockingMail(r).at(-1)?.at;
       const notice = renderNotice(kind, r, action =>
         `${appBaseUrl()}/pedidos/accion?token=${encodeURIComponent(createLinkToken(ownerLink(r.id, action, seen), secret, LINK_TTL_SEC))}`, reply);
-      return (await mailer.send({ to: email, ...notice })).ok;
+      const result = await mailer.send({ to: email, ...notice });
+      if (!result.ok) log(`aviso ${kind} ${r.id} sin entregar: ${(result.error ?? "correo sin configurar").replaceAll(email, "<dueño>")}`);
+      return result.ok;
     },
     log,
   };

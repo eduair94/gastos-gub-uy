@@ -26,22 +26,28 @@ export interface Mailer {
   send(msg: MailMessage): Promise<MailResult>;
 }
 
-class ResendMailer implements Mailer {
-  private client: Resend;
-  private from: string;
-  private replyTo: string | undefined;
+const RATE_LIMIT_RETRIES = 3;
+const MAX_WAIT_MS = 5_000;
 
-  constructor(apiKey: string, from: string, replyTo?: string) {
-    this.client = new Resend(apiKey);
-    this.from = from;
-    this.replyTo = replyTo;
-  }
+/** `retry-after` viene en segundos. La ventana de Resend dura uno. */
+function rateLimitWait(headers: Record<string, string> | null | undefined): number {
+  const seconds = Number(headers?.["retry-after"]);
+  return Math.min(Math.max(seconds || 0, 1) * 1_000, MAX_WAIT_MS);
+}
+
+export class ResendMailer implements Mailer {
+  constructor(
+    private client: Pick<Resend, "emails">,
+    private from: string,
+    private replyTo?: string | undefined,
+    private sleep: (ms: number) => Promise<void> = ms => new Promise(resolve => setTimeout(resolve, ms)),
+  ) {}
 
   async send(msg: MailMessage): Promise<MailResult> {
     const replyTo = msg.replyTo ?? this.replyTo;
     try {
       // Conditional spreads keep undefined off the payload (exactOptionalPropertyTypes).
-      const { data, error } = await this.client.emails.send({
+      const payload = {
         from: this.from,
         to: msg.to,
         subject: msg.subject,
@@ -49,7 +55,14 @@ class ResendMailer implements Mailer {
         text: msg.text,
         ...(replyTo ? { replyTo } : {}),
         ...(msg.headers ? { headers: msg.headers } : {}),
-      });
+      };
+      let response = await this.client.emails.send(payload);
+      // Resend acepta 10 correos por segundo. Rechaza el que sobra sin enviarlo: reintentar no lo duplica.
+      for (let i = 0; i < RATE_LIMIT_RETRIES && response.error?.name === "rate_limit_exceeded"; i++) {
+        await this.sleep(rateLimitWait(response.headers));
+        response = await this.client.emails.send(payload);
+      }
+      const { data, error } = response;
       if (error) return { ok: false, error: error.message ?? String(error) };
       return { ok: true, id: data?.id };
     } catch (err) {
@@ -75,6 +88,6 @@ export function createMailer(): Mailer {
   // only to the account owner). Set ALERTS_FROM_EMAIL to a verified domain for prod.
   const from = process.env.ALERTS_FROM_EMAIL || "onboarding@resend.dev";
   const replyTo = process.env.ALERTS_REPLY_TO || undefined;
-  cached = apiKey ? new ResendMailer(apiKey, from, replyTo) : new NoopMailer();
+  cached = apiKey ? new ResendMailer(new Resend(apiKey), from, replyTo) : new NoopMailer();
   return cached;
 }
