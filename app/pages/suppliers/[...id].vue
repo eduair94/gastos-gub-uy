@@ -71,6 +71,9 @@ const supplierId = computed(() => {
   return (Array.isArray(raw) ? raw.join('/') : String(raw ?? '')).trim()
 })
 
+/** Un RUT pelado pide los contratos de todas sus grafías. Otro id pide sólo los suyos: 23 ids extranjeros tienen 12 dígitos y no son un RUT. */
+const contractsOf = computed(() => rutFromSupplierId(supplierId.value) ?? supplierId.value)
+
 /** The API takes the id as ONE path segment, so the slash must be escaped. */
 const encodedId = computed(() => encodeURIComponent(supplierId.value))
 
@@ -117,9 +120,9 @@ const notFound = computed(() => detailError.value?.statusCode === 404 || (!suppl
 // Estado, con monto negativo, o su adjudicación no informa monto. El lector llega desde el contrato,
 // así que va a la lista de sus contratos. Si esa consulta falla, queda la página de 404.
 if (notFound.value) {
-  const res = await $fetch<any>('/api/contracts', { query: { supplierIds: supplierId.value, limit: 1 } }).catch(() => null)
+  const res = await $fetch<any>('/api/contracts', { query: { supplierIds: contractsOf.value, limit: 1 } }).catch(() => null)
   const suppliers = (res?.data?.contracts?.[0]?.awards ?? []).flatMap((a: any) => a.suppliers ?? [])
-  const name = suppliers.find((s: any) => s.id === supplierId.value)?.name
+  const name = suppliers.find((s: any) => (rutFromSupplierId(s.id ?? '') ?? s.id) === contractsOf.value)?.name
   if (name) await navigateTo(localePath(`/contracts?suppliers=${toQueryListParam(name)}`), { redirectCode: 302, replace: true })
 }
 
@@ -140,9 +143,6 @@ const supplierRut = computed(() => {
   const digits = supplierId.value.replace(/\D/g, '')
   return digits.length === RUT_DIGITS ? digits : ''
 })
-
-/** Un RUT pelado pide los contratos de todas sus grafías. Otro id pide sólo los suyos: 23 ids extranjeros tienen 12 dígitos y no son un RUT. */
-const contractsOf = computed(() => rutFromSupplierId(supplierId.value) ?? supplierId.value)
 
 // ---- Their contracts ----------------------------------------------
 // Read from /api/contracts rather than the `recentContracts` the supplier
