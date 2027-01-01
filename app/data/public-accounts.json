@@ -1,9 +1,9 @@
 {
   "source": {
     "page": "https://www.gub.uy/ministerio-economia-finanzas/datos-y-estadisticas/estadisticas/informacion-resultados-del-sector-publico",
-    "file": "https://www.gub.uy/ministerio-economia-finanzas/sites/ministerio-economia-finanzas/files/2026-11/Resultados%20Sector%20P%C3%BAblico%20Octubre%202026.xlsx",
-    "lastMonth": "2026-10",
-    "readAt": "2026-12-24"
+    "file": "https://www.gub.uy/ministerio-economia-finanzas/sites/ministerio-economia-finanzas/files/2026-12/Resultados%20Sector%20P%C3%BAblico%20Noviembre%202026.xlsx",
+    "lastMonth": "2026-11",
+    "readAt": "2027-01-01"
   },
   "years": [
     {
@@ -1088,42 +1088,42 @@
     },
     {
       "year": 2026,
-      "months": 10,
+      "months": 11,
       "gc": {
-        "ingresos": 831127,
-        "dgi": 505488,
-        "bps": 229332,
-        "comercioExterior": 33545,
-        "aportesEmpresas": 26885,
-        "libreDisponibilidad": 22117,
-        "otrosIngresos": 13760,
-        "egresos": 939258,
-        "remuneraciones": 148681,
-        "pasividades": 309371,
-        "gastosNoPersonales": 113838,
-        "transferencias": 254450,
-        "inversiones": 42554,
-        "intereses": 70363,
-        "resultado": -108132
+        "ingresos": 917283,
+        "dgi": 559264,
+        "bps": 252164,
+        "comercioExterior": 37609,
+        "aportesEmpresas": 28817,
+        "libreDisponibilidad": 24399,
+        "otrosIngresos": 15030,
+        "egresos": 1036091,
+        "remuneraciones": 163232,
+        "pasividades": 340513,
+        "gastosNoPersonales": 126771,
+        "transferencias": 278337,
+        "inversiones": 47379,
+        "intereses": 79861,
+        "resultado": -118808
       },
       "ep": {
-        "ingresos": 290640,
-        "remuneraciones": 21799,
-        "compras": 140865,
-        "intereses": 2871,
-        "inversiones": 21890
+        "ingresos": 321030,
+        "remuneraciones": 23658,
+        "compras": 155638,
+        "intereses": 2966,
+        "inversiones": 25637
       },
       "dgi": {
-        "iva": 290546,
-        "imesi": 49301,
-        "irpf": 95603,
-        "iass": 13323,
-        "irnr": 12563,
-        "irae": 78618,
-        "patrimonio": 28183,
-        "otros": 22150,
-        "bruto": 590287,
-        "devoluciones": 84904
+        "iva": 323054,
+        "imesi": 54291,
+        "irpf": 104506,
+        "iass": 14903,
+        "irnr": 13645,
+        "irae": 86347,
+        "patrimonio": 30929,
+        "otros": 24244,
+        "bruto": 651919,
+        "devoluciones": 92424
       }
     }
   ]
