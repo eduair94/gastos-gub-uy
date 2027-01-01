@@ -24,7 +24,8 @@ assert.equal(seedableRupeRut("217463520014", awarded), "217463520014");
 assert.throws(() => awardedRutSet([]), /ningún RUT adjudicado/);
 assert.throws(() => awardedRutSet([null, ""]), /ningún RUT adjudicado/);
 const seedJob = readFileSync(join(__dirname, "../../src/jobs/seed-rupe-only-contacts.ts"), "utf8");
-assert.match(seedJob, /awardedRutSet\(await db\.collection\("releases"\)\.distinct\("awards\.suppliers\.id"\)\)/);
+assert.match(seedJob, /const supplierIds = await db\.collection\("releases"\)\.distinct\("awards\.suppliers\.id"\);\s+const awardedRuts = awardedRutSet\(supplierIds\);/);
+assert.match(seedJob, /chunk\(await confirmedWinners\(supplierIds\), 5000\)/);
 assert.ok(
   seedJob.indexOf("buildAwardedReconciliation(batch)") < seedJob.indexOf("await flushPending()"),
   "corrige las marcas falsas antes de sembrar",

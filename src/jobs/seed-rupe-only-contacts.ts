@@ -17,6 +17,7 @@ if (!process.env.MONGO_SOCKET_TIMEOUT_MS) {
 }
 import { connectToDatabase, disconnectFromDatabase, mongoose } from "../../shared/connection/database";
 import { SupplierContactModel } from "../../shared/models/supplier_contacts";
+import { confirmedWinners } from "./seed-rupe-only/confirmed";
 import { accountSuccessfulBulkResult, accountUnorderedBulkError, parseSeedLimit } from "./seed-rupe-only/batch";
 import { buildRegistryRow, type RegistryRowSet, type RupeSeedInput } from "./seed-rupe-only/build-row";
 import {
@@ -55,7 +56,8 @@ async function main() {
     // TRAMPA: `supplier_patterns` no sirve para esto. No tiene a quien ganó sin un monto publicado,
     // y el 31-12-2026 el directorio decía «sin adjudicaciones» de 733 empresas que sí ganaron.
     console.log("📥 loading awarded-supplier RUT set from releases...");
-    const awardedRuts = awardedRutSet(await db.collection("releases").distinct("awards.suppliers.id"));
+    const supplierIds = await db.collection("releases").distinct("awards.suppliers.id");
+    const awardedRuts = awardedRutSet(supplierIds);
     console.log(`   ${awardedRuts.size} awarded RUTs`);
 
     // Va antes de la siembra: una fila mala del RUPE corta el job, y las marcas falsas quedaban un mes más.
@@ -64,7 +66,7 @@ async function main() {
     if (!dryRun) {
       console.log("🔄 reconciling neverAwarded → false for RUTs that now have an award...");
       let flipped = 0;
-      for (const batch of chunk([...awardedRuts], 5000)) {
+      for (const batch of chunk(await confirmedWinners(supplierIds), 5000)) {
         const reconciliation = buildAwardedReconciliation(batch);
         const res = await SupplierContactModel.updateMany(
           reconciliation.filter,
