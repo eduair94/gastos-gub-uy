@@ -33,7 +33,10 @@ jobs:
           cd /root/gastos-gub-uy
           # Un deploy en curso puede estar cambiando node_modules.
           for try in 1 2 3 4 5; do
-            npm run withdraw-tracking -- "$SLUG" "$REASON" && exit 0
+            code=0
+            npm run withdraw-tracking -- "$SLUG" "$REASON" || code=$?
+            # 2 es un slug que no existe: reintentar no lo arregla.
+            if [ "$code" -eq 0 ] || [ "$code" -eq 2 ]; then exit "$code"; fi
             sleep 60
           done
           exit 1

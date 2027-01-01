@@ -57,7 +57,7 @@ Crea `app/server/api/prensa/index.get.ts`, `app/server/api/prensa/medios.get.ts`
 - [x] Test del filtro que arma la consulta, con `q` hostil
 - [x] `openapi-coverage.test.ts` en verde
 - [x] Medir con 100.000 filas y anotar los segundos en el PR
-- [ ] **Sale la etapa 1**
+- [x] **Sale la etapa 1** (01-01-2027)
 
 ### 4. Seguimientos
 
@@ -79,8 +79,8 @@ Crea `app/pages/seguimientos/index.vue`, `app/pages/seguimientos/[slug].vue`, `a
 El MCP suma el tipo `trackings` a `PUBLICATIONS`. Reemplaza a `list_trackings` y `get_tracking`: `list_publications` y `get_publication` ya hacen eso.
 
 - [x] Un fallo de Mongo da 503, y un `slug` que no existe da 404
-- [ ] `check:layout`, 1280 y 360 píxeles
-- [ ] **Sale la etapa 2**
+- [x] `check:layout`, 1280 y 360 píxeles
+- [x] **Sale la etapa 2** (01-01-2027)
 
 ### 6. Apertura automática
 
@@ -92,10 +92,10 @@ Produce: `buildTexts(official, answer): { texts: AutoTexts | null, reasons: stri
 - [x] Test: `modelInput` no contiene ningún titular de tipo `prensa`
 - [x] Test: un tema retirado no se reabre
 - [x] Correo al dueño en cada apertura
-- [ ] **Sale la etapa 3**
+- [x] **Sale la etapa 3**, con los arreglos de «Riesgo aceptado»
 
 ### 7. Cierre
 
 - [x] `context.md` de `src/jobs`, `shared` y `app/server`
-- [ ] Mirar en vivo la API, las dos páginas y la primera corrida
+- [x] Mirar en vivo la API, las dos páginas y la primera corrida
 - [x] Borrador del pedido de acceso al Parlamento, sin enviar

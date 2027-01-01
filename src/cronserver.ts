@@ -1415,8 +1415,20 @@ class CronServer {
     );
     this.logger.info(`Press archive scheduled with expression: ${pressExpression} (Uruguay timezone)`);
 
-    // `jobs/press/open-trackings` NO tiene horario: abre temas sin que nadie los mire, y la revisión del
-    // 31-12-2026 encontró casos sensibles que pasaban. Ver «Apertura apagada» en el diseño de seguimientos.
+    // Los temas nuevos, dos veces por día. A otro minuto que el archivo: los dos escriben `trackings`.
+    const openTrackingsExpression = "22 9,18 * * *";
+    cron.schedule(
+      openTrackingsExpression,
+      async () => {
+        try {
+          await this.runJobProcess("jobs/press/open-trackings");
+        } catch (error) {
+          this.logger.error("Opening trackings failed:", error instanceof Error ? error : String(error));
+        }
+      },
+      { timezone: "America/Montevideo" }
+    );
+    this.logger.info(`Tracking openings scheduled with expression: ${openTrackingsExpression} (Uruguay timezone)`);
 
     // El contacto que es de otra empresa sale de la ficha. Los buscadores de contactos agregan datos
     // todo el día, y cuántas empresas comparten un sitio sólo se sabe mirando la colección entera.

@@ -2,7 +2,7 @@
  * Decide si un hecho oficial abre un seguimiento. Lo decide el código: ningún titular llega a un modelo.
  */
 import type { MatchTerm, Tracking } from '../types/tracking'
-import { distinctiveTerms, hasAll, sharesTopic, voteMatches } from './match'
+import { countShared, distinctiveTerms, hasAll, rareTerms, sharesTopic, voteMatches } from './match'
 import type { OfficialFact } from './official'
 import { outletById } from './outlets'
 import { isElsewhere, isExcluded, isPolitical } from './political'
@@ -34,25 +34,33 @@ export interface Coverage { matchTerms: MatchTerm[], notes: FoundNote[] }
  *
  * Todas tienen que compartir el MISMO par de palabras. Tres notas con tres pares distintos son tres
  * temas que se parecen en algo.
+ *
+ * El nombre y el apellido de una persona no son un tema, ni los de una ciudad: junto a un nombre va una
+ * palabra que no lo sea. Por eso un tema guarda un solo nombre.
  */
-export function coverage(fact: Pick<OfficialFact, 'kind' | 'title' | 'summary'>, notes: FoundNote[], frequency: (term: string) => number): Coverage | null {
+export function coverage(
+  fact: Pick<OfficialFact, 'kind' | 'title' | 'summary'>, notes: FoundNote[], frequency: (term: string) => number, isName: (term: string) => boolean,
+): Coverage | null {
   // Un pedido de informes es lo que sospecha un legislador. Se suma a un tema abierto y no abre uno.
   if (fact.kind === 'pedido-informes' || isExcluded({ title: `${fact.title} ${fact.summary}`, section: null })) return null
   const candidates = distinctiveTerms(topicOf(fact), frequency)
   const press = notes.filter(n => n.sourceType === 'prensa' && !isElsewhere(n))
+  const sensitive = press.filter(isExcluded)
 
   let best: Coverage | null = null
   for (const [i, a] of candidates.entries()) {
     for (const b of candidates.slice(i + 1)) {
-      if (!a.rare && !b.rare) continue
+      if ((!a.rare && !b.rare) || (isName(a.term) && isName(b.term))) continue
+      // Si un medio cuenta algo de esas palabras como una causa penal o una muerte, el tema puede serlo.
+      if (sensitive.some(n => [a, b].some(t => t.rare && hasAll(n.title, [t])) || hasAll(n.title, [a, b]))) continue
       const found = press.filter(n => hasAll(n.title, [a, b]))
-      // Si un solo medio lo cuenta como una causa penal o una muerte, el tema lo es.
-      if (found.some(isExcluded)) continue
       if (countGroups(found) < MIN_GROUPS || countGroups(found.filter(isPolitical)) < MIN_POLITICAL_GROUPS) continue
       if (best && countGroups(found) <= countGroups(best.notes)) continue
       // Una tercera palabra entra sólo si dos dueños la usaron: si no, trae notas de otro tema.
-      const extra = candidates.filter(t => t !== a && t !== b && countGroups(found.filter(n => hasAll(n.title, [t]))) >= 2)
-      best = { matchTerms: [a, b, ...extra], notes: found }
+      const named = isName(a.term) || isName(b.term)
+      const extra = candidates.filter(t => t !== a && t !== b && !(named && isName(t.term)) && countGroups(found.filter(n => hasAll(n.title, [t]))) >= 2)
+      const firstName = extra.find(t => isName(t.term))
+      best = { matchTerms: [a, b, ...extra.filter(t => t === firstName || !isName(t.term))], notes: found }
     }
   }
   return best
@@ -62,16 +70,21 @@ export function coverage(fact: Pick<OfficialFact, 'kind' | 'title' | 'summary'>,
  * El tema de un hecho que ya tiene seguimiento. Uno retirado también cuenta: no se abre otra vez con otro hecho.
  *
  * Reconocer un tema pide MENOS que sumarle un hecho: dos palabras con una rara, o una nota en común.
- * Contra uno retirado alcanza una palabra rara. Equivocarse acá deja un tema sin abrir. Equivocarse al revés publica de nuevo lo que una persona retiró.
+ * Contra uno retirado alcanza una palabra rara de su título, o dos de sus hechos. Equivocarse acá deja un tema sin abrir. Equivocarse al revés publica de nuevo lo que una persona retiró.
  */
-export function trackingFor(fact: OfficialFact, trackings: Tracking[], notes: FoundNote[] = []): Tracking | undefined {
+export function trackingFor(fact: OfficialFact, trackings: Tracking[], notes: FoundNote[], frequency: (term: string) => number): Tracking | undefined {
   const urls = new Set([fact.key, ...notes.map(n => n.url)])
   const words = topicOf(fact)
+  const rare = rareTerms(words, frequency)
   return trackings.find(t => t.officialKey === fact.key)
     ?? trackings.find(t => t.status !== 'propuesto' && (
       t.events.some(e => urls.has(e.key) || e.sources.some(s => urls.has(s.url)))
       || voteMatches(words, t) || sharesTopic(words, t.matchTerms)
-      || (t.status === 'retirado' && t.matchTerms.some(m => m.rare && hasAll(words, [m])))
+      || (t.status === 'retirado' && (
+        t.matchTerms.some(m => m.rare && hasAll(words, [m]))
+        || countShared(`${t.title.es} ${t.question.es}`, rare) >= 1
+        || countShared(t.events.map(e => e.text).join(' '), rare) >= 2
+      ))
     ))
 }
 

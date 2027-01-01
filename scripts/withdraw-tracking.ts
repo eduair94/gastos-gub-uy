@@ -12,7 +12,12 @@ async function main(): Promise<void> {
   if (!slug || !reason) throw new Error('Uso: npm run withdraw-tracking -- <slug> "<motivo>"')
   await connectToDatabase()
   const done = await TrackingModel.updateOne({ slug }, { $set: { status: 'retirado' }, $push: { rejectedReasons: `Retirado: ${reason}` } })
-  if (!done.matchedCount) throw new Error(`No hay un seguimiento «${slug}»`)
+  if (!done.matchedCount) {
+    console.error(`❌ No hay un seguimiento «${slug}»`)
+    // El flujo de Actions no reintenta con este código: la dirección está mal escrita.
+    process.exitCode = 2
+    return
+  }
   console.log(`Retirado: ${slug}`)
 }
 

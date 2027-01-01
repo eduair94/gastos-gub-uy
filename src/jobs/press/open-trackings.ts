@@ -6,8 +6,8 @@
  * oraciones copia el sitio entre comillas y qué preguntas quedan abiertas. shared/press/verify-tracking.ts arma los
  * textos y decide si se publican. Lo rechazado queda guardado con sus motivos y no se ve.
  *
- * APAGADO: no tiene horario en cronserver.ts. NO lo corras en producción sin `--dry-run`: publica sin que
- * nadie mire. Lo que falta está en «Apertura apagada», docs/superpowers/specs/2026-12-31-seguimientos-prensa-design.md.
+ * ATENCIÓN: publica sin que nadie mire. El dueño lo decidió el 01-01-2027 y conoce el riesgo que queda: ver
+ * «Riesgo aceptado», docs/superpowers/specs/2026-12-31-seguimientos-prensa-design.md.
  *
  *   npm run open-trackings
  *   npm run open-trackings -- --dry-run   # no llama al modelo ni escribe
@@ -16,12 +16,12 @@ import type { GeminiSchema } from "../../../shared/ai/gemini-client";
 import { callStructured } from "../../../shared/ai/structured";
 import { connectToDatabase, disconnectFromDatabase } from "../../../shared/connection/database";
 import { PressItemModel, TrackingModel } from "../../../shared/models";
-import { noteEvent, mergeEvents } from "../../../shared/press/match";
+import { mergeEvents, noteEvent, properNames } from "../../../shared/press/match";
 import { officialEvent, parseInfoRequests, parseNorms, presidenciaArticleText, type OfficialFact } from "../../../shared/press/official";
 import { aboutTopic, coverage, MAX_CALLS_PER_DAY, MAX_OPENINGS_PER_DAY, MIN_GROUPS, slugOf, termFrequency, trackingFor, type Coverage } from "../../../shared/press/open";
 import { outletById } from "../../../shared/press/outlets";
 import type { FoundNote } from "../../../shared/press/update";
-import { buildTexts, modelInput, needsModel, type ModelAnswer, type OfficialText } from "../../../shared/press/verify-tracking";
+import { buildTexts, isExcludedDocument, modelInput, needsModel, type ModelAnswer, type OfficialText } from "../../../shared/press/verify-tracking";
 import type { Tracking } from "../../../shared/types/tracking";
 import { createMailer } from "../../services/mailer";
 import { SITE_USER_AGENT } from "../lib/comprasestatales-reader";
@@ -214,10 +214,11 @@ async function main(): Promise<void> {
 
   const recent = archive.filter(n => n.publishedAt >= since);
   const frequency = termFrequency(archive);
+  const isName = properNames(archive.map(n => n.title));
   const groups = (c: Coverage) => new Set(c.notes.map(n => outletById(n.outletId)?.group)).size;
   const candidates = facts
-    .flatMap((fact) => { const found = coverage(fact, recent, frequency); return found ? [{ fact, found }] : []; })
-    .filter(({ fact, found }) => !trackingFor(fact, trackings, found.notes))
+    .flatMap((fact) => { const found = coverage(fact, recent, frequency, isName); return found ? [{ fact, found }] : []; })
+    .filter(({ fact, found }) => !trackingFor(fact, trackings, found.notes, frequency))
     // Una noticia de Presidencia explica el hecho. Una norma del mismo tema trae sólo su título.
     .sort((a, b) => Number(needsModel(b.fact)) - Number(needsModel(a.fact)) || groups(b.found) - groups(a.found) || b.fact.date.getTime() - a.fact.date.getTime());
   console.log(`${facts.length} hechos oficiales, ${recent.length} notas de la semana, ${candidates.length} con ${MIN_GROUPS} dueños o más`);
@@ -234,14 +235,16 @@ async function main(): Promise<void> {
     if (openings <= 0) break;
     if (calls <= 0 && needsModel(fact)) continue;
     // Dos hechos oficiales del mismo tema en la misma corrida abren uno solo.
-    if (trackingFor(fact, trackings, found.notes) || found.notes.some(n => waiting.has(n.url))) continue;
+    if (trackingFor(fact, trackings, found.notes, frequency) || found.notes.some(n => waiting.has(n.url))) continue;
     try {
       const alive = await Promise.all(found.notes.map(stillPublished));
       const kept = { ...found, notes: found.notes.filter((_, i) => alive[i]) };
       if (groups(kept) < MIN_GROUPS) continue;
       const official = await officialText(fact);
-      if (needsModel(fact)) calls--;
-      const { data, modelUsed } = !needsModel(fact) ? { data: {}, modelUsed: null } : await callStructured<unknown>({
+      // Un documento excluido no se paga. Queda guardado como rechazado, y no se vuelve a leer.
+      const asks = needsModel(fact) && !isExcludedDocument(official);
+      if (asks) calls--;
+      const { data, modelUsed } = !asks ? { data: {}, modelUsed: null } : await callStructured<unknown>({
         apiKey: process.env.GEMINI_API_KEY || process.env.FREE_GEMINI_API_KEY || "",
         model: MODEL, systemInstruction: INSTRUCTION, prompt: modelInput(official), schema: SCHEMA, temperature: 0.2,
       });

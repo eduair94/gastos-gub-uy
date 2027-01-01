@@ -32,12 +32,15 @@ const MAX_SUMMARY = 480
 /** Un punto que no termina la oración: «Dr.», «n.°», «S.A.», «EE.UU.», «J. Pérez». */
 const ABBREVIATION = /(?:^|[\s(«“"])(?:(?:\p{L}{1,3}\.)*\p{L}{1,2}|arts?|inc|núm|nro|dra|sra|ing|lic|prof|gral|cnel|etc|aprox|dto|depto|tel|pág|vol|mill|máx|mín|prom|incl|excl|pdte|gob|min|adm|cía|ltda)\.$/iu
 
+/** «Arq.», «Sres.», «Tte.»: una palabra corta con mayúscula puede ser un título. Si era el final, dos oraciones quedan pegadas. */
+const SHORT_TITLE = /(?:^|[\s(«“"])\p{Lu}\p{L}{1,4}\.$/u
+
 /** Las oraciones enteras del documento que entran en un resumen. Ante la duda, dos quedan pegadas: media oración puede decir lo contrario. */
 export function sentencesOf(body: string): string[] {
   const whole: string[] = []
   for (const piece of body.replace(/\s+/g, ' ').trim().split(/(?<=[.?!][»”")]?) (?=\S)/u)) {
     const last = whole.at(-1)
-    if (last !== undefined && (ABBREVIATION.test(last) || !/^[\p{Lu}¿¡«“"]/u.test(piece))) whole[whole.length - 1] = `${last} ${piece}`
+    if (last !== undefined && (ABBREVIATION.test(last) || SHORT_TITLE.test(last) || !/^[\p{Lu}¿¡«“"]/u.test(piece))) whole[whole.length - 1] = `${last} ${piece}`
     else whole.push(piece)
   }
   let size = 0
@@ -121,14 +124,16 @@ function openQuestions({ fact, body }: OfficialText, picks: unknown): Bilingual[
   return (chosen.length ? chosen : open).slice(0, 3).map(({ es, en }) => ({ es, en }))
 }
 
+/** El documento entero toca un tema excluido: una causa penal puede estar en un párrafo que nadie eligió. */
+export const isExcludedDocument = ({ fact, body }: OfficialText): boolean =>
+  isExcluded({ title: `${fact.title}. ${fact.summary}. ${needsModel(fact) ? body : ''}`, section: null })
+
 /** Los textos del tema, o los motivos para no publicarlo. */
 export function buildTexts(official: OfficialText, answer: ModelAnswer): { texts: AutoTexts | null, reasons: string[] } {
   const quote = quoted(official, answer.picks)
   const unknowns = openQuestions(official, answer.unknowns)
   const reasons: string[] = []
-  // Mira el documento entero: una causa penal puede estar en un párrafo que nadie eligió.
-  const text = `${official.fact.title}. ${official.fact.summary}. ${needsModel(official.fact) ? official.body : ''}`
-  if (!quote) reasons.push('no eligió ninguna oración del documento')
-  else if (isExcluded({ title: text, section: null })) reasons.push('toca un tema excluido')
+  if (isExcludedDocument(official)) reasons.push('toca un tema excluido')
+  else if (!quote) reasons.push('no eligió ninguna oración del documento')
   return { texts: quote && !reasons.length ? { ...quote, question: quote.title, unknowns } : null, reasons }
 }

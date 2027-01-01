@@ -3311,7 +3311,7 @@
     "closed": "sin novedades",
     "closedLong": "sin novedades desde hace más de 60 días",
     "howTitle": "Cómo se arma",
-    "howOpen": "El tema entra a pedido. Un asistente de IA escribe el resumen con las fuentes a la vista, y cada hecho lleva su enlace. Un programa suma cada media hora las notas y las votaciones nuevas.",
+    "howOpen": "Un tema entra de dos formas. A pedido: un asistente de IA escribe el resumen y cada hecho lleva su enlace. Por programa: hay un hecho oficial y notas de tres medios de dueños distintos. Nadie lee ese tema antes de publicarlo, y la página lo avisa. Cada media hora entran las notas y las votaciones nuevas.",
     "howPress": "De cada nota nueva se toma el titular, el medio, la fecha y el enlace. El sitio no verifica lo que dice. Un hecho marcado «Resumen del sitio» se redactó a partir de las notas que enlaza.",
     "see": "Ver las decisiones que seguimos",
     "toParliament": "Qué se dijo en el Parlamento",

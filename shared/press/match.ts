@@ -4,7 +4,7 @@ import type { IPressItem } from '../models/press_item'
 import type { MatchTerm, Tracking, TrackingEvent } from '../types/tracking'
 import { outletById } from './outlets'
 import { isElsewhere, isExcluded } from './political'
-import { terms } from './text'
+import { foldText, terms } from './text'
 
 /** Una palabra es rara cuando aparece en menos de una de cada cien notas. */
 const RARE_SHARE = 0.01
@@ -12,8 +12,34 @@ const RARE_SHARE = 0.01
 /** «Combustibles» y «combustible» son la misma palabra. «Importadores» e «importador» también. */
 const stem = (word: string) => (word.length < 5 ? word : word.replace(/s$/, '').replace(/e$/, ''))
 
-/** Una palabra larga vale por su comienzo, en singular o en plural. */
-const sameWord = (word: string, term: string) => (term.length >= 5 ? stem(word).startsWith(stem(term)) : word === term)
+/** Una raíz larga vale por su comienzo. Una corta tiene que ser igual: «redes» no es «reducción», ni «buses» es «busca». */
+function sameWord(word: string, term: string): boolean {
+  const [a, b] = [stem(word), stem(term)]
+  return word === term || a === b || (b.length >= 5 && a.startsWith(b))
+}
+
+/**
+ * Dice si una palabra es el nombre de alguien o de algo, según cómo la escriben los titulares.
+ *
+ * Los medios escriben en minúscula lo que no es un nombre. La primera palabra no dice nada: siempre va en
+ * mayúscula. Ante la duda es un nombre, y un tema no se arma sólo con nombres.
+ */
+export function properNames(titles: string[]): (term: string) => boolean {
+  const seen = new Map<string, { lower: number, upper: number }>()
+  for (const title of titles) {
+    for (const [, start, word] of title.matchAll(/(^|[.:;?!«“"‘'|]\s*)?([\p{L}\p{N}]+)/gu)) {
+      if (start !== undefined) continue
+      const key = stem(foldText(word!))
+      const count = seen.get(key) ?? { lower: 0, upper: 0 }
+      count[word === word!.toLowerCase() ? 'lower' : 'upper']++
+      seen.set(key, count)
+    }
+  }
+  return (term) => {
+    const { lower, upper } = seen.get(stem(term)) ?? { lower: 0, upper: 0 }
+    return lower <= upper
+  }
+}
 
 /**
  * No distinguen un tema. Un trámite, un lugar, un mes o quien gobierna juntan notas que no tienen nada que
@@ -27,6 +53,12 @@ const GENERIC = new RegExp(`^(?:${[
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'se[pt]+iembre', 'octubre', 'noviembre', 'diciembre', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo', 'semanas?', 'meses',
 ].join('|')})$`)
 
+const distinguishes = (term: string) => term.length >= 4 && !/^\d+$/.test(term) && !GENERIC.test(term)
+
+/** Las palabras de un texto que distinguen un tema y que el archivo casi no usa. También las que no usó nunca. */
+export const rareTerms = (text: string, frequency: (term: string) => number): MatchTerm[] =>
+  terms(text).filter(t => distinguishes(t) && frequency(t) < RARE_SHARE).map(term => ({ term, rare: true }))
+
 /**
  * Las palabras que distinguen un texto oficial, de la menos frecuente a la más frecuente.
  * `frequency` dice en qué parte de las notas aparece cada una, de 0 a 1.
@@ -35,7 +67,7 @@ export function distinctiveTerms(text: string, frequency: (term: string) => numb
   return terms(text)
     .map(term => ({ term, share: frequency(term) }))
     // Un número suelto une temas que no tienen nada que ver. Una palabra que ningún titular usa no junta notas.
-    .filter(({ term, share }) => term.length >= 4 && !/^\d+$/.test(term) && !GENERIC.test(term) && share > 0)
+    .filter(({ term, share }) => distinguishes(term) && share > 0)
     .sort((a, b) => a.share - b.share || b.term.length - a.term.length)
     .slice(0, max)
     .map(({ term, share }) => ({ term, rare: share < RARE_SHARE }))
@@ -43,8 +75,11 @@ export function distinctiveTerms(text: string, frequency: (term: string) => numb
 
 const shared = (words: string[], matchTerms: MatchTerm[]) => matchTerms.filter(({ term }) => words.some(w => sameWord(w, term)))
 
+/** Cuántas de esas palabras tiene el texto. */
+export const countShared = (text: string, matchTerms: MatchTerm[]): number => shared(terms(text), matchTerms).length
+
 /** El titular tiene todas esas palabras. */
-export const hasAll = (title: string, matchTerms: MatchTerm[]): boolean => shared(terms(title), matchTerms).length === matchTerms.length
+export const hasAll = (title: string, matchTerms: MatchTerm[]): boolean => countShared(title, matchTerms) === matchTerms.length
 
 /** Dos palabras del tema, una de ellas rara. */
 export function sharesTopic(text: string, matchTerms: MatchTerm[]): boolean {

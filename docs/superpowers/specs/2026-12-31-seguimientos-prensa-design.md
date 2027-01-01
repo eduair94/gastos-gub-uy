@@ -169,18 +169,18 @@ Una controversia sin ningún hecho oficial no abre un tema sola. Es el costo de 
 
 Topes: 2 aperturas y 6 llamadas al modelo por día. El orden es el que fija [rotator.ts](../../../shared/ai/rotator.ts): Claude, Gemini y Groq. Cada respuesta del modelo se guarda antes de usarla.
 
-#### Apertura apagada (31-12-2026)
+#### Riesgo aceptado (01-01-2027)
 
-El código está en el repo y **no tiene horario**. Tres rondas de revisión independiente encontraron casos que no debían publicarse. Antes de encenderla hay que cerrar estos cuatro:
+Tres rondas de revisión independiente encontraron temas sensibles que pasaban. La apertura quedó apagada un día. El dueño pidió los arreglos y eligió encenderla sin aprobar cada tema. Lo que cambió:
 
-1. La lista de temas excluidos no tiene «muere», «mueren», «funeral de Estado», «exequias», «sentencia contra» ni «problemas de salud».
-2. El nombre y el apellido de una persona cuentan como dos palabras del tema. También los de una ciudad: «Fray Bentos».
-3. La raíz de una palabra corta es muy corta: «redes» pasa a «red» y coincide con «reducción».
-4. Un tema retirado se reabre con palabras de su título que no están en `matchTerms`.
+1. La lista de temas excluidos suma las palabras que faltaban: «muere», «funeral», «exequias», «ante la Justicia», «sentencia», «violencia», «problemas de salud».
+2. Un tema no se arma sólo con nombres. Los titulares dicen cuál palabra es un nombre: los medios escriben el resto en minúscula. Un tema guarda un solo nombre.
+3. Una raíz de menos de cinco letras tiene que ser igual. «Redes» ya no coincide con «reducción».
+4. Un tema retirado frena otro que comparte una palabra rara de su título, o dos de sus hechos.
+5. Una sola nota excluida que comparte una palabra rara del tema alcanza para frenarlo.
+6. El documento entero se revisa antes de pagar la llamada.
 
-Además: el freno de la causa penal mira sólo las notas con las dos palabras, «Arq.» y «Sres.» cortan una cita, y la exclusión del documento entero va antes de pagar la llamada.
-
-Ninguna lista de palabras ve un eufemismo. La alternativa es que el dueño apruebe cada tema antes de publicarlo.
+**Lo que queda.** Ninguna lista de palabras ve un eufemismo. Una noticia sobre una muerte que no usa ninguna palabra de la lista puede abrir un tema. El dueño recibe un correo en cada apertura, con la forma de retirarlo.
 
 ### 5. Los textos de un tema automático
 
@@ -245,7 +245,7 @@ Cada etapa sale en su propio cambio y sirve sola.
 
 1. Archivo, API y MCP.
 2. Seguimientos y la ley de competitividad.
-3. Apertura automática. Está apagada: ver «Apertura apagada».
+3. Apertura automática. Encendida el 01-01-2027: ver «Riesgo aceptado».
 
 Al abrir un seguimiento automático, el dueño recibe un correo con el enlace. El flujo «Retirar un seguimiento» de Actions lo saca de línea y deja escrito el motivo. No depende del deploy.
 
