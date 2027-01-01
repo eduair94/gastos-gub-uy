@@ -21,7 +21,12 @@ export default defineEventHandler(async (event) => {
     if (!payment || !isDonationId(payment.donationId)) return { ok: true }
     await connectToDatabase()
     const donation = await DonationModel.findById(payment.donationId).lean()
-    if (donation) await applyPayments(donation, [payment], settleDeps())
+    if (donation) {
+      // El aviso habla de un intento. Un rechazo no puede tapar el cupón pendiente ni el otro pago acreditado.
+      // El buscador se atrasa: por eso se suma el pago del aviso.
+      const all = await client.payments(donation)
+      await applyPayments(donation, all.some(p => p.id === payment.id) ? all : [payment, ...all], settleDeps())
+    }
     return { ok: true }
   }
   catch (error) {

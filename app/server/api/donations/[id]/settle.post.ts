@@ -1,5 +1,5 @@
 import { createError, defineEventHandler, getRouterParam, setResponseHeader } from 'h3'
-import { isDonationId } from '../../../../../shared/donations/donation'
+import { isDonationClosed, isDonationId } from '../../../../../shared/donations/donation'
 import { settleDonation } from '../../../../../shared/donations/settle'
 import { DonationModel } from '../../../../../shared/models/donation'
 import { assertSameOrigin } from '../../../utils/auth'
@@ -22,9 +22,8 @@ export default defineEventHandler(async (event) => {
   if (!donation) throw createError({ statusCode: 404, statusMessage: 'Donation not found' })
 
   let status = donation.status
-  const settled = status === 'paid' || status === 'refunded'
   const justAsked = donation.checkedAt && Date.now() - donation.checkedAt.getTime() < ASK_AGAIN_MS
-  if (!settled && !justAsked) {
+  if (!isDonationClosed(donation) && !justAsked) {
     try {
       status = await settleDonation(donation, settleDeps())
     }

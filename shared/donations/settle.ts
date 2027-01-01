@@ -46,7 +46,13 @@ export async function applyPayments(
     console.error(`[donations] ${payment.id} no coincide con el aporte ${donation._id}: no lo asiento`)
     return false
   })
-  const payment = BEST.map(status => own.find(p => p.status === status)).find(Boolean)
+  const paid = own.filter(p => p.status === 'paid')
+  if (paid.length > 1) {
+    console.error(`[donations] el aporte ${donation._id} se cobró más de una vez: ${paid.map(p => p.id).join(', ')}`)
+  }
+  // Un cupón sin pagar no puede tapar la devolución de un aporte acreditado.
+  const counted = donation.status === 'paid' ? own.filter(p => p.status !== 'pending') : own
+  const payment = BEST.map(status => counted.find(p => p.status === status)).find(Boolean)
   if (!payment || payment.status === donation.status) return donation.status
 
   const moved = await deps.store.move(donation._id, DONATION_FROM[payment.status], payment.status, payment.id)

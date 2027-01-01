@@ -45,6 +45,7 @@ const CONTACT = 'shellixs750@gmail.com'
 //   gg:pendingVote        components/AnomalyFeedback.vue
 //   monitor:magicEmail    composables/useAuth.ts
 //   cltc-consent          composables/useConsent.ts
+//   donation:tracked      components/DonationForm.vue (sessionStorage)
 //   conlatuya:assistant:* composables/useAssistant.ts, utils/assistant/engine.ts
 //   conlatuya-assistant   IndexedDB, utils/assistant/chat-db.ts
 //   puter.*               written by js.puter.com, only after the visitor connects Puter
@@ -62,6 +63,7 @@ const COOKIE_ROWS: Record<Locale, CookieRow[]> = {
     { name: 'gg.audience', purpose: 'Recuerda si te interesa la mirada de ciudadano o de empresa.', duration: 'Permanente', kind: 'necessary' },
     { name: 'gg:pendingVote', purpose: 'Guarda un voto sobre una anomalía mientras iniciás sesión, para no perderlo.', duration: 'Temporal', kind: 'necessary' },
     { name: 'monitor:magicEmail', purpose: 'Guarda tu correo mientras completás el ingreso por enlace mágico.', duration: 'Temporal', kind: 'necessary' },
+    { name: 'donation:tracked', purpose: 'Recuerda el número de tu último aporte para no contarlo dos veces al recargar.', duration: 'Hasta que cierres la pestaña', kind: 'necessary' },
     { name: 'conlatuya-assistant, conlatuya:assistant:*', purpose: 'Asistente con IA: tus conversaciones, el modelo elegido y, si pediste recordarla, tu clave del proveedor. Sólo si lo usás.', duration: 'Conversaciones 180 días sin uso; el resto, hasta que lo borres', kind: 'necessary' },
     { name: 'puter.*', purpose: 'Las escribe Puter si lo conectás al asistente: mantienen tu sesión con ese servicio. Se borran al desconectarlo.', duration: 'Hasta que lo desconectes', kind: 'necessary' },
     { name: '_ga, _ga_*', purpose: 'Google Analytics: distingue visitantes para medir el uso del sitio. Solo se escriben si aceptás.', duration: 'Hasta 2 años', kind: 'measure' },
@@ -76,6 +78,7 @@ const COOKIE_ROWS: Record<Locale, CookieRow[]> = {
     { name: 'gg.audience', purpose: 'Remembers whether you prefer the citizen or the supplier view.', duration: 'Persistent', kind: 'necessary' },
     { name: 'gg:pendingVote', purpose: 'Holds a vote on an anomaly while you sign in, so it is not lost.', duration: 'Temporary', kind: 'necessary' },
     { name: 'monitor:magicEmail', purpose: 'Holds your email while you complete a magic-link sign-in.', duration: 'Temporary', kind: 'necessary' },
+    { name: 'donation:tracked', purpose: 'Remembers the number of your last contribution so a reload does not count it twice.', duration: 'Until you close the tab', kind: 'necessary' },
     { name: 'conlatuya-assistant, conlatuya:assistant:*', purpose: 'AI assistant: your conversations, the chosen model and, if you asked to remember it, your provider key. Only if you use it.', duration: 'Conversations 180 days without use; the rest, until you clear it', kind: 'necessary' },
     { name: 'puter.*', purpose: 'Written by Puter if you connect it to the assistant: they keep your session with that service. Removed when you disconnect it.', duration: 'Until you disconnect it', kind: 'necessary' },
     { name: '_ga, _ga_*', purpose: 'Google Analytics: distinguishes visitors to measure site usage. Written only if you accept.', duration: 'Up to 2 years', kind: 'measure' },

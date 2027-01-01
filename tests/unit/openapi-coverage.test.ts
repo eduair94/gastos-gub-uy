@@ -18,6 +18,7 @@ const INTERNAL: Record<string, string> = {
   '/api/account/chats/images/{id}': 'una imagen de una conversación, sólo con la sesión de la web',
   '/api/auth/me': 'la sesión de la web',
   '/api/campaign/unsubscribe': 'enlace firmado de un correo',
+  '/api/donations/options': 'los medios de pago que ofrece /apoyar: no son datos del sitio',
   '/api/info-requests/action': 'enlace firmado de un aviso al dueño',
   '/api/newsletter/frequency': 'enlace firmado de un correo',
   '/api/newsletter/unsubscribe': 'enlace firmado de un correo',

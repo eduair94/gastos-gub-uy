@@ -52,6 +52,14 @@ export const DONATION_FROM: Readonly<Record<Exclude<DonationStatus, 'open'>, rea
   refunded: ['open', 'pending', 'rejected', 'paid'],
 }
 
+/**
+ * ¿Ya no puede cambiar por un pago? Una página de Mercado Pago acepta otro intento después de un rechazo.
+ * Una orden de PayPal rechazada no se cobra otra vez: quien quiere seguir abre un aporte nuevo.
+ */
+export function isDonationClosed({ provider, status }: { provider: DonationProvider, status: DonationStatus }): boolean {
+  return status === 'paid' || status === 'refunded' || (status === 'rejected' && provider === 'paypal')
+}
+
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 /** Un cupón de Abitab o RedPagos se paga días después. */
@@ -68,7 +76,7 @@ export interface DueDonation {
 
 /** ¿El job le pregunta ahora al proveedor? Cuanto más viejo el aporte, menos seguido. */
 export function isSettleDue(donation: DueDonation, now: Date): boolean {
-  if (donation.status !== 'open' && donation.status !== 'pending') return false
+  if (isDonationClosed(donation)) return false
   const age = now.getTime() - donation.createdAt.getTime()
   if (age > SETTLE_WINDOW_MS) return false
   if (donation.provider === 'paypal' && donation.status === 'open' && age > PAYPAL_OPEN_MS) return false

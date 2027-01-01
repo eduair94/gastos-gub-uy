@@ -33,6 +33,9 @@ Fecha: 2027-01-01. Pedido del dueño: «Implementar sistema de donaciones en Con
 - El monto sale de la base, nunca del navegador ni del aviso.
 - Un pago cuenta si coinciden la referencia, la moneda y el monto.
 - El aviso es una pista: el servidor relee el pago con su propia clave.
+- Un aviso habla de un intento. El servidor lee todos los pagos del aporte y cuenta el mejor.
+- Un rechazo de Mercado Pago no cierra el aporte: la misma página acepta otra tarjeta. Uno de PayPal sí lo cierra.
+- El proveedor agrega sus datos a la dirección de vuelta. Un 302 los saca antes de que cargue la página.
 - No se guarda ningún dato personal: ni nombre, ni correo, ni IP.
 - Sin credenciales de un proveedor, `/apoyar` muestra su enlace de siempre.
 

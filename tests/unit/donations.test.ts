@@ -76,6 +76,8 @@ function due(): void {
   assert.ok(!isSettleDue({ ...pp, createdAt: ago(300) }, now), "PayPal ya anuló la orden sin aprobar");
   assert.ok(isSettleDue({ ...pp, status: "pending", createdAt: ago(300) }, now));
   assert.ok(!isSettleDue({ ...mp, status: "paid", createdAt: ago(1) }, now));
+  assert.ok(isSettleDue({ ...mp, status: "rejected", createdAt: ago(1) }, now), "la misma página acepta otra tarjeta");
+  assert.ok(!isSettleDue({ ...pp, status: "rejected", createdAt: ago(1) }, now), "una orden rechazada no se cobra otra vez");
 }
 
 async function settling(): Promise<void> {
@@ -96,6 +98,28 @@ async function settling(): Promise<void> {
   assert.equal(await applyPayments({ ...donation }, [pay({ status: "pending" })], db), "paid", "una lectura atrasada no deshace el pago");
   assert.equal(await applyPayments({ ...donation }, [pay({ status: "refunded" })], db), "refunded");
   assert.equal(donation.status as DonationStatus, "refunded");
+
+  const cash: StoredDonation = { ...MP_ORDER, status: "pending" };
+  assert.equal(
+    await applyPayments(cash, [pay({ id: "mp:2", status: "rejected" }), pay({ status: "pending" })], memory(cash)), "pending",
+    "un intento rechazado no tapa el cupón pendiente",
+  );
+
+  const twice: StoredDonation = { ...MP_ORDER, status: "open" };
+  const both = memory(twice);
+  const logged: string[] = [];
+  console.error = (line: string) => { logged.push(line); };
+  await applyPayments(twice, [pay(), pay({ id: "mp:2" })], both);
+  console.error = quiet;
+  assert.match(logged.join(), /más de una vez: mp:1, mp:2/, "un cobro doble queda en el log");
+  assert.deepEqual(both.notices, ["mp:1"]);
+  assert.equal(await applyPayments({ ...twice }, [pay({ id: "mp:2", status: "refunded" }), pay()], both), "paid", "devolver el repetido no deshace el aporte");
+
+  const refunded: StoredDonation = { ...MP_ORDER, status: "paid" };
+  assert.equal(
+    await applyPayments(refunded, [pay({ id: "mp:2", status: "pending" }), pay({ status: "refunded" })], memory(refunded)), "refunded",
+    "un cupón sin pagar no tapa la devolución",
+  );
 
   const other: StoredDonation = { ...MP_ORDER, status: "open" };
   const failing = memory(other);

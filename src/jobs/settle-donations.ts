@@ -27,7 +27,7 @@ async function main(): Promise<void> {
   await connectToDatabase();
   const now = new Date();
   const candidates = await DonationModel.find({
-    status: { $in: ["open", "pending"] },
+    status: { $in: ["open", "pending", "rejected"] },
     createdAt: { $gte: new Date(now.getTime() - SETTLE_WINDOW_MS) },
   }).sort({ createdAt: -1 }).limit(5000).lean();
   const due = candidates.filter(d => clients[d.provider] && isSettleDue(d, now)).slice(0, MAX_PER_RUN);

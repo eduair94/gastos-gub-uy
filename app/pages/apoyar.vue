@@ -5,6 +5,17 @@
  * El pago lo maneja DonationForm. Cada aporte que sale hacia el proveedor manda
  * `donate_click` con `location: 'page'`, que es evento clave en GA4.
  */
+definePageMeta({
+  // El proveedor agrega sus datos a la dirección de vuelta (`PayerID`, `payment_id`). Salen antes de que
+  // cargue la página, así ninguna medición los ve.
+  middleware: (to) => {
+    const { aporte, cancelado } = to.query
+    const extra = Object.keys(to.query).some(key => key !== 'aporte' && key !== 'cancelado')
+    if (!aporte || !extra) return
+    return navigateTo({ path: to.path, query: { aporte, ...(cancelado ? { cancelado } : {}) } }, { redirectCode: 302, replace: true })
+  },
+})
+
 const { t } = useI18n()
 const localePath = useLocalePath()
 const { track } = useAnalytics()
@@ -158,6 +169,10 @@ useSeo(() => ({
   border: 1px solid var(--rule);
   border-radius: var(--r-lg);
   background: var(--surface);
+}
+
+@media (max-width: 599px) {
+  .sec { padding: var(--s-4); }
 }
 
 .sec .sec__lead { margin-bottom: var(--s-4); }
