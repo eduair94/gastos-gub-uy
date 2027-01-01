@@ -216,9 +216,12 @@ const broadStats = createSharedCache<ContractStats>({
   ...cacheOptions, prefix: 'contract-stats-broad:v4', freshMs: 60 * 60 * 1000, keepMs: 7 * 24 * 60 * 60 * 1000,
 })
 
-/** Un filtro que siempre tarda de más se vuelve a intentar cada 2 minutos: cada intento cuesta hasta 10 s de Mongo. */
+/**
+ * En Redis, 44.305 resúmenes ocupaban 85 MB. Los de la última hora ocupaban 12 MB.
+ * Si Redis se llena, las investigaciones pueden perder su respaldo. Un filtro lento se reintenta cada 2 minutos.
+ */
 const filteredStats = createSharedCache<ContractStats>({
-  ...cacheOptions, prefix: 'contract-stats:v4', freshMs: 5 * 60 * 1000, keepMs: 24 * 60 * 60 * 1000, retryMs: 2 * 60 * 1000,
+  ...cacheOptions, prefix: 'contract-stats:v4', freshMs: 5 * 60 * 1000, keepMs: 60 * 60 * 1000, retryMs: 2 * 60 * 1000,
 })
 
 /**
