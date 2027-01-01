@@ -130,13 +130,18 @@ useSeo(() => ({
 
 <style scoped>
 .phero { background: var(--ink); color: var(--ink-fg); border-bottom: 1px solid var(--ink-rule); }
-.phero__in { padding-block: var(--s-7); }
+.phero__in { padding-block: var(--s-5); }
 .phero__eyebrow { color: var(--ink-fg-faint); }
 .phero__title { margin: var(--s-3) 0 0; font-family: var(--font-display); font-size: clamp(28px, 5vw, var(--t-3xl)); line-height: 1.08; color: var(--ink-fg-strong); text-wrap: balance; }
 .phero__lead { margin: var(--s-3) 0 0; max-width: 68ch; line-height: 1.55; color: var(--ink-fg-dim); }
 
-.trs__body { padding-block: var(--s-6) var(--s-8); }
-.trs__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: var(--s-4); }
+/* El hueco debajo de la banda es igual al que separa los cuadros y, en un celular, al margen lateral. */
+.trs__body { --gap: var(--s-4); padding-block: var(--gap) var(--s-8); }
+@media (min-width: 960px) {
+  .phero__in { padding-block: var(--s-6); }
+  .trs__body { --gap: var(--s-5); }
+}
+.trs__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: var(--gap); }
 
 .trow { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-5); }
 .trow--how { background: var(--surface-sunken); }
