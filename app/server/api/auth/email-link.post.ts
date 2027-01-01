@@ -5,7 +5,6 @@ import { assertSameOrigin } from '../../utils/auth'
 import { bodyText } from '../../utils/body-text'
 import { adminAuth, isFirebaseAdminConfigured } from '../../utils/firebase-admin'
 import { createSiteMailer } from '../../utils/site-feedback'
-import { tooManyRequests } from '../../utils/too-many-requests'
 
 const mailer = createSiteMailer()
 const limits = accountLinkLimits()
@@ -34,8 +33,7 @@ export default defineEventHandler(async (event) => {
   switch (outcome.status) {
     case 'sent': return { success: true }
     case 'invalid-email': throw createError({ statusCode: 400, statusMessage: 'El correo no es válido.' })
-    case 'too-many': throw tooManyRequests(event, 600, 'Ya enviamos varios enlaces. Probá más tarde.')
-    case 'full': throw createError({ statusCode: 503, statusMessage: 'El correo no está disponible.' })
+    case 'use-firebase': throw createError({ statusCode: 503, statusMessage: 'El correo no está disponible.' })
     case 'failed': throw createError({ statusCode: 502, cause: outcome.cause, statusMessage: 'No pudimos enviar el correo.' })
   }
 })

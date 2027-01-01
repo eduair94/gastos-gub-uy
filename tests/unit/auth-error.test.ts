@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { authError, linkErrorCode, resetError } from '../../app/utils/auth-error'
+import { authError, resetError } from '../../app/utils/auth-error'
 import { safeRedirect } from '../../app/utils/safe-redirect'
 
 const locale = (code: string) => JSON.parse(readFileSync(resolve(__dirname, `../../app/i18n/locales/${code}.json`), 'utf8'))
@@ -46,10 +46,5 @@ assert.equal(safeRedirect('/', '/app'), '/', 'portada')
 for (const bad of ['//otro.com', '/\\otro.com', 'https://otro.com', 'javascript:alert(1)', '', undefined, null, ['/a']]) {
   assert.equal(safeRedirect(bad, '/app'), '/app', `rechaza ${String(bad)}`)
 }
-
-// Un tope o un correo mal escrito se dicen. Una falla del servidor pasa a Firebase.
-assert.equal(linkErrorCode(429), 'auth/too-many-requests')
-assert.equal(linkErrorCode(400), 'auth/invalid-email')
-for (const status of [0, 403, 500, 502, 503]) assert.equal(linkErrorCode(status), null, `${status} → Firebase`)
 
 console.log('auth-error.test OK')

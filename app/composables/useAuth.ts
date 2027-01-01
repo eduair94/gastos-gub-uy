@@ -136,25 +136,17 @@ export function useAuth() {
     track(isNew ? 'sign_up' : 'login', { method: 'google' })
   }
 
-  /**
-   * Pide el correo con el diseño del sitio. Si el servidor no pudo mandarlo, lo manda Firebase:
-   * nadie se queda sin entrar por una falla del proveedor de correo.
-   */
-  async function requestLink(kind: 'signin' | 'reset', email: string, viaFirebase: () => Promise<void>, redirect?: string): Promise<void> {
-    try {
-      await $fetch('/api/auth/email-link', { method: 'POST', body: { kind, email, redirect, locale: $i18n.locale.value } })
-    }
-    catch (error) {
-      const code = linkErrorCode(fetchErrorStatus(error))
-      if (code) throw Object.assign(new Error(code), { code })
-      await viaFirebase()
-    }
-  }
+  const postLink = (body: { kind: 'signin' | 'reset', email: string, redirect?: string }) =>
+    $fetch('/api/auth/email-link', { method: 'POST', body: { ...body, locale: $i18n.locale.value } })
 
   /** El enlace vuelve al idioma del sitio y a `returnTo`, la página que pedía la cuenta. */
   async function sendMagicLink(email: string, newsletterOptIn: boolean, returnTo: string): Promise<void> {
     const url = `${window.location.origin}${localePath('/auth/callback')}?redirect=${encodeURIComponent(returnTo)}`
-    await requestLink('signin', email, () => sendSignInLinkToEmail(auth(), email, { url, handleCodeInApp: true }), returnTo)
+    const instance = auth()
+    await requestAccountLink(
+      () => postLink({ kind: 'signin', email, redirect: returnTo }),
+      () => sendSignInLinkToEmail(instance, email, { url, handleCodeInApp: true }),
+    )
     writeStored(MAGIC_EMAIL_KEY, email)
     writeStored(MAGIC_NEWSLETTER_KEY, newsletterOptIn ? '1' : null)
   }
@@ -174,7 +166,8 @@ export function useAuth() {
   }
 
   async function sendReset(email: string): Promise<void> {
-    await requestLink('reset', email, () => sendPasswordResetEmail(auth(), email))
+    const instance = auth()
+    await requestAccountLink(() => postLink({ kind: 'reset', email }), () => sendPasswordResetEmail(instance, email))
   }
 
   /** Cierra la sesión. Devuelve `false` si el servidor no contestó: la cookie sigue viva. */
