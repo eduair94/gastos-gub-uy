@@ -1344,6 +1344,23 @@ class CronServer {
     );
     this.logger.info(`Tender-services check scheduled with expression: ${tenderServicesExpression} (Uruguay timezone)`);
 
+    // Las páginas nuevas del día, avisadas a Bing a las 09:40: la nota diaria ya se publicó.
+    const indexNowExpression = "40 9 * * *";
+    cron.schedule(
+      indexNowExpression,
+      async () => {
+        try {
+          this.logger.info("Starting IndexNow submission...");
+          await this.runJobProcess("jobs/submit-indexnow", ["--send"]);
+          this.logger.info("IndexNow submission completed successfully");
+        } catch (error) {
+          this.logger.error("IndexNow submission failed:", error instanceof Error ? error : String(error));
+        }
+      },
+      { timezone: "America/Montevideo" }
+    );
+    this.logger.info(`IndexNow submission scheduled with expression: ${indexNowExpression} (Uruguay timezone)`);
+
     // Sesiones del Parlamento resumidas en lenguaje llano, dos veces por día.
     //
     // DOS CORRIDAS Y TRES SESIONES POR CORRIDA, no una y dos. Las cámaras subían

@@ -339,6 +339,15 @@ su sitio (`acceptFound`, [shared/tender-services.ts](../../shared/tender-service
 - Para descartar un sitio detectado, agregá su dominio a `DISMISSED_HOSTS`.
 - Prueba sin escribir: `npm run check-tender-services -- --dry-run --skip-discovery`.
 
+## submit-indexnow.ts — las páginas nuevas, avisadas a Bing
+
+Corre 09:40. Junta lo que entró en 25 horas: la nota del día, los llamados, los proveedores que ganaron
+y las compras. Lo manda en un pedido a IndexNow. Sólo lee la base.
+
+- Sin `--send` cuenta y no avisa.
+- La clave es pública y vive en dos lugares que tienen que coincidir: [lib/indexnow.ts](lib/indexnow.ts) y `app/public/<clave>.txt`.
+- «Nuevo» es la hora del `_id`. La fecha de una compra puede ser de meses antes.
+
 ## refresh-youtube-channels.ts — las cifras del directorio de canales
 
 Remide lo que envejece de `/canales-youtube`: suscriptores, videos, vistas, último video

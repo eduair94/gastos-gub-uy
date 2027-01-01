@@ -62,6 +62,7 @@
     "clean-foreign-contacts": "tsx src/jobs/clean-foreign-contacts.ts",
     "refresh-framework-agreements": "tsx src/jobs/refresh-framework-agreements.ts",
     "check-tender-services": "tsx src/jobs/check-tender-services.ts",
+    "submit-indexnow": "tsx src/jobs/submit-indexnow.ts",
     "sync-open-calls": "tsx src/jobs/sync-open-calls.ts",
     "backfill-open-calls": "tsx src/jobs/backfill-open-calls.ts",
     "backfill-open-call-contacts": "tsx src/jobs/backfill-open-call-contacts.ts",
