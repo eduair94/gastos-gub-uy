@@ -173,12 +173,14 @@ Topes: 2 aperturas y 6 llamadas al modelo por día. El orden es el que fija [rot
 
 Tres rondas de revisión independiente encontraron temas sensibles que pasaban. La apertura quedó apagada un día. El dueño pidió los arreglos y eligió encenderla sin aprobar cada tema. Lo que cambió:
 
-1. La lista de temas excluidos suma las palabras que faltaban: «muere», «funeral», «exequias», «ante la Justicia», «sentencia», «violencia», «problemas de salud».
-2. Un tema no se arma sólo con nombres. Los titulares dicen cuál palabra es un nombre: los medios escriben el resto en minúscula. Un tema guarda un solo nombre.
-3. Una raíz de menos de cinco letras tiene que ser igual. «Redes» ya no coincide con «reducción».
-4. Un tema retirado frena otro que comparte una palabra rara de su título, o dos de sus hechos.
+1. La lista de temas excluidos suma las formas que faltaban de muerte, causa judicial, violencia, salud y familia. Cada una tiene su prueba.
+2. Un nombre propio nunca es una palabra del tema. Los titulares dicen cuál palabra es un nombre: los medios escriben el resto en minúscula. Un cargo tampoco lo es.
+3. Dos palabras son la misma sólo en singular, plural o femenino. «Redes» ya no coincide con «reducción», ni «salud» con «saludó».
+4. Un tema retirado frena otro que comparte una palabra de su título o del tema, o dos de sus hechos. Un documento rechazado por un tema excluido frena igual durante un mes.
 5. Una sola nota excluida que comparte una palabra rara del tema alcanza para frenarlo.
-6. El documento entero se revisa antes de pagar la llamada.
+6. El documento de Presidencia se revisa entero antes de pagar la llamada.
+
+Con las 799 notas que el archivo tenía el 01-01-2027, la regla abre un solo tema: el precio de los combustibles, con seis notas correctas.
 
 **Lo que queda.** Ninguna lista de palabras ve un eufemismo. Una noticia sobre una muerte que no usa ninguna palabra de la lista puede abrir un tema. El dueño recibe un correo en cada apertura, con la forma de retirarlo.
 

@@ -93,15 +93,27 @@ const byName = ['el-pais', 'la-diaria', 'brecha'].map((o, i) => note(o, ['Gabrie
 assert.equal(coverage(fact('Ministro Gabriel Oddone disertó en un foro'), byName, frequency, isName), null)
 const byCity = ['el-pais', 'la-diaria', 'brecha'].map((o, i) => note(o, ['Intendencia multa a un comercio en Fray Bentos', 'Ministerio abre una oficina en Fray Bentos', 'Fray Bentos: reunión de ediles'][i]!))
 assert.equal(coverage(fact('Presidente visitó Fray Bentos'), byCity, frequency, isName), null)
+const post = ['el-pais', 'la-diaria', 'brecha'].map((o, i) => note(o, ['El canciller Lubetkin viajó a Ginebra', 'Canciller Lubetkin recibió a embajadores', 'Oposición cita al canciller Lubetkin'][i]!))
+assert.equal(coverage(fact('Canciller Lubetkin participó en un encuentro regional'), post), null, 'un cargo y un apellido son una persona')
+const surname = ['el-pais', 'la-diaria', 'brecha'].map((o, i) => note(o, ['El senador Charles Carrera viajó', 'Charles Carrera y la oposición', 'Qué dijo el diputado Charles Carrera'][i]!))
+assert.equal(coverage(fact('Presidencia recibió a Charles Carrera'), surname), null, '«carrera» es un apellido si va pegada a otro nombre')
 const dollar = ['el-pais', 'la-diaria', 'brecha'].map(o => note(o, 'El ministro Gabriel Oddone defendió la compra de dólares'))
 const withName = coverage(fact('Gabriel Oddone explicó la compra de dólares'), dollar, frequency, t => isName(t) && t !== 'compra')!
-assert.equal(withName.matchTerms.filter(t => isName(t.term) && t.term !== 'compra').length, 1, 'un solo nombre')
+assert.deepEqual(withName.matchTerms.map(t => t.term).sort(), ['compra', 'dolares'], 'el tema no guarda el nombre')
 assert.ok(!noteMatches({ title: 'Gabriel Oddone viajó a Washington', section: null }, withName.matchTerms), 'otra nota sobre la persona no entra')
 
 // ── Una raíz corta tiene que ser igual ──
 const networks = fact('Gobierno regula las redes y los buses')
 assert.equal(coverage(networks, ['el-pais', 'la-diaria', 'brecha'].map(o => note(o, 'Gobierno busca una reducción del gasto'))), null, '«redes» no es «reducción» ni «buses» es «busca»')
 assert.equal(coverage(networks, ['el-pais', 'la-diaria', 'brecha'].map(o => note(o, 'Gobierno: una red de buses nueva')))?.notes.length, 3, 'el singular sí')
+
+const health = ['el-pais', 'la-diaria', 'brecha']
+assert.equal(coverage(fact('Gobierno presentó la canasta rural'), health.map(o => note(o, 'Ministra saludó a canasteros rurales'))), null)
+assert.equal(coverage(fact('Gobierno devuelve plata a jubilados'), health.map(o => note(o, 'Ministerio lanza plataforma de jubilados'))), null, '«plata» no es «plataforma»')
+// La palabra de más también frena: el subsidio al supergás es de Ancap, y Ancap está en una causa.
+const gas = health.map(o => note(o, 'Gobierno cambia el subsidio al supergás de Ancap'))
+assert.ok(coverage(fact('Nuevo subsidio al supergás de Ancap'), gas))
+assert.equal(coverage(fact('Nuevo subsidio al supergás de Ancap'), [...gas, note('busqueda', 'Fiscalía investiga corrupción en Ancap')]), null)
 
 // Una palabra que el archivo nunca usó no le saca el lugar a las que sí.
 const long = fact('Poder Ejecutivo reglamenta procedimiento sancionatorio interadministrativo de combustibles y precios')
@@ -113,10 +125,11 @@ const PRIVATE = ['Justicia indaga a un senador', 'Fiscal pidió imputar a un int
   'Gobierno decreta duelo nacional por el expresidente', 'Orsi se somete a estudios médicos', 'Allanamientos en Artigas por lavado de activos', 'Allanaron la sede del gobierno de Salto por presunta corrupción', 'Coimas en una intendencia',
   'Ministro sufrió un infarto', 'Senador permanece en CTI', 'Causa penal contra un jerarca', 'El senador y su esposa viajaron', 'Accidente en ruta 5 con un ministro',
   'Muere el expresidente', 'Mueren dos jerarcas', 'Matan a un edil', 'Funeral de Estado para el exsenador', 'Exequias del exministro', 'Honras fúnebres en el Palacio Legislativo', 'El último adiós al exintendente', 'Gobierno expresa su profundo pesar',
-  'El ministro declaró ante la Justicia', 'Sentencia contra un intendente', 'Diputado acusado de violencia doméstica', 'Senadora con problemas de salud', 'Ministro con una enfermedad grave', 'El presidente sufrió una arritmia', 'La salud de Orsi', 'Sustracciones realizadas a personal militar']
+  'El ministro declaró ante la Justicia', 'Sentencia contra un intendente', 'Diputado acusado de violencia doméstica', 'Senadora con problemas de salud', 'Ministro con una enfermedad grave', 'El presidente sufrió una arritmia', 'La salud de Orsi',
+  'Presidente Orsi fue operado con éxito', 'Ministra renunció por motivos de salud', 'Gobierno repudia atentado contra edil de Rivera', 'Balearon la casa de un edil', 'Internaron al ministro', 'Hospitalizaron a un senador', 'Senador en cuidados intensivos', 'Ministra inicia quimioterapia', 'Exintendente encarcelado', 'Senado vota el desafuero de un senador', 'Extorsión a un diputado', 'Balazos contra una sede', 'Golpiza a un edil', 'Hirieron a un policía', 'Hallaron el cuerpo de un jerarca', 'La autopsia del exministro', 'Demandan al intendente', 'La esposa del ministro viajó', 'El hijo del presidente', 'Orsi despidió a un militante', 'Sustracciones realizadas a personal militar']
 for (const title of PRIVATE) assert.ok(isExcluded({ title, section: null }), title)
 for (const section of ['Justicia', 'Judiciales', 'Seguridad', 'Policiales']) assert.ok(isExcluded({ title: 'Ministro dio una conferencia', section }), section)
-for (const title of ['El déficit fiscal sube a 4,1 % del PIB', 'Senado votó la regla fiscal', 'Cambios en la política fiscal del gobierno', 'Gobierno no aumenta precios de los combustibles', 'Senado aprobó la ley de competitividad', 'Ley de Presupuesto: qué votó Diputados', 'Interpelación al ministro de Economía por el dólar', 'Decreto que aprueba las tarifas de UTE', 'A pesar del déficit, sube el gasto', 'Por supuesto que habrá ley, dijo el ministro', 'El diagnóstico del gobierno sobre la vivienda', 'La justicia social según el ministro']) assert.ok(!isExcluded({ title, section: null }), title)
+for (const title of ['El déficit fiscal sube a 4,1 % del PIB', 'Senado votó la regla fiscal', 'Cambios en la política fiscal del gobierno', 'Gobierno no aumenta precios de los combustibles', 'Senado aprobó la ley de competitividad', 'Ley de Presupuesto: qué votó Diputados', 'Interpelación al ministro de Economía por el dólar', 'Decreto que aprueba las tarifas de UTE', 'A pesar del déficit, sube el gasto', 'Por supuesto que habrá ley, dijo el ministro', 'El diagnóstico del gobierno sobre la vivienda', 'La justicia social según el ministro', 'Producto bruto interno creció 2 %', 'Ministerio del Interior presentó el presupuesto', 'El balance del año del gobierno', 'Operadores turísticos piden cambios en la ley']) assert.ok(!isExcluded({ title, section: null }), title)
 
 // ── Un tema no se abre dos veces ──
 const base: Tracking = { ...LAW, slug: 'combustibles', origin: 'automatico', status: 'publicado', officialKey: 'https://www.gub.uy/otra', events: [], lawNumber: null, matchTerms: found.matchTerms }
@@ -134,6 +147,14 @@ assert.equal(trackingFor(fact('Cambia el subsidio a la garrafa', { key: 'https:/
 const told: Tracking = { ...renamed, title: { es: 'Otro título', en: '' }, question: { es: '', en: '' }, events: [{ ...withdrawn.events[0]!, text: 'Supergás: la garrafa sube con el subsidio' }] }
 assert.equal(trackingFor(fact('Cambia el subsidio a la garrafa', { key: 'https://x.uy/j' }), [told]), told, 'y sus hechos, con dos palabras')
 assert.equal(trackingFor(fact('Garrafas: nuevo envase', { key: 'https://x.uy/k' }), [told]), undefined, 'una sola palabra de un hecho no alcanza')
+const floods: Tracking = { ...withdrawn, title: { es: 'Personas desplazadas', en: '' }, question: { es: '', en: '' }, events: [], matchTerms: [{ term: 'desplazadas', rare: true }, { term: 'inundaciones', rare: false }] }
+assert.equal(trackingFor(fact('Gobierno anuncia subsidio para productores afectados por inundaciones', { key: 'https://x.uy/l' }), [floods]), floods, 'la palabra más usada del tema también cuenta')
+// Uno rechazado por su contenido frena otro documento del mismo asunto durante un mes.
+const refused: Tracking = { ...floods, status: 'propuesto', rejectedReasons: ['toca un tema excluido'], openedAt: NOW }
+const byDecree = fact('Decreto de emergencia por inundaciones', { kind: 'norma', key: 'https://x.uy/m.pdf' })
+assert.equal(trackingFor(byDecree, [refused]), refused)
+assert.equal(trackingFor(byDecree, [{ ...refused, openedAt: new Date('2026-10-01T00:00:00Z') }]), undefined)
+assert.equal(trackingFor(byDecree, [{ ...refused, rejectedReasons: ['no eligió ninguna oración del documento'] }]), undefined)
 assert.equal(trackingFor(fact('Otro asunto', { key: 'https://x.uy/e.pdf' }), [withdrawn], [three[0]!]), withdrawn, 'una nota en común alcanza')
 assert.equal(trackingFor(fact('Gobierno anuncia obras en la ruta 5', { key: 'https://x.uy/f.pdf' }), [withdrawn], []), undefined, 'una palabra suelta no es el mismo tema')
 assert.equal(trackingFor(law, [LAW]), LAW, 'el curado ya cita esa ley')

@@ -12,17 +12,17 @@ const RARE_SHARE = 0.01
 /** «Combustibles» y «combustible» son la misma palabra. «Importadores» e «importador» también. */
 const stem = (word: string) => (word.length < 5 ? word : word.replace(/s$/, '').replace(/e$/, ''))
 
-/** Una raíz larga vale por su comienzo. Una corta tiene que ser igual: «redes» no es «reducción», ni «buses» es «busca». */
+/** La misma palabra en singular, plural o femenino. Un comienzo igual no alcanza: «salud» no es «saludó», ni «redes» es «reducción». */
 function sameWord(word: string, term: string): boolean {
   const [a, b] = [stem(word), stem(term)]
-  return word === term || a === b || (b.length >= 5 && a.startsWith(b))
+  return word === term || a === b || (b.length >= 6 && a === `${b}a`)
 }
 
 /**
  * Dice si una palabra es el nombre de alguien o de algo, según cómo la escriben los titulares.
  *
  * Los medios escriben en minúscula lo que no es un nombre. La primera palabra no dice nada: siempre va en
- * mayúscula. Ante la duda es un nombre, y un tema no se arma sólo con nombres.
+ * mayúscula. Ante la duda es un nombre.
  */
 export function properNames(titles: string[]): (term: string) => boolean {
   const seen = new Map<string, { lower: number, upper: number }>()
@@ -41,6 +41,15 @@ export function properNames(titles: string[]): (term: string) => boolean {
   }
 }
 
+/** Dice si una palabra va pegada a otra con mayúscula en alguno de esos titulares: en «Charles Carrera», «carrera» es un apellido. */
+export function namedIn(titles: string[]): (term: string) => boolean {
+  const words = new Set<string>()
+  for (const title of titles) {
+    for (const [run] of title.matchAll(/\p{Lu}\p{L}*(?: \p{Lu}\p{L}*)+/gu)) for (const word of run.split(' ').slice(1)) words.add(stem(foldText(word)))
+  }
+  return term => words.has(stem(term))
+}
+
 /**
  * No distinguen un tema. Un trámite, un lugar, un mes o quien gobierna juntan notas que no tienen nada que
  * ver: «gobierno» y «Salto» unen un hospital, un paro y unas viviendas.
@@ -49,15 +58,16 @@ const GENERIC = new RegExp(`^(?:${[
   'pedidos?', 'informes?', 'leyes', 'decret\\w+', 'resolucion\\w*', 'reglament\\w+', 'normas?', 'normativa', 'articulos?', 'regimen', 'creacion', 'republica', 'direccion', 'administracion', 'proyectos?', 'situacion', 'periodo', 'medidas?', 'acuerdos?', 'programas?', 'planes', 'trabajos?', 'temas?', 'acto', 'obras?', 'nacional\\w*', 'departament\\w+', 'general(?:es)?', 'public[oa]s?', 'millones', 'personas',
   'aprueb\\w+', 'aprob\\w+', 'establec\\w+', 'modific\\w+', 'sustituy\\w+', 'derog\\w+', 'dispon\\w+', 'autoriz\\w+', 'realiz\\w+', 'comprend\\w+', 'entreg\\w+', 'anunci\\w+', 'present\\w+', 'inaugur\\w+', 'firm(?:o|a|aron|ara)', 'resolv\\w+', 'inform\\w+', 'particip\\w+', 'recib\\w+', 'visit\\w+', 'destac\\w+', 'asegur\\w+', 'comenz\\w+', 'inici\\w+', 'nuev[oa]s',
   'gobiernos?', 'presiden\\w+', 'ministr\\w+', 'ministerios?', 'subsecretari\\w+', 'ejecutivo', 'poder', 'intenden\\w+', 'parlament\\w+', 'senad\\w+', 'diputad\\w+', 'yamandu', 'orsi', 'cosse', 'oposicion', 'frente', 'amplio', 'partidos?', 'colorado', 'estado', 'estatal(?:es)?',
+  'cancill\\w+', 'secretari[oa]s?', 'prosecretari\\w+', 'director\\w*', 'jerarcas?', 'vicepresiden\\w+', 'ex(?:presiden|ministr|senador|diputad|intenden|director)\\w*', 'embajador\\w*', 'legislador\\w*', 'ediles?', 'edila', 'alcald\\w+', 'lider\\w*', 'dirigentes?', 'militantes?', 'titular(?:es)?', 'funcionari\\w+', 'renunci\\w+', 'design\\w+', 'asum\\w+', 'nombr\\w+', 'reunion\\w*', 'encuentros?',
   'montevideo', 'canelones', 'maldonado', 'rocha', 'treinta', 'tres', 'cerro', 'largo', 'rivera', 'artigas', 'salto', 'paysandu', 'negro', 'soriano', 'colonia', 'jose', 'flores', 'florida', 'durazno', 'lavalleja', 'tacuarembo', 'punta', 'este', 'norte', 'litoral', 'interior', 'ciudad', 'pais', 'paises',
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'se[pt]+iembre', 'octubre', 'noviembre', 'diciembre', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo', 'semanas?', 'meses',
 ].join('|')})$`)
 
 const distinguishes = (term: string) => term.length >= 4 && !/^\d+$/.test(term) && !GENERIC.test(term)
 
-/** Las palabras de un texto que distinguen un tema y que el archivo casi no usa. También las que no usó nunca. */
-export const rareTerms = (text: string, frequency: (term: string) => number): MatchTerm[] =>
-  terms(text).filter(t => distinguishes(t) && frequency(t) < RARE_SHARE).map(term => ({ term, rare: true }))
+/** Todas las palabras de un texto que distinguen un tema. También las que el archivo no usó nunca. */
+export const topicTerms = (text: string, frequency: (term: string) => number): MatchTerm[] =>
+  terms(text).filter(distinguishes).map(term => ({ term, rare: frequency(term) < RARE_SHARE }))
 
 /**
  * Las palabras que distinguen un texto oficial, de la menos frecuente a la más frecuente.

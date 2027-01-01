@@ -124,6 +124,8 @@ function openQuestions({ fact, body }: OfficialText, picks: unknown): Bilingual[
   return (chosen.length ? chosen : open).slice(0, 3).map(({ es, en }) => ({ es, en }))
 }
 
+export const EXCLUDED_REASON = 'toca un tema excluido'
+
 /** El documento entero toca un tema excluido: una causa penal puede estar en un párrafo que nadie eligió. */
 export const isExcludedDocument = ({ fact, body }: OfficialText): boolean =>
   isExcluded({ title: `${fact.title}. ${fact.summary}. ${needsModel(fact) ? body : ''}`, section: null })
@@ -133,7 +135,7 @@ export function buildTexts(official: OfficialText, answer: ModelAnswer): { texts
   const quote = quoted(official, answer.picks)
   const unknowns = openQuestions(official, answer.unknowns)
   const reasons: string[] = []
-  if (isExcludedDocument(official)) reasons.push('toca un tema excluido')
+  if (isExcludedDocument(official)) reasons.push(EXCLUDED_REASON)
   else if (!quote) reasons.push('no eligió ninguna oración del documento')
   return { texts: quote && !reasons.length ? { ...quote, question: quote.title, unknowns } : null, reasons }
 }
