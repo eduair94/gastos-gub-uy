@@ -9,9 +9,8 @@
  * registry status. Source dataset:
  *   https://catalogodatos.gub.uy/dataset/arce-registro-unico-de-proveedores-del-estado-rupe-2026
  *
- * The join key is RUT. Every supplier_patterns doc is keyed by a RUT-based
- * `supplierId` (`R/210002980010`), so `digits(supplierId)` equals the RUPE RUT —
- * an exact, false-positive-free match (measured 2026-07-20: 39,020/42,530 = 91.7%).
+ * El directorio busca los dígitos del identificador. Si dos fichas del mismo mes
+ * comparten esos dígitos y difieren en sus datos, la carga conserva la ficha anterior.
  * This job only loads the registry; geocoding is a separate pass (geocode-rupe.ts)
  * and the RUT/name join happens at enrichment time (enrich/resolvers/rupe.ts).
  *
@@ -29,6 +28,7 @@
  */
 
 import axios from "axios";
+import { createHash } from "node:crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
@@ -47,6 +47,7 @@ interface Resource {
   format: string;
   url: string;
   size: number | null;
+  hash?: string | undefined;
 }
 
 // Spanish month name (as it appears in the filename) → 2-digit month.
@@ -86,6 +87,7 @@ function parseCsv(text: string, delim: string): string[][] {
     else if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
     else field += c;
   }
+  if (inQuotes) throw new Error("El CSV del RUPE termina dentro de un campo entre comillas.");
   if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
   return rows;
 }
@@ -105,6 +107,10 @@ function monthFromFilename(file: string): string {
   if (!m) return "";
   const mm = MONTHS[m[1]];
   return mm ? `${m[2]}-${mm}` : "";
+}
+
+function currentMonth(): string {
+  return new Date().toLocaleDateString("sv-SE", { timeZone: "America/Montevideo" }).slice(0, 7);
 }
 
 interface RupeRow {
@@ -129,15 +135,18 @@ function parseFile(text: string, sourceMonth: string): RupeRow[] {
     const i = idx.get(h);
     return i === undefined ? "" : (row[i] ?? "");
   };
-  const required = ["identificacion_prov", "denominacion_social_prov", "estado_prov"];
+  // Una columna ausente no significa que todos los proveedores perdieron el domicilio.
+  const required = ["identificacion_prov", "denominacion_social_prov", "estado_prov",
+    "pais_prov", "domicilio_fiscal", "localidad_prov", "departamento_prov"];
   for (const r of required) {
-    if (!idx.has(r)) throw new Error(`CSV missing expected column "${r}". Header: ${header.join(" | ")}`);
+    if (header.filter(h => h === r).length !== 1) throw new Error(`El CSV del RUPE debe tener una columna "${r}".`);
   }
 
   const out: RupeRow[] = [];
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
     if (!row.length || (row.length === 1 && row[0].trim() === "")) continue;
+    if (row.length !== header.length) throw new Error(`La fila ${i + 1} del CSV del RUPE tiene otra cantidad de campos.`);
     const rut = digits(col(row, "identificacion_prov"));
     if (rut.length < 8) continue;
     const denominacionSocial = (sd(col(row, "denominacion_social_prov")) ?? "");
@@ -173,22 +182,35 @@ function download<T>(request: () => Promise<T>): Promise<T> {
 // Cada CSV contiene el padrón completo. En enero el último disponible suele ser del año anterior.
 async function latestSnapshot() {
   type Catalog = { success: boolean; result: { results: { resources: Resource[] }[] } };
-  const { data } = await download(() => axios.get<Catalog>(SEARCH, { timeout: 30000, transitional }));
+  const { data } = await download(() => axios.get<Catalog>(SEARCH, { timeout: 30000, maxRedirects: 0, transitional }));
   const resources = data.success ? data.result.results.flatMap(dataset => dataset.resources) : [];
+  const thisMonth = currentMonth();
   const latest = resources
-    .filter(r => r.format === "CSV" && r.url.startsWith(`${CATALOG}/dataset/`))
+    .filter(r => r.format === "CSV" && r.url?.startsWith(`${CATALOG}/dataset/`))
+    .filter(r => /^rupe-[a-z]+-\d{4}\.csv$/i.test(path.basename(r.url)))
     .map(r => ({ ...r, month: monthFromFilename(path.basename(r.url)) }))
-    .filter(r => r.month)
+    .filter(r => r.month && r.month <= thisMonth)
     .sort((a, b) => b.month.localeCompare(a.month))[0];
   if (!latest) throw new Error("El catálogo de ARCE no contiene un padrón mensual del RUPE.");
 
   const label = path.basename(latest.url);
+  const hash = latest.hash?.trim().toLowerCase();
+  if (!latest.size && !hash) throw new Error(`El catálogo no informa el tamaño ni la suma de control de ${label}.`);
   console.log(`⬇️  Descarga de ${label}`);
-  const res = await download(() => axios.get<Buffer>(latest.url, {
-    responseType: "arraybuffer", timeout: 120000, maxRedirects: 0, transitional,
-  }));
-  if (latest.size != null && res.data.length !== latest.size) throw new Error(`El tamaño de ${label} difiere del catálogo.`);
-  return { text: res.data.toString("utf8"), month: latest.month, label };
+  const bytes = await download(async () => {
+    const res = await axios.get<Buffer>(latest.url, {
+      responseType: "arraybuffer", timeout: 120000, maxRedirects: 0, transitional,
+    });
+    if (res.status !== 200 || (latest.size != null && res.data.length !== latest.size)) {
+      throw Object.assign(new Error(`El tamaño de ${label} difiere del catálogo.`), { code: "ECONNRESET" });
+    }
+    // ARCE publica la suma MD5 del archivo en el catálogo.
+    if (hash && createHash("md5").update(res.data).digest("hex") !== hash) {
+      throw Object.assign(new Error(`La suma de control de ${label} difiere del catálogo.`), { code: "ECONNRESET" });
+    }
+    return res.data;
+  });
+  return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), month: latest.month, label };
 }
 
 export async function readRupeSources(file?: string, dir?: string) {
@@ -210,7 +232,12 @@ export async function readRupeSources(file?: string, dir?: string) {
     sources.push(await latestSnapshot());
   }
 
+  if (sources.some(s => s.month > currentMonth())) throw new Error("El padrón del RUPE corresponde a un mes futuro.");
   return sources;
+}
+
+function differentFields(row: RupeRow, stored: RupeRow | Pick<IRupeRegistry, keyof RupeRow>): boolean {
+  return (Object.keys(row) as (keyof RupeRow)[]).some(key => row[key] !== stored[key]);
 }
 
 /** Una corrección del mismo mes cuenta. Un padrón anterior nunca reemplaza al más reciente. */
@@ -219,7 +246,7 @@ export function needsRupeUpdate(row: RupeRow, stored: Pick<IRupeRegistry, keyof 
   if (stored.geocodedAddress || stored.lat != null || stored.lng != null) {
     if (!stored.geocodedAddress || stored.geocodedAddress !== rupeGeocodeQuery(row)) return true;
   }
-  return (Object.keys(row) as (keyof RupeRow)[]).some(key => row[key] !== stored[key]);
+  return differentFields(row, stored);
 }
 
 /** Mongo compara con el domicilio del marcador en la misma escritura que actualiza el padrón. */
@@ -239,11 +266,14 @@ export function rupeGeocodeFields(query: string | null) {
 
 /** La fecha se compara otra vez al escribir. Dos importaciones pueden leer el mismo registro. */
 export function rupeUpdate(row: RupeRow, loadedAt: Date) {
-  const fields = { loadedAt, ...rupeGeocodeFields(rupeGeocodeQuery(row)) };
+  const fields = { loadedAt, updatedAt: loadedAt, ...rupeGeocodeFields(rupeGeocodeQuery(row)) };
   return {
     $replaceWith: {
       $cond: [
-        { $gt: ["$sourceMonth", row.sourceMonth] },
+        { $or: [
+          { $gt: ["$sourceMonth", row.sourceMonth] },
+          { $and: [{ $eq: ["$sourceMonth", row.sourceMonth] }, { $gt: ["$loadedAt", loadedAt] }] },
+        ] },
         "$$ROOT",
         { $mergeObjects: ["$$ROOT", { $literal: row }, fields] },
       ] as const,
@@ -252,22 +282,32 @@ export function rupeUpdate(row: RupeRow, loadedAt: Date) {
 }
 
 async function main() {
+  const loadedAt = new Date();
   const dryRun = flag("dry-run");
   const file = arg("file");
   const dir = arg("dir");
   const sources = await readRupeSources(file, dir);
   // --- Parse + dedup by RUT, keeping the LATEST month per RUT ---
   const byRut = new Map<string, RupeRow>();
+  const ambiguous = new Set<string>();
   let parsedRows = 0;
   for (const s of sources) {
     const month = s.month || "0000-00";
     const rows = parseFile(s.text, month);
+    if (!rows.length) throw new Error(`El archivo ${s.label} del RUPE no contiene proveedores.`);
     parsedRows += rows.length;
     for (const row of rows) {
       const prev = byRut.get(row.rut);
-      if (!prev || row.sourceMonth >= prev.sourceMonth) byRut.set(row.rut, row);
+      if (!prev || row.sourceMonth > prev.sourceMonth) {
+        byRut.set(row.rut, row);
+        ambiguous.delete(row.rut);
+      } else if (row.sourceMonth === prev.sourceMonth && differentFields(row, prev)) {
+        ambiguous.add(row.rut);
+      }
     }
   }
+  for (const rut of ambiguous) byRut.delete(rut);
+  if (ambiguous.size) console.warn(`El RUPE repite ${ambiguous.size} identificadores con datos distintos. Se conservan sus fichas anteriores.`);
   const docs = [...byRut.values()];
   if (!docs.length) throw new Error("El padrón del RUPE no contiene proveedores.");
   const active = docs.filter((d) => d.estado.toUpperCase() === "ACTIVO").length;
@@ -291,22 +331,22 @@ async function main() {
     const row = byRut.get(stored.rut);
     if (row && !needsRupeUpdate(row, stored)) byRut.delete(stored.rut);
   }
-  const loadedAt = new Date();
-  const ops = [...byRut.values()].map(row => ({
-    updateOne: {
-      filter: { rut: row.rut },
-      update: [rupeUpdate(row, loadedAt)],
-      upsert: true,
-    },
-  }));
-
   const BATCH = 1000;
+  const pendingRows = [...byRut.values()];
   let upserted = 0, modified = 0;
-  for (let i = 0; i < ops.length; i += BATCH) {
-    const res = await RupeRegistryModel.bulkWrite(ops.slice(i, i + BATCH), { ordered: false });
+  for (let i = 0; i < pendingRows.length; i += BATCH) {
+    const ops = pendingRows.slice(i, i + BATCH).map(row => ({
+      updateOne: {
+        filter: { rut: row.rut },
+        update: [rupeUpdate(row, loadedAt)],
+        upsert: true,
+      },
+    }));
+    // Sólo el cambio aceptado por Mongo debe modificar updatedAt.
+    const res = await RupeRegistryModel.bulkWrite(ops, { ordered: false, timestamps: false, throwOnValidationError: true });
     upserted += res.upsertedCount ?? 0;
     modified += res.modifiedCount ?? 0;
-    console.log(`   …${Math.min(i + BATCH, ops.length)}/${ops.length}`);
+    console.log(`   …${i + ops.length}/${pendingRows.length}`);
   }
   const total = await RupeRegistryModel.countDocuments({});
   const pending = await RupeRegistryModel.countDocuments({ geocodeStatus: "pending" });

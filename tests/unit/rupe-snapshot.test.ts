@@ -1,3 +1,4 @@
+// npx tsx tests/unit/rupe-snapshot.test.ts
 import assert from "node:assert/strict";
 import axios from "axios";
 import { readRupeSources, needsRupeUpdate, rupeGeocodeFields, rupeUpdate } from "../../src/jobs/load-rupe";
@@ -45,6 +46,14 @@ async function main() {
     assert.deepEqual((await readRupeSources()).map(s => s.month), ["2027-01"]);
     january.size++;
     await assert.rejects(readRupeSources(), /tamaño/);
+    assert.deepEqual(requests.slice(-3), [january.url, january.url, january.url], "Una descarga corta se reintenta dos veces.");
+    january.size--;
+    resources.push(resource("rupe-enero-9999"), resource("no-rupe-marzo-2027"));
+    assert.deepEqual((await readRupeSources()).map(s => s.month), ["2027-01"]);
+    Object.assign(january, { hash: "00000000000000000000000000000000" });
+    await assert.rejects(readRupeSources(), /suma de control/);
+    Object.assign(january, { hash: "", size: null });
+    await assert.rejects(readRupeSources(), /tamaño/);
     resources.length = 0;
     await assert.rejects(readRupeSources(), /padrón/);
 
@@ -56,9 +65,13 @@ async function main() {
     // Otra carga puede haber actualizado el registro después de leerlo y antes de escribir.
     for (const sourceMonth of ["0000-00", "2026-11"]) {
       const source = { ...row, sourceMonth, denominacionSocial: "$ Empresa" };
-      const update = rupeUpdate(source, new Date());
+      const loadedAt = new Date();
+      const update = rupeUpdate(source, loadedAt);
       const [guard, skip, write] = update.$replaceWith.$cond;
-      assert.deepEqual(guard, { $gt: ["$sourceMonth", sourceMonth] });
+      assert.deepEqual(guard.$or, [
+        { $gt: ["$sourceMonth", sourceMonth] },
+        { $and: [{ $eq: ["$sourceMonth", sourceMonth] }, { $gt: ["$loadedAt", loadedAt] }] },
+      ]);
       assert.equal(skip, "$$ROOT");
       assert.deepEqual(write.$mergeObjects.slice(0, 2), ["$$ROOT", { $literal: source }]);
     }

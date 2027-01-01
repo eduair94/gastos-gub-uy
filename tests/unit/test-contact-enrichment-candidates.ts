@@ -70,6 +70,22 @@ assert.deepEqual(
   assert.deepEqual([kept.address, kept.lat, kept.lng, kept.placeId], ["Nueva 456", -34.9, -56.2, "maps-1"]);
   const moved = mergeStoredPlace(registry, { ...fromMaps, mapsUrl: null });
   assert.deepEqual([moved.lat, moved.lng, moved.placeId], [-34.5, -56.3, "rupe-1"]);
+
+  const pending = { ...registry, lat: null, lng: null, placeId: null, locality: null };
+  const old = { ...fromMaps, locality: "Salto", placeSource: "rupe" as const };
+  const changed = mergeStoredPlace(pending, { ...old, mapsUrl: null });
+  assert.deepEqual([changed.address, changed.locality, changed.lat, changed.lng, changed.placeId],
+    ["Nueva 456", null, null, null, null]);
+  const verified = mergeStoredPlace(pending, old);
+  assert.deepEqual([verified.lat, verified.lng, verified.placeId], [-34.9, -56.2, "maps-1"]);
+
+  const removed = mergeStoredPlace(null, { ...old, mapsUrl: null }, null, { emails: [], rupeEstado: "ACTIVO" });
+  assert.deepEqual([removed.address, removed.locality, removed.lat, removed.lng, removed.placeId],
+    [null, null, null, null, null], "El RUPE retiró el domicilio.");
+  const miss = mergeStoredPlace(null, old, null, { emails: [] });
+  assert.deepEqual([miss.address, miss.locality, miss.lat], ["Vieja 1", "Salto", -34.9]);
+  const dei = mergeStoredPlace(null, { ...old, placeSource: "dei" }, null, { emails: [], rupeEstado: "ACTIVO" });
+  assert.equal(dei.address, "Vieja 1");
 }
 
 assert.deepEqual(

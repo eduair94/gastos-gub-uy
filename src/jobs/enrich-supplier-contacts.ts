@@ -389,6 +389,7 @@ async function main() {
       let webSearchBlocked = false;
       let place: PlaceInfo | null = null;
       let mapsEvidence: PlaceInfo | null = null;
+      let rupe: ResolverResult | undefined;
       for (let i = 0; i < resolvers.length; i++) {
         const r = resolvers[i];
         // Una búsqueda no puede reemplazar un sitio ya verificado: ahorra la consulta y el juez.
@@ -438,6 +439,7 @@ async function main() {
         websiteAddress = res.websiteAddress ?? websiteAddress;
         contactFormUrl = res.contactFormUrl ?? contactFormUrl;
         for (const link of res.socialLinks ?? []) socialLinks.set(link.url, link);
+        if (r.name === "rupe") rupe = res;
         if (res.rupeEstado) rupeEstado = res.rupeEstado;
         if (res.place?.source === "googleMaps") mapsEvidence = res.place;
         if (!place && res.place) place = res.place;
@@ -453,7 +455,7 @@ async function main() {
       const status = hasContact ? "enriched" : "no_contact";
       // RUPE/DEI remain authoritative for the registered address. A verified
       // Maps listing supplies its coordinates, hours and clickable evidence.
-      const storedPlace = mergeStoredPlace(place, existing ?? {}, mapsEvidence);
+      const storedPlace = mergeStoredPlace(place, existing ?? {}, mapsEvidence, rupe);
       const location = geoPoint(storedPlace.lat, storedPlace.lng);
 
       processed++;

@@ -1,5 +1,5 @@
 import type { FieldSource } from "../../../shared/models/supplier_contacts";
-import type { PlaceInfo } from "./types";
+import type { PlaceInfo, ResolverResult } from "./types";
 
 export interface EnrichmentSupplier {
   supplierId: string;
@@ -93,17 +93,25 @@ export function mergeStoredPlace(
   place: PlaceInfo | null,
   stored: StoredPlace,
   mapsEvidence: PlaceInfo | null = null,
+  rupe?: ResolverResult,
 ) {
   // El job que no consulta Maps conserva el punto que Maps ya verificó.
   const storedMaps = !mapsEvidence && stored.mapsUrl && stored.lat != null && stored.lng != null ? stored : null;
+  // El domicilio del RUPE puede cambiar antes de que llegue su punto nuevo.
+  const moved = place?.source === "rupe" && (
+    (place.address ?? null) !== (stored.address ?? null) || (place.locality ?? null) !== (stored.locality ?? null)
+  );
+  // Una consulta sin coincidencias carece de rupeEstado. Un domicilio retirado sí trae el estado.
+  const removed = !place && stored.placeSource === "rupe" && rupe?.rupeEstado !== undefined;
+  const previous = moved || removed ? null : stored;
   return {
-    address: place?.address ?? stored.address ?? null,
-    locality: place?.locality ?? stored.locality ?? null,
-    lat: mapsEvidence?.lat ?? storedMaps?.lat ?? place?.lat ?? stored.lat ?? null,
-    lng: mapsEvidence?.lng ?? storedMaps?.lng ?? place?.lng ?? stored.lng ?? null,
+    address: place?.address ?? previous?.address ?? null,
+    locality: place?.locality ?? previous?.locality ?? null,
+    lat: mapsEvidence?.lat ?? storedMaps?.lat ?? place?.lat ?? previous?.lat ?? null,
+    lng: mapsEvidence?.lng ?? storedMaps?.lng ?? place?.lng ?? previous?.lng ?? null,
     hours: mapsEvidence?.hours ?? place?.hours ?? stored.hours ?? null,
     mapsUrl: mapsEvidence?.mapsUrl ?? place?.mapsUrl ?? stored.mapsUrl ?? null,
-    placeId: mapsEvidence?.placeId ?? storedMaps?.placeId ?? place?.placeId ?? stored.placeId ?? null,
+    placeId: mapsEvidence?.placeId ?? storedMaps?.placeId ?? place?.placeId ?? previous?.placeId ?? null,
     placeSource: place?.source ?? stored.placeSource ?? null,
   };
 }

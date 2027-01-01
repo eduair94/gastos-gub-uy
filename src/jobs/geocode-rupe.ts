@@ -49,7 +49,7 @@ async function main() {
   // spin marking transient errors when the box simply has no route out.
   const canary = await geocode("Avenida 18 de Julio 1234, Montevideo, Uruguay");
   if (canary.status === "ERROR" || canary.lat === null) {
-    console.error("❌ Geocode proxy unreachable (canary failed); aborting. Run on a network-capable host.");
+    console.error("❌ El servicio de mapas no respondió a la consulta de prueba. Se detiene la carga.");
     process.exit(1);
   }
 
@@ -64,10 +64,18 @@ async function main() {
   let processed = 0, ok = 0, zero = 0, outOfCountry = 0, noAddr = 0, errors = 0, consecutiveErrors = 0;
   for await (const d of cursor) {
     const query = rupeGeocodeQuery(d);
+    // Si otra carga cambió el domicilio durante la consulta, descartá la respuesta tardía.
+    const pending = {
+      _id: d._id, geocodeStatus: "pending" as const,
+      domicilioFiscal: d.domicilioFiscal ?? null,
+      localidad: d.localidad ?? null,
+      departamento: d.departamento ?? null,
+      pais: d.pais ?? null,
+    };
     if (!query) {
       // Nothing to geocode — record a terminal state so it isn't re-picked.
       noAddr++;
-      if (!dryRun) await RupeRegistryModel.updateOne({ rut: d.rut }, { $set: { geocodeStatus: "error", geocodedAddress: null, geocodedAt: new Date() } });
+      if (!dryRun) await RupeRegistryModel.updateOne(pending, { $set: { geocodeStatus: "error", geocodedAddress: null, geocodedAt: new Date() } });
       continue;
     }
 
@@ -78,7 +86,7 @@ async function main() {
       // Transient transport failure — leave the row `pending` for the next run.
       errors++;
       if (++consecutiveErrors >= 20) {
-        console.error(`⛔ ${consecutiveErrors} consecutive transport errors — proxy likely down; stopping (rows stay pending).`);
+        console.error(`⛔ Fallaron ${consecutiveErrors} consultas seguidas al servicio de mapas. Las direcciones quedan pendientes.`);
         break;
       }
       continue;
@@ -101,7 +109,7 @@ async function main() {
       zero++;
       set = { lat: null, lng: null, placeId: null, geocodeConfidence: null, geocodeStatus: "zero_results", geocodedAddress: query, geocodedAt: new Date() };
     }
-    if (!dryRun) await RupeRegistryModel.updateOne({ rut: d.rut }, { $set: set });
+    if (!dryRun) await RupeRegistryModel.updateOne(pending, { $set: set });
     if (processed % 100 === 0) console.log(`   …${processed} geocoded (ok ${ok}, zero ${zero}, abroad ${outOfCountry}, err ${errors})`);
     if (pause) await sleep(pause);
   }
