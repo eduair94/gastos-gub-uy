@@ -15,7 +15,8 @@ const stem = (word: string) => (word.length < 5 ? word : word.replace(/s$/, '').
 /** La misma palabra en singular, plural o femenino. Un comienzo igual no alcanza: «salud» no es «saludó», ni «redes» es «reducción». */
 function sameWord(word: string, term: string): boolean {
   const [a, b] = [stem(word), stem(term)]
-  return word === term || a === b || (b.length >= 6 && a === `${b}a`)
+  // «Importadora» es «importador». «Importa» no es «importe»: esa raíz perdió una «e».
+  return word === term || a === b || (b.length >= 6 && !/es?$/.test(term) && a === `${b}a`)
 }
 
 /**
@@ -56,7 +57,7 @@ export function namedIn(titles: string[]): (term: string) => boolean {
  */
 const GENERIC = new RegExp(`^(?:${[
   'pedidos?', 'informes?', 'leyes', 'decret\\w+', 'resolucion\\w*', 'reglament\\w+', 'normas?', 'normativa', 'articulos?', 'regimen', 'creacion', 'republica', 'direccion', 'administracion', 'proyectos?', 'situacion', 'periodo', 'medidas?', 'acuerdos?', 'programas?', 'planes', 'trabajos?', 'temas?', 'acto', 'obras?', 'nacional\\w*', 'departament\\w+', 'general(?:es)?', 'public[oa]s?', 'millones', 'personas',
-  'aprueb\\w+', 'aprob\\w+', 'establec\\w+', 'modific\\w+', 'sustituy\\w+', 'derog\\w+', 'dispon\\w+', 'autoriz\\w+', 'realiz\\w+', 'comprend\\w+', 'entreg\\w+', 'anunci\\w+', 'present\\w+', 'inaugur\\w+', 'firm(?:o|a|aron|ara)', 'resolv\\w+', 'inform\\w+', 'particip\\w+', 'recib\\w+', 'visit\\w+', 'destac\\w+', 'asegur\\w+', 'comenz\\w+', 'inici\\w+', 'nuev[oa]s',
+  'aprueb\\w+', 'aprob\\w+', 'establec\\w+', 'modific\\w+', 'sustituy\\w+', 'derog\\w+', 'dispon\\w+', 'autoriz\\w+', 'realiz\\w+', 'comprend\\w+', 'entreg\\w+', 'anunci\\w+', 'present\\w+', 'inaugur\\w+', 'firm(?:o|a|aron|ara)', 'resolv\\w+', 'inform\\w+', 'particip\\w+', 'recib\\w+', 'visit\\w+', 'viaj\\w+', 'destac\\w+', 'asegur\\w+', 'comenz\\w+', 'inici\\w+', 'nuev[oa]s',
   'gobiernos?', 'presiden\\w+', 'ministr\\w+', 'ministerios?', 'subsecretari\\w+', 'ejecutivo', 'poder', 'intenden\\w+', 'parlament\\w+', 'senad\\w+', 'diputad\\w+', 'yamandu', 'orsi', 'cosse', 'oposicion', 'frente', 'amplio', 'partidos?', 'colorado', 'estado', 'estatal(?:es)?',
   'cancill\\w+', 'secretari[oa]s?', 'prosecretari\\w+', 'director\\w*', 'jerarcas?', 'vicepresiden\\w+', 'ex(?:presiden|ministr|senador|diputad|intenden|director)\\w*', 'embajador\\w*', 'legislador\\w*', 'ediles?', 'edila', 'alcald\\w+', 'lider\\w*', 'dirigentes?', 'militantes?', 'titular(?:es)?', 'funcionari\\w+', 'renunci\\w+', 'design\\w+', 'asum\\w+', 'nombr\\w+', 'reunion\\w*', 'encuentros?',
   'montevideo', 'canelones', 'maldonado', 'rocha', 'treinta', 'tres', 'cerro', 'largo', 'rivera', 'artigas', 'salto', 'paysandu', 'negro', 'soriano', 'colonia', 'jose', 'flores', 'florida', 'durazno', 'lavalleja', 'tacuarembo', 'punta', 'este', 'norte', 'litoral', 'interior', 'ciudad', 'pais', 'paises',
