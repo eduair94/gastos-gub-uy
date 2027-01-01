@@ -72,6 +72,7 @@ export function renderDailyMail(
   }));
 
   const expensesHtml = emailEntries(issue.topExpenses.slice(0, 5).map(expense => ({
+    rank: expense.rank,
     title: expense.title,
     url: expense.releaseId ? `${base}/contracts/${encodeURIComponent(expense.releaseId)}` : undefined,
     sub: `${expense.buyerName ?? "Organismo no informado"} · ${expense.supplierNames.join(", ") || "Proveedor no informado"}`,

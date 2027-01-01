@@ -1,10 +1,10 @@
 /** Todos los correos usan shared/email/layout.ts, y sus colores son los del sitio. */
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { EMAIL_DARK, EMAIL_LIGHT } from "../../shared/email/layout";
+import { renderAlertEmail } from "../../src/emails/templates";
 import { EMAIL_SAMPLES } from "../fixtures/emails/samples";
 
 const ROOT = join(__dirname, "../..");
@@ -39,12 +39,31 @@ for (const name of ["alerta", "cambio", "recordatorio", "adjudicado", "convenio"
 }
 assert.match(EMAIL_SAMPLES["seguimiento"]!.text, /escribí combustibles-enero-2027/, "el texto dice cómo retirarlo");
 
+// ── Un correo con muchos llamados no llega al corte de Gmail ────────────
+const call = {
+  compraId: "1", url: "https://conlatuya.checkleaked.cc/llamados/1", title: "Suministro de tóner y cartuchos ".repeat(5),
+  buyerName: "Administración Nacional de Educación Pública", procurementMethodDetails: "Licitación Abreviada",
+  endDate: new Date("2027-01-15T10:00:00Z"), closesInDays: 14, budget: "$ 1.250.000", rubros: Array(4).fill("Cartuchos de tinta para impresora"),
+};
+const many = renderAlertEmail({ calls: Array(300).fill(call), appBaseUrl: "https://x.uy", unsubscribeUrl: "https://x.uy/baja" });
+assert.ok(Buffer.byteLength(many.html) < 100_000, `300 llamados: ${Buffer.byteLength(many.html)} bytes`);
+assert.match(many.html, /Ver 250 más en tus notificaciones/);
+assert.match(many.html, /https:\/\/x\.uy\/baja/);
+assert.match(EMAIL_SAMPLES["boletin-semanal"]!.html, />1\.<\/span>/, "el puesto de cada adjudicación");
+
 // ── Nadie arma su propio documento ──────────────────────────────────────
-const files = execFileSync("git", ["ls-files", "src", "shared", "app/server"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(f => f.endsWith(".ts"));
-const senders = files.filter(f => /Mailer\(\)|\bsubject\b/.test(read(f)));
+const files = ["src", "shared", "app/server"]
+  .flatMap(dir => readdirSync(join(ROOT, dir), { recursive: true }).map(f => `${dir}/${String(f).replace(/\\/g, "/")}`))
+  .filter(f => f.endsWith(".ts"));
+const code = (file: string) => read(file).replace(/\/\*[^]*?\*\/|^\s*\/\/.*$/gm, "");
+const senders = files.filter(f => /Mailer\(\)|\bsubject\b/.test(code(f)) && /\bhtml\b|Mailer\(\)/.test(code(f)));
 assert.ok(senders.length > 5, "la búsqueda encuentra a quienes envían");
+/** Las etiquetas de bloque salen de la plantilla. Un texto sólo usa `<strong>` y `<br>`. */
+const HAND_MADE = /[`"'>]\s*<(?:!doctype|html|body|p|div|h[1-6]|table|ul|ol|li)\b/i;
+for (const old of ["html: lines.map(l => `<p>${l}</p>`)", "const html = `\n<div style=\"x\">", "[`<h2 style=\"x\">`]"]) assert.match(old, HAND_MADE);
 for (const file of senders) {
-  assert.doesNotMatch(read(file), /<!doctype html>|\bhtml:\s*[`"'][^`"']*</i, `${file} arma su propio HTML: usá shared/email/layout.ts`);
+  if (file === "shared/email/layout.ts") continue;
+  assert.doesNotMatch(code(file), HAND_MADE, `${file} arma su propio HTML: usá shared/email/layout.ts`);
 }
 
 console.log(`email-layout: ok (${Object.keys(EMAIL_SAMPLES).length} correos)`);

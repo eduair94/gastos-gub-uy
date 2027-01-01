@@ -91,10 +91,18 @@ function callEntry(call: EmailCall, locale: Locale): EmailEntry {
   };
 }
 
+/** Gmail corta un correo a los 102 KB, y el corte se lleva el pie con la baja. */
+const MAX_LISTED_CALLS = 50;
+
 /** Un correo sobre un solo llamado lleva además su botón. */
-function callList(calls: EmailCall[], locale: Locale): string {
-  const list = emailEntries(calls.map(c => callEntry(c, locale)));
-  return calls.length === 1 ? list + emailButton(locale === "en" ? "See the tender" : "Ver el llamado", calls[0]!.url) : list;
+function callList(calls: EmailCall[], locale: Locale, appBaseUrl: string): string {
+  const en = locale === "en";
+  const list = emailEntries(calls.slice(0, MAX_LISTED_CALLS).map(c => callEntry(c, locale)));
+  if (calls.length === 1) return list + emailButton(en ? "See the tender" : "Ver el llamado", calls[0]!.url);
+  const more = calls.length - MAX_LISTED_CALLS;
+  if (more <= 0) return list;
+  const label = en ? `See ${more} more in your notifications` : `Ver ${more} más en tus notificaciones`;
+  return list + emailButton(label, `${appBaseUrl}${en ? "/en" : ""}/app/notificaciones`);
 }
 
 function callText(call: EmailCall, locale: Locale): string {
@@ -131,7 +139,7 @@ export function renderAlertEmail(params: AlertParams): RenderedEmail {
 
   const html = noticePage({
     locale, title: subject, dek: intro, preheader: params.calls.map(c => c.title).join(" · ").slice(0, 140),
-    body: callList(params.calls, locale), appBaseUrl: params.appBaseUrl, unsubscribeUrl: params.unsubscribeUrl,
+    body: callList(params.calls, locale, params.appBaseUrl), appBaseUrl: params.appBaseUrl, unsubscribeUrl: params.unsubscribeUrl,
   });
   const text = `${intro}\n\n${params.calls.map(c => callText(c, locale)).join("\n\n")}\n\n${params.unsubscribeUrl}`;
   return { subject, html, text };
@@ -154,7 +162,7 @@ export function renderChangeEmail(params: AlertParams): RenderedEmail {
     : n === 1 ? "Cambió un llamado que guardaste" : subject;
   const html = noticePage({
     locale, title, dek: intro, preheader: params.calls[0]?.changes?.join(" "),
-    body: callList(params.calls, locale), appBaseUrl: params.appBaseUrl, unsubscribeUrl: params.unsubscribeUrl,
+    body: callList(params.calls, locale, params.appBaseUrl), appBaseUrl: params.appBaseUrl, unsubscribeUrl: params.unsubscribeUrl,
   });
   const text = `${intro}\n\n${params.calls.map(c => callText(c, locale)).join("\n\n")}\n\n${params.unsubscribeUrl}`;
   return { subject, html, text };
@@ -179,7 +187,7 @@ export function renderReminderEmail(params: ReminderParams): RenderedEmail {
     : `Un llamado que guardaste está por cerrar.`;
   const html = noticePage({
     locale, title: subject, dek: intro, preheader: params.call.title,
-    body: callList([params.call], locale), appBaseUrl: params.appBaseUrl, unsubscribeUrl: params.unsubscribeUrl,
+    body: callList([params.call], locale, params.appBaseUrl), appBaseUrl: params.appBaseUrl, unsubscribeUrl: params.unsubscribeUrl,
   });
   const text = `${intro}\n\n${callText(params.call, locale)}\n\n${params.unsubscribeUrl}`;
   return { subject, html, text };
@@ -240,7 +248,7 @@ export function renderAwardEmail(params: AwardParams): RenderedEmail {
     : `Un llamado que seguías fue adjudicado.`;
   const html = noticePage({
     locale, title: subject, dek: intro, preheader: params.call.title,
-    body: callList([params.call], locale), appBaseUrl: params.appBaseUrl, unsubscribeUrl: params.unsubscribeUrl,
+    body: callList([params.call], locale, params.appBaseUrl), appBaseUrl: params.appBaseUrl, unsubscribeUrl: params.unsubscribeUrl,
   });
   const text = `${intro}\n\n${callText(params.call, locale)}\n\n${params.unsubscribeUrl}`;
   return { subject, html, text };

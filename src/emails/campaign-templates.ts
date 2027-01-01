@@ -2,7 +2,7 @@ import { emailButton, emailLink, emailPage, emailParagraph, escapeHtml } from ".
 
 export interface CampaignInput {
   supplierName: string; rubroLabel: string; rubroCode: string; openCount: number;
-  unsubscribeUrl: string; ctaUrl: string; senderIdentity: string;
+  unsubscribeUrl: string; ctaUrl: string; senderIdentity: string; appBaseUrl: string;
 }
 export function campaignHeaders(unsubscribeUrl: string, unsubscribeMailto: string): Record<string,string> {
   return {
@@ -30,7 +30,7 @@ export function renderCampaignEmail(i: CampaignInput): { subject: string; html: 
       emailParagraph("Es gratis y te podés dar de baja cuando quieras.", "small"),
     ].join(""),
     foot: `${escapeHtml(i.senderIdentity)}.<br>Recibís esto porque tu empresa figura como proveedora del Estado en registros públicos. ${emailLink("Darse de baja", i.unsubscribeUrl)}.`,
-    appBaseUrl: new URL(i.ctaUrl).origin,
+    appBaseUrl: i.appBaseUrl,
   });
   const text = [
     `Hola ${i.supplierName},`, "",

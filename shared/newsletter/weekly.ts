@@ -104,6 +104,7 @@ export function renderNewsletterMail(
   const unsubscribeUrl = `${base}/newsletter/unsubscribe?token=${encodeURIComponent(options.unsubscribeToken)}`;
   const period = `${formatDate(issue.periodStart)}–${formatDate(new Date(issue.periodEnd.getTime() - 1))}`;
   const expensesHtml = emailEntries(issue.topExpenses.slice(0, 5).map(expense => ({
+    rank: expense.rank,
     title: expense.title,
     url: `${issueUrl}#gasto-${expense.rank}`,
     sub: `${expense.buyerName ?? "Organismo no informado"} · ${expense.supplierNames.join(", ") || "Proveedor no informado"}`,

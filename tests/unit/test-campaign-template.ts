@@ -4,7 +4,7 @@ import { renderCampaignEmail, campaignHeaders } from "../../src/emails/campaign-
 const r = renderCampaignEmail({
   supplierName: "ACME SA", rubroLabel: "Alcohol rectificado", rubroCode: "28267", openCount: 3,
   unsubscribeUrl: "https://g/u?token=t", ctaUrl: "https://g/registro?rubro=28267",
-  senderIdentity: "gastos-gub · Montevideo, UY",
+  senderIdentity: "gastos-gub · Montevideo, UY", appBaseUrl: "https://g",
 });
 assert.ok(r.subject.includes("3") && /alcohol/i.test(r.subject));
 assert.ok(r.html.includes("ACME SA") && r.html.includes("https://g/registro?rubro=28267"));

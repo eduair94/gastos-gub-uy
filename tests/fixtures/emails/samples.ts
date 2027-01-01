@@ -55,7 +55,7 @@ export const EMAIL_SAMPLES: Record<string, RenderedEmail> = {
   }, appBaseUrl),
   "campania": renderCampaignEmail({
     supplierName: "ACME S.A.", rubroLabel: "Alcohol rectificado", rubroCode: "28267", openCount: 3,
-    unsubscribeUrl, ctaUrl: `${appBaseUrl}/registro?rubro=28267`, senderIdentity: "gastos-gub · Montevideo, UY",
+    unsubscribeUrl, ctaUrl: `${appBaseUrl}/registro?rubro=28267`, senderIdentity: "gastos-gub · Montevideo, UY", appBaseUrl,
   }),
   "boletin-diario": renderDailyMail({
     title: "Una compra de sillas costó el triple que la anterior", excerpt: "El mismo organismo pagó $ 4.100 por unidad en marzo.",

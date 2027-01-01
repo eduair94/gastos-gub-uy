@@ -299,6 +299,7 @@ export async function main(): Promise<DispatchSummary | void> {
       unsubscribeUrl,
       ctaUrl,
       senderIdentity: identity,
+      appBaseUrl: base,
     });
     // X-Mailin-Custom round-trips on Brevo webhook events (nodemailer's local
     // info.messageId does not), so status updates + the kill-switch match on

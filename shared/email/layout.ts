@@ -122,6 +122,8 @@ export function emailActions(links: { label: string; url: string }[]): string {
 }
 
 export interface EmailEntry {
+  /** El puesto, si la lista es un orden. */
+  rank?: number | undefined;
   title: string;
   url?: string | undefined;
   /** Organismo, proveedor, modalidad. */
@@ -134,7 +136,7 @@ export interface EmailEntry {
 export function emailEntries(entries: EmailEntry[]): string {
   const title = `font-size:16px;line-height:1.4;font-weight:700;color:${L.ink}`;
   return entries.map((entry, i) => `<table ${TABLE} style="table-layout:fixed"><tr><td class="e-text e-line" style="padding:${i ? "16px" : "4px"} 0 16px;${i ? `border-top:1px solid ${L.rule};` : ""}font-size:15px;line-height:1.5;color:${L.ink};${WRAP}">
-${entry.url
+${entry.rank ? `<span class="e-muted" style="font-size:16px;line-height:1.4;color:${L.grafito}">${entry.rank}.</span> ` : ""}${entry.url
     ? `<a href="${escapeHtml(entry.url)}" class="e-text" style="${title};text-decoration:underline">${escapeHtml(entry.title)}</a>`
     : `<span class="e-text" style="${title}">${escapeHtml(entry.title)}</span>`}
 ${entry.sub ? `<div class="e-muted" style="margin-top:4px;font-size:14px;color:${L.grafito}">${escapeHtml(entry.sub)}</div>` : ""}
