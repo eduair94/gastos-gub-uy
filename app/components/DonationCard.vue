@@ -22,8 +22,10 @@ function trackStar() {
   trackEvent('support_click', { action: 'github-star', location: 'card' })
 }
 
-function trackDonate(provider: string) {
-  trackEvent('donate_click', { provider, location: 'card' })
+// Va a /apoyar, donde se elige el monto. `donate_click` cuenta recién cuando sale hacia el pago.
+function goDonate() {
+  trackEvent('support_click', { action: 'donate', location: 'card' })
+  close()
 }
 </script>
 
@@ -88,22 +90,20 @@ function trackDonate(provider: string) {
 
           <!-- Donate channels -->
           <div class="love-donate">
-            <a
+            <NuxtLink
               v-for="c in DONATION_CHANNELS"
               :key="c.provider"
               class="love-chip"
               :class="`love-chip--${c.provider}`"
-              :href="c.url"
-              target="_blank"
-              rel="noopener noreferrer"
+              :to="localePath({ path: '/apoyar', query: { medio: c.provider } })"
               :aria-label="t('donation.donateWith', { name: c.label })"
-              @click="trackDonate(c.provider)"
+              @click="goDonate"
             >
               <v-icon size="15">
                 {{ c.icon }}
               </v-icon>
               {{ c.label }}
-            </a>
+            </NuxtLink>
           </div>
 
           <NuxtLink
@@ -263,7 +263,7 @@ function trackDonate(provider: string) {
   outline-offset: 2px;
 }
 
-.love-chip--kofi { background: #0070ba; }
+.love-chip--paypal { background: #0070ba; }
 .love-chip--mercadopago { background: #0a4a8f; }
 
 .love-more {

@@ -2,14 +2,14 @@
 /**
  * /apoyar — por qué el sitio pide aportes, qué pagan y cómo aportar.
  *
- * Los canales salen de utils/support-channels.ts, la misma lista que usa la
- * tarjeta del corazón (DonationCard). Cada clic en un canal manda
- * `donate_click` con `provider` y `location: 'page'`, que es evento clave en GA4.
+ * El pago lo maneja DonationForm. Cada aporte que sale hacia el proveedor manda
+ * `donate_click` con `location: 'page'`, que es evento clave en GA4.
  */
 const { t } = useI18n()
 const localePath = useLocalePath()
 const { track } = useAnalytics()
 const orgLd = useOrgLd()
+const siteUrl = String(useRuntimeConfig().public.siteUrl).replace(/\/+$/, '')
 
 const costs = ['support.cost1', 'support.cost2', 'support.cost3', 'support.cost4'] as const
 const orgOffers = ['support.org1', 'support.org2', 'support.org3'] as const
@@ -30,12 +30,12 @@ useSeo(() => ({
       '@type': 'WebPage',
       'name': t('support.title'),
       'description': t('support.lead'),
-      'potentialAction': DONATION_CHANNELS.map(c => ({
+      'potentialAction': {
         '@type': 'DonateAction',
-        'name': c.label,
-        'target': c.url,
+        'name': t('support.giveTitle'),
+        'target': `${siteUrl}/apoyar`,
         'recipient': { '@type': 'Organization', 'name': orgLd.name },
-      })),
+      },
     },
     { '@context': 'https://schema.org', ...orgLd },
   ],
@@ -54,35 +54,15 @@ useSeo(() => ({
       </p>
     </header>
 
-    <section
-      class="give"
-      :aria-label="t('support.giveTitle')"
-    >
-      <h2>{{ t('support.giveTitle') }}</h2>
-      <p class="give__p">
-        {{ t('support.giveBody') }}
-      </p>
-      <ul class="give__list">
-        <li
-          v-for="c in DONATION_CHANNELS"
-          :key="c.provider"
-        >
-          <a
-            class="u-cta give__btn"
-            :href="c.url"
-            target="_blank"
-            rel="noopener external"
-            @click="track('donate_click', { provider: c.provider, location: 'page' })"
-          >
-            <v-icon size="20">{{ c.icon }}</v-icon>
-            <span class="give__label">{{ c.label }}</span>
-            <span class="give__note">{{ t(c.noteKey) }}</span>
-          </a>
-        </li>
-      </ul>
-    </section>
+    <div class="grid">
+      <section class="sec">
+        <h2>{{ t('support.giveTitle') }}</h2>
+        <p class="sec__lead">
+          {{ t('support.giveBody') }}
+        </p>
+        <DonationForm />
+      </section>
 
-    <div class="prose">
       <section class="sec">
         <h2>{{ t('support.costsTitle') }}</h2>
         <p>{{ t('support.costsBody') }}</p>
@@ -161,71 +141,26 @@ useSeo(() => ({
 
 .head h1 { margin: var(--s-2) 0 var(--s-3); }
 
-/* The ask sits first and on its own card: a reader who already decided to
-   give should not scroll past the reasons to find the button. */
-.give {
-  max-width: 780px;
+/* Dos mitades iguales por fila. El pedido va primero: quien ya decidió aportar no
+   tiene que pasar las razones para encontrar el botón. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+}
+
+@media (min-width: 960px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.sec {
   padding: var(--s-5);
   border: 1px solid var(--rule);
   border-radius: var(--r-lg);
   background: var(--surface);
 }
 
-.give h2 { margin: 0 0 var(--s-2); }
-
-.give__p {
-  max-width: 68ch;
-  margin: 0 0 var(--s-4);
-  color: var(--text-muted);
-  line-height: 1.6;
-}
-
-.give__list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--s-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (min-width: 640px) {
-  .give__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-.give__btn {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: var(--s-3);
-  min-height: 64px;
-  padding: var(--s-3) var(--s-4);
-  border-radius: var(--r-md);
-}
-
-.give__btn .v-icon { grid-row: span 2; }
-
-.give__label {
-  font-weight: 700;
-  font-size: var(--t-md);
-}
-
-.give__note {
-  font-size: var(--t-xs);
-  font-weight: 400;
-}
-
-.prose {
-  max-width: 780px;
-  margin-top: var(--s-7);
-  font-size: var(--t-md);
-}
-
-.sec + .sec {
-  margin-top: var(--s-6);
-  padding-top: var(--s-6);
-  border-top: 1px solid var(--rule);
-}
+.sec .sec__lead { margin-bottom: var(--s-4); }
 
 .sec h2 {
   max-width: 34ch;
@@ -250,7 +185,7 @@ useSeo(() => ({
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-4);
+  gap: var(--s-1) var(--s-4);
   margin-top: var(--s-4) !important;
 }
 

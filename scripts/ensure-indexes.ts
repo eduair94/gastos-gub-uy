@@ -927,6 +927,10 @@ async function main(): Promise<void> {
       await siteFeedback.createIndex({ status: 1, createdAt: -1 }, { background: true })
       console.log('✅ site_feedback indexes ensured (ticketId unique, status+createdAt)')
 
+      // donations: el job de cada 15 minutos lee los aportes sin confirmar de los últimos 10 días.
+      await db.collection('donations').createIndex({ status: 1, createdAt: -1 }, { background: true })
+      console.log('✅ donations indexes ensured (status+createdAt)')
+
       // info_requests: los pedidos de información que hace el sitio. El único sobre la compra impide
       // pedir dos veces el mismo caso, aunque corran dos jobs a la vez.
       const infoRequests = db.collection('info_requests')
@@ -1085,6 +1089,7 @@ async function main(): Promise<void> {
       console.log('   plan: assistant_chats.{userId+chatId unique, userId+activityAt, expiresAt TTL}, assistant_images.{userId+imageId unique, expiresAt TTL}')
       console.log('   plan: anomaly_feedback.{userId+anomalyId unique, anomalyId+vote, userId+createdAt}')
       console.log('   plan: site_feedback.{ticketId unique, status+createdAt}')
+      console.log('   plan: donations.{status+createdAt}')
       console.log('   plan: info_requests.{purchases.compraId unique, status+sendAfter, authorityKey+createdAt}')
       console.log('   plan: api_keys.{prefix unique, userId+createdAt}')
       console.log('   plan: webhook_subscriptions.{userId+createdAt, active+events}')

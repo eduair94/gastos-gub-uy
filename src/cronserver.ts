@@ -103,6 +103,7 @@ class CronServer {
   // few minutes: enqueue deliveries for newly-seen events, then drain the outbox.
   private webhooksStatus: CronJobStatus;
   private isWebhooksRunning: boolean = false;
+  private isSettleDonationsRunning: boolean = false;
   // Tender-forecast recurrence rollup — independent (full-collection scan of releases,
   // writes its own tender_forecast collection). Monthly; derived and descriptive only
   // (no pre-publication signal exists in the feed).
@@ -1548,6 +1549,12 @@ class CronServer {
     );
     this.logger.info(`Webhook delivery scheduled with expression: ${webhooksExpression} (Uruguay timezone)`);
 
+    // Aportes sin confirmar, cada 15 minutos. PayPal anula a las 3 horas una orden aprobada sin cobrar.
+    // Sin credenciales de pago, el job termina sin abrir la base.
+    const settleDonationsExpression = "*/15 * * * *";
+    cron.schedule(settleDonationsExpression, () => this.runSettleDonationsJob(), { timezone: "America/Montevideo" });
+    this.logger.info(`Donation settling scheduled with expression: ${settleDonationsExpression} (Uruguay timezone)`);
+
     // Tender-forecast recurrence rollup, monthly on the 1st at 05:00. No other job is
     // scheduled at 05:00 on the 1st, so this never stacks with another full-collection scan.
     // Full-collection scan of releases; writes its own tender_forecast collection, independent
@@ -2161,6 +2168,22 @@ class CronServer {
       this.logger.error("Open-calls sync failed:", errorMessage);
     } finally {
       this.isOpenCallsRunning = false;
+    }
+  }
+
+  /** Asienta los aportes que nadie vino a confirmar. Sólo escribe su colección: no consulta busyWith(). */
+  private async runSettleDonationsJob(): Promise<void> {
+    if (this.isSettleDonationsRunning) {
+      this.logger.warn("Skipping donation settling - already running");
+      return;
+    }
+    this.isSettleDonationsRunning = true;
+    try {
+      await this.runJobProcess("jobs/settle-donations");
+    } catch (error) {
+      this.logger.error("Donation settling failed:", error instanceof Error ? error : String(error));
+    } finally {
+      this.isSettleDonationsRunning = false;
     }
   }
 

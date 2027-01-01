@@ -3190,6 +3190,48 @@
     "giveBody": "Any amount helps. A contribution unlocks nothing extra: the whole site stays open to everyone.",
     "channelMpNote": "Card, debit or balance, in Uruguayan pesos",
     "channelKofiNote": "PayPal or international card",
+    "pesos": "In pesos",
+    "dollars": "In dollars",
+    "methodLabel": "Payment method",
+    "amountsLabel": "Suggested amounts",
+    "amountLabel": "Amount",
+    "amountExample": "E.g. {amount}",
+    "amountHint": "Between {min} and {max}, no decimals.",
+    "giveAmount": "Give {amount} with {name}",
+    "payNote": "You pay on the {name} page. It is a one-off payment: it does not renew.",
+    "errorRate": "You tried several times in a row. Wait a minute and try again.",
+    "errorOpen": "{name} did not open the payment page. Nothing was charged. Try again in a moment.",
+    "checkAgain": "Check again",
+    "outcome": {
+      "checking": {
+        "title": "Confirming your contribution",
+        "body": "We are asking the payment provider. It takes a few seconds."
+      },
+      "paid": {
+        "title": "Thank you for your contribution!",
+        "body": "We received {amount}. It helps keep the data current and open to everyone."
+      },
+      "pending": {
+        "title": "Your payment is in progress",
+        "body": "The payment provider has not credited {amount} yet. If you chose to pay in cash, it is credited after you pay the voucher. You do not need to come back."
+      },
+      "rejected": {
+        "title": "The payment was not approved",
+        "body": "The payment provider rejected the {amount} payment. You can try another card or another method."
+      },
+      "refunded": {
+        "title": "This contribution was refunded",
+        "body": "The payment provider refunded {amount}."
+      },
+      "open": {
+        "title": "We do not see a finished payment",
+        "body": "If you cancelled, nothing was charged. If you paid, it is confirmed on its own within minutes."
+      },
+      "failed": {
+        "title": "We could not confirm the payment",
+        "body": "The payment provider did not answer. If you paid, your contribution is not lost: we check it again on our own."
+      }
+    },
     "costsTitle": "What contributions pay for",
     "costsBody": "The site has no office and no salaries. Contributions cover what it costs to keep the data current and open:",
     "cost1": "The server and the database with more than 2.17 million public-procurement records since 2002.",

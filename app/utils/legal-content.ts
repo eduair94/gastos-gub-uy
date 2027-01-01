@@ -34,7 +34,7 @@ export interface CookieRow {
   kind: 'necessary' | 'measure'
 }
 
-const UPDATED = { es: '26 de diciembre de 2026', en: 'December 26, 2026' }
+const UPDATED = { es: '1 de enero de 2027', en: 'January 1, 2027' }
 const CONTACT = 'shellixs750@gmail.com'
 
 // ── The real client-side storage inventory ─────────────────────────────────
@@ -104,7 +104,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
           '- Si las activás: tus suscripciones a notificaciones push y la vinculación con Telegram.',
           '- Si sos desarrollador: tus claves de API y tus webhooks.',
           'Si nos escribís desde "¿Algo para mejorar?": guardamos tu mensaje, la página desde la que escribiste (sin lo que buscaste) y, si lo dejás, tu correo para responderte. En un error del sitio, y solo si dejás marcada la casilla, también la versión del sitio, el navegador, el tamaño de pantalla, el idioma y el tema. No guardamos tu dirección IP. El aviso nos llega por correo.',
-          'No pedimos ni almacenamos tarjetas de crédito ni datos de pago: el sitio es gratuito.',
+          'Si hacés un aporte: pagás en la página de Mercado Pago o de PayPal. Nosotros guardamos el monto, el medio, la fecha, el estado y el número del pago. No guardamos tu nombre, tu correo ni los datos de tu tarjeta.',
         ],
       },
       {
@@ -120,6 +120,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
           'Google (Firebase Authentication) procesa tu correo y tu contraseña para autenticarte, y Google Analytics y Microsoft Clarity procesan la medición de uso. Esto implica una transferencia internacional de datos a servidores de Google y de Microsoft en Estados Unidos.',
           'Sentry (Functional Software, Inc.) recibe los reportes de error del sitio, en servidores de Estados Unidos. La sección siguiente dice qué contiene cada reporte.',
           'Nuestro proveedor de correo transaccional envía los avisos de alertas y los correos de tu cuenta.',
+          'Mercado Pago o PayPal cobran tu aporte y aplican su propia política de privacidad. El proveedor puede mostrarle tu nombre o tu correo a quien mantiene el sitio, en el detalle del pago.',
           'Telegram recibe datos únicamente si vos vinculás tu cuenta con nuestro bot, y solo para poder enviarte los avisos por ese canal.',
           'El resto de tus datos se guarda en nuestra propia base de datos. No los cedemos a terceros salvo obligación legal.',
         ],
@@ -190,7 +191,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
           '- If you enable them: your push-notification subscriptions and your Telegram link.',
           '- If you are a developer: your API keys and webhooks.',
           'If you write to us from "Something to improve?": we keep your message, the page you wrote from (without what you searched) and, if you leave it, your email so we can reply. For a bug on the site, and only if you leave the box checked, also the site version, the browser, the screen size, the language and the theme. We do not keep your IP address. The notice reaches us by email.',
-          'We do not ask for or store credit cards or payment data: the site is free.',
+          'If you make a contribution: you pay on the Mercado Pago or PayPal page. We keep the amount, the method, the date, the status and the payment number. We do not keep your name, your email or your card details.',
         ],
       },
       {
@@ -206,6 +207,7 @@ const PRIVACY: Record<Locale, LegalDoc> = {
           'Google (Firebase Authentication) processes your email and password to sign you in, and Google Analytics and Microsoft Clarity process usage measurement. This involves an international transfer of data to Google and Microsoft servers in the United States.',
           'Sentry (Functional Software, Inc.) receives the site’s error reports, on servers in the United States. The next section says what each report contains.',
           'Our transactional email provider sends alert notices and your account emails.',
+          'Mercado Pago or PayPal charge your contribution and apply their own privacy policy. The provider may show your name or email to the person who runs the site, in the payment details.',
           'Telegram receives data only if you link your account to our bot, and only so we can deliver notices through that channel.',
           'The rest of your data is kept in our own database. We do not hand it to third parties except where legally required.',
         ],

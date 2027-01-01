@@ -3190,6 +3190,48 @@
     "giveBody": "Cualquier monto sirve. El aporte no te da acceso a nada extra: todo el sitio sigue abierto para todos.",
     "channelMpNote": "Tarjeta, débito o saldo, en pesos uruguayos",
     "channelKofiNote": "PayPal o tarjeta internacional",
+    "pesos": "En pesos",
+    "dollars": "En dólares",
+    "methodLabel": "Medio de pago",
+    "amountsLabel": "Montos sugeridos",
+    "amountLabel": "Monto",
+    "amountExample": "Ej.: {amount}",
+    "amountHint": "Entre {min} y {max}, sin decimales.",
+    "giveAmount": "Aportar {amount} con {name}",
+    "payNote": "Pagás en la página de {name}. Es un pago único: no se renueva solo.",
+    "errorRate": "Hiciste varios intentos seguidos. Esperá un minuto y probá de nuevo.",
+    "errorOpen": "{name} no abrió la página de pago. No se cobró nada. Probá de nuevo en un momento.",
+    "checkAgain": "Revisar de nuevo",
+    "outcome": {
+      "checking": {
+        "title": "Confirmando tu aporte",
+        "body": "Le preguntamos al medio de pago. Tarda unos segundos."
+      },
+      "paid": {
+        "title": "¡Gracias por tu aporte!",
+        "body": "Recibimos {amount}. Ayuda a mantener los datos al día y abiertos para todos."
+      },
+      "pending": {
+        "title": "Tu pago está en proceso",
+        "body": "El medio de pago todavía no acreditó {amount}. Si elegiste pagar en efectivo, se acredita después de que pagues el cupón. No hace falta que vuelvas."
+      },
+      "rejected": {
+        "title": "El pago no se aprobó",
+        "body": "El medio de pago rechazó la operación de {amount}. Podés probar con otra tarjeta o con otro medio."
+      },
+      "refunded": {
+        "title": "Este aporte se devolvió",
+        "body": "El medio de pago devolvió {amount}."
+      },
+      "open": {
+        "title": "No vemos un pago terminado",
+        "body": "Si cancelaste, no se cobró nada. Si pagaste, se confirma solo en unos minutos."
+      },
+      "failed": {
+        "title": "No pudimos confirmar el pago",
+        "body": "El medio de pago no contestó. Si pagaste, tu aporte no se pierde: lo revisamos de nuevo solos."
+      }
+    },
     "costsTitle": "Qué pagan los aportes",
     "costsBody": "El sitio no tiene oficina ni sueldos. Los aportes cubren lo que cuesta tener los datos al día y abiertos:",
     "cost1": "El servidor y la base de datos con más de 2,17 millones de registros de compras públicas desde 2002.",

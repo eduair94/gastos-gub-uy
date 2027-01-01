@@ -75,6 +75,7 @@
     "daily-newsletter": "tsx src/jobs/daily-newsletter.ts",
     "verify-daily-investigations": "tsx scripts/verify-daily-investigations.ts",
     "webhooks": "tsx src/jobs/webhooks/run.ts",
+    "settle-donations": "tsx src/jobs/settle-donations.ts",
     "pliego-summary": "tsx src/jobs/pliego-summary.ts",
     "refresh-pliego-summaries": "tsx scripts/refresh-pliego-summaries.ts",
     "ensure-indexes": "tsx scripts/ensure-indexes.ts",

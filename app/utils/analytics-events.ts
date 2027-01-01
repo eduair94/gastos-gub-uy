@@ -111,7 +111,8 @@ export type AnalyticsEvent =
   | 'tour_complete' //       { tour }
   | 'tour_abandon' //        { tour, step }
   | 'donation_open'
-  | 'donate_click' //        { provider: 'mercadopago' | 'kofi', location: 'card' | 'page' }
+  | 'donate_click' //        { provider: 'mercadopago' | 'paypal' | 'kofi', location, currency, value } — sale hacia el pago
+  | 'donate_complete' //     { provider, currency, value } — el proveedor confirmó el pago
   | 'support_click' //       { action, location }
   | 'audience_select' //     { audience }
   | 'money_convert_open'
@@ -132,5 +133,6 @@ export const KEY_EVENTS: readonly AnalyticsEvent[] = [
   'pwa_installed',
   'newsletter_subscribe',
   'donate_click',
+  'donate_complete',
   'assistant_answer',
 ] as const

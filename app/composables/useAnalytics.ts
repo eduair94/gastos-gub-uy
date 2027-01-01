@@ -37,7 +37,7 @@ const EMAIL_IN_VALUE = /[\w.+-]+@[\w-]+\.[\w.-]+/g
  * Una credencial en la URL. El token de un correo da de baja a su dueño sin contraseña, y viajaba a
  * GA4 dentro de `page_location`.
  */
-const SECRET_IN_URL = /([?&](?:token|oobCode|apiKey|key)=)[^&#\s]*/gi
+const SECRET_IN_URL = /([?&](?:token|oobCode|apiKey|key|PayerID)=)[^&#\s]*/gi
 
 let _gtag: ((...args: unknown[]) => void) | null = null
 let _debug = false
