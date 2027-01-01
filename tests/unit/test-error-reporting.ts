@@ -72,6 +72,8 @@ check('Nitro reporta fallas y calla los rechazos', () => {
   assert.equal(shouldReportServerError(http(500)), true)
   assert.equal(shouldReportServerError(http(503, 'Database connection not ready')), true)
   assert.equal(shouldReportServerError(http(503, 'Another export is already running; retry shortly')), false)
+  assert.equal(shouldReportServerError(http(503, 'El enlace lo manda Firebase')), false, 'un tope de correos')
+  assert.equal(shouldReportServerError(http(503, 'El correo no está disponible.')), true, 'falta la clave de Resend')
   assert.equal(shouldReportServerError(new Error('sin código')), true)
   // GASTOS-GUB-W: el visitante cerró la página mientras subía el pedido. Otro corte sí se reporta.
   const reset = (message: string) => Object.assign(new Error(message), { code: 'ECONNRESET' })

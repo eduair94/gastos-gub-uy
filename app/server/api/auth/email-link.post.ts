@@ -33,7 +33,8 @@ export default defineEventHandler(async (event) => {
   switch (outcome.status) {
     case 'sent': return { success: true }
     case 'invalid-email': throw createError({ statusCode: 400, statusMessage: 'El correo no es válido.' })
-    case 'use-firebase': throw createError({ statusCode: 503, statusMessage: 'El correo no está disponible.' })
+    // Un tope no es una falla: EXPECTED_REFUSALS (app/utils/error-reporting.ts) lo saca de Sentry.
+    case 'use-firebase': throw createError({ statusCode: 503, statusMessage: 'El enlace lo manda Firebase' })
     case 'failed': throw createError({ statusCode: 502, cause: outcome.cause, statusMessage: 'No pudimos enviar el correo.' })
   }
 })

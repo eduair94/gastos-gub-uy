@@ -85,7 +85,7 @@ export function errorStatus(error: unknown): number | undefined {
 
 /** Respuestas 5xx que el sitio da a propósito. No son una falla. */
 const EXPECTED_REFUSALS
-  = /Another export is already running|Statistics timed out for this filter set|Telegram no está configurado|La autenticación no está disponible/
+  = /Another export is already running|Statistics timed out for this filter set|Telegram no está configurado|La autenticación no está disponible|El enlace lo manda Firebase/
 
 /**
  * Producción corre en Linux. Un build de prueba en una máquina con Windows lleva el mismo
