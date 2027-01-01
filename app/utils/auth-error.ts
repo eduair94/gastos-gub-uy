@@ -48,3 +48,13 @@ export function resetError(error: unknown, t: (key: string) => string): string |
   const code = (error as { code?: string } | null)?.code ?? ''
   return REVEALS_ACCOUNT.has(code) ? null : authError(error, t)
 }
+
+/**
+ * El código de Firebase que corresponde a una negativa de `/api/auth/email-link`, o `null` si el
+ * servidor no pudo mandar el correo y conviene probar con Firebase.
+ */
+export function linkErrorCode(status: number): string | null {
+  if (status === 400) return 'auth/invalid-email'
+  if (status === 429) return 'auth/too-many-requests'
+  return null
+}

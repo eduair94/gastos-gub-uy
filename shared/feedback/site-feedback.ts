@@ -88,7 +88,7 @@ export interface FeedbackRecord {
 
 export type FeedbackError = 'kind' | 'message_short' | 'message_long' | 'email'
 
-const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[a-z]{2,}$/i
+export const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[a-z]{2,}$/i
 // Caracteres de control, salvo tabulación y salto de línea: rompen los clientes de correo.
 // eslint-disable-next-line no-control-regex
 const CONTROL_RE = /[\u0000-\u0008\v\f\u000E-\u001F\u007F]/g

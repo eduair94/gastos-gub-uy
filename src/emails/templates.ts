@@ -282,6 +282,63 @@ export function renderVerifyEmail(params: VerifyEmailParams): RenderedEmail {
   return { subject, html, text: `${intro}\n\n${params.verifyUrl}\n\n${foot}` };
 }
 
+export interface AccountLinkEmailParams {
+  url: string;
+  appBaseUrl: string;
+  locale?: Locale;
+}
+
+interface AccountLinkCopy { subject: string; intro: string; action: string; foot: string }
+
+function accountLinkEmail(copy: AccountLinkCopy, p: AccountLinkEmailParams): RenderedEmail {
+  return {
+    subject: copy.subject,
+    html: emailPage({
+      locale: p.locale,
+      title: copy.subject,
+      preheader: copy.intro,
+      body: emailParagraph(escapeHtml(copy.intro)) + emailButton(copy.action, p.url),
+      foot: escapeHtml(copy.foot),
+      appBaseUrl: p.appBaseUrl,
+    }),
+    text: `${copy.intro}\n\n${p.url}\n\n${copy.foot}`,
+  };
+}
+
+/** El enlace para entrar sin contraseña. */
+export function renderSignInEmail(p: AccountLinkEmailParams): RenderedEmail {
+  return accountLinkEmail(p.locale === "en"
+    ? {
+        subject: "Your sign-in link",
+        intro: "Open this link on the device where you asked for it. You sign in without a password.",
+        action: "Sign in",
+        foot: "The link expires and works only once. If you did not ask for it, ignore this message.",
+      }
+    : {
+        subject: "Tu enlace para entrar",
+        intro: "Abrí este enlace en el dispositivo donde lo pediste. Entrás sin contraseña.",
+        action: "Entrar",
+        foot: "El enlace vence y sirve una sola vez. Si no lo pediste, ignorá este mensaje.",
+      }, p);
+}
+
+/** El enlace para elegir una contraseña nueva. */
+export function renderResetEmail(p: AccountLinkEmailParams): RenderedEmail {
+  return accountLinkEmail(p.locale === "en"
+    ? {
+        subject: "Choose a new password",
+        intro: "You asked to change the password of your account. Choose the new one with this link.",
+        action: "Choose a password",
+        foot: "The link expires and works only once. If you did not ask for it, ignore this message: your password does not change.",
+      }
+    : {
+        subject: "Elegí una contraseña nueva",
+        intro: "Pediste cambiar la contraseña de tu cuenta. Elegí la nueva con este enlace.",
+        action: "Elegir contraseña",
+        foot: "El enlace vence y sirve una sola vez. Si no lo pediste, ignorá este mensaje: tu contraseña no cambia.",
+      }, p);
+}
+
 export interface PlainEmailParams {
   subject: string;
   lead: string;

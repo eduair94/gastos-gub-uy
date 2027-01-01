@@ -4,7 +4,8 @@ import { renderDailyMail } from "../../../shared/newsletter/daily";
 import { renderNewsletterMail } from "../../../shared/newsletter/weekly";
 import { renderCampaignEmail } from "../../../src/emails/campaign-templates";
 import {
-  renderAgreementEmail, renderAlertEmail, renderAwardEmail, renderChangeEmail, renderPlainEmail, renderReminderEmail, renderTrackingEmail, renderVerifyEmail,
+  renderAgreementEmail, renderAlertEmail, renderAwardEmail, renderChangeEmail, renderPlainEmail, renderReminderEmail, renderResetEmail, renderSignInEmail,
+  renderTrackingEmail, renderVerifyEmail,
 } from "../../../src/emails/templates";
 import type { EmailCall, RenderedEmail } from "../../../src/emails/templates";
 
@@ -40,6 +41,8 @@ export const EMAIL_SAMPLES: Record<string, RenderedEmail> = {
     appBaseUrl, unsubscribeUrl,
   }),
   "confirmar-correo": renderVerifyEmail({ verifyUrl: `${appBaseUrl}/auth/verify?token=ejemplo`, appBaseUrl }),
+  "entrar": renderSignInEmail({ url: `${appBaseUrl}/__/auth/action?mode=signIn&oobCode=ejemplo`, appBaseUrl }),
+  "contrasena-nueva": renderResetEmail({ url: `${appBaseUrl}/__/auth/action?mode=resetPassword&oobCode=ejemplo`, appBaseUrl }),
   "pedido-de-informacion": renderPlainEmail({
     subject: "ANEP no respondió: la nota sale el lunes 4 de enero, 10:00",
     lead: "El plazo venció el 30 de diciembre de 2026 y no encontré una respuesta en tu Gmail.",

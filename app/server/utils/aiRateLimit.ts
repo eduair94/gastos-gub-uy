@@ -1,3 +1,4 @@
+import { Limiter } from './limiter'
 import { tooManyRequests } from './too-many-requests'
 import { getClientId } from '../middleware/rateLimit'
 
@@ -10,41 +11,8 @@ import { getClientId } from '../middleware/rateLimit'
  * In-memory, per-process — matches the existing rateLimit middleware. Good enough
  * to stop a single client draining the daily budget; not a distributed guarantee.
  */
-interface Bucket { count: number, resetTime: number }
-
-class Limiter {
-  private hits = new Map<string, Bucket>()
-  constructor(private max: number, private windowMs: number) {}
-  allow(id: string): boolean {
-    const now = Date.now()
-    const b = this.hits.get(id)
-    if (!b || now > b.resetTime) {
-      this.hits.set(id, { count: 1, resetTime: now + this.windowMs })
-      return true
-    }
-    if (b.count >= this.max) return false
-    b.count++
-    return true
-  }
-
-  cleanup(): void {
-    const now = Date.now()
-    for (const [id, b] of this.hits) {
-      if (now > b.resetTime) this.hits.delete(id)
-    }
-  }
-}
-
 const perMinute = new Limiter(4, 60_000)
 const perDay = new Limiter(30, 24 * 60 * 60_000)
-
-if (typeof window === 'undefined') {
-  const timer = setInterval(() => {
-    perMinute.cleanup()
-    perDay.cleanup()
-  }, 10 * 60_000)
-  timer.unref?.()
-}
 
 /**
  * Throws 429 when the caller has exceeded the per-minute or per-day generation

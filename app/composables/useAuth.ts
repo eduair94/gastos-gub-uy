@@ -136,10 +136,25 @@ export function useAuth() {
     track(isNew ? 'sign_up' : 'login', { method: 'google' })
   }
 
+  /**
+   * Pide el correo con el diseño del sitio. Si el servidor no pudo mandarlo, lo manda Firebase:
+   * nadie se queda sin entrar por una falla del proveedor de correo.
+   */
+  async function requestLink(kind: 'signin' | 'reset', email: string, viaFirebase: () => Promise<void>, redirect?: string): Promise<void> {
+    try {
+      await $fetch('/api/auth/email-link', { method: 'POST', body: { kind, email, redirect, locale: $i18n.locale.value } })
+    }
+    catch (error) {
+      const code = linkErrorCode(fetchErrorStatus(error))
+      if (code) throw Object.assign(new Error(code), { code })
+      await viaFirebase()
+    }
+  }
+
   /** El enlace vuelve al idioma del sitio y a `returnTo`, la página que pedía la cuenta. */
   async function sendMagicLink(email: string, newsletterOptIn: boolean, returnTo: string): Promise<void> {
     const url = `${window.location.origin}${localePath('/auth/callback')}?redirect=${encodeURIComponent(returnTo)}`
-    await sendSignInLinkToEmail(auth(), email, { url, handleCodeInApp: true })
+    await requestLink('signin', email, () => sendSignInLinkToEmail(auth(), email, { url, handleCodeInApp: true }), returnTo)
     writeStored(MAGIC_EMAIL_KEY, email)
     writeStored(MAGIC_NEWSLETTER_KEY, newsletterOptIn ? '1' : null)
   }
@@ -159,7 +174,7 @@ export function useAuth() {
   }
 
   async function sendReset(email: string): Promise<void> {
-    await sendPasswordResetEmail(auth(), email)
+    await requestLink('reset', email, () => sendPasswordResetEmail(auth(), email))
   }
 
   /** Cierra la sesión. Devuelve `false` si el servidor no contestó: la cookie sigue viva. */
