@@ -15,16 +15,14 @@
  * This job only loads the registry; geocoding is a separate pass (geocode-rupe.ts)
  * and the RUT/name join happens at enrichment time (enrich/resolvers/rupe.ts).
  *
- * IDEMPOTENT + geocode-preserving: it upserts by RUT via a pipeline update that
- * only writes the RUPE *source* fields and NEVER clobbers the geocode block
- * (lat/lng/placeId/…). Coordinates are reset to `pending` for re-geocoding ONLY
- * when the composed address actually changed since it was last geocoded.
+ * La carga conserva las coordenadas si el domicilio coincide con el geocodificado.
+ * Cuando cambia el domicilio, quita el marcador anterior hasta que llegue el nuevo.
  *
  * The dataset ships one CSV per month; when several are present we keep the
  * LATEST month's row per RUT (freshest estado + address).
  *
  * Usage:
- *   npx tsx src/jobs/load-rupe.ts                 # download every monthly CSV + load
+ *   npx tsx src/jobs/load-rupe.ts                 # último padrón mensual de ARCE
  *   npx tsx src/jobs/load-rupe.ts --dir=rupe      # load already-downloaded CSVs from a folder
  *   npx tsx src/jobs/load-rupe.ts --file=x.csv    # load a single local CSV
  *   npx tsx src/jobs/load-rupe.ts --dry-run       # parse + report, write nothing
@@ -34,23 +32,22 @@ import axios from "axios";
 import * as fs from "fs";
 import * as path from "path";
 import { connectToDatabase, disconnectFromDatabase } from "../../shared/connection/database";
-import { RupeRegistryModel } from "../../shared/models/rupe_registry";
+import { RupeRegistryModel, type IRupeRegistry } from "../../shared/models/rupe_registry";
 import { normalizeText } from "../../shared/utils/text";
+import { withMapsRetry } from "./enrich/backends";
 import { rupeGeocodeQuery } from "./enrich/rupe-address";
 
-// Dataset id cbe2defd-…; the 6 monthly resources published for 2026. Add new
-// months here (or drop a fresh CSV in --dir) as ARCE publishes them.
-const DATASET = "cbe2defd-d214-4e5b-9b52-424f3688b2cf";
-const MONTHLY_RESOURCES: Array<{ month: string; resource: string; file: string }> = [
-  { month: "2026-01", resource: "7ff5648a-ffff-46c8-b326-57bf9cdacd38", file: "rupe-enero-2026.csv" },
-  { month: "2026-02", resource: "bc290bde-a323-41cf-bc17-230efc478468", file: "rupe-febrero-2026.csv" },
-  { month: "2026-03", resource: "b4d4d538-2b58-42e7-a832-47162923bd33", file: "rupe-marzo-2026.csv" },
-  { month: "2026-04", resource: "723038a8-90c8-47c0-ab53-d441dd553ba9", file: "rupe-abril-2026.csv" },
-  { month: "2026-05", resource: "fcc0835a-f217-4efe-bec6-194bb141360c", file: "rupe-mayo-2026.csv" },
-  { month: "2026-06", resource: "ecfa313e-4f2f-46a3-98a4-ea01922e6ce5", file: "rupe-junio-2026.csv" },
-];
-const resourceUrl = (r: { resource: string; file: string }) =>
-  `https://catalogodatos.gub.uy/dataset/${DATASET}/resource/${r.resource}/download/${r.file}`;
+const CATALOG = "https://catalogodatos.gub.uy";
+const SEARCH = `${CATALOG}/api/3/action/package_search?q=name%3Aarce-registro-unico-de-proveedores-del-estado-rupe-*&rows=5&sort=metadata_modified%20desc`;
+const RETRY = { attempts: 3, baseDelayMs: 1000, maxDelayMs: 10000 };
+// Axios informa ETIMEDOUT en vez de ECONNABORTED para que el vencimiento admita reintento.
+const transitional = { clarifyTimeoutError: true };
+
+interface Resource {
+  format: string;
+  url: string;
+  size: number | null;
+}
 
 // Spanish month name (as it appears in the filename) → 2-digit month.
 const MONTHS: Record<string, string> = {
@@ -159,11 +156,42 @@ function parseFile(text: string, sourceMonth: string): RupeRow[] {
   return out;
 }
 
-async function main() {
-  const dryRun = flag("dry-run");
-  const dir = arg("dir");
-  const file = arg("file");
+// Si el corte ocurre después de los encabezados, Axios lo comunica como respuesta interrumpida.
+function download<T>(request: () => Promise<T>): Promise<T> {
+  return withMapsRetry(async () => {
+    try {
+      return await request();
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "ERR_BAD_RESPONSE" && error.message === "stream has been aborted") {
+        throw Object.assign(new Error("Se cortó la descarga del RUPE.", { cause: error }), { code: "ECONNRESET" });
+      }
+      throw error;
+    }
+  }, RETRY);
+}
 
+// Cada CSV contiene el padrón completo. En enero el último disponible suele ser del año anterior.
+async function latestSnapshot() {
+  type Catalog = { success: boolean; result: { results: { resources: Resource[] }[] } };
+  const { data } = await download(() => axios.get<Catalog>(SEARCH, { timeout: 30000, transitional }));
+  const resources = data.success ? data.result.results.flatMap(dataset => dataset.resources) : [];
+  const latest = resources
+    .filter(r => r.format === "CSV" && r.url.startsWith(`${CATALOG}/dataset/`))
+    .map(r => ({ ...r, month: monthFromFilename(path.basename(r.url)) }))
+    .filter(r => r.month)
+    .sort((a, b) => b.month.localeCompare(a.month))[0];
+  if (!latest) throw new Error("El catálogo de ARCE no contiene un padrón mensual del RUPE.");
+
+  const label = path.basename(latest.url);
+  console.log(`⬇️  Descarga de ${label}`);
+  const res = await download(() => axios.get<Buffer>(latest.url, {
+    responseType: "arraybuffer", timeout: 120000, maxRedirects: 0, transitional,
+  }));
+  if (latest.size != null && res.data.length !== latest.size) throw new Error(`El tamaño de ${label} difiere del catálogo.`);
+  return { text: res.data.toString("utf8"), month: latest.month, label };
+}
+
+export async function readRupeSources(file?: string, dir?: string) {
   // --- Gather (text, month) sources ---
   const sources: Array<{ text: string; month: string; label: string }> = [];
   if (file) {
@@ -179,14 +207,55 @@ async function main() {
     }
   }
   else {
-    for (const r of MONTHLY_RESOURCES) {
-      const url = resourceUrl(r);
-      console.log(`⬇️  Downloading ${r.file}`);
-      const res = await axios.get<string>(url, { responseType: "text", timeout: 120000 });
-      sources.push({ text: res.data, month: r.month, label: r.file });
-    }
+    sources.push(await latestSnapshot());
   }
 
+  return sources;
+}
+
+/** Una corrección del mismo mes cuenta. Un padrón anterior nunca reemplaza al más reciente. */
+export function needsRupeUpdate(row: RupeRow, stored: Pick<IRupeRegistry, keyof RupeRow | "geocodedAddress" | "lat" | "lng">): boolean {
+  if (row.sourceMonth !== stored.sourceMonth) return row.sourceMonth > stored.sourceMonth;
+  if (stored.geocodedAddress || stored.lat != null || stored.lng != null) {
+    if (!stored.geocodedAddress || stored.geocodedAddress !== rupeGeocodeQuery(row)) return true;
+  }
+  return (Object.keys(row) as (keyof RupeRow)[]).some(key => row[key] !== stored[key]);
+}
+
+/** Mongo compara con el domicilio del marcador en la misma escritura que actualiza el padrón. */
+export function rupeGeocodeFields(query: string | null) {
+  const same = { $eq: [{ $ifNull: ["$geocodedAddress", null] }, { $literal: query }] };
+  const keep = (field: string) => query ? { $cond: [same, { $ifNull: [`$${field}`, null] }, null] } : null;
+  return {
+    lat: keep("lat"),
+    lng: keep("lng"),
+    placeId: keep("placeId"),
+    geocodeConfidence: keep("geocodeConfidence"),
+    geocodedAddress: keep("geocodedAddress"),
+    geocodedAt: keep("geocodedAt"),
+    geocodeStatus: { $cond: [same, { $ifNull: ["$geocodeStatus", "pending"] }, "pending"] },
+  };
+}
+
+/** La fecha se compara otra vez al escribir. Dos importaciones pueden leer el mismo registro. */
+export function rupeUpdate(row: RupeRow, loadedAt: Date) {
+  const fields = { loadedAt, ...rupeGeocodeFields(rupeGeocodeQuery(row)) };
+  return {
+    $replaceWith: {
+      $cond: [
+        { $gt: ["$sourceMonth", row.sourceMonth] },
+        "$$ROOT",
+        { $mergeObjects: ["$$ROOT", { $literal: row }, fields] },
+      ] as const,
+    },
+  };
+}
+
+async function main() {
+  const dryRun = flag("dry-run");
+  const file = arg("file");
+  const dir = arg("dir");
+  const sources = await readRupeSources(file, dir);
   // --- Parse + dedup by RUT, keeping the LATEST month per RUT ---
   const byRut = new Map<string, RupeRow>();
   let parsedRows = 0;
@@ -200,17 +269,13 @@ async function main() {
     }
   }
   const docs = [...byRut.values()];
+  if (!docs.length) throw new Error("El padrón del RUPE no contiene proveedores.");
   const active = docs.filter((d) => d.estado.toUpperCase() === "ACTIVO").length;
   const withAddr = docs.filter((d) => rupeGeocodeQuery(d) !== null).length;
   console.log(
-    `📊 Parsed ${parsedRows} rows across ${sources.length} file(s) → ${docs.length} unique providers; `
-    + `${active} ACTIVO; ${withAddr} with a geocodable address.`,
+    `📊 El RUPE registra ${docs.length} proveedores en ${parsedRows} filas de ${sources.length} archivo(s). `
+    + `${active} tienen estado ACTIVO. ${withAddr} tienen domicilio para el mapa.`,
   );
-  if (docs.length) {
-    const s = docs[0];
-    console.log(`   e.g. ${s.rut} — ${s.denominacionSocial} [${s.estado}] (${s.sourceMonth}) — ${s.domicilioFiscal ?? "(no addr)"}`);
-  }
-
   if (dryRun) {
     console.log("🧪 --dry-run: no writes.");
     return;
@@ -218,52 +283,22 @@ async function main() {
 
   // --- Upsert (pipeline update: preserve the geocode block; re-geocode only on address change) ---
   await connectToDatabase();
+  // Una segunda corrida puede encontrar el mismo padrón o una carga a medias.
+  const firstMonth = sources.map(s => s.month || "0000-00").sort()[0];
+  const current = RupeRegistryModel.find({ sourceMonth: { $gte: firstMonth } })
+    .select([...Object.keys(docs[0]), "geocodedAddress", "lat", "lng"].join(" ")).lean().cursor();
+  for await (const stored of current) {
+    const row = byRut.get(stored.rut);
+    if (row && !needsRupeUpdate(row, stored)) byRut.delete(stored.rut);
+  }
   const loadedAt = new Date();
-  const ops = docs.map((d) => {
-    const query = rupeGeocodeQuery(d); // string | null — what geocode-rupe would send
-    return {
-      updateOne: {
-        filter: { rut: d.rut },
-        update: [
-          {
-            $set: {
-              rut: d.rut,
-              pais: d.pais,
-              denominacionSocial: d.denominacionSocial,
-              normalizedName: d.normalizedName,
-              domicilioFiscal: d.domicilioFiscal,
-              localidad: d.localidad,
-              departamento: d.departamento,
-              estado: d.estado,
-              sourceMonth: d.sourceMonth,
-              loadedAt,
-              // Preserve any existing geocode block; initialise to null on insert.
-              lat: { $ifNull: ["$lat", null] },
-              lng: { $ifNull: ["$lng", null] },
-              placeId: { $ifNull: ["$placeId", null] },
-              geocodeConfidence: { $ifNull: ["$geocodeConfidence", null] },
-              geocodedAddress: { $ifNull: ["$geocodedAddress", null] },
-              geocodedAt: { $ifNull: ["$geocodedAt", null] },
-            },
-          },
-          {
-            $set: {
-              // Re-geocode iff the address we'd send differs from what we last
-              // geocoded (covers first insert: geocodedAddress is null → pending).
-              geocodeStatus: {
-                $cond: [
-                  { $eq: [{ $ifNull: ["$geocodedAddress", null] }, { $literal: query }] },
-                  { $ifNull: ["$geocodeStatus", "pending"] },
-                  "pending",
-                ],
-              },
-            },
-          },
-        ],
-        upsert: true,
-      },
-    };
-  });
+  const ops = [...byRut.values()].map(row => ({
+    updateOne: {
+      filter: { rut: row.rut },
+      update: [rupeUpdate(row, loadedAt)],
+      upsert: true,
+    },
+  }));
 
   const BATCH = 1000;
   let upserted = 0, modified = 0;
@@ -275,12 +310,12 @@ async function main() {
   }
   const total = await RupeRegistryModel.countDocuments({});
   const pending = await RupeRegistryModel.countDocuments({ geocodeStatus: "pending" });
-  console.log(`✅ rupe_registry: +${upserted} new, ${modified} updated. Collection now ${total}; ${pending} awaiting geocode.`);
+  console.log(`✅ rupe_registry suma ${upserted} proveedores y actualiza ${modified}. De ${total} proveedores, ${pending} esperan coordenadas.`);
 
   await disconnectFromDatabase();
 }
 
-main().catch((e) => {
+if (require.main === module) main().catch((e) => {
   console.error("❌ load-rupe failed:", e);
   process.exit(1);
 });
