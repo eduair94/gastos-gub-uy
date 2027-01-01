@@ -2,6 +2,7 @@ import { createError, defineEventHandler, getQuery } from 'h3'
 import type { PipelineStage } from 'mongoose'
 import { ReleaseModel } from '../../../../shared/models/release'
 import { connectToDatabase, mongoose } from '../../utils/database'
+import { awardIdsForRut } from '../../utils/contact-awards'
 import { planClauses } from '../../utils/plan-clauses'
 import { procedureTitles } from '../../utils/procedure-search'
 import { everyWordClause, identifierClause, phraseClause, planSearch, searchWords, wordClause, COMMON_WORD_LIMIT, type SearchPlan } from '../../utils/contract-search'
@@ -10,7 +11,7 @@ import { createSharedCache } from '../../utils/shared-cache'
 import { excludesTenderStages } from '../../../../shared/utils/release-stages'
 import { isOrganismId } from '../../../../shared/organism-body'
 import { isSupplierId } from '../../../../shared/utils/supplier-id'
-import { numberParam, safeRegex, sanitizeSearch, searchPattern, sourceUrl, supplierIdsForRut, toArray, toInt, toNameCandidates, ownValue } from '../../utils/query'
+import { numberParam, safeRegex, sanitizeSearch, searchPattern, sourceUrl, toArray, toInt, toNameCandidates, ownValue } from '../../utils/query'
 
 /** Fields that may be sorted on. All are indexed except `title`. */
 const SORT_FIELDS: Record<string, string> = {
@@ -93,7 +94,7 @@ export function chosenSuppliers(query: Record<string, unknown>): { ids: string[]
   const ids = [...toArray(query.supplierIds), ...raw.filter(isSupplierId)]
   return {
     // Un RUT sin prefijo busca todas sus grafías. Un id completo busca sólo ese registro.
-    ids: ids.flatMap(id => /^\d{12}$/.test(id) ? supplierIdsForRut(id) : [id]),
+    ids: ids.flatMap(id => /^\d{12}$/.test(id) ? awardIdsForRut(id) : [id]),
     names: raw.filter(s => !isSupplierId(s)),
   }
 }

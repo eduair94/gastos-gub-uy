@@ -9,6 +9,8 @@ import {
   CONTACT_EXPORT_COLUMNS,
   contactSort,
   CONTACTS_MAX_TIME_MS,
+  countContacts,
+  type ContactSelection,
   contactVcardRows,
   EXPORT_CAP,
   EXPORT_META,
@@ -28,23 +30,23 @@ import { SupplierContactModel } from '../../utils/models'
 
 const FORMATS: ExportFormat[] = ['csv', 'xlsx', 'json', 'vcf']
 
-async function decorateBatch(rows: unknown[], format: ExportFormat): Promise<PublicContact[]> {
+async function decorateBatch(rows: unknown[], format: ExportFormat, selection: ContactSelection): Promise<PublicContact[]> {
   const withRupe = await attachRupe(rows, row => (row as { supplierId?: string }).supplierId ?? '')
   // Tabular/vCard exports deliberately omit the UI-only signal. JSON exposes
   // the PublicContact shape, so decorate it before serializing.
   const decorated = format === 'json'
     ? await attachOnlyDirectAward(withRupe, row => (row as { supplierId?: string }).supplierId ?? '')
     : withRupe
-  return decorated.map(row => sanitizeContact(row as never))
+  return decorated.map(row => sanitizeContact(row as never, selection.awards))
 }
 
 async function* contactBatches(
-  filter: Record<string, unknown>,
+  selection: ContactSelection,
   query: Record<string, unknown>,
   format: ExportFormat,
   signal: AbortSignal,
 ): AsyncGenerator<PublicContact[]> {
-  const cursor = SupplierContactModel.find(filter)
+  const cursor = SupplierContactModel.find(selection.filter)
     .sort(contactSort(query))
     .limit(EXPORT_CAP)
     .maxTimeMS(CONTACTS_MAX_TIME_MS)
@@ -57,10 +59,10 @@ async function* contactBatches(
       if (signal.aborted) break
       rows.push(row)
       if (rows.length < EXPORT_BATCH_SIZE) continue
-      yield await decorateBatch(rows, format)
+      yield await decorateBatch(rows, format, selection)
       rows = []
     }
-    if (rows.length && !signal.aborted) yield await decorateBatch(rows, format)
+    if (rows.length && !signal.aborted) yield await decorateBatch(rows, format, selection)
   }
   finally {
     await cursor.close().catch(() => undefined)
@@ -84,7 +86,7 @@ export default defineEventHandler(async (event) => {
 
   const release = acquireHeavyExportSlot()
   if (!release) {
-    setHeader(event, 'retry-after', '15')
+    setHeader(event, 'retry-after', 15)
     throw createError({ statusCode: 503, statusMessage: 'Another export is already running; retry shortly' })
   }
 
@@ -108,10 +110,7 @@ export default defineEventHandler(async (event) => {
     const built = await buildContactFilter(query)
     const total = 'empty' in built
       ? 0
-      : await SupplierContactModel.countDocuments(
-        built.filter,
-        { maxTimeMS: CONTACTS_MAX_TIME_MS },
-      )
+      : await countContacts(built)
     exportedRows = Math.min(total, EXPORT_CAP)
 
     if (total > EXPORT_CAP) {
@@ -129,7 +128,7 @@ export default defineEventHandler(async (event) => {
     console.info(`[contacts/export] start format=${format} rows=${exportedRows} truncated=${total > EXPORT_CAP}`)
     const batches = 'empty' in built
       ? emptyBatches()
-      : contactBatches(built.filter, query, format, controller.signal)
+      : contactBatches(built, query, format, controller.signal)
 
     if (format === 'xlsx') {
       const xlsx = createXlsxExportStream({

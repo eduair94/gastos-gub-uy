@@ -1,12 +1,15 @@
-import { ReleaseModel } from "../../../shared/models/release";
-import { SupplierContactModel } from "../../../shared/models/supplier_contacts";
-import { rutFromSupplierId } from "../../../shared/utils/supplier-id";
+import { ReleaseModel } from "./models/release";
+import { SupplierContactModel } from "./models/supplier_contacts";
+import { rutFromSupplierId } from "./utils/supplier-id";
 
 /**
  * Un proveedor puede figurar en una adjudicación pendiente, o compartir la compra con un ganador.
  * Antes de quitar «sin adjudicaciones», comprobá el estado de SU adjudicación, aunque falte el monto.
  */
 export async function confirmedWinners(ids: readonly unknown[]): Promise<string[]> {
+  if (!ids.some(id => typeof id === "string" && rutFromSupplierId(id))) {
+    throw new Error("No hay ningún RUT adjudicado en releases: se conserva la última lectura");
+  }
   const marked = await SupplierContactModel.distinct("rut", { neverAwarded: true });
   const pending = new Set(marked);
   // Buscá la grafía que llegó, incluso si el código termina con un salto de línea.
@@ -21,9 +24,9 @@ export async function confirmedWinners(ids: readonly unknown[]): Promise<string[
   ).lean();
   for await (const release of releases) {
     for (const award of release.awards ?? []) {
-      if (award.status !== "active") continue;
+      if (award?.status !== "active") continue;
       for (const supplier of award.suppliers ?? []) {
-        const rut = rutFromSupplierId(supplier.id);
+        const rut = typeof supplier?.id === "string" ? rutFromSupplierId(supplier.id) : null;
         if (rut && pending.has(rut)) winners.add(rut);
       }
     }

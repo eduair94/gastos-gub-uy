@@ -8,7 +8,8 @@
 import { cleanContactText } from '../../../shared/utils/contact-text'
 import { safeSocialLabel } from '../../../shared/utils/social-label'
 import type { ISupplierContact } from './models'
-import { DeiCompanyModel, RupeRegistryModel, SupplierPatternModel } from './models'
+import { contactAwards, type ContactAwards } from './contact-awards'
+import { DeiCompanyModel, RupeRegistryModel, SupplierContactModel, SupplierPatternModel } from './models'
 import { escapeRegex, ownValue, sanitizeSearch, wordsPattern } from './query'
 import { fetchNamesByCategory, CATEGORIES } from './enrichment'
 
@@ -73,8 +74,12 @@ function candidateIds(ruts: string[]): string[] {
 
 export type ContactQuery = Record<string, unknown>
 
-/** A DEI filter that resolves to zero RUTs means "no rows can match" — signalled explicitly. */
-export type FilterResult = { filter: Record<string, unknown> } | { empty: true }
+/** Una consulta y todas sus filas usan la misma lectura de adjudicaciones. */
+export interface ContactSelection {
+  filter: Record<string, unknown>
+  awards: ContactAwards
+}
+export type FilterResult = ContactSelection | { empty: true }
 
 export interface ContactFilterResolvers {
   resolveDeiSupplierIds?: (query: Record<string, unknown>) => Promise<string[]>
@@ -90,6 +95,7 @@ export async function buildContactFilter(
   query: ContactQuery,
   resolvers: ContactFilterResolvers = {},
 ): Promise<FilterResult> {
+  const awards = contactAwards()
   const filter: Record<string, unknown> = {}
   const supplierIdSets: string[][] = []
 
@@ -210,7 +216,32 @@ export async function buildContactFilter(
     filter.supplierId = { $in: intersection }
   }
 
-  return { filter }
+  if (origen === 'sin-adjudicaciones' && awards.size) {
+    const exclude = { supplierId: { $nin: [...awards] } }
+    if (filter.supplierId) filter.$and = [...(filter.$and ? andConditions : []), exclude]
+    else Object.assign(filter, exclude)
+  }
+  return { filter, awards }
+}
+
+/**
+ * Sin más filtros, contar con $nin obliga a leer las 82.888 fichas del RUPE.
+ * Los dos conteos por índice tardaron 15–16 ms en producción el 01/01/2027.
+ */
+export async function countContacts({ filter }: ContactSelection): Promise<number> {
+  const options = { maxTimeMS: CONTACTS_MAX_TIME_MS }
+  const ids = filter.supplierId as { $nin?: string[] } | undefined
+  if (filter.neverAwarded && ids?.$nin && Object.keys(filter).length === 2) {
+    const [registry, awarded] = await Promise.all([
+      SupplierContactModel.countDocuments({ neverAwarded: true }, options),
+      SupplierContactModel.countDocuments(
+        { neverAwarded: true, supplierId: { $in: ids.$nin } },
+        options,
+      ),
+    ])
+    return registry - awarded
+  }
+  return SupplierContactModel.countDocuments(filter, options)
 }
 
 /** Sort spec for the list/export. `priority` is the indexed `{ status, priorityScore }` path. */
@@ -364,6 +395,7 @@ export function sanitizeContact(
     onlyDirectAward?: boolean
     directAwardCount?: number
   },
+  awards: ContactAwards = contactAwards(),
 ): PublicContact {
   const emails = pickEmails(doc.emails ?? [])
   const phones = pickPhones(doc)
@@ -424,7 +456,7 @@ export function sanitizeContact(
     rubros,
     methods: contactMethods(doc),
     priorityScore: doc.priorityScore ?? 0,
-    neverAwarded: !!doc.neverAwarded,
+    neverAwarded: !!doc.neverAwarded && !awards.has(doc.supplierId ?? ''),
     rupeEstado: doc.rupe?.estado ?? doc.rupeEstado ?? null,
     onlyDirectAward: doc.onlyDirectAward ?? false,
     directAwardCount: doc.directAwardCount ?? 0,

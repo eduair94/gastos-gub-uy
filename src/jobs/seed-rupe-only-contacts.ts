@@ -8,16 +8,14 @@
 // seeded row is address-only until the continuous Tier-2 enrichment worker
 // here) finds contact details.
 //
-// Anti-joins rupe_registry against the RUTs of every award in `releases`,
-// upserts a registry row for every RUT that never won, and reconciles the
-// reverse case (a registry row whose company has since won an award) by
-// flipping neverAwarded back to false.
+// El padrón conserva su marca de origen. El directorio comprueba por separado
+// si hubo una adjudicación activa desde el alta.
 if (!process.env.MONGO_SOCKET_TIMEOUT_MS) {
   process.env.MONGO_SOCKET_TIMEOUT_MS = String(10 * 60 * 1000);
 }
 import { connectToDatabase, disconnectFromDatabase, mongoose } from "../../shared/connection/database";
 import { SupplierContactModel } from "../../shared/models/supplier_contacts";
-import { confirmedWinners } from "./seed-rupe-only/confirmed";
+import { confirmedWinners } from "../../shared/confirmed-winners";
 import { accountSuccessfulBulkResult, accountUnorderedBulkError, parseSeedLimit } from "./seed-rupe-only/batch";
 import { buildRegistryRow, type RegistryRowSet, type RupeSeedInput } from "./seed-rupe-only/build-row";
 import {
@@ -42,7 +40,7 @@ function chunk<T>(arr: T[], size: number): T[][] {
   return out;
 }
 
-async function main() {
+export async function seedRupeOnlyContacts() {
   const dryRun = flag("dry-run");
   const onlyActive = flag("only-active");
   const limit = parseSeedLimit(process.argv.slice(2));
@@ -60,21 +58,17 @@ async function main() {
     const awardedRuts = awardedRutSet(supplierIds);
     console.log(`   ${awardedRuts.size} awarded RUTs`);
 
-    // Va antes de la siembra: una fila mala del RUPE corta el job, y las marcas falsas quedaban un mes más.
-    // Reconcile the reverse case: a row seeded as neverAwarded whose company has
-    // since won an award.
-    if (!dryRun) {
-      console.log("🔄 reconciling neverAwarded → false for RUTs that now have an award...");
-      let flipped = 0;
+    // Medí las fichas que el directorio corrige al leer. Cambiar la marca elimina de la
+    // vista general a quienes sólo tienen domicilio y los saca de la cola de contactos.
+    try {
+      let confirmed = 0;
       for (const batch of chunk(await confirmedWinners(supplierIds), 5000)) {
         const reconciliation = buildAwardedReconciliation(batch);
-        const res = await SupplierContactModel.updateMany(
-          reconciliation.filter,
-          reconciliation.update,
-        );
-        flipped += res.modifiedCount;
+        confirmed += await SupplierContactModel.countDocuments(reconciliation.filter);
       }
-      console.log(`   ${flipped} row(s) flipped back to awarded`);
+      console.log(`Directorio del RUPE: ${confirmed} fichas con adjudicaciones activas.`);
+    } catch (error) {
+      console.error("Falló el informe de adjudicaciones. Continúa la carga del padrón.", error);
     }
 
     const rupeFilter: Record<string, unknown> = onlyActive ? { estado: "ACTIVO" } : {};
@@ -152,7 +146,7 @@ async function main() {
   }
 }
 
-main().catch(e => {
+if (require.main === module) seedRupeOnlyContacts().catch(e => {
   console.error("❌ seed-rupe-only-contacts failed:", e);
   process.exitCode = 1;
 });

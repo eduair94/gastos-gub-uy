@@ -62,6 +62,8 @@ async function main(): Promise<void> {
     .map(([path, item]) => ({ path, item, extra: {} as Record<string, string> }))
   // La respuesta cambia de forma con el filtro: sin él, los totales son null.
   const filtered = [
+    { path: '/api/contacts/export', extra: { format: 'json' } },
+    { path: '/api/contactos/export', extra: { format: 'json' } },
     { path: '/api/contracts/stats', extra: { tag: 'award' } },
     { path: '/api/contracts/stats', extra: { year: '2024', buyerIds: '98-1', tag: 'award' } },
     { path: '/api/v1/tenders/changes', extra: { since: '2026-12-01' } },
@@ -79,11 +81,38 @@ async function main(): Promise<void> {
     }
     if (url.includes('{')) continue // sin ejemplo no hay qué pedir
 
+    // Pedí archivos chicos. La descarga predeterminada es CSV aunque también admita JSON.
+    const suppliers = path === '/api/contacts/export'
+    const buyers = path === '/api/contactos/export'
+    if (suppliers) query.set('search', 'SACEEM')
+    if (buyers) query.set('q', 'ANTEL')
     const response = await fetch(`${BASE}${url}?${query}`)
     const documented = item.get.responses[response.status]
     if (!documented) problems.push(`${path}: código ${response.status} sin documentar`)
-    const schema = deref(documented).content?.['application/json']?.schema
-    if (schema) problems.push(...mismatches(schema, await response.json(), path))
+    const content = deref(documented).content
+    if (suppliers || buyers) {
+      assert.equal(response.status, 200, path)
+      const json = query.get('format') === 'json'
+      const type = json ? 'application/json' : 'text/csv'
+      assert.equal(response.headers.get('content-type')?.split(';')[0], type, path)
+      const schema = content?.[type]?.schema
+      assert.equal(schema?.format, 'binary', path)
+      const file = await response.text()
+      problems.push(...mismatches(schema, file, path))
+      if (json) {
+        const rows = JSON.parse(file)
+        assert.ok(Array.isArray(rows) && rows.length > 0, path)
+        assert.equal(response.headers.get('x-export-total'), String(rows.length), path)
+        if (suppliers) assert.ok(rows.every(row => typeof row.neverAwarded === 'boolean'), path)
+      }
+      else {
+        assert.ok(file.startsWith(suppliers ? 'Nombre,RUT,Adjudicó,' : 'Organismo,ID,Grupo,'), path)
+      }
+    }
+    else {
+      const schema = content?.['application/json']?.schema
+      if (schema) problems.push(...mismatches(schema, await response.json(), path))
+    }
     checked += 1
     await new Promise(done => setTimeout(done, 1000))
   }

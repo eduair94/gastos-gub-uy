@@ -26,9 +26,12 @@ assert.throws(() => awardedRutSet([null, ""]), /ningún RUT adjudicado/);
 const seedJob = readFileSync(join(__dirname, "../../src/jobs/seed-rupe-only-contacts.ts"), "utf8");
 assert.match(seedJob, /const supplierIds = await db\.collection\("releases"\)\.distinct\("awards\.suppliers\.id"\);\s+const awardedRuts = awardedRutSet\(supplierIds\);/);
 assert.match(seedJob, /chunk\(await confirmedWinners\(supplierIds\), 5000\)/);
+assert.doesNotMatch(seedJob, /updateMany\(/, "El cruce mensual no reescribe las fichas guardadas.");
+assert.match(seedJob, /countDocuments\(reconciliation\.filter\)/);
+assert.ok(seedJob.includes("buildAwardedReconciliation(batch)") && seedJob.includes("await flushPending()"));
 assert.ok(
   seedJob.indexOf("buildAwardedReconciliation(batch)") < seedJob.indexOf("await flushPending()"),
-  "corrige las marcas falsas antes de sembrar",
+  "comprueba las marcas antes de sembrar",
 );
 
 const row = buildRegistryRow({

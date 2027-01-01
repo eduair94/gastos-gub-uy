@@ -74,7 +74,7 @@ export default defineEventHandler(async (event) => {
 
   const truncated = rows.length > limit
   const points = rows.slice(0, limit).map((row) => {
-    const safe = sanitizeContact(row as never)
+    const safe = sanitizeContact(row as never, built.awards)
     return {
       supplierId: safe.supplierId,
       rut: safe.rut,

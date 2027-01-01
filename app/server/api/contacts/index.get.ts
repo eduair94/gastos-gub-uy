@@ -1,6 +1,6 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
-import { buildContactFilter, contactSort, CONTACTS_MAX_TIME_MS, sanitizeContact } from '../../utils/contacts'
+import { buildContactFilter, contactSort, CONTACTS_MAX_TIME_MS, countContacts, sanitizeContact } from '../../utils/contacts'
 import { attachDei } from '../../utils/dei'
 import { attachOnlyDirectAward } from '../../utils/only-direct-award'
 import { attachRupe } from '../../utils/rupe'
@@ -32,14 +32,14 @@ export default defineEventHandler(async (event) => {
         .limit(limit)
         .maxTimeMS(CONTACTS_MAX_TIME_MS)
         .lean(),
-      SupplierContactModel.countDocuments(built.filter, { maxTimeMS: CONTACTS_MAX_TIME_MS }),
+      countContacts(built),
     ])
 
     // DEI badge keyed off the page rows only, then ToS-sanitize each.
     const withDei = await attachDei(rows, r => (r as { supplierId?: string }).supplierId ?? '')
     const withRupe = await attachRupe(withDei, r => (r as { supplierId?: string }).supplierId ?? '')
     const decorated = await attachOnlyDirectAward(withRupe, r => (r as { supplierId?: string }).supplierId ?? '')
-    const contacts = decorated.map(r => sanitizeContact(r as never))
+    const contacts = decorated.map(r => sanitizeContact(r as never, built.awards))
 
     return {
       success: true,

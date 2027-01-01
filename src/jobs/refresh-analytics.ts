@@ -45,9 +45,6 @@ import {
   SupplierPatternModel,
   TopEntitiesModel,
 } from '../../shared/models'
-import { SupplierContactModel } from '../../shared/models/supplier_contacts'
-import { awardedRutSet, buildAwardedReconciliation } from './seed-rupe-only/operations'
-import { confirmedWinners } from './seed-rupe-only/confirmed'
 import { supplierKeyExpr } from '../../shared/utils/supplier-id'
 import { Logger } from '../services/logger-service'
 import { pruneUntouched } from './lib/prune-untouched'
@@ -785,21 +782,6 @@ export class AnalyticsRefresher {
     }
   }
 
-  /**
-   * El directorio puede quedar un mes atrás si falla el padrón mensual. Las adjudicaciones ya
-   * identifican al ganador, incluso cuando falta el monto y el proveedor no tiene ficha de gasto.
-   */
-  private async reconcileAwardedContacts(): Promise<void> {
-    const ids = await ReleaseModel.distinct('awards.suppliers.id')
-    awardedRutSet(ids) // No des por buena una lectura vacía.
-    const matches = await confirmedWinners(ids)
-    if (!matches.length) return
-
-    const { filter, update } = buildAwardedReconciliation(matches)
-    const result = await SupplierContactModel.updateMany(filter, update)
-    this.logger.info(`Directorio de proveedores. Se quitó «sin adjudicaciones» de ${result.modifiedCount} fichas.`)
-  }
-
   async run(scope: { patterns: boolean, dashboard: boolean }): Promise<void> {
     const started = Date.now()
 
@@ -851,7 +833,6 @@ export class AnalyticsRefresher {
       )
     }
 
-    if (scope.patterns) await this.reconcileAwardedContacts()
     this.logger.info(`Analytics refresh finished in ${((Date.now() - started) / 1000).toFixed(1)}s`)
   }
 }
