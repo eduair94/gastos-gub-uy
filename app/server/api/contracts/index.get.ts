@@ -12,7 +12,7 @@ import { createSharedCache } from '../../utils/shared-cache'
 import { excludesTenderStages } from '../../../../shared/utils/release-stages'
 import { isOrganismId } from '../../../../shared/organism-body'
 import { isSupplierId } from '../../../../shared/utils/supplier-id'
-import { isQuoted, numberParam, safeRegex, sanitizeSearch, searchPattern, sourceUrl, toArray, toInt, toNameCandidates, ownValue } from '../../utils/query'
+import { flagParam, isQuoted, numberParam, safeRegex, sanitizeSearch, searchPattern, sourceUrl, toArray, toInt, toNameCandidates, ownValue } from '../../utils/query'
 
 /** Fields that may be sorted on. All are indexed except `title`. */
 const SORT_FIELDS: Record<string, string> = {
@@ -228,7 +228,7 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
     and.push({ 'amount.primaryAmount': range })
   }
 
-  if (query.hasAmount === 'true' || query.hasAmount === true) {
+  if (flagParam(query, 'hasAmount')) {
     and.push({ 'amount.hasAmounts': true })
   }
 
@@ -283,7 +283,7 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
   // reiteradas DE UN organismo, que es un conjunto acotado. Sin él, una ficha por organismo
   // tendría que preguntar por el padrón entero del organismo, y eso es su contabilidad, no
   // el caso.
-  if (query.hasReiteracion === true || query.hasReiteracion === 'true' || query.hasReiteracion === '1') {
+  if (flagParam(query, 'hasReiteracion')) {
     and.push({ 'awards.documents.documentType': 'reiteracionGasto' })
   }
 

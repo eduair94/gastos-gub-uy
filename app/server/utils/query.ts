@@ -193,6 +193,26 @@ export function numberParam(query: Record<string, unknown>, name: string): numbe
 }
 
 /**
+ * Un filtro con valores fijos. Ausente o vacío es `null`. Otro valor contesta 400, por lo mismo que `numberParam`:
+ * hasta el 01-01-2027 `/api/analytics/anomalies?ai=zzz` devolvía las 7.324 alertas como si fueran las del filtro.
+ */
+export function choiceParam<T extends string>(query: Record<string, unknown>, name: string, choices: readonly T[]): T | null {
+  const v = query[name]
+  if (v === undefined || v === null || v === '') return null
+  const choice = choices.find(c => c === v)
+  if (choice) return choice
+  throw createError({ statusCode: 400, statusMessage: `Invalid ${name}: it must be one of ${choices.join(', ')}` })
+}
+
+/** Un filtro de sí o no. Las fichas de casos lo pasan como booleano. */
+export function flagParam(query: Record<string, unknown>, name: string): boolean {
+  const v = query[name]
+  if (typeof v === 'boolean') return v
+  const choice = choiceParam(query, name, ['true', '1', 'false', '0'])
+  return choice === 'true' || choice === '1'
+}
+
+/**
  * Normalises a query param that may arrive as a scalar or a repeated key.
  *
  * Values are comma-separated, and a value may itself contain a comma, so the

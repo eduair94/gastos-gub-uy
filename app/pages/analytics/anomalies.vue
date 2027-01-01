@@ -19,8 +19,11 @@ useHead(() => ({
 }))
 
 const severity = ref(queryText(route.query.severity))
-// Second-stage AI triage filter: '' | unexplained | uncertain | explainable | unscored.
-const ai = ref(queryText(route.query.ai))
+// Second-stage AI triage buckets. 'unexplained' first — it is the point of the
+// layer: the flags no legitimate explanation covers. See score-anomalies-ai.ts.
+// Un valor desconocido en la URL no filtra: la API lo rechaza con 400 y la página quedaría en error.
+const AI_FILTERS = ['unexplained', 'uncertain', 'explainable', 'unscored'] as const
+const ai = ref<string>(AI_FILTERS.find(f => f === queryText(route.query.ai)) ?? '')
 // The AI CATEGORY (the semantic "tipo de error"): '' | error-carga | producto-distinto |
 // sin-explicacion | moneda-erronea | ... A different axis from the `ai` explainable bucket:
 // this isolates WHY the flag exists (e.g. a data-load error vs a real, unexplained overprice).
@@ -161,10 +164,6 @@ const pagination = computed(() => res.value?.data?.pagination ?? null)
 // Only price_spike is ever generated, so severity is the only axis
 // worth filtering on. Order is meaningful — worst first.
 const SEVERITIES = ['critical', 'high', 'medium', 'low'] as const
-
-// Second-stage AI triage buckets. 'unexplained' first — it is the point of the
-// layer: the flags no legitimate explanation covers. See score-anomalies-ai.ts.
-const AI_FILTERS = ['unexplained', 'uncertain', 'explainable', 'unscored'] as const
 
 // The AI categories, ordered by how often a reader wants them: the actionable
 // error-carga first, then the other explanations, then the raw signal. Labels are

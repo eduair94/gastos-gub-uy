@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { numberParam, ownValue, toInt } from '../../app/server/utils/query'
+import { choiceParam, flagParam, numberParam, ownValue, toInt } from '../../app/server/utils/query'
 import { buildContractFilters } from '../../app/server/api/contracts/index.get'
 import { buildProcurementFilter } from '../../app/server/utils/procurement-contacts'
 
@@ -36,6 +36,19 @@ for (const name of ['year', 'yearFrom', 'yearTo', 'amountFrom', 'amountTo', 'min
   assert.throws(() => buildContractFilters({ [name]: 'abc' }), isBadRequest, name)
 }
 assert.throws(() => buildProcurementFilter({ minLlamados: 'abc' }), isBadRequest)
+
+// Un filtro de valores fijos, igual: `ai=zzz` devolvía todas las alertas.
+const VIEWS = ['scored', 'unscored'] as const
+for (const absent of [undefined, null, '']) assert.equal(choiceParam({ ai: absent }, 'ai', VIEWS), null)
+assert.equal(choiceParam({ ai: 'scored' }, 'ai', VIEWS), 'scored')
+for (const bad of ['zzz', 'toString', ['scored'], { $ne: null }]) {
+  assert.throws(() => choiceParam({ ai: bad }, 'ai', VIEWS), isBadRequest, `«${JSON.stringify(bad)}» no es una vista`)
+}
+for (const on of [true, 'true', '1']) assert.equal(flagParam({ f: on }, 'f'), true)
+for (const off of [undefined, '', false, 'false', '0']) assert.equal(flagParam({ f: off }, 'f'), false)
+for (const name of ['hasAmount', 'hasReiteracion']) {
+  assert.throws(() => buildContractFilters({ [name]: 'zzz' }), isBadRequest, name)
+}
 
 // Ningún handler le pasa a Mongo un `limit` o un `page` sin tope.
 const API = join(__dirname, '../../app/server/api')

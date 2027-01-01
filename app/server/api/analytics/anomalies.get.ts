@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { connectToDatabase } from '../../utils/database'
 import { AnomalyModel, ReleaseModel } from '../../utils/models'
-import { escapeRegex, numberParam, toInt, ownValue } from '../../utils/query'
+import { choiceParam, escapeRegex, numberParam, toInt, ownValue } from '../../utils/query'
 import { feedbackSummaries } from '../../utils/anomaly-feedback'
 import { parseToken } from '../../../../shared/utils/rubro-tokens'
 import { parseCategories } from '../../../../shared/utils/anomaly-categories'
@@ -27,6 +27,9 @@ function exactOrIn(values: string[]): string | { $in: string[] } | null {
   return null
 }
 
+/** Las vistas de la revisión con IA. */
+const AI_VIEWS = ['unexplained', 'explainable', 'uncertain', 'scored', 'unscored'] as const
+
 export default defineEventHandler(async (event) => {
   try {
     await connectToDatabase()
@@ -35,12 +38,13 @@ export default defineEventHandler(async (event) => {
     const {
       type,
       severity,
-      ai,
       releaseId,
       currency,
       sortBy = 'createdAt',
       sortOrder = 'desc',
     } = query
+
+    const ai = choiceParam(query, 'ai', AI_VIEWS)
 
     // Build query filter
     const filter: Record<string, unknown> = {}
@@ -124,7 +128,7 @@ export default defineEventHandler(async (event) => {
     else if (ai === 'unscored') {
       filter['aiVerdict.explainable'] = { $exists: false }
     }
-    else if (typeof ai === 'string' && AI_VERDICT[ai]) {
+    else if (ai) {
       filter['aiVerdict.explainable'] = AI_VERDICT[ai]
     }
 
