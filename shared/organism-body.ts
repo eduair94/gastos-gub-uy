@@ -115,6 +115,29 @@ export function organismMatches(id: Id, name: string, query: string): boolean {
     || bodiesNamedBy(query).some(body => body.inciso === inciso && containsWords(name, body.rest));
 }
 
+/**
+ * Las oficinas que la frase nombra por su nombre completo: las que se llaman así, y todas las del cuerpo
+ * que se llama así. De un ministerio alcanza el comienzo: «ministerio de educación».
+ *
+ * Es más estricta que `bodiesNamedBy`, que elige entre organismos. Acá la frase también puede buscar un
+ * texto: «servicios de salud» está en el nombre de ASSE y no nombra a ASSE. Una palabra sola nunca alcanza.
+ */
+export function organismsNamed(
+  phrase: string, organisms: ReadonlyArray<{ id: string; name: string }>,
+): { name: string; ids: string[] } | null {
+  if (significantWords(phrase).length < 2) return null;
+  const plain = (text: string) => tokenize(text).join(" ");
+  const said = plain(phrase);
+  const bodies = Object.entries(BODIES).filter(([, { name }]) => {
+    const full = plain(name);
+    return full === said || (said.startsWith("ministerio ") && full.startsWith(`${said} `));
+  });
+  const [inciso, body] = bodies.length === 1 ? bodies[0]! : [];
+  const name = body?.name ?? phrase;
+  const named = organisms.filter(({ id, name: own }) => id.split("-")[0] === inciso || plain(own) === plain(name));
+  return named.length ? { name: body?.name ?? named[0]!.name.trim(), ids: named.map(({ id }) => id) } : null;
+}
+
 const BODY_WORDS = Object.entries(BODIES).map(([inciso, { name, acronym }]) =>
   ({ inciso, name: tokenize(name), acronym: tokenize(acronym) }));
 

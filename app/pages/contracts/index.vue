@@ -327,6 +327,10 @@ const pagination = computed(() => listRes.value?.data?.pagination ?? null)
 const stats = computed(() => statsRes.value?.data ?? null)
 /** La API no encontró la frase corrida y buscó sus palabras por separado. */
 const searchEveryWord = computed(() => Boolean(listRes.value?.data?.meta?.searchEveryWord))
+/** La búsqueda nombra a un organismo y la lista son sus compras. */
+const searchOrganism = computed<{ name: string, ids: string[] } | null>(() => listRes.value?.data?.meta?.searchOrganism ?? null)
+/** La misma vista con la frase entre comillas: busca el texto en todas las compras. */
+const textSearch = computed(() => ({ query: { ...urlQueryNow(), search: `"${filters.value.search}"`, page: undefined } }))
 const searchTimedOut = computed(() => Boolean(listRes.value?.data?.meta?.searchTimedOut))
 
 /** Cuántas compras hay: el total de las estadísticas y, si no lo pudieron contar, el de la lista. */
@@ -847,10 +851,27 @@ useSeo(() => ({
 
         <p
           v-if="searchEveryWord && contracts.length"
-          class="u-muted"
+          class="search-note u-muted"
           role="status"
         >
           {{ t('contracts.everyWord', { search: filters.search }) }}
+        </p>
+
+        <p
+          v-if="searchOrganism"
+          class="search-note u-muted"
+          role="status"
+        >
+          {{ t('contracts.organism', { name: searchOrganism.name, n: searchOrganism.ids.length }, searchOrganism.ids.length) }}
+          <NuxtLink
+            v-if="searchOrganism.ids.length === 1"
+            :to="localePath(`/buyers/${searchOrganism.ids[0]}`)"
+          >{{ t('contracts.organismPage') }}</NuxtLink>
+          {{ ' ' }}
+          <NuxtLink
+            :to="textSearch"
+            rel="nofollow"
+          >{{ t('contracts.organismText', { search: filters.search }) }}</NuxtLink>
         </p>
 
         <!-- ===== Results ===== -->
@@ -1129,6 +1150,10 @@ useSeo(() => ({
 </template>
 
 <style scoped>
+.search-note {
+  margin-bottom: var(--s-4);
+}
+
 .page { padding-block: var(--s-6) var(--s-8); }
 
 .page__head {

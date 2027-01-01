@@ -20,17 +20,27 @@ export function escapeRegex(input: string): string {
   return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+/** Las comillas que envuelven la frase entera. */
+const QUOTED = /^["'“‘«]([^"“”«»]+)["'”’»]$/u
+
+/** El texto en una sola línea, sin caracteres de control. */
+const plainSpaces = (raw: string) => raw.replace(/\p{Cc}/gu, ' ').replace(/\s+/g, ' ').trim()
+
 /** Caps a user-supplied search string so a pathological input can't
  *  build an enormous regex or text query. Control characters go too: a NUL
  *  inside a regex makes Mongo reject the whole query. Las comillas que envuelven toda la frase
  *  también: la búsqueda ya es literal, y `"tomografo"` daba 0 de 325 compras. */
 export function sanitizeSearch(raw: unknown, maxLen = 120): string | null {
   if (typeof raw !== 'string') return null
-  const trimmed = raw.replace(/\p{Cc}/gu, ' ').replace(/\s+/g, ' ').trim()
-    .replace(/^["'“‘«]([^"“”«»]+)["'”’»]$/u, '$1').trim()
+  const trimmed = plainSpaces(raw).replace(QUOTED, '$1').trim()
   if (!trimmed) return null
   // Por carácter y no por unidad UTF-16: un emoji partido al medio rompe `encodeURIComponent`.
   return Array.from(trimmed).slice(0, maxLen).join('')
+}
+
+/** Si las comillas envuelven la frase: pide ese texto y nada más. */
+export function isQuoted(raw: unknown): boolean {
+  return typeof raw === 'string' && QUOTED.test(plainSpaces(raw))
 }
 
 /** Las variantes con tilde de cada letra que en español (y portugués) se escribe de más de una forma. */

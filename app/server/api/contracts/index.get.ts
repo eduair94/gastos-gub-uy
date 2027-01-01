@@ -6,12 +6,13 @@ import { awardIdsForRut } from '../../utils/contact-awards'
 import { planClauses } from '../../utils/plan-clauses'
 import { procedureTitles } from '../../utils/procedure-search'
 import { everyWordClause, identifierClause, phraseClause, planSearch, searchWords, wordClause, COMMON_WORD_LIMIT, type SearchPlan } from '../../utils/contract-search'
+import { organismClause, type NamedOrganism } from '../../utils/organism-search'
 import { isTimeLimitError } from '../../utils/search-contracts'
 import { createSharedCache } from '../../utils/shared-cache'
 import { excludesTenderStages } from '../../../../shared/utils/release-stages'
 import { isOrganismId } from '../../../../shared/organism-body'
 import { isSupplierId } from '../../../../shared/utils/supplier-id'
-import { numberParam, safeRegex, sanitizeSearch, searchPattern, sourceUrl, toArray, toInt, toNameCandidates, ownValue } from '../../utils/query'
+import { isQuoted, numberParam, safeRegex, sanitizeSearch, searchPattern, sourceUrl, toArray, toInt, toNameCandidates, ownValue } from '../../utils/query'
 
 /** Fields that may be sorted on. All are indexed except `title`. */
 const SORT_FIELDS: Record<string, string> = {
@@ -109,6 +110,8 @@ export interface ContractFilters {
   searchPhrase: string | null
   /** The clause of `and` that re-checks the phrase. `applySearchPlan` may replace it. */
   searchClause: Record<string, unknown> | null
+  /** La frase se busca como texto aunque nombre a un organismo: va entre comillas, o ya hay un organismo elegido. */
+  searchLiteral: boolean
   /** True when any filter at all narrows the collection. */
   hasFilters: boolean
 }
@@ -132,9 +135,10 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
   // default because it is usually the rarest; a request that can count first
   // replaces it through `applySearchPlan`.
   const searchPhrase = sanitizeSearch(query.search)
+  const hasBuyer = Boolean(ownValue(query, 'buyers') || ownValue(query, 'buyerIds'))
   const searchClause = searchPhrase
     ? phraseClause(searchPhrase, [
-        ...(ownValue(query, 'buyers') || ownValue(query, 'buyerIds') ? ['buyer.name' as const] : []),
+        ...(hasBuyer ? ['buyer.name' as const] : []),
         ...(ownValue(query, 'suppliers') || ownValue(query, 'supplierIds') ? ['awards.suppliers.name' as const] : []),
       ])
     : null
@@ -296,6 +300,7 @@ export function buildContractFilters(query: Record<string, unknown>): ContractFi
     text,
     searchPhrase,
     searchClause,
+    searchLiteral: hasBuyer || isQuoted(query.search),
     hasFilters: and.length > 0 || text !== null,
   }
 }
@@ -368,14 +373,18 @@ async function procedureClause(phrase: string): Promise<Record<string, unknown> 
   }
 }
 
-/**
- * Replaces the default text clause with the plan that fits THIS phrase.
- *
- * Returns the word to fall back to when the search walks the sort index (null when the text index,
- * the identifier or the procedure number leads), and whether the match now asks for every word instead of the phrase.
- */
-export async function applySearchPlan(filters: ContractFilters, sortField: string): Promise<{ walkWord: string | null, everyWord: boolean }> {
-  const asIs = { walkWord: null, everyWord: false }
+interface AppliedPlan {
+  /** The word to fall back to when the search walks the sort index. Null when an index leads. */
+  walkWord: string | null
+  /** The match now asks for every word instead of the phrase. */
+  everyWord: boolean
+  /** La frase nombra a este organismo: la lista son sus compras. */
+  organism: NamedOrganism | null
+}
+
+/** Replaces the default text clause with the plan that fits THIS phrase. An exact index leaves `text` null. */
+export async function applySearchPlan(filters: ContractFilters, sortField: string): Promise<AppliedPlan> {
+  const asIs: AppliedPlan = { walkWord: null, everyWord: false, organism: null }
   if (!filters.text || !filters.searchPhrase || !filters.searchClause) return asIs
 
   // A purchase number or a RUT that exists IS the answer; its own index finds it in 2 ms.
@@ -393,6 +402,13 @@ export async function applySearchPlan(filters: ContractFilters, sortField: strin
     return asIs
   }
 
+  const organism = filters.searchLiteral ? null : await organismClause(filters.searchPhrase)
+  if (organism) {
+    filters.text = null
+    filters.and = filters.and.map(clause => clause === filters.searchClause ? organism.clause : clause)
+    return { ...asIs, organism: organism.named }
+  }
+
   const plan = await planSearch(filters.searchPhrase, word =>
     ReleaseModel
       .countDocuments(wordClause(word), { limit: COMMON_WORD_LIMIT + 1, maxTimeMS: 1500 })
@@ -405,7 +421,7 @@ export async function applySearchPlan(filters: ContractFilters, sortField: strin
 
   const walk = plan.kind === 'walk' && WALKABLE_SORTS.has(sortField)
   filters.text = walk ? null : wordClause(plan.word)
-  return { walkWord: walk ? plan.word : null, everyWord }
+  return { walkWord: walk ? plan.word : null, everyWord, organism: null }
 }
 
 /** Assembles the `$match` document (text clause first) for count/aggregate. */
@@ -498,9 +514,6 @@ export default defineEventHandler(async (event) => {
       return ids.length === 1 ? ids[0]! : null
     })()
 
-    // `relevance` is the only mode that uses textScore — previously the score
-    // was computed on every search and then never sorted on.
-    const sortByRelevance = sortBy === 'relevance' && filters.text !== null
     // The item-price/qty sorts read the `focusItem` projection, which only
     // exists in single-product focus mode. Without it, fall back to date so the
     // request never sorts on a missing field.
@@ -509,8 +522,10 @@ export default defineEventHandler(async (event) => {
       : getSortField(sortBy)
     const sortDirection = sortOrder === 'desc' ? -1 : 1
 
-    // The score only exists on the text index, so relevance never walks.
-    const { walkWord, everyWord } = await applySearchPlan(filters, sortByRelevance ? 'relevance' : sortField)
+    // The score only exists on the text index, so relevance never walks. An exact index (a purchase
+    // number, a RUT, an organism) leaves no `$text`, and Mongo rejects `textScore` without it.
+    const { walkWord, everyWord, organism } = await applySearchPlan(filters, sortBy === 'relevance' ? 'relevance' : sortField)
+    const sortByRelevance = sortBy === 'relevance' && filters.text !== null
     const match = toMatchDocument(filters)
 
     const pipeline: PipelineStage[] = []
@@ -716,6 +731,8 @@ export default defineEventHandler(async (event) => {
           searchTimedOut,
           /** La lista exige todas las palabras, juntas o no: la frase entera casi no aparece. */
           searchEveryWord: everyWord,
+          /** La búsqueda nombra a este organismo y la lista son sus compras. Entre comillas se busca el texto. */
+          searchOrganism: organism,
           filtersApplied: filters.hasFilters,
           sortBy: sortByRelevance ? 'relevance' : sortBy,
           sortOrder,

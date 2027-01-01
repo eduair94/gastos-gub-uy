@@ -9,6 +9,7 @@ import { connectToDatabase, mongoose } from '../../utils/database'
 import { FilterDataModel } from '../../utils/models'
 import { createSharedCache } from '../../utils/shared-cache'
 import { organismRankStages, toRankedOrganisms } from '../../utils/organism-rank'
+import { isTooLargeToTotal } from '../../utils/organism-search'
 import { IS_IMPOSSIBLE, IS_INCOME, IS_PRICED_AMENDMENT, SPENT_AMOUNT } from '../../utils/spent-amount'
 import { toArray } from '../../utils/query'
 import { isTimeLimitError } from '../../utils/search-contracts'
@@ -221,7 +222,7 @@ const broadStats = createSharedCache<ContractStats>({
  * Si Redis se llena, las investigaciones pueden perder su respaldo. Un filtro lento se reintenta cada 2 minutos.
  */
 const filteredStats = createSharedCache<ContractStats>({
-  ...cacheOptions, prefix: 'contract-stats:v4', freshMs: 5 * 60 * 1000, keepMs: 60 * 60 * 1000, retryMs: 2 * 60 * 1000,
+  ...cacheOptions, prefix: 'contract-stats:v5', freshMs: 5 * 60 * 1000, keepMs: 60 * 60 * 1000, retryMs: 2 * 60 * 1000,
 })
 
 /**
@@ -230,7 +231,9 @@ const filteredStats = createSharedCache<ContractStats>({
  * confundirla con un nombre que diga lo mismo.
  */
 function cacheKey(filters: ContractFilters): string {
-  return JSON.stringify(filters.and, (_key, value) => value instanceof RegExp ? { regex: String(value) } : value)
+  const clauses = JSON.stringify(filters.and, (_key, value) => value instanceof RegExp ? { regex: String(value) } : value)
+  // El mismo texto entre comillas cuenta otras compras: no nombra a un organismo.
+  return filters.searchPhrase && filters.searchLiteral ? `${clauses}|texto` : clauses
 }
 
 /** Un cálculo que no llegó a tiempo es desconocido. Cualquier otra falla se propaga. */
@@ -299,13 +302,13 @@ async function degradedStats(query: Record<string, unknown>, filters: ContractFi
 }
 
 /**
- * Lo que se puede decir de una búsqueda de palabras muy comunes: nada todavía.
+ * Lo que se puede decir de una búsqueda que no se alcanza a sumar: nada todavía.
  *
  * «servicio» está en más de medio millón de compras. El `$facet` gastaba 10 s, el respaldo otros
  * 6 s, y el resultado era un histograma de TODAS las compras puesto al lado de una búsqueda.
  * Se responde enseguida que el total es desconocido. La lista igual muestra las compras.
  */
-function commonWordStats(): ContractStats {
+function unknownStats(note: string): ContractStats {
   return {
     count: null,
     totalValue: null,
@@ -320,7 +323,7 @@ function commonWordStats(): ContractStats {
       degraded: true,
       // Una palabra también cuenta como común cuando Mongo no llegó a contarla.
       complete: false,
-      note: 'Every word of this search is too common to total within the time budget. Add a rarer word or another filter.',
+      note,
     },
   }
 }
@@ -406,8 +409,13 @@ function ownShareFacets(own: unknown): Record<string, PipelineStage.FacetPipelin
 /** El resumen de un filtro que acota: todo sale de la misma lectura. */
 async function summarize(query: Record<string, unknown>, filters: ContractFilters): Promise<ContractStats> {
   // El orden por fecha es el que recorre la lista de al lado: mismo plan, mismo conjunto.
-  const { walkWord } = await applySearchPlan(filters, 'date')
-  if (walkWord && !narrowsBeyondSearch(query)) return commonWordStats()
+  const { walkWord, organism } = await applySearchPlan(filters, 'date')
+  if (!narrowsBeyondSearch(query)) {
+    if (walkWord) return unknownStats('Every word of this search is too common to total within the time budget. Add a rarer word or another filter.')
+    if (organism && await isTooLargeToTotal(organism.ids)) {
+      return unknownStats('This organism has too many purchases to total within the time budget. Add a year or another filter.')
+    }
+  }
 
   const match = toMatchDocument(filters)
   const own = ownShare(query)

@@ -30,7 +30,7 @@ ok("la mediana usa la regla del gasto", /amount: SPENT_AMOUNT \}/.test(stats) &&
 ok("la respuesta informa lo que el organismo cobra", /income: \{ count: .*, value: Math\.abs/.test(stats));
 
 // El 24-12-2026 el histograma sumaba 2.240.299 compras al lado de «1.448.499 contratos».
-const degraded = stats.slice(stats.indexOf("async function degradedStats"), stats.indexOf("function commonWordStats"));
+const degraded = stats.slice(stats.indexOf("async function degradedStats"), stats.indexOf("function unknownStats"));
 ok("el histograma de un filtro amplio cuenta ese filtro", /\$match: match[\s\S]*'\$sourceYear'/.test(degraded) && !degraded.includes("FilterDataModel"));
 
 // Un filtro que filtra y no está en la clave mezcla dos vistas en la caché. Pasó con `hasReiteracion`,
