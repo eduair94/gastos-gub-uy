@@ -104,9 +104,9 @@ function quoted({ fact, body }: OfficialText, picks: unknown): Pick<AutoTexts, '
 interface OpenQuestion extends Bilingual { answered: RegExp }
 
 export const OPEN_QUESTIONS: OpenQuestion[] = [
-  { es: 'Desde cuándo rige.', en: 'When it takes effect.', answered: /\b(?:vigencia|vigente|vigor|rig[ei]\w*|regir\w*|a partir de|desde el)\b/ },
+  { es: 'Desde cuándo rige.', en: 'When it takes effect.', answered: /\b(?:vigencia|vigentes?|vigor|rig[ei]\w*|regir\w*|a partir del?|desde el|(?:desde|durante) (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|se[pt]+iembre|octubre|noviembre|diciembre))\b/ },
   { es: 'Hasta cuándo dura.', en: 'How long it lasts.', answered: /\b(?:hasta el|hasta que|plazos?|transitori\w+|permanente\w*|durante|vencimiento|vence\w*|por el termino)\b/ },
-  { es: 'Cuánto cuesta y quién lo paga.', en: 'How much it costs and who pays for it.', answered: /\b(?:costos?|cuesta\w*|erogacion\w*|presupuest\w+|financi\w+|partidas?|recursos|inversion\w*|millones|a cargo de)\b/ },
+  { es: 'Cuánto cuesta y quién lo paga.', en: 'How much it costs and who pays for it.', answered: /\b(?:costos?|cuesta\w*|erogacion\w*|presupuest\w+|financi\w+|partidas?|recursos|inversion\w*|millones|a cargo del?)\b/ },
   { es: 'A cuántas personas alcanza.', en: 'How many people it covers.', answered: /\d (?:\w+ )?(?:personas|benefici\w+|trabajador\w+|hogares|usuari\w+|familias|funcionari\w+|empresas|clientes)\b/ },
   { es: 'Qué organismo controla que se cumpla.', en: 'Which public body checks that it is obeyed.', answered: /\b(?:fiscaliz\w+|control\w*|inspeccion\w*|supervis\w+|contralor)\b/ },
   { es: 'Qué pasa si alguien no lo cumple.', en: 'What happens if someone does not obey it.', answered: /\b(?:sancion\w*|multas?|incumpl\w+|apercib\w+|suspension|penalidad\w*)\b/ },
@@ -116,6 +116,14 @@ export const OPEN_QUESTIONS: OpenQuestion[] = [
   // El día que el tema se abre, esto siempre falta saberlo.
   { es: 'Qué efecto tiene en la práctica.', en: 'What effect it has in practice.', answered: /$^/ },
 ]
+
+/** Las preguntas que ese texto no contesta. Si las contesta todas, queda la última de la lista: la página siempre dice qué falta saber. */
+export function stillOpen(unknowns: Bilingual[], text: string): Bilingual[] {
+  const open = unknowns.filter(({ es }) => !OPEN_QUESTIONS.find(q => q.es === es)?.answered.test(foldText(text)))
+  const { es, en } = OPEN_QUESTIONS.at(-1)!
+  return open.length ? open : [{ es, en }]
+}
+
 function openQuestions({ fact, body }: OfficialText, picks: unknown): Bilingual[] {
   // Busca en el documento entero: el modelo sólo lee el comienzo de uno largo.
   const text = foldText(`${fact.title} ${fact.summary} ${body}`)

@@ -10,7 +10,7 @@ import { noteMatches, properNames } from '../../shared/press/match'
 import { aboutTopic, coverage as findCoverage, slugOf, trackingFor as findTracking } from '../../shared/press/open'
 import { LEY_COMPETITIVIDAD as LAW } from '../../shared/press/seed/ley-competitividad'
 import { isExcluded } from '../../shared/press/political'
-import { withStored, type FoundNote } from '../../shared/press/update'
+import { advance, withStored, type FoundNote } from '../../shared/press/update'
 import { buildTexts, isExcludedDocument, modelInput, needsModel, OPEN_QUESTIONS, sentencesOf } from '../../shared/press/verify-tracking'
 import type { Tracking } from '../../shared/types/tracking'
 
@@ -197,6 +197,16 @@ assert.deepEqual(good.texts!.unknowns, [{ es: 'Qué efecto tiene en la práctica
 const answered = buildTexts(official, { picks: [1], unknowns: [number('Desde cuándo'), number('Cuánto cuesta')] }).texts!.unknowns.map(u => u.es)
 assert.deepEqual(answered, ['Cuánto cuesta y quién lo paga.'], '«el decreto rige desde el 1 de enero»')
 assert.deepEqual(new Set(OPEN_QUESTIONS.map(q => q.es)).size, OPEN_QUESTIONS.length)
+
+// La primera apertura real publicó «Desde cuándo rige» con un comunicado que lo decía dos veces.
+for (const body of ['A partir del viernes 1.° de enero continuarán los valores.', 'Continuarán vigentes los siguientes valores.', 'Los precios se mantendrán durante enero de 2027.']) {
+  assert.ok(!buildTexts({ fact: fuel, body: `El Ministerio de Industria informó los precios de los combustibles. ${body}` }, { picks: [1], unknowns: [number('Desde cuándo')] }).texts!.unknowns.some(u => u.es === 'Desde cuándo rige.'), body)
+}
+const question = (es: string) => ({ es: OPEN_QUESTIONS[number(es) - 1]!.es, en: '' })
+const opened: Tracking = { ...base, summary: { es: 'Presidencia informó: «Los precios se mantendrán durante enero de 2027.»', en: '' }, unknowns: [question('Desde cuándo'), question('Qué efecto')] }
+assert.deepEqual(advance(opened, [], [], NOW).unknowns.map(u => u.es), ['Qué efecto tiene en la práctica.'], 'la corrida siguiente saca la que ya está contestada')
+assert.deepEqual(advance({ ...opened, unknowns: [question('Desde cuándo')] }, [], [], NOW).unknowns.map(u => u.es), ['Qué efecto tiene en la práctica.'], 'la lista no queda vacía')
+assert.deepEqual(advance({ ...opened, origin: 'curado' }, [], [], NOW).unknowns, opened.unknowns)
 
 // Media oración puede decir lo contrario: una abreviatura, una sigla o una inicial no cortan la cita.
 for (const sentence of [

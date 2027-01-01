@@ -3,6 +3,7 @@ import type { IParlSession } from '../models/parl_session'
 import type { IPressItem } from '../models/press_item'
 import type { Tracking, TrackingEvent } from '../types/tracking'
 import { mergeEvents, noteEvent, noteMatches, statusFor, voteEvent, voteKey, voteMatches } from './match'
+import { stillOpen } from './verify-tracking'
 
 export type FoundNote = Pick<IPressItem, 'outletId' | 'sourceType' | 'title' | 'url' | 'section' | 'publishedAt' | 'firstSeenAt'>
 export type FoundSession = Pick<IParlSession, 'videoId' | 'chamber' | 'sessionDate' | 'votes'>
@@ -49,5 +50,8 @@ export function advance(tracking: Tracking, notes: FoundNote[], sessions: FoundS
   const reread = new Set(sessions.flatMap(s => s.votes.map(v => voteKey(s.videoId, v))))
   const events = mergeEvents(tracking.events.filter(e => !reread.has(e.key)), incoming)
   const lastEventAt = events[0]?.date ?? tracking.lastEventAt
-  return { ...tracking, events, lastEventAt, status: statusFor(tracking.status, lastEventAt, now), checkedAt: now }
+  // Un hecho oficial nuevo puede contestar una pregunta. Las de un tema curado las escribe su archivo.
+  const official = [tracking.summary.es, ...events.filter(e => e.kind === 'presidencia' || e.kind === 'norma').map(e => e.text)].join(' ')
+  const unknowns = tracking.origin === 'automatico' ? stillOpen(tracking.unknowns, official) : tracking.unknowns
+  return { ...tracking, events, unknowns, lastEventAt, status: statusFor(tracking.status, lastEventAt, now), checkedAt: now }
 }
