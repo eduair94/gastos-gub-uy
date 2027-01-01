@@ -1,6 +1,6 @@
 /** Qué entra en la cronología de un seguimiento, y cómo cambia de estado. */
 import assert from 'node:assert/strict'
-import { distinctiveTerms, mergeEvents, noteEvent, noteMatches, statusFor, voteMatches } from '../../shared/press/match'
+import { distinctiveTerms, mergeEvents, noteEvent, noteMatches, statusFor, voteEvent, voteMatches } from '../../shared/press/match'
 import { CURATED_TRACKINGS } from '../../shared/press/seed'
 import { LEY_COMPETITIVIDAD as LAW } from '../../shared/press/seed/ley-competitividad'
 import { advance, withStored } from '../../shared/press/update'
@@ -48,6 +48,13 @@ assert.equal(next.checkedAt, NOW)
 const vote = next.events.find(e => e.kind === 'votacion')!
 assert.match(vote.text, /^Cámara de Senadores: 23 votos en 27\./)
 assert.equal(vote.sources[0]!.url, 'https://www.youtube.com/watch?v=abc&t=61s')
+
+// El ingreso del proyecto es un trámite. No entra, y sale si una corrida anterior lo había sumado.
+const entry = { t: 30, inFavor: 29, present: 29, result: 'afirmativa' as const, majority: 'unanimidad' as const, subject: 'entrada de proyecto de ley "competitividad y reducción del costo de vida', scope: 'tramite' as const }
+const withEntry = { ...session, votes: [entry, ...session.votes] }
+const wrong = { ...next, events: [...next.events, voteEvent(withEntry, entry)] }
+assert.deepEqual(advance(wrong, [], [withEntry], NOW).events.map(e => e.key), next.events.map(e => e.key))
+assert.equal(voteEvent(session, entry).text, 'Cámara de Senadores: 29 votos en 29. Entrada de proyecto de ley "competitividad y reducción del costo de vida"', 'mayúscula y comilla cerrada')
 
 // La corrida siguiente mira sólo lo que el archivo vio después.
 assert.equal(advance(next, [note('https://a.uy/4', 'Ley de competitividad', '2027-01-03T12:00:00Z')], [session], NOW).events.length, next.events.length)

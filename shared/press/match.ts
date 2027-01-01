@@ -83,14 +83,24 @@ const CHAMBER: Record<string, Record<'es' | 'en', string>> = {
   asamblea: { es: 'Asamblea General', en: 'General Assembly' },
 }
 
+export const voteKey = (videoId: string, { t }: Pick<IParlVote, 't'>) => `voto:${videoId}:${t}`
+
+/** El asunto viene de los subtítulos: a veces en minúscula y con una comilla que no cierra. */
+function subjectText(subject: string): string {
+  const text = subject.trim()
+  const closed = (text.match(/"/g)?.length ?? 0) % 2 ? `${text}"` : text
+  return closed.charAt(0).toUpperCase() + closed.slice(1)
+}
+
 export function voteEvent(session: { videoId: string, chamber: string, sessionDate: Date }, vote: Pick<IParlVote, 't' | 'inFavor' | 'present' | 'subject'>): TrackingEvent {
   const chamber = CHAMBER[session.chamber] ?? { es: session.chamber, en: session.chamber }
+  const subject = subjectText(vote.subject)
   return {
-    key: `voto:${session.videoId}:${vote.t}`,
+    key: voteKey(session.videoId, vote),
     date: session.sessionDate,
     kind: 'votacion',
-    text: `${chamber.es}: ${vote.inFavor} votos en ${vote.present}. ${vote.subject}`,
-    textEn: `${chamber.en}: ${vote.inFavor} votes out of ${vote.present}. ${vote.subject}`,
+    text: `${chamber.es}: ${vote.inFavor} votos en ${vote.present}. ${subject}`,
+    textEn: `${chamber.en}: ${vote.inFavor} votes out of ${vote.present}. ${subject}`,
     sources: [{ name: 'YouTube', url: `https://www.youtube.com/watch?v=${session.videoId}&t=${Math.floor(vote.t)}s` }],
     outletId: null,
     sourceType: null,

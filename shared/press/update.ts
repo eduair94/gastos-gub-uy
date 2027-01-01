@@ -2,7 +2,7 @@
 import type { IParlSession } from '../models/parl_session'
 import type { IPressItem } from '../models/press_item'
 import type { Tracking, TrackingEvent } from '../types/tracking'
-import { mergeEvents, noteEvent, noteMatches, statusFor, voteEvent, voteMatches } from './match'
+import { mergeEvents, noteEvent, noteMatches, statusFor, voteEvent, voteKey, voteMatches } from './match'
 
 export type FoundNote = Pick<IPressItem, 'outletId' | 'sourceType' | 'title' | 'url' | 'section' | 'publishedAt' | 'firstSeenAt'>
 export type FoundSession = Pick<IParlSession, 'videoId' | 'chamber' | 'sessionDate' | 'votes'>
@@ -42,9 +42,12 @@ export function advance(tracking: Tracking, notes: FoundNote[], sessions: FoundS
       .map(noteEvent),
     ...sessions
       .filter(s => s.sessionDate >= tracking.since)
-      .flatMap(s => s.votes.filter(v => voteMatches(v.subject, tracking)).map(v => voteEvent(s, v))),
+      // Un trámite de la sala no es una votación del tema: el ingreso de un proyecto no lo aprueba.
+      .flatMap(s => s.votes.filter(v => v.scope !== 'tramite' && voteMatches(v.subject, tracking)).map(v => voteEvent(s, v))),
   ]
-  const events = mergeEvents(tracking.events, incoming)
+  // La sesión se puede resumir de nuevo. Sus votaciones se arman otra vez, así una corregida no queda vieja.
+  const reread = new Set(sessions.flatMap(s => s.votes.map(v => voteKey(s.videoId, v))))
+  const events = mergeEvents(tracking.events.filter(e => !reread.has(e.key)), incoming)
   const lastEventAt = events[0]?.date ?? tracking.lastEventAt
   return { ...tracking, events, lastEventAt, status: statusFor(tracking.status, lastEventAt, now), checkedAt: now }
 }
