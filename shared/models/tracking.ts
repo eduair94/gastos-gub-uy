@@ -57,6 +57,7 @@ const TrackingSchema = new Schema<Tracking>(
     officialKey: { type: String, default: null },
     rejectedReasons: { type: [String], default: [] },
     model: { type: String, default: null },
+    answer: { type: String, default: null },
   },
   { collection: "trackings" }
 );

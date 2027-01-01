@@ -340,7 +340,8 @@ export default defineNuxtConfig({
     '/api/prensa': listCache(5 * 60),
     '/api/prensa/medios': apiCache(5 * 60),
     '/api/seguimientos': listCache(5 * 60),
-    '/api/seguimientos/**': apiCache(5 * 60),
+    // Sin `swr`: con él, un tema retirado seguía en línea un día entero. La ficha nueva es un 404 y un 404 no reemplaza lo guardado.
+    '/api/seguimientos/**': { cache: { base: 'apiCache', maxAge: 5 * 60, swr: false } },
 
     // Sesiones del Parlamento: el job las escribe una vez por día, así que la
     // lista y cada ficha se pueden servir de caché por media hora.

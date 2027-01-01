@@ -57,7 +57,7 @@ The table covers the load-bearing files. It does not list all 137 files in `unit
 | [unit/anomaly-rss.test.ts](unit/anomaly-rss.test.ts) | Pure RSS scope/parser + XML escaping, stable GUID/date and filtered list-link contract. |
 | [unit/anomaly-list.test.ts](unit/anomaly-list.test.ts) | Pins the source-date newest-first default/field and UTC-safe dd/mm/yyyy card formatter. |
 | [unit/anomaly-ai-priority.test.ts](unit/anomaly-ai-priority.test.ts) | Pins the release-date lookup, newest-first AI queue and bounded all-severity batch policy. |
-| [unit/test-press-parse.ts](unit/test-press-parse.ts), `-archive`, `-query`, `-trackings`, `-openings` | `shared/press/**` con feeds y páginas oficiales reales guardados en `fixtures/press`. `-openings` falla si un titular de un medio llega al pedido del modelo, y tiene un rechazo por cada regla del verificador. |
+| [unit/test-press-parse.ts](unit/test-press-parse.ts), `-archive`, `-query`, `-trackings`, `-openings` | `shared/press/**` con feeds y páginas oficiales reales guardados en `fixtures/press`. `-openings` falla si un titular de un medio llega al pedido del modelo, y comprueba que la bajada automática sea una copia literal. |
 | [performance/test-press-query.ts](performance/test-press-query.ts) | Las consultas de `/api/prensa` con 100.000 filas. BORRA `press_items`: sólo contra un Mongo local. |
 | [unit/test-heavy-export.ts](unit/test-heavy-export.ts) | Pure export-slot test plus multi-batch CSV/JSON/vCard and streaming ExcelJS workbook verification. |
 | [unit/test-campaign-models.ts](unit/test-campaign-models.ts) | `shared/models/{email_suppression,email_campaign,campaign_send}` via `validateSync()` + `collection.name`, no DB. |

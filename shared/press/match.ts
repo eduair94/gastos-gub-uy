@@ -12,6 +12,9 @@ const RARE_SHARE = 0.01
 /** La misma regla que la búsqueda: una palabra larga vale por su comienzo. */
 const sameWord = (word: string, term: string) => (term.length >= 5 ? word.startsWith(term) : word === term)
 
+/** Nombran el trámite, no el tema. «Pedido» e «informes» juntan tres pedidos que no tienen nada que ver. */
+const PROCEDURAL = /^(?:pedidos?|informes?|leyes|decret\w+|resolucion\w*|reglament\w+|norma\w*|articulos?|regimen|aprueb\w+|aprob\w+|establec\w+|modific\w+|sustituy\w+|derog\w+|dispon\w+|autoriza\w*|creacion|ministr\w+|ministerios?|nacional\w*|republica|direccion|administracion|proyectos?|situacion|periodo|realizad[ao]s?|comprendid[ao]s?)$/
+
 /**
  * Las palabras que distinguen un texto oficial, de la menos frecuente a la más frecuente.
  * `frequency` dice en qué parte de las notas aparece cada una, de 0 a 1.
@@ -19,8 +22,8 @@ const sameWord = (word: string, term: string) => (term.length >= 5 ? word.starts
 export function distinctiveTerms(text: string, frequency: (term: string) => number, max = 8): MatchTerm[] {
   return terms(text)
     .map(term => ({ term, share: frequency(term) }))
-    // Un número suelto une temas que no tienen nada que ver.
-    .filter(({ term }) => term.length >= 4 && !/^\d+$/.test(term))
+    // Un número suelto une temas que no tienen nada que ver. Una palabra que ningún titular usa no junta notas.
+    .filter(({ term, share }) => term.length >= 4 && !/^\d+$/.test(term) && !PROCEDURAL.test(term) && share > 0)
     .sort((a, b) => a.share - b.share || b.term.length - a.term.length)
     .slice(0, max)
     .map(({ term, share }) => ({ term, rare: share < RARE_SHARE }))
@@ -31,12 +34,15 @@ const shared = (words: string[], matchTerms: MatchTerm[]) => matchTerms.filter((
 /** El titular tiene todas esas palabras. */
 export const hasAll = (title: string, matchTerms: MatchTerm[]): boolean => shared(terms(title), matchTerms).length === matchTerms.length
 
-/** Dos palabras del tema, una de ellas rara. Fuera quedan los temas excluidos y lo que pasa en otro país. */
-export function noteMatches(note: { title: string, section: string | null }, matchTerms: MatchTerm[]): boolean {
-  if (isExcluded(note) || isElsewhere(note)) return false
-  const found = shared(terms(note.title), matchTerms)
+/** Dos palabras del tema, una de ellas rara. */
+export function sharesTopic(text: string, matchTerms: MatchTerm[]): boolean {
+  const found = shared(terms(text), matchTerms)
   return found.length >= 2 && found.some(t => t.rare)
 }
+
+/** Una nota que habla del tema. Fuera quedan los temas excluidos y lo que pasa en otro país. */
+export const noteMatches = (note: { title: string, section: string | null }, matchTerms: MatchTerm[]): boolean =>
+  !isExcluded(note) && !isElsewhere(note) && sharesTopic(note.title, matchTerms)
 
 /** Una votación se ata por el número de la norma o por tres palabras. Nunca por la fecha. */
 export function voteMatches(subject: string, { lawNumber, matchTerms }: Pick<Tracking, 'lawNumber' | 'matchTerms'>): boolean {

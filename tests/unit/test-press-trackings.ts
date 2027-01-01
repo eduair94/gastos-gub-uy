@@ -22,8 +22,8 @@ assert.ok(!voteMatches('Ley 120.468', { lawNumber: '20468', matchTerms: [] }))
 
 const share: Record<string, number> = { decreto: 0.05, vivienda: 0.02, cooperativas: 0.001, gobierno: 0.1, 2027: 0 }
 assert.deepEqual(distinctiveTerms('Decreto del gobierno sobre cooperativas de vivienda 2027', t => share[t] ?? 0, 3), [
-  { term: 'cooperativas', rare: true }, { term: 'vivienda', rare: false }, { term: 'decreto', rare: false },
-])
+  { term: 'cooperativas', rare: true }, { term: 'vivienda', rare: false }, { term: 'gobierno', rare: false },
+], '«decreto» nombra el trámite, no el tema')
 
 const at = (iso: string) => new Date(iso)
 const NOW = at('2027-01-05T12:00:00Z')

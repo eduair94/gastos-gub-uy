@@ -38,8 +38,8 @@ Produce:
 - `isPolitical(note: { title: string, section: string | null }): boolean`
 - `isExcluded(note): boolean`, para penal, muerte, salud y vida privada
 
-- [ ] Test con cada formato, dirección con `utm_`, HTML en lugar de feed, fecha imposible y sección
-- [ ] Implementar y commit
+- [x] Test con cada formato, dirección con `utm_`, HTML en lugar de feed, fecha imposible y sección
+- [x] Implementar y commit
 
 ### 2. Archivo
 
@@ -47,16 +47,16 @@ Crea `shared/models/press_item.ts`, `shared/models/press_outlet.ts`, `src/jobs/p
 
 Produce: `planWrites(notes, known: Set<string>, now)` puro, y `staleOutlets(rows, now): string[]` con 24 horas.
 
-- [ ] Test de `planWrites` (sólo filas nuevas) y `staleOutlets`
-- [ ] Implementar, correr con `--dry-run` contra los feeds reales y commit
+- [x] Test de `planWrites` (sólo filas nuevas) y `staleOutlets`
+- [x] Implementar, correr con `--dry-run` contra los feeds reales y commit
 
 ### 3. API y MCP
 
 Crea `app/server/api/prensa/index.get.ts`, `app/server/api/prensa/medios.get.ts` y `app/server/api/v1/prensa/changes.get.ts`. Modifica `openapi-reads.ts`, `nuxt.config.ts` (caché de 5 minutos) y `packages/mcp/src/tools.ts` (`search_press`).
 
-- [ ] Test del filtro que arma la consulta, con `q` hostil
-- [ ] `openapi-coverage.test.ts` en verde
-- [ ] Medir con 100.000 filas y anotar los segundos en el PR
+- [x] Test del filtro que arma la consulta, con `q` hostil
+- [x] `openapi-coverage.test.ts` en verde
+- [x] Medir con 100.000 filas y anotar los segundos en el PR
 - [ ] **Sale la etapa 1**
 
 ### 4. Seguimientos
@@ -68,9 +68,9 @@ Produce:
 - `noteMatches(note, matchTerms: { term: string, rare: boolean }[]): boolean`: dos términos, uno de ellos raro, y sin exclusión
 - `mergeEvents(current, incoming): TrackingEvent[]`: sin repetir por fuente
 
-- [ ] Test de coincidencia, de exclusión y de unión sin repetidos
-- [ ] Comprobar en su fuente cada dato de la ley y escribir el curado
-- [ ] Implementar y commit
+- [x] Test de coincidencia, de exclusión y de unión sin repetidos
+- [x] Comprobar en su fuente cada dato de la ley y escribir el curado
+- [x] Implementar y commit
 
 ### 5. Páginas
 
@@ -78,7 +78,7 @@ Crea `app/pages/seguimientos/index.vue`, `app/pages/seguimientos/[slug].vue`, `a
 
 El MCP suma el tipo `trackings` a `PUBLICATIONS`. Reemplaza a `list_trackings` y `get_tracking`: `list_publications` y `get_publication` ya hacen eso.
 
-- [ ] Un fallo de Mongo da 503, y un `slug` que no existe da 404
+- [x] Un fallo de Mongo da 503, y un `slug` que no existe da 404
 - [ ] `check:layout`, 1280 y 360 píxeles
 - [ ] **Sale la etapa 2**
 
@@ -86,16 +86,16 @@ El MCP suma el tipo `trackings` a `PUBLICATIONS`. Reemplaza a `list_trackings` y
 
 Crea `shared/press/verify-tracking.ts`, `src/jobs/press/open-trackings.ts`, `scripts/withdraw-tracking.ts` y sus tests.
 
-Produce: `verifyTracking(input): { ok: boolean, reasons: string[] }` y `modelInput(facts): string`.
+Produce: `buildTexts(official, answer): { texts: AutoTexts | null, reasons: string[] }` y `modelInput(official): string`. El modelo elige oraciones y no redacta: ver la sección 5 del diseño.
 
-- [ ] Un test por cada una de las 7 reglas del diseño
-- [ ] Test: `modelInput` no contiene ningún titular de tipo `prensa`
-- [ ] Test: un tema retirado no se reabre
-- [ ] Correo al dueño en cada apertura
+- [x] Test: la bajada es una copia literal, y una respuesta con otra forma no publica nada
+- [x] Test: `modelInput` no contiene ningún titular de tipo `prensa`
+- [x] Test: un tema retirado no se reabre
+- [x] Correo al dueño en cada apertura
 - [ ] **Sale la etapa 3**
 
 ### 7. Cierre
 
-- [ ] `context.md` de `src/jobs`, `shared` y `app/server`
+- [x] `context.md` de `src/jobs`, `shared` y `app/server`
 - [ ] Mirar en vivo la API, las dos páginas y la primera corrida
-- [ ] Borrador del pedido de acceso al Parlamento, sin enviar
+- [x] Borrador del pedido de acceso al Parlamento, sin enviar

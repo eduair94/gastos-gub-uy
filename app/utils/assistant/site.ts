@@ -47,7 +47,7 @@ const CARD_KINDS: [string, string, string][] = [
   ['/llamados/', 'call', 'mdi-gavel'],
   ['/products/', 'product', 'mdi-tag-outline'],
   ['/parlamento/', 'session', 'mdi-bank-outline'],
-  ['/seguimientos/', 'tracking', 'mdi-timeline-clock-outline'],
+  ['/seguimientos/', 'tracking', 'mdi-history'],
 ]
 export function cardKind(url: string): { key: string, icon: string } {
   const [, key, icon] = CARD_KINDS.find(([path]) => url.startsWith(path)) ?? ['', 'page', 'mdi-file-document-outline']

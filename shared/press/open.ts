@@ -2,7 +2,7 @@
  * Decide si un hecho oficial abre un seguimiento. Lo decide el código: ningún titular llega a un modelo.
  */
 import type { MatchTerm, Tracking } from '../types/tracking'
-import { distinctiveTerms, hasAll, noteMatches, voteMatches } from './match'
+import { distinctiveTerms, hasAll, sharesTopic, voteMatches } from './match'
 import type { OfficialFact } from './official'
 import { outletById } from './outlets'
 import { isElsewhere, isExcluded, isPolitical } from './political'
@@ -24,6 +24,9 @@ export function termFrequency(notes: { terms: string[] }[]): (term: string) => n
 const groupOf = (note: FoundNote) => outletById(note.outletId)?.group ?? note.outletId
 const countGroups = (notes: FoundNote[]) => new Set(notes.map(groupOf)).size
 
+/** Las palabras del tema. En un pedido de informes, el resumen nombra al autor y al ministerio: no es el tema. */
+const topicOf = ({ kind, title, summary }: Pick<OfficialFact, 'kind' | 'title' | 'summary'>) => (kind === 'pedido-informes' ? title : `${title} ${summary}`)
+
 export interface Coverage { matchTerms: MatchTerm[], notes: FoundNote[] }
 
 /**
@@ -32,9 +35,9 @@ export interface Coverage { matchTerms: MatchTerm[], notes: FoundNote[] }
  * Todas tienen que compartir el MISMO par de palabras. Tres notas con tres pares distintos son tres
  * temas que se parecen en algo.
  */
-export function coverage(fact: Pick<OfficialFact, 'title' | 'summary'>, notes: FoundNote[], frequency: (term: string) => number): Coverage | null {
+export function coverage(fact: Pick<OfficialFact, 'kind' | 'title' | 'summary'>, notes: FoundNote[], frequency: (term: string) => number): Coverage | null {
   if (isExcluded({ title: `${fact.title} ${fact.summary}`, section: null })) return null
-  const candidates = distinctiveTerms(`${fact.title} ${fact.summary}`, frequency)
+  const candidates = distinctiveTerms(topicOf(fact), frequency)
   const press = notes.filter(n => n.sourceType === 'prensa' && !isExcluded(n) && !isElsewhere(n))
 
   let best: Coverage | null = null
@@ -52,16 +55,26 @@ export function coverage(fact: Pick<OfficialFact, 'title' | 'summary'>, notes: F
   return best
 }
 
-/** El tema de un hecho que ya tiene seguimiento. Uno retirado también cuenta: no se abre otra vez con otro hecho. */
-export function trackingFor(fact: OfficialFact, trackings: Tracking[]): Tracking | undefined {
-  return trackings.find(t => t.officialKey === fact.key || t.events.some(e => e.key === fact.key || e.sources.some(s => s.url === fact.key)))
-    ?? trackings.find(t => t.status !== 'propuesto' && aboutTopic(fact, t))
+/**
+ * El tema de un hecho que ya tiene seguimiento. Uno retirado también cuenta: no se abre otra vez con otro hecho.
+ *
+ * Reconocer un tema pide MENOS que sumarle un hecho: dos palabras con una rara, o una nota en común.
+ * Equivocarse acá deja un tema sin abrir. Equivocarse al revés publica de nuevo lo que una persona retiró.
+ */
+export function trackingFor(fact: OfficialFact, trackings: Tracking[], notes: FoundNote[] = []): Tracking | undefined {
+  const urls = new Set([fact.key, ...notes.map(n => n.url)])
+  const words = topicOf(fact)
+  return trackings.find(t => t.officialKey === fact.key)
+    ?? trackings.find(t => t.status !== 'propuesto' && (
+      t.events.some(e => urls.has(e.key) || e.sources.some(s => urls.has(s.url)))
+      || voteMatches(words, t) || sharesTopic(words, t.matchTerms)
+    ))
 }
 
-/** La regla de las votaciones. Un tema de dos palabras pide las dos: nunca llegaría a tres. */
+/** El hecho entra en la cronología de un tema con la misma regla que una votación. Un tema de dos palabras pide las dos. */
 export function aboutTopic(fact: OfficialFact, topic: Pick<Tracking, 'lawNumber' | 'matchTerms'>): boolean {
-  const text = `${fact.title} ${fact.summary}`
-  return voteMatches(text, topic) || (topic.matchTerms.length === 2 && noteMatches({ title: text, section: null }, topic.matchTerms))
+  const words = topicOf(fact)
+  return voteMatches(words, topic) || (topic.matchTerms.length === 2 && sharesTopic(words, topic.matchTerms))
 }
 
 export const slugOf = (title: string): string =>

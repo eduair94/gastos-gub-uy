@@ -671,11 +671,12 @@ async function main(): Promise<void> {
       await client.db(DB_NAME).collection('press_outlets').createIndex({ outletId: 1 }, { unique: true, background: true })
       console.log('✅ press_items + press_outlets indexes ensured')
 
-      // trackings: los seguimientos de /seguimientos. `officialKey` evita abrir dos veces el mismo hecho oficial.
+      // trackings: los seguimientos de /seguimientos. `officialKey` es único: dos corridas a la vez no
+      // abren dos veces el mismo hecho oficial. Los curados no lo tienen, y por eso el índice es parcial.
       const trackings = client.db(DB_NAME).collection('trackings')
       await trackings.createIndex({ slug: 1 }, { unique: true, background: true })
       await trackings.createIndex({ status: 1, lastEventAt: -1 }, { background: true })
-      await trackings.createIndex({ officialKey: 1 }, { background: true })
+      await trackings.createIndex({ officialKey: 1 }, { unique: true, partialFilterExpression: { officialKey: { $type: 'string' } }, background: true })
       console.log('✅ trackings indexes ensured')
 
       // parl_sessions / parl_transcripts: sesiones del Parlamento resumidas en lenguaje

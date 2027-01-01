@@ -66,4 +66,6 @@ export interface Tracking {
   /** Por qué el verificador lo frenó, o por qué una persona lo retiró. */
   rejectedReasons: string[]
   model: string | null
+  /** La respuesta del modelo, tal como llegó. Se guarda antes de leerla: ya está paga. */
+  answer: string | null
 }

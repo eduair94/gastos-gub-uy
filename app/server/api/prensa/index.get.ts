@@ -1,8 +1,8 @@
 import { defineEventHandler, getQuery } from 'h3'
-import { connectToDatabase } from '../../utils/database'
 import { PressItemModel } from '../../utils/models'
 import { PRESS_NOTICE, PRESS_PROJECTION, pressRow, readPressFilter } from '../../utils/press'
 import { toInt } from '../../utils/query'
+import { readDatabase } from '../../utils/read-database'
 
 /** Busca titulares en el archivo de prensa. Lee nuestra base: nunca le pide nada a un medio. */
 const MAX_LIMIT = 60
@@ -15,12 +15,11 @@ export default defineEventHandler(async (event) => {
   const limit = toInt(query.limit, 30, 1, MAX_LIMIT)
   const page = toInt(query.page, 1, 1, MAX_PAGE)
 
-  await connectToDatabase()
-  const [rows, total] = await Promise.all([
+  const [rows, total] = await readDatabase(() => Promise.all([
     PressItemModel.find(filter, PRESS_PROJECTION).sort({ publishedAt: -1, _id: -1 })
       .skip((page - 1) * limit).limit(limit).maxTimeMS(MAX_TIME_MS).lean(),
     PressItemModel.countDocuments(filter).maxTimeMS(MAX_TIME_MS),
-  ])
+  ]))
 
   return {
     success: true,

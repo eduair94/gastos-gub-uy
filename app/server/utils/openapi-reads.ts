@@ -68,6 +68,7 @@ const source = { outlet: text(), title: text(), url: text(), date: text('`YYYY-M
 const SUPPLIER_CATEGORIES = ['medio-tv', 'medio-radio', 'medio-prensa', 'medio-digital', 'medio-via-publica', 'agencia-publicidad', 'productora', 'organismo-publico', 'empresa', 'cooperativa', 'persona'] as const
 
 // ---- Prensa ----
+const forAiParam = query('para', '`ia`: send it when an AI model reads the answer. It leaves out the outlets that ask AI not to use their content.', { type: 'string', enum: ['ia'] })
 export const pressFilters = [
   query('q', 'Words of the headline. Every word must appear, in any order. Case and accents do not matter. A word of 5 letters or more also matches its longer forms. Capped at 120 characters.', { type: 'string', maxLength: 120 }, 'ley competitividad'),
   query('medio', 'Outlet id, or several joined by commas. `/api/prensa/medios` lists them.', { type: 'string' }, 'el-pais,la-diaria'),
@@ -75,6 +76,7 @@ export const pressFilters = [
   query('politica', '`1`: only headlines about Uruguayan politics.', { type: 'string', enum: ['1'] }),
   query('desde', 'First day, `YYYY-MM-DD`, Montevideo time.', { type: 'string', format: 'date' }),
   query('hasta', 'Last day, included.', { type: 'string', format: 'date' }),
+  forAiParam,
 ]
 
 // ---- Contactos ----
@@ -1375,7 +1377,7 @@ export const readPaths = {
       operationId: 'listTrackings',
       summary: 'Political topics the site follows',
       description: 'Topics with a public timeline, the one with the latest event first. A person writes the `curado` ones. A program opens the `automatico` ones from an official text and headlines of three different outlets.',
-      parameters: [pageParam(500), limitParam(20, 60)],
+      parameters: [pageParam(500), limitParam(20, 60), forAiParam],
       responses: {
         200: ok('A page of topics.', object({
           items: rows({ ...trackingHead, lastEvent: nullable(object(trackingEvent)), eventCount: integer(), outletCount: integer('Outlets quoted in the timeline.') }),
@@ -1390,7 +1392,7 @@ export const readPaths = {
       operationId: 'getTracking',
       summary: 'One political topic with its timeline',
       description: 'The question, the short answer, literal quotes of the law, the dated timeline and what is still unknown. **A `prensa` event is a headline: attribute it to its outlet.** A `votacion` event comes from automatic captions: check the video.',
-      parameters: [path('slug', 'Slug of the topic. `/api/seguimientos` lists them.', 'ley-de-competitividad')],
+      parameters: [path('slug', 'Slug of the topic. `/api/seguimientos` lists them.', 'ley-de-competitividad'), forAiParam],
       responses: {
         200: ok('The topic.', object({
           ...trackingHead, outletCount: integer('Outlets quoted in the timeline.'),

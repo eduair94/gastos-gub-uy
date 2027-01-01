@@ -3,10 +3,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { officialEvent, parseInfoRequests, parseNorms, presidenciaArticleText, type OfficialFact } from '../../shared/press/official'
+import { forAi } from '../../app/server/utils/trackings'
+import { callTool } from '../../packages/mcp/src/call'
+import { NO_AI_OUTLETS } from '../../shared/press/outlets'
 import { aboutTopic, coverage, slugOf, trackingFor } from '../../shared/press/open'
 import { LEY_COMPETITIVIDAD as LAW } from '../../shared/press/seed/ley-competitividad'
+import { isExcluded } from '../../shared/press/political'
 import { withStored, type FoundNote } from '../../shared/press/update'
-import { modelInput, namesInHeadlines, verifyTracking, type TrackingTexts } from '../../shared/press/verify-tracking'
+import { buildTexts, modelInput, needsModel, OPEN_QUESTIONS, sentencesOf } from '../../shared/press/verify-tracking'
 import type { Tracking } from '../../shared/types/tracking'
 
 const fixture = (name: string) => readFileSync(join(__dirname, '../fixtures/press', name), 'utf8')
@@ -58,12 +62,29 @@ assert.equal(coverage(fuel, three.map(n => ({ ...n, section: 'mundo' })), freque
 assert.equal(coverage(fact('Bomberos por temporal en Salto'), ['el-pais', 'la-diaria', 'brecha'].map(o => note(o, 'Temporal en Salto')), frequency), null, 'sin política no es un seguimiento')
 assert.equal(coverage(fact('Condena por homicidio de un ministro'), three, frequency), null, 'tema excluido')
 
+// Tres pedidos de informes distintos no son un tema: «pedido», «informes» y el autor no cuentan.
+const request = fact('Obras en la ruta 5', { kind: 'pedido-informes', summary: 'Pedido de informes de Gustavo Salle a MINISTERIO DE TRANSPORTE' })
+assert.equal(coverage(request, ['el-pais', 'la-diaria', 'brecha'].map((o, i) => note(o, `Gustavo Salle hace un pedido de informes al ministerio ${i}`)), frequency), null)
+assert.equal(coverage(request, ['el-pais', 'la-diaria', 'brecha'].map(o => note(o, 'Diputados preguntan por las obras de la ruta')), frequency)?.notes.length, 3)
+
+// Una palabra que el archivo nunca usó no le saca el lugar a las que sí.
+const long = fact('Poder Ejecutivo reglamenta procedimiento sancionatorio interadministrativo de combustibles y precios')
+assert.equal(coverage(long, three, term => (/^(?:combustibles|precios)$/.test(term) ? 0.002 : 0))?.notes.length, 3)
+
+// ── Un asunto penal o íntimo no abre un tema. El déficit fiscal sí ──
+for (const title of ['Justicia indaga a un senador', 'Fiscal pidió imputar a un intendente', 'Procesaron a un exministro', 'Denuncian por acoso sexual a un diputado', 'Diputado investigado por abuso de funciones']) assert.ok(isExcluded({ title, section: null }), title)
+for (const title of ['El déficit fiscal sube a 4,1 % del PIB', 'Senado votó la regla fiscal', 'Cambios en la política fiscal del gobierno']) assert.ok(!isExcluded({ title, section: null }), title)
+
 // ── Un tema no se abre dos veces ──
 const base: Tracking = { ...LAW, slug: 'combustibles', origin: 'automatico', status: 'publicado', officialKey: 'https://www.gub.uy/otra', events: [], lawNumber: null, matchTerms: found.matchTerms }
 assert.equal(trackingFor(fuel, [base]), base)
 assert.equal(trackingFor(fuel, [{ ...base, status: 'retirado' }])?.status, 'retirado', 'uno retirado no se reabre con otro hecho')
 assert.equal(trackingFor(fuel, [{ ...base, status: 'propuesto' }]), undefined, 'uno rechazado no frena otro documento')
 assert.ok(trackingFor(fuel, [{ ...base, status: 'propuesto', officialKey: fuel.key }]), 'el mismo documento no se le vuelve a pagar al modelo')
+const withdrawn: Tracking = { ...base, status: 'retirado', events: [{ key: three[0]!.url, date: NOW, kind: 'prensa', text: three[0]!.title, sources: [{ name: 'El País', url: three[0]!.url }] }] }
+assert.equal(trackingFor(fact('Decreto sobre combustibles y su precio: precios de enero', { kind: 'norma', key: 'https://x.uy/d.pdf' }), [withdrawn]), withdrawn, 'otro documento con dos palabras en común no lo reabre')
+assert.equal(trackingFor(fact('Otro asunto', { key: 'https://x.uy/e.pdf' }), [withdrawn], [three[0]!]), withdrawn, 'una nota en común alcanza')
+assert.equal(trackingFor(fact('Gobierno anuncia obras en la ruta 5', { key: 'https://x.uy/f.pdf' }), [withdrawn], []), undefined, 'una palabra suelta no es el mismo tema')
 assert.equal(trackingFor(law, [LAW]), LAW, 'el curado ya cita esa ley')
 assert.ok(aboutTopic(fact('Decreto que reglamenta la Ley N° 20.584', { kind: 'norma' }), LAW))
 assert.ok(!aboutTopic(norms[1]!, LAW))
@@ -82,55 +103,56 @@ const input = modelInput(official)
 for (const n of three) assert.ok(!input.includes(n.title), 'ningún titular de un medio llega al modelo')
 for (const outlet of ['El País', 'la diaria', 'El Observador', 'x.uy']) assert.ok(!input.includes(outlet))
 
-// ── El verificador: un texto bueno y un rechazo por regla ──
-const good: TrackingTexts = {
-  title: { es: 'Precios de los combustibles en enero de 2027', en: 'Fuel prices in January 2027' },
-  question: { es: '¿Cambian los precios de los combustibles en enero?', en: 'Do fuel prices change in January?' },
-  summary: {
-    es: 'Presidencia informó que los precios no cambian en enero. La nafta súper queda en $ 78,38 por litro.',
-    en: 'Presidencia reported that prices do not change in January. Petrol stays at $ 78.38 per litre.',
-  },
-  unknowns: [{ es: 'El documento no dice cuándo es el próximo ajuste.', en: 'The document does not say when the next adjustment is.' }],
+assert.match(input, /\[1\] El Poder Ejecutivo resolvió/)
+
+// ── El modelo contesta con números: el resumen es una copia ──
+const number = (es: string) => OPEN_QUESTIONS.findIndex(q => q.es.startsWith(es)) + 1
+const good = buildTexts(official, { picks: [1, 2], unknowns: [number('Qué efecto')] })
+assert.deepEqual(good.reasons, [])
+assert.deepEqual(good.texts!.title, { es: fuel.title, en: fuel.title })
+const [first, second] = sentencesOf(official.body)
+assert.equal(good.texts!.summary.es, `Presidencia informó: «${first}» «${second}»`)
+assert.equal(good.texts!.summary.en, `Presidencia reported, in Spanish: «${first}» «${second}»`)
+assert.deepEqual(good.texts!.unknowns, [{ es: 'Qué efecto tiene en la práctica.', en: 'What effect it has in practice.' }])
+
+// Una pregunta que el documento contesta no se publica, aunque el modelo la elija.
+const answered = buildTexts(official, { picks: [1], unknowns: [number('Desde cuándo'), number('Cuánto cuesta')] }).texts!.unknowns.map(u => u.es)
+assert.deepEqual(answered, ['Cuánto cuesta y quién lo paga.'], '«el decreto rige desde el 1 de enero»')
+assert.deepEqual(new Set(OPEN_QUESTIONS.map(q => q.es)).size, OPEN_QUESTIONS.length)
+
+// Una abreviatura no corta la cita, y una cita adentro de otra cambia de comillas.
+assert.equal(sentencesOf('El Dr. Pérez firmó el decreto según la Ley N.° 18.211 de ese año. La norma rige en todo el territorio nacional desde enero.').length, 2)
+const nested = buildTexts({ fact: fuel, body: 'El ministro sostuvo que es «una medida transitoria» para todo el país.' }, { picks: [1] })
+assert.match(nested.texts!.summary.es, /es “una medida transitoria” para/)
+
+// Una respuesta con otra forma no publica ni corta la corrida.
+for (const answer of [{}, { picks: [], unknowns: [1] }, { picks: [99, -1, 1.5, '1', null], unknowns: [1] }, { picks: 'todas' }, { picks: { 0: 1 } }]) {
+  const { texts, reasons } = buildTexts(official, answer)
+  assert.ok(texts === null && reasons.length, JSON.stringify(answer))
 }
-assert.deepEqual(verifyTracking(good, official), [])
+// Una pregunta inválida no frena el tema: quedan las primeras de la lista que el documento no contesta.
+for (const unknowns of [undefined, 'nada', [99, null, {}, 'x'], [number('Desde cuándo')]]) assert.ok(buildTexts(official, { picks: [1], unknowns }).texts!.unknowns.length, JSON.stringify(unknowns))
+assert.equal(buildTexts({ fact: fuel, body: 'Un hombre murió en el hospital durante la tarde del martes pasado.' }, { picks: [1] }).texts, null, 'tema excluido')
 
-const rejects = (change: Partial<TrackingTexts>, reason: RegExp, name: string) => {
-  const reasons = verifyTracking({ ...good, ...change }, official)
-  assert.ok(reasons.some(r => reason.test(r)), `${name}: ${JSON.stringify(reasons)}`)
-}
-const summary = (es: string) => ({ summary: { es: `Presidencia informó que los precios no cambian. ${es}`, en: good.summary.en } })
-const summaryEn = (en: string) => ({ summary: { es: good.summary.es, en: `Presidencia reported that prices do not change. ${en}` } })
+// Una norma y un pedido de informes no pasan por el modelo ni se citan: sólo la ficha de la fuente.
+assert.deepEqual([fuel, law, requests[0]!].map(needsModel), [true, false, false])
+const norm = buildTexts({ fact: law, body: 'La presente ley entrarä en vigencia el 1 de enero. El director robó fondos públicos del organismo.' }, {})
+assert.equal(norm.texts!.summary.es, 'Norma con fecha 24 de diciembre de 2026. Presidencia publicó el texto completo. El enlace está en la cronología.')
+assert.ok(!norm.texts!.unknowns.some(u => u.es.startsWith('Desde cuándo')))
+const letter = buildTexts({ fact: requests[0]!, body: 'El director robó fondos públicos del organismo durante todo el año pasado.' }, { picks: [1] })
+assert.ok(letter.texts!.summary.es.includes(requests[0]!.title))
+assert.deepEqual(letter.texts!.unknowns.map(u => u.es), ['Qué contesta el organismo.'])
+for (const { texts } of [norm, letter]) assert.ok(!JSON.stringify(texts).includes('robó'))
 
-rejects(summary('La nafta queda en $ 79,38.'), /cifra 79\.38/, 'cifra inventada')
-rejects(summary('La nafta queda en $ 7838.'), /cifra 7838/, 'la coma cambia la cifra')
-rejects(summaryEn('Petrol stays at $ 78,38.'), /signo decimal/, 'coma decimal en inglés')
-rejects(summary('Lo fija el artículo 139.'), /cifra 139/, 'número de artículo')
-rejects(summary('Ancap aplica 4 ajustes por año.'), /cifra 4/, 'una sola cifra')
-rejects(summary('Ancap aplica cuatro ajustes por año.'), /cifra 4/, 'cifra en palabras')
-rejects(summary('El impuesto es la mitad del precio.'), /proporción/, 'proporción')
-rejects(summary('El precio lo firmó Gabriel Oddone.'), /«Oddone» no está/, 'persona')
-rejects(summary('Orsi firmó el decreto.'), /«Orsi» no está/, 'persona al comienzo de la frase')
-const names = namesInHeadlines(['El ministro Zubía cambia de cargo', 'Cambia el tiempo en Montevideo con lluvia', 'MINISTRO ZUBÍA CAMBIA', 'La lluvia vuelve'])
-assert.deepEqual([...names].sort(), ['montevideo', 'zubia'])
-const zubia = { ...good, ...summary('Zubía firmó el decreto.') }
-assert.deepEqual(verifyTracking(zubia, official, names), ['es: «Zubía» no está en el texto oficial'])
-rejects(summary('OSE aplica el ajuste.'), /«OSE» no está/, 'sigla al comienzo de la frase')
-rejects(summary('Lo definió la Oficina de Planeamiento.'), /«Oficina» no está/, 'organismo')
-rejects(summaryEn('The Ministry of Tourism signed it.'), /«Tourism» no está/, 'organismo traducido que no está')
-rejects(summary('La oposición conoce el decreto.'), /nombra «oposicion»/, 'bloque en minúscula')
-rejects(summary('Un diputado votó en contra.'), /cómo votó/, 'voto')
-rejects(summaryEn('One senator voted against it.'), /cómo votó/, 'voto en inglés')
-rejects(summary('El ajuste es ilegal.'), /dicta un fallo/, 'fallo')
-rejects(summaryEn('The change is unlawful.'), /opina/, 'fallo en inglés')
-rejects(summary('Es una medida histórica y polémica.'), /opina/, 'opinión')
-rejects(summary('Lo hizo para favorecer a las empresas.'), /intención/, 'intención')
-rejects(summaryEn('It was done in order to help companies.'), /intención/, 'intención en inglés')
-rejects(summary('Un hombre murió.'), /tema excluido/, 'tema excluido')
-rejects({ unknowns: [] }, /falta saber/, 'sin lo que falta saber')
-rejects({ question: { es: 'Los precios de los combustibles.', en: good.question.en } }, /no es una pregunta/, 'pregunta')
-rejects({ summary: { es: 'Los precios no cambian en enero. La nafta queda igual.', en: good.summary.en } }, /de quién es/, 'sin fuente')
-rejects({ title: { es: good.title.es, en: '' } }, /en\.title/, 'falta el inglés')
-// Una respuesta con otra forma se rechaza. No corta la corrida.
-assert.ok(verifyTracking({} as TrackingTexts, official).length > 3)
+// ── Dos medios piden que la IA no use su contenido ──
+assert.deepEqual(NO_AI_OUTLETS, ['montevideo-portal', 'el-pueblo'])
+const mixed = { ...LAW, events: [{ ...withdrawn.events[0]!, outletId: 'montevideo-portal' }, { ...withdrawn.events[0]!, key: 'b', outletId: 'el-pais' }, { ...LAW.events[0]! }] }
+assert.equal(forAi(mixed).events.length, 2, 'un hecho oficial y los otros medios quedan')
 
-console.log('✅ test-press-openings')
+void (async () => {
+  const asked: { path: string, params: unknown }[] = []
+  const api = { get: async (path: string, params?: unknown) => { asked.push({ path, params }); return { data: [] } }, post: async () => ({}) }
+  await callTool(api as never, 'search_press', { q: 'combustibles' }, { site: 'https://x.uy' })
+  assert.equal((asked[0]?.params as { para?: string } | undefined)?.para, 'ia', JSON.stringify(asked))
+  console.log('✅ test-press-openings')
+})().catch((error) => { console.error(error); process.exit(1) })

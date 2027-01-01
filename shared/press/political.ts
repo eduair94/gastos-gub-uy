@@ -39,7 +39,7 @@ const EXCLUDED_SECTION = /policial|sucesos|necrolog|obituario/
 const EXCLUDED_WORDS = new RegExp([
   // penal
   'imputad\\w*', 'imputacion\\w*', 'imput(?:a|o|an|aron)', 'formaliz\\w+', 'conden[ao]\\w*', 'prision', 'preso', 'presa', 'carcel', 'detenid\\w*',
-  'fiscalia', 'fiscal(?:es)?', 'denuncia(?:s)? penal(?:es)?', 'delitos?', 'homicidi\\w*', 'asesin\\w*', 'mato', 'femicid\\w*', 'abuso sexual', 'violacion(?:es)? sexual(?:es)?', 'narcotrafic\\w*', 'estafa\\w*', 'juicio',
+  'fiscalia', '(?:el|la|un|una|los|las|al|del|ex) fiscal(?:es)?', '^fiscal(?:es)?', 'fiscal de (?:corte|la nacion|homicid\\w*|delit\\w*|estupef\\w*|flagrancia|turno)', 'exfiscal(?:es)?', 'indag\\w+', 'procesad[oa]s?', 'proces(?:an|aron) a', 'procesamiento', 'acusad[oa]s?', 'investigad[oa]s? por', 'denuncia(?:n|ron|do|da|dos|das)? por', 'abuso de funciones', 'acoso sexual', 'denuncia(?:s)? penal(?:es)?', 'delitos?', 'homicidi\\w*', 'asesin\\w*', 'mato', 'femicid\\w*', 'abuso sexual', 'violacion(?:es)? sexual(?:es)?', 'narcotrafic\\w*', 'estafa\\w*', 'juicio',
   // muerte
   'murio', 'murieron', 'muertes?', 'muert[oa]s?', 'fallec\\w*', 'suicid\\w*', 'velatorio', 'velorio', 'despidieron a', 'despiden a', 'restos de',
   // salud y vida privada

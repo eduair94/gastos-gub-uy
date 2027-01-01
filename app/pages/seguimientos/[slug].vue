@@ -28,6 +28,8 @@ const { data: res, error } = await useFetch<{ data: Detail }>(() => `/api/seguim
 // Un fallo transitorio de la API sale como 5xx, no como 404. Ver app/utils/fetch-error.ts.
 throwDetailFetchError(error.value, !!res.value?.data, 'Seguimiento no encontrado')
 const tracking = computed(() => res.value?.data)
+/** Un tema automático lleva el título del documento, en español. No tiene una pregunta aparte. */
+const isAuto = computed(() => tracking.value?.origin === 'automatico')
 
 /** Los primeros hechos quedan a la vista y el resto se abre. */
 const FIRST = 12
@@ -37,7 +39,7 @@ const older = computed(() => tracking.value?.events.slice(FIRST) ?? [])
 const orgLd = useOrgLd()
 useSeo(() => ({
   title: t('seo.tracking.title', { title: tracking.value?.title[lang.value] ?? '' }),
-  description: `${tracking.value?.question[lang.value] ?? ''} ${tracking.value?.summary[lang.value] ?? ''}`.slice(0, 300),
+  description: `${isAuto.value ? '' : `${tracking.value?.question[lang.value] ?? ''} `}${tracking.value?.summary[lang.value] ?? ''}`.slice(0, 300),
   path: `/seguimientos/${slug.value}`,
   kicker: t('trackings.eyebrow'),
   type: 'article',
@@ -66,9 +68,12 @@ useSeo(() => ({
           {{ t('trackings.back') }}
         </NuxtLink>
         <p class="u-eyebrow phero__eyebrow">
-          {{ t('trackings.eyebrow') }} · {{ tracking.title[lang] }}
+          {{ t('trackings.eyebrow') }} · {{ isAuto ? t('trackings.autoShort') : tracking.title[lang] }}
         </p>
-        <h1 class="phero__title">
+        <h1
+          class="phero__title"
+          :lang="isAuto ? 'es' : undefined"
+        >
           {{ tracking.question[lang] }}
         </h1>
         <p class="phero__lead">
@@ -84,17 +89,17 @@ useSeo(() => ({
     </section>
 
     <div class="u-container trk">
-      <v-alert
-        v-if="tracking.origin === 'automatico'"
-        class="trk__auto"
-        type="info"
-        variant="tonal"
-        density="comfortable"
-        icon="mdi-robot-outline"
-        :text="t('trackings.autoNotice')"
-      />
-
       <aside class="trk__side">
+        <v-alert
+          v-if="isAuto"
+          class="trk__auto"
+          type="info"
+          variant="tonal"
+          density="comfortable"
+          icon="mdi-robot-outline"
+          :text="t('trackings.autoNotice')"
+        />
+
         <v-card
           v-if="tracking.quotes.length"
           class="box"
@@ -206,12 +211,11 @@ useSeo(() => ({
 .trk__h { margin: 0; font-family: var(--font-display); font-size: var(--t-xl); }
 .trk__help { margin: var(--s-2) 0 var(--s-5); max-width: 72ch; font-size: var(--t-sm); color: var(--text-muted); }
 
+/* El color tonal del aviso no llega al contraste mínimo en el texto. */
+.trk__auto :deep(.v-alert__content) { color: var(--text); }
+
 @media (min-width: 960px) {
-  .trk { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .trk__auto { grid-column: 1 / -1; }
-  .trk__main { grid-column: 1; grid-row: 1; }
-  .trk__side { grid-column: 2; grid-row: 1; }
-  .trk__auto ~ .trk__main, .trk__auto ~ .trk__side { grid-row: 2; }
+  .trk__side { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); align-content: stretch; }
 }
 
 .box { padding: var(--s-5); }

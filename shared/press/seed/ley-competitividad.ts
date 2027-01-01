@@ -137,4 +137,5 @@ export const LEY_COMPETITIVIDAD: Tracking = {
   officialKey: LAW.url,
   rejectedReasons: [],
   model: null,
+  answer: null,
 }

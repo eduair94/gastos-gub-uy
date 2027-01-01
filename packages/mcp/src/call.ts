@@ -18,6 +18,9 @@ export interface CallOptions {
   site: string
 }
 
+/** Las direcciones que devuelven titulares. */
+const PRESS_PATH = /^\/api\/(?:v1\/)?(?:prensa|seguimientos)(?:[/?]|$)/
+
 /** Corre una herramienta. Una falla es un resultado con `isError`: el modelo la lee y corrige el pedido. */
 export async function callTool(api: SiteApi, name: unknown, args: unknown, { allowed = () => true, maxChars, site }: CallOptions): Promise<ToolResult> {
   const tool = tools.find(t => t.name === name)
@@ -36,7 +39,8 @@ export async function callTool(api: SiteApi, name: unknown, args: unknown, { all
   const recorded: SiteApi = {
     get: (path, params) => {
       source = path
-      return api.get(path, params)
+      // Dos medios piden que la IA no use su contenido. La API los saca cuando quien lee es un modelo.
+      return api.get(path, PRESS_PATH.test(path) ? { ...params, para: 'ia' } : params)
     },
     post: (path, body) => api.post(path, body),
   }

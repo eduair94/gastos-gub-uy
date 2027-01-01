@@ -118,7 +118,8 @@ La regla del repo está en [comprasestatales-reader.ts](../../../src/jobs/lib/co
 
 - La lectura es pública, con los límites que ya tiene la API.
 - Las cinco direcciones entran en el OpenAPI. El asistente y `call_endpoint` las toman de ahí.
-- El MCP suma `search_press`, `list_trackings` y `get_tracking`.
+- El MCP suma `search_press` y el tipo `trackings` de `list_publications` y `get_publication`.
+- Montevideo Portal y El Pueblo piden en su `robots.txt` que la IA no use su contenido. El MCP y el asistente agregan `para=ia` a cada lectura, y la API saca las notas de esos dos medios. El sitio y la API pública las muestran con su enlace.
 - Cada respuesta de prensa lleva el aviso: «Titulares de terceros. El sitio no verificó su contenido.»
 
 ### 3. Seguimientos
@@ -133,6 +134,7 @@ Colección `trackings`. Un seguimiento tiene:
 - `unknowns`: lo que todavía no se sabe.
 - `corrections`: cada corrección, con su fecha.
 - `rejectedReasons`: por qué el verificador lo frenó.
+- `answer`: la respuesta del modelo sin tocar. No sale en la API.
 
 Los tipos de hecho y su origen:
 
@@ -145,7 +147,7 @@ Los tipos de hecho y su origen:
 | `pedido-informes` | Diputados | Autor, organismo, tema y estado, por código |
 | `nota-editorial` | Una persona | Sólo en los curados |
 
-**El modelo escribe sólo el título, la bajada, la pregunta y lo que falta saber.** La cronología la arma el código con textos literales.
+**El modelo no redacta nada.** En un tema automático, el código copia los textos de la fuente oficial. La cronología también son textos literales.
 
 Una nota nueva entra sola a un seguimiento publicado cuando cumple tres condiciones: comparte al menos dos `matchTerms`, uno de ellos poco frecuente en el archivo, y pasa el filtro de temas excluidos. No usa el modelo. Un seguimiento sin hechos nuevos en 60 días pasa a `cerrado`. Sigue en línea y se reabre si aparece una nota.
 
@@ -157,8 +159,9 @@ Una nota nueva entra sola a un seguimiento publicado cuando cumple tres condicio
 2. El código saca de cada uno sus palabras distintivas, que son las poco frecuentes en el archivo.
 3. El código junta las notas que comparten esas palabras. Exige 3 grupos editoriales distintos. Dos medios de un mismo dueño cuentan como uno.
 4. El código descarta los temas excluidos por sección y por lista de palabras: penal, muerte, salud y vida privada.
-5. El modelo recibe **sólo el texto oficial** y escribe los cuatro textos. Cada afirmación dice quién la hizo: «Presidencia informó».
-6. El verificador decide. Lo rechazado queda guardado con sus motivos.
+5. El código descarta el hecho que ya tiene tema. Alcanza con dos palabras en común, una de ellas rara, o con una nota en común. Un tema retirado también cuenta: otro documento no lo reabre.
+6. Si el hecho es una noticia de Presidencia, el modelo lee **sólo esa noticia** y contesta con números: qué oraciones se copian y qué preguntas quedan abiertas.
+7. El código arma los textos y decide. Lo rechazado queda guardado con sus motivos.
 
 Una votación no alcanza como hecho oficial para abrir un tema. El recuento sale de subtítulos automáticos y el asunto lo escribe un modelo. Se suma a la cronología sólo cuando comparte el número de ley o tres palabras distintivas. Nunca se ata por cercanía de fecha.
 
@@ -166,19 +169,22 @@ Una controversia sin ningún hecho oficial no abre un tema sola. Es el costo de 
 
 Topes: 2 aperturas y 6 llamadas al modelo por día. El orden es el que fija [rotator.ts](../../../shared/ai/rotator.ts): Claude, Gemini y Groq. Cada respuesta del modelo se guarda antes de usarla.
 
-### 5. Verificador
+### 5. Los textos de un tema automático
 
-`shared/press/verify-tracking.ts` es puro y tiene test propio. Reusa la lectura de cifras y las listas de palabras de [verify.ts](../../../shared/daily/verify.ts). Rechaza el texto cuando:
+La primera versión dejaba que el modelo escribiera la bajada y un verificador la revisaba. La revisión independiente encontró textos falsos que pasaban todas las reglas. «Los precios aumentan» usa sólo palabras de un documento que dice que no aumentan. Por eso cambió el método: `shared/press/verify-tracking.ts` copia, y el modelo sólo elige.
 
-1. Trae una cifra que no está en los hechos. `verify.ts` ignora los números de ley, de artículo y de una sola cifra. Acá también se comprueban: el post confundió el artículo 118 con el 139.
-2. Nombra a una persona, partido u organismo que no está en los hechos.
-3. Dice cómo votó un partido o un legislador. `parl_sessions` guarda el recuento, no quién votó qué.
-4. Usa una palabra que dicta un fallo, un adjetivo de venta o un adjetivo de opinión.
-5. Afirma una intención: «para proteger», «para favorecer», «a cambio de».
-6. No declara al menos una cosa que falta saber.
-7. Una fuente que respalda un hecho no contesta 200. El enlace a `parlamento.gub.uy` es una referencia para el lector y no respalda ningún hecho.
+| Fuente | Título | Bajada | Modelo |
+|---|---|---|---|
+| Noticia de Presidencia | El de la noticia | De una a tres oraciones, entre comillas | Elige los números |
+| Norma | El de la norma | Fecha y aviso del texto completo | No |
+| Pedido de informes | Autor y organismo | El tema, entre comillas | No |
 
-La regla 3 vale para lo automático. En un curado, el voto por partido se publica con su fuente al lado.
+- Una norma y un pedido de informes no se citan. Su PDF es un escaneo y el lector cambia letras.
+- Lo que falta saber sale de una lista fija de preguntas. El código descarta la pregunta cuando el documento entero trae palabras que la contestan.
+- Un texto que toca un tema excluido no se publica.
+- Una fuente que no contesta 200 no abre un tema. El enlace a `parlamento.gub.uy` es una referencia para el lector y no respalda ningún hecho.
+
+En un curado, el voto por partido se publica con su fuente al lado.
 
 ### 6. Páginas
 
@@ -233,7 +239,7 @@ Al abrir un seguimiento automático, el dueño recibe un correo con el enlace. `
 ## Comprobaciones
 
 - Test puro de cada lector con un feed real guardado.
-- Test puro del verificador, con un caso que rechaza por cada regla.
+- Test puro de los textos: la bajada es una copia, y una respuesta del modelo con otra forma no publica nada.
 - Test que falla si un titular de un medio entra en el pedido al modelo.
 - `openapi-coverage.test.ts` cubre las direcciones nuevas.
 - Índices en `scripts/ensure-indexes.ts`: `url` único, `publishedAt`, `political` con `publishedAt`, texto en `title`, y `slug` único.

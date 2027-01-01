@@ -13,7 +13,11 @@ const hostile = JSON.stringify(pressFilter({ q: '(a+)+$ .*importador[^x]{9999}' 
 assert.equal(hostile, JSON.stringify({ $and: [{ terms: { $regex: '^importador' } }, { terms: '9999' }] }))
 assert.throws(() => pressFilter({ q: 'de la' }), PressQueryError, 'sin palabras buscables no devuelve todo el archivo')
 assert.throws(() => pressFilter({ q: '.*' }), PressQueryError)
-assert.deepEqual(pressFilter({ q: { $gt: '' }, tipo: ['oficial'] }), {}, 'un objeto en la consulta no llega a Mongo')
+assert.throws(() => pressFilter({ q: { $gt: '' } }), PressQueryError, 'un objeto en la consulta no llega a Mongo')
+for (const bad of [{ q: ['a', 'b'] }, { tipo: ['oficial', 'prensa'] }, { desde: ['2026-01-01', '2026-01-02'] }, { politica: 'si' }, { para: 'x' }]) {
+  assert.throws(() => pressFilter(bad), PressQueryError, `${JSON.stringify(bad)} no devuelve todo el archivo`)
+}
+assert.deepEqual(pressFilter({ para: 'ia' }), { $and: [{ outletId: { $nin: ['montevideo-portal', 'el-pueblo'] } }] })
 assert.equal((pressFilter({ q: 'palabra '.repeat(5) + 'uno dos tres cuatro cinco seis siete ocho nueve diez once doce' }).$and as unknown[]).length, 8)
 
 assert.deepEqual(pressFilter({ medio: 'el-pais, la-diaria' }), { $and: [{ outletId: { $in: ['el-pais', 'la-diaria'] } }] })
@@ -27,5 +31,6 @@ assert.deepEqual(pressFilter({ desde: '2026-12-24', hasta: '2026-12-24' }), {
 })
 assert.throws(() => pressFilter({ desde: '24/12/2026' }), PressQueryError)
 assert.throws(() => pressFilter({ hasta: '2026-13-45' }), PressQueryError)
+assert.throws(() => pressFilter({ desde: '2026-02-30' }), PressQueryError, 'un día que no existe no se corre al siguiente')
 
 console.log('✅ test-press-query')

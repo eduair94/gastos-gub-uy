@@ -80,12 +80,15 @@ useSeo(() => ({
             :to="localePath(`/seguimientos/${row.slug}`)"
           >
             <p class="trow__meta">
-              {{ row.title[lang] }}
+              {{ row.origin === 'automatico' ? t('trackings.autoShort') : row.title[lang] }}
               <template v-if="row.status === 'cerrado'">
                 · {{ t('trackings.closed') }}
               </template>
             </p>
-            <h2 class="trow__q">
+            <h2
+              class="trow__q"
+              :lang="row.origin === 'automatico' ? 'es' : undefined"
+            >
               {{ row.question[lang] }}
             </h2>
             <p class="trow__sum">

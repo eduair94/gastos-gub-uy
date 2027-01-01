@@ -92,6 +92,8 @@ jobs:
           npm --prefix app ci
           node scripts/deploy-dashboard.mjs
           npm run ensure-indexes
+          # Crea los seguimientos curados que falten. Sin esto, su dirección da 404 hasta la próxima corrida.
+          npm run update-trackings || echo "::warning::update-trackings falló: el cronserver lo repite"
           pm2 startOrRestart ecosystem.config.js --only gastos-gub-cronserver --env production
           pm2 startOrRestart ecosystem.config.js --only gastos-gub-contact-enrichment --env production
           pm2 startOrRestart ecosystem.config.js --only gastos-gub-google-maps-enrichment --env production
