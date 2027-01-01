@@ -1,4 +1,4 @@
-import { connectToDatabase } from "../../app/server/utils/database";
+import { connectToDatabase, disconnectFromDatabase } from "../../app/server/utils/database";
 import { SupplierPatternModel } from "../../shared/models";
 
 async function testSupplierPatterns() {
@@ -19,6 +19,9 @@ async function testSupplierPatterns() {
     }
   } catch (error) {
     console.error("Error testing supplier patterns:", error);
+    process.exitCode = 1;
+  } finally {
+    await disconnectFromDatabase();
   }
 }
 

@@ -1,4 +1,4 @@
-import { connectToDatabase } from "../../app/server/utils/database";
+import { connectToDatabase, disconnectFromDatabase } from "../../app/server/utils/database";
 import { SupplierPatternModel } from "../../shared/models";
 
 async function testAutocompleteAPI() {
@@ -34,6 +34,9 @@ async function testAutocompleteAPI() {
     });
   } catch (error) {
     console.error("Error testing autocomplete API:", error);
+    process.exitCode = 1;
+  } finally {
+    await disconnectFromDatabase();
   }
 }
 

@@ -1,4 +1,4 @@
-import { connectToDatabase } from "../../app/server/utils/database";
+import { connectToDatabase, disconnectFromDatabase } from "../../app/server/utils/database";
 import { ReleaseModel } from "../../shared/models";
 
 async function testSupplierIds() {
@@ -25,6 +25,9 @@ async function testSupplierIds() {
     });
   } catch (error) {
     console.error("Error testing supplier IDs:", error);
+    process.exitCode = 1;
+  } finally {
+    await disconnectFromDatabase();
   }
 }
 
