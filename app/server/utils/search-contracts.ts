@@ -17,7 +17,7 @@ import { procedureTitles } from './procedure-search'
 import { safeRegex } from './query'
 
 /** Campos donde busca `/api/search`. La regex y el respaldo miran los mismos. */
-const SEARCH_FIELDS = ['tender.title', 'tender.description', 'buyer.name', 'ocid'] as const
+const SEARCH_FIELDS = ['tender.title', 'tender.description', 'buyer.name', 'ocid', 'awards.suppliers.name'] as const
 
 /** Cómo salió la parte de contratos: índice de texto, regex completa o corte por tiempo. */
 export type ContractMatch = 'word' | 'substring' | 'timeout'

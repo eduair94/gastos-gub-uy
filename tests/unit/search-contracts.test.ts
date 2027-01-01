@@ -19,18 +19,34 @@ async function main(): Promise<void> {
 
   // Los filtros: la regex escapa la entrada; el respaldo usa la palabra más larga en el índice.
   const sub = substringFilter('a+b (c)') as { $or: Record<string, { $regex: RegExp }>[] }
-  assert.equal(sub.$or.length, 4)
+  const fields = ['tender.title', 'tender.description', 'buyer.name', 'ocid', 'awards.suppliers.name']
+  assert.deepEqual(sub.$or.flatMap(Object.keys), fields)
   const titleRegex = sub.$or[0]!['tender.title']!.$regex
   assert.ok(titleRegex.test('Obra A+B (C)'))
   assert.equal(titleRegex.test('aab c'), false)
-  const word = wordFilter('ñandú grande') as { $text: { $search: string, $diacriticSensitive: boolean }, $or: unknown[] }
+  const word = wordFilter('ñandú grande') as { $text: { $search: string, $diacriticSensitive: boolean }, $or: object[] }
   assert.equal(word.$text.$search, 'grande')
   assert.equal(word.$text.$diacriticSensitive, false)
-  assert.equal(word.$or.length, 4)
+  assert.deepEqual(word.$or.flatMap(Object.keys), fields)
 
-  // 1. El índice responde: la regex sin ancla no corre.
   const calls: { filter: Record<string, unknown>, budget: number }[] = []
   const record = (filter: Record<string, unknown>, budget: number) => { calls.push({ filter, budget }) }
+  // El nombre del proveedor sólo aparece en la adjudicación. El índice ya encontró la compra.
+  for (const name of ['LAGUZZI', 'REPLAST']) {
+    const result = await searchContracts(name.toLowerCase(), async (filter, ms) => {
+      record(filter, ms)
+      if (!('$text' in filter)) throw timeLimit
+      const conditions = filter.$or as Record<string, { $regex: RegExp }>[]
+      return conditions.some(c => c['awards.suppliers.name']?.$regex.test(`TORNERÍA ${name} S.A.`))
+        ? [{ id: 'adjudicacion' }]
+        : []
+    })
+    assert.deepEqual(result, { hits: [{ id: 'adjudicacion' }], match: 'word' })
+    assert.equal(calls.length, 1)
+    calls.length = 0
+  }
+
+  // 1. El índice responde: la regex sin ancla no corre.
   let out = await searchContracts('relojes', async (f, ms) => { record(f, ms); return [{ id: 'a' }] })
   assert.deepEqual(out, { hits: [{ id: 'a' }], match: 'word' })
   assert.equal(calls.length, 1)

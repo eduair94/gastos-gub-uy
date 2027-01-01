@@ -477,7 +477,7 @@ export const openApiDocument = {
           + 'Omitting `q` entirely returns **400** (`Search query is required`).\n\n'
           + '`contractsMatch` says how the `contracts` group was found. `word`: through the text '
           + 'index, on whole words, with the full phrase checked afterwards. `substring`: no whole word '
-          + 'matched, so the text was looked for anywhere in the title, description, buyer name or '
+          + 'matched, so the text was looked for anywhere in the title, description, buyer or supplier name or '
           + 'ocid; an empty list with this value means nothing matches. `timeout`: that second pass hit '
           + 'its time limit, so an empty `contracts` does not prove there is no match. `suppliers` and '
           + '`buyers` are returned in every case.\n\n'
