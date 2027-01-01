@@ -1,7 +1,7 @@
 /**
  * El primer seguimiento: la Ley de Competitividad y Reducción del Costo de Vida.
  *
- * Lo escribe una persona y lo revisa un diff. Cada hecho se leyó en la fuente que cita, el 31 de
+ * Lo escribió un asistente de IA a pedido del dueño y lo revisa un diff. Cada hecho se leyó en la fuente que cita, el 31 de
  * diciembre de 2026. Los titulares nuevos los suma src/jobs/press/update-trackings.ts.
  *
  * TRAMPA: el artículo cambió de número en cada versión. Fue el 141 en el proyecto, el 139 en la nota de

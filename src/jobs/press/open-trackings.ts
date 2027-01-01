@@ -6,6 +6,9 @@
  * oraciones copia el sitio entre comillas y qué preguntas quedan abiertas. shared/press/verify-tracking.ts arma los
  * textos y decide si se publican. Lo rechazado queda guardado con sus motivos y no se ve.
  *
+ * APAGADO: no tiene horario en cronserver.ts. NO lo corras en producción sin `--dry-run`: publica sin que
+ * nadie mire. Lo que falta está en «Apertura apagada», docs/superpowers/specs/2026-12-31-seguimientos-prensa-design.md.
+ *
  *   npm run open-trackings
  *   npm run open-trackings -- --dry-run   # no llama al modelo ni escribe
  */

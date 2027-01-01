@@ -130,7 +130,7 @@ Colección `trackings`. Un seguimiento tiene:
 - `status`: `propuesto`, `publicado`, `cerrado` o `retirado`.
 - `origin`: `curado` o `automatico`.
 - `events`: la cronología. Cada hecho tiene fecha, tipo, texto y fuente.
-- `matchTerms`: las palabras que atan una nota nueva al tema. En un tema automático las elige el código, desde el texto oficial. En uno curado las escribe una persona.
+- `matchTerms`: las palabras que atan una nota nueva al tema. En un tema automático las elige el código, desde el texto oficial. En uno curado vienen en el archivo del tema.
 - `unknowns`: lo que todavía no se sabe.
 - `corrections`: cada corrección, con su fecha.
 - `rejectedReasons`: por qué el verificador lo frenó.
@@ -145,7 +145,7 @@ Los tipos de hecho y su origen:
 | `votacion` | `parl_sessions` | Recuento, resultado y minuto, con el aviso de `/parlamento`: lo escuchó una máquina |
 | `norma` | PDF de Presidencia o IMPO | Cita textual del artículo |
 | `pedido-informes` | Diputados | Autor, organismo, tema y estado, por código |
-| `nota-editorial` | Una persona | Sólo en los curados |
+| `nota-editorial` | Las notas que enlaza | Un asistente de IA a pedido. Un diff lo revisa. Sólo en los curados |
 
 **El modelo no redacta nada.** En un tema automático, el código copia los textos de la fuente oficial. La cronología también son textos literales.
 
@@ -168,6 +168,19 @@ Una votación no alcanza como hecho oficial para abrir un tema. El recuento sale
 Una controversia sin ningún hecho oficial no abre un tema sola. Es el costo de la fuente oficial obligatoria. Esos temas entran por pedido, como curados.
 
 Topes: 2 aperturas y 6 llamadas al modelo por día. El orden es el que fija [rotator.ts](../../../shared/ai/rotator.ts): Claude, Gemini y Groq. Cada respuesta del modelo se guarda antes de usarla.
+
+#### Apertura apagada (31-12-2026)
+
+El código está en el repo y **no tiene horario**. Tres rondas de revisión independiente encontraron casos que no debían publicarse. Antes de encenderla hay que cerrar estos cuatro:
+
+1. La lista de temas excluidos no tiene «muere», «mueren», «funeral de Estado», «exequias», «sentencia contra» ni «problemas de salud».
+2. El nombre y el apellido de una persona cuentan como dos palabras del tema. También los de una ciudad: «Fray Bentos».
+3. La raíz de una palabra corta es muy corta: «redes» pasa a «red» y coincide con «reducción».
+4. Un tema retirado se reabre con palabras de su título que no están en `matchTerms`.
+
+Además: el freno de la causa penal mira sólo las notas con las dos palabras, «Arq.» y «Sres.» cortan una cita, y la exclusión del documento entero va antes de pagar la llamada.
+
+Ninguna lista de palabras ve un eufemismo. La alternativa es que el dueño apruebe cada tema antes de publicarlo.
 
 ### 5. Los textos de un tema automático
 
@@ -232,7 +245,7 @@ Cada etapa sale en su propio cambio y sirve sola.
 
 1. Archivo, API y MCP.
 2. Seguimientos y la ley de competitividad.
-3. Apertura automática. Publica desde el primer día, con el verificador. El dueño descartó el ensayo de 5 días.
+3. Apertura automática. Está apagada: ver «Apertura apagada».
 
 Al abrir un seguimiento automático, el dueño recibe un correo con el enlace. El flujo «Retirar un seguimiento» de Actions lo saca de línea y deja escrito el motivo. No depende del deploy.
 
