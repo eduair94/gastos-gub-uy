@@ -80,6 +80,7 @@ Barrel: [models/index.ts](models/index.ts) exports 32 of 39 models. Import the o
 ### Pure helpers & static tables
 | Path | Purpose |
 |---|---|
+| [email/layout.ts](email/layout.ts) | La plantilla de TODOS los correos: `emailPage()` y sus piezas. Ningún correo arma su propio HTML. Vista previa: `npm run preview-emails -- <carpeta>`. |
 | [ai/structured.ts](ai/structured.ts) | `callStructured()` — reemplazo directo de `callGeminiStructured` que antepone el escalón Claude. Todo job que llamaba a Gemini de forma directa pasa por acá. La única excepción es el OCR, que manda binario. |
 | [ai/claude-agent-client.ts](ai/claude-agent-client.ts) | Cliente de `claude-agent-api` (servidor 104). Pide salida estructurada con `jsonSchema` y anula el modo caveman por request. Nunca reintenta un 429: cada intento gasta cuota de suscripción. |
 | [ai/rotator.ts](ai/rotator.ts) | `ProviderRotator` — escalera Claude → Gemini → Groq. Banca un escalón ante la pared diaria y sigue con el siguiente. `claudeRungFromEnv()` lee el escalón Claude del entorno. |

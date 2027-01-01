@@ -23,6 +23,7 @@ import { outletById } from "../../../shared/press/outlets";
 import type { FoundNote } from "../../../shared/press/update";
 import { buildTexts, isExcludedDocument, modelInput, needsModel, type ModelAnswer, type OfficialText } from "../../../shared/press/verify-tracking";
 import type { Tracking } from "../../../shared/types/tracking";
+import { renderTrackingEmail } from "../../emails/templates";
 import { createMailer } from "../../services/mailer";
 import { SITE_USER_AGENT } from "../lib/comprasestatales-reader";
 import { looksLikeProse, officialDocumentText } from "../lib/official-document";
@@ -125,16 +126,10 @@ const montevideoDay = (date: Date) => new Date(date.getTime() - 3 * 60 * 60 * 10
 async function tellOwner(tracking: Tracking): Promise<void> {
   const to = process.env.INFO_REQUESTS_NOTICE_EMAIL;
   if (!to) return console.warn("Sin INFO_REQUESTS_NOTICE_EMAIL: no se avisa la apertura");
-  const url = `${SITE}/seguimientos/${tracking.slug}`;
-  const lines = [
-    `Se abrió un seguimiento automático: ${tracking.title.es}`,
-    tracking.summary.es,
-    url,
-    `Documento oficial: ${tracking.officialKey}`,
-    `Para retirarlo: GitHub, Actions, «Retirar un seguimiento», Run workflow, y escribí ${tracking.slug}.`,
-  ];
-  const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const sent = await createMailer().send({ to, subject: `Seguimiento nuevo: ${tracking.title.es}`, text: lines.join("\n\n"), html: lines.map(l => `<p>${escape(l)}</p>`).join("") });
+  const email = renderTrackingEmail({
+    title: tracking.title.es, summary: tracking.summary.es, slug: tracking.slug, officialUrl: tracking.officialKey,
+  }, SITE);
+  const sent = await createMailer().send({ to, ...email });
   if (!sent.ok) console.warn("⚠️ No salió el aviso al dueño:", sent.error ?? "correo sin configurar");
 }
 

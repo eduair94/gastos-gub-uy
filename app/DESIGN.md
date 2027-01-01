@@ -313,6 +313,15 @@ contact actions, provenance beside values and a link to the complete supplier
 profile. Loading and partial-data states preserve the dialog frame so the
 selection never feels lost.
 
+### Emails
+
+Every email uses `shared/email/layout.ts`: the ink header with the mark and the
+title, a white body, and a footer that says why it arrived. A template writes
+content only. Email clients read no CSS variables, so that file holds its own copy
+of the colors, and `tests/unit/email-layout.test.ts` compares it with the tokens.
+The layout stays fluid without its `<style>` blocks, because some clients delete
+them. Look at every email with `npm run preview-emails -- <folder>`.
+
 ## Do's and Don'ts
 
 ### Do

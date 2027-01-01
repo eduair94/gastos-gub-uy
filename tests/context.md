@@ -64,6 +64,7 @@ The table covers the load-bearing files. It does not list all 137 files in `unit
 | [unit/test-campaign-recipients.ts](unit/test-campaign-recipients.ts) | `src/jobs/campaign/recipients`. |
 | [unit/test-campaign-send-helpers.ts](unit/test-campaign-send-helpers.ts) | `warmupCap`, `makeToken` exported from `src/jobs/campaign/send`. |
 | [unit/test-campaign-suppression.ts](unit/test-campaign-suppression.ts) | `src/jobs/campaign/suppression`. |
+| [unit/email-layout.test.ts](unit/email-layout.test.ts) | Cada correo de [fixtures/emails/samples.ts](fixtures/emails/samples.ts): plantilla común, colores iguales a `_tokens.scss`, ancho, tamaño, escape y baja. Un correo nuevo se agrega a esa lista. |
 | [unit/test-campaign-template.ts](unit/test-campaign-template.ts) | `src/emails/campaign-templates`. |
 | [unit/test-campaign-unsubscribe.ts](unit/test-campaign-unsubscribe.ts) | `src/jobs/campaign/unsubscribe-core` with injected findSend/markUnsub/suppress closures. |
 | [unit/test-brevo-webhook.ts](unit/test-brevo-webhook.ts) | `src/jobs/campaign/brevo-events` mapBrevoEvent. |

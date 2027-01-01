@@ -77,6 +77,7 @@
     "pliego-summary": "tsx src/jobs/pliego-summary.ts",
     "refresh-pliego-summaries": "tsx scripts/refresh-pliego-summaries.ts",
     "ensure-indexes": "tsx scripts/ensure-indexes.ts",
+    "preview-emails": "tsx scripts/preview-emails.ts",
     "create-text-index": "tsx scripts/create-text-index.ts",
     "update-text-index-exact": "tsx scripts/update-text-index-for-exact-search.ts",
     "export-db": "tsx scripts/export-database.ts",

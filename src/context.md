@@ -64,7 +64,7 @@ One long-running process ([cronserver.ts](cronserver.ts), pm2) schedules 19 cron
 | [services/telegram.ts](services/telegram.ts) · [services/webpush.ts](services/webpush.ts) | Bot-API and VAPID transports; both no-op without their env vars. |
 | [services/pliego-extractor.ts](services/pliego-extractor.ts) | Re-exports the shared PDF/Word pliego extractor; returns `null` instead of throwing. |
 | [services/file-service.ts](services/file-service.ts) | Recursive `*.json` finder/reader for the legacy `db/` tree. |
-| [emails/templates.ts](emails/templates.ts) · [emails/campaign-templates.ts](emails/campaign-templates.ts) | LIVE HTML/text renderers for alerts, reminders and campaign mail. |
+| [emails/templates.ts](emails/templates.ts) · [emails/campaign-templates.ts](emails/campaign-templates.ts) | LIVE HTML/text renderers for alerts, reminders and campaign mail. Sólo contenido: el diseño está en [shared/email/layout.ts](../shared/email/layout.ts). |
 
 ### Legacy / dead — do not extend
 

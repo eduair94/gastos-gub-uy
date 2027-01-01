@@ -10,6 +10,8 @@
  * diálogo de errores de carga (ReportErrorDialog.vue). El formulario enlaza esa guía.
  */
 
+import { emailFacts, emailPage, emailParagraph, emailQuote, escapeHtml } from '../email/layout'
+
 export const FEEDBACK_KINDS = ['suggestion', 'bug'] as const
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number]
 
@@ -167,15 +169,6 @@ const KIND_LABEL: Record<FeedbackKind, string> = {
   bug: 'Error del sitio',
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
 export interface FeedbackMailContext {
   ticketId: string
   siteUrl: string
@@ -231,15 +224,13 @@ export function feedbackEmail(
     storeLine,
   ].join('\n')
 
-  const html = [
-    `<h2 style="margin:0 0 12px;font:600 18px/1.3 system-ui,sans-serif">${escapeHtml(label)} — ${escapeHtml(ctx.ticketId)}</h2>`,
-    `<div style="white-space:pre-wrap;font:15px/1.5 system-ui,sans-serif;padding:12px;border-left:3px solid #37658f;background:#f4f6f7">${escapeHtml(record.message)}</div>`,
-    '<table style="margin-top:16px;border-collapse:collapse;font:13px/1.4 system-ui,sans-serif">',
-    ...rows.map(([k, v]) =>
-      `<tr><td style="padding:3px 12px 3px 0;color:#536672">${escapeHtml(k)}</td><td style="padding:3px 0">${escapeHtml(v)}</td></tr>`),
-    '</table>',
-    `<p style="font:13px/1.4 system-ui,sans-serif;color:#536672">${escapeHtml(replyLine)}<br>${escapeHtml(storeLine)}</p>`,
-  ].join('')
+  const html = emailPage({
+    title: `${label} — ${ctx.ticketId}`,
+    preheader: record.message,
+    body: emailQuote(record.message) + emailFacts(rows) + emailParagraph(escapeHtml(replyLine), 'small'),
+    foot: escapeHtml(storeLine),
+    appBaseUrl: ctx.siteUrl,
+  })
 
   return { subject, text, html }
 }
