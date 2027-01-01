@@ -183,8 +183,8 @@ async function main() {
         } catch (error) {
           // Con la cuota agotada la ficha queda sin terminar y se reintenta: no es una falla.
           const unconfirmed = error instanceof ConfirmationError;
-          watch.report("juez", unconfirmed);
-          if (unconfirmed && !isClaudeBusy(error.reason)) confirmWatch.report("confirmación de Claude", false);
+          watch.report("juez", unconfirmed, error);
+          if (unconfirmed && !isClaudeBusy(error.reason)) confirmWatch.report("confirmación de Claude", false, error.reason);
           throw error;
         }
       },

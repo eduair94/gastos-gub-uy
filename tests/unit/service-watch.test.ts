@@ -25,6 +25,15 @@ assert.equal(watch.outage(), null);
 watch.report("juez", false);
 assert.equal(watch.outage(), null, "después de la pausa la cuenta empieza de cero");
 
+// El aviso lleva la falla. El 01-01-2027 GASTOS-GUB-X decía «10 fallas seguidas» y nada guardaba el motivo.
+const explained = createServiceWatch(2);
+explained.report("confirmación", false, new Error("claude-agent 500 agent_failed:\n  sin detalle"));
+explained.report("confirmación", false, new Error("claude-agent 500 agent_failed:\n  sin detalle"));
+assert.equal(explained.outage(), "confirmación: 2 fallas seguidas (la última: claude-agent 500 agent_failed: sin detalle)");
+const long = createServiceWatch(1);
+long.report("juez", false, "x".repeat(5_000));
+assert.ok(long.outage()!.length < 260, "un motivo largo se corta");
+
 // Un reinicio de segundos no es una caída (GASTOS-GUB-X). `run` es una tanda: una búsqueda por ficha.
 const SILENT = { alert: false, waitMs: SHORT_OUTAGE_MS };
 const ALERT = { alert: true, waitMs: LONG_OUTAGE_MS };
