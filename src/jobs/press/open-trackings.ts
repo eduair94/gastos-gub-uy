@@ -92,8 +92,6 @@ export async function officialText(fact: OfficialFact): Promise<OfficialText> {
   }
   const text = await officialDocumentText(Buffer.from(await res.arrayBuffer()));
   if (looksLikeProse(text)) return { fact, body: text };
-  // Un oficio escaneado no trae texto. El tema, el autor y el organismo ya están en la lista de Diputados.
-  if (fact.kind === "pedido-informes") return { fact, body: fact.summary };
   throw new Error(`la norma no trae texto: ${fact.key}`);
 }
 
@@ -130,7 +128,7 @@ async function tellOwner(tracking: Tracking): Promise<void> {
     tracking.summary.es,
     url,
     `Documento oficial: ${tracking.officialKey}`,
-    `Para retirarlo: GitHub, Actions, «Deploy dashboard (167)», Run workflow, y escribí ${tracking.slug} en «retirar_seguimiento».`,
+    `Para retirarlo: GitHub, Actions, «Retirar un seguimiento», Run workflow, y escribí ${tracking.slug}.`,
   ];
   const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const sent = await createMailer().send({ to, subject: `Seguimiento nuevo: ${tracking.title.es}`, text: lines.join("\n\n"), html: lines.map(l => `<p>${escape(l)}</p>`).join("") });
@@ -144,7 +142,7 @@ async function settle(proposal: Tracking, official: OfficialText): Promise<boole
     answer = JSON.parse(proposal.answer ?? "{}") ?? {};
   } catch { /* Una respuesta que no es JSON queda sin textos, y abajo se anota. */ }
   const { texts, reasons } = buildTexts(official, answer);
-  const change = { ...texts, status: texts ? "publicado" as const : "propuesto" as const, rejectedReasons: reasons };
+  const change = { ...texts, status: texts ? "publicado" as const : "propuesto" as const, rejectedReasons: reasons, openedAt: new Date() };
   const done = await TrackingModel.updateOne({ slug: proposal.slug, status: "propuesto" }, { $set: change });
   Object.assign(proposal, change);
   if (!texts) console.log(`✋ ${proposal.slug}: ${reasons.join(" · ")}`);

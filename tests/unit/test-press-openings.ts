@@ -53,7 +53,7 @@ const three = [
 ]
 const found = coverage(fuel, three, frequency)!
 assert.equal(found.notes.length, 3)
-assert.deepEqual(found.matchTerms.map(t => t.term).sort(), ['combustibles', 'gobierno', 'precios'], 'sólo las palabras que usaron dos dueños')
+assert.deepEqual(found.matchTerms.map(t => t.term).sort(), ['combustibles', 'precios'], 'sólo las palabras que usaron dos dueños. «Gobierno» y «enero» no son un tema')
 assert.equal(coverage(fuel, three.slice(0, 2), frequency), null, 'dos dueños no alcanzan')
 assert.equal(coverage(fuel, [three[0]!, note('busqueda', 'Combustibles y precios del gobierno'), note('telemundo', 'Combustibles: precios del gobierno')], frequency), null, 'Búsqueda y Telemundo son un dueño')
 assert.equal(coverage(fuel, [three[0]!, note('la-diaria', 'Enero de combustibles'), note('el-observador', 'Precios en enero')], frequency), null, 'tres pares distintos son tres temas')
@@ -62,18 +62,31 @@ assert.equal(coverage(fuel, three.map(n => ({ ...n, section: 'mundo' })), freque
 assert.equal(coverage(fact('Bomberos por temporal en Salto'), ['el-pais', 'la-diaria', 'brecha'].map(o => note(o, 'Temporal en Salto')), frequency), null, 'sin política no es un seguimiento')
 assert.equal(coverage(fact('Condena por homicidio de un ministro'), three, frequency), null, 'tema excluido')
 
-// Tres pedidos de informes distintos no son un tema: «pedido», «informes» y el autor no cuentan.
+// Un pedido de informes es lo que sospecha un legislador: no abre un tema.
 const request = fact('Obras en la ruta 5', { kind: 'pedido-informes', summary: 'Pedido de informes de Gustavo Salle a MINISTERIO DE TRANSPORTE' })
-assert.equal(coverage(request, ['el-pais', 'la-diaria', 'brecha'].map((o, i) => note(o, `Gustavo Salle hace un pedido de informes al ministerio ${i}`)), frequency), null)
-assert.equal(coverage(request, ['el-pais', 'la-diaria', 'brecha'].map(o => note(o, 'Diputados preguntan por las obras de la ruta')), frequency)?.notes.length, 3)
+assert.equal(coverage(request, ['el-pais', 'la-diaria', 'brecha'].map(o => note(o, 'Diputados preguntan por las obras de la ruta 5')), frequency), null)
+
+// Un lugar y quien gobierna no son un tema.
+const salto = fact('Gobierno entregó 40 viviendas en Salto')
+assert.equal(coverage(salto, [note('el-pais', 'Gobierno interviene el hospital de Salto'), note('la-diaria', 'Salto: paro del citrus y reunión con el gobierno'), note('el-observador', 'Gobierno y 200 despidos en Salto')], frequency), null)
+assert.equal(coverage(salto, ['el-pais', 'la-diaria', 'brecha'].map(o => note(o, `Ministra inauguró viviendas en Salto`)), frequency), null, 'una sola palabra no alcanza')
+// Tres medios sin dueño confirmado cuentan como uno.
+assert.equal(coverage(fuel, ['telenoche', 'subrayado', 'montevideo-portal'].map(o => note(o, 'Gobierno mantiene el precio de los combustibles')), frequency), null)
+// Un medio que lo cuenta como una muerte o una causa penal frena el tema.
+assert.equal(coverage(fuel, [...three, note('brecha', 'Combustibles y precios: la denuncia penal contra el ministro')], frequency), null)
 
 // Una palabra que el archivo nunca usó no le saca el lugar a las que sí.
 const long = fact('Poder Ejecutivo reglamenta procedimiento sancionatorio interadministrativo de combustibles y precios')
 assert.equal(coverage(long, three, term => (/^(?:combustibles|precios)$/.test(term) ? 0.002 : 0))?.notes.length, 3)
 
 // ── Un asunto penal o íntimo no abre un tema. El déficit fiscal sí ──
-for (const title of ['Justicia indaga a un senador', 'Fiscal pidió imputar a un intendente', 'Procesaron a un exministro', 'Denuncian por acoso sexual a un diputado', 'Diputado investigado por abuso de funciones']) assert.ok(isExcluded({ title, section: null }), title)
-for (const title of ['El déficit fiscal sube a 4,1 % del PIB', 'Senado votó la regla fiscal', 'Cambios en la política fiscal del gobierno']) assert.ok(!isExcluded({ title, section: null }), title)
+const PRIVATE = ['Justicia indaga a un senador', 'Fiscal pidió imputar a un intendente', 'Procesaron a un exministro', 'Denuncian por acoso sexual a un diputado', 'Diputado investigado por abuso de funciones',
+  'Presuntas irregularidades en el proceso de tenencia provisoria y de adopción de un niño', 'Presunto conflicto de interés vinculado al subsecretario del Ministerio de Ambiente',
+  'Gobierno decreta duelo nacional por el expresidente', 'Orsi se somete a estudios médicos', 'Allanamientos en Artigas por lavado de activos', 'Allanaron la sede del gobierno de Salto por presunta corrupción', 'Coimas en una intendencia',
+  'Ministro sufrió un infarto', 'Senador permanece en CTI', 'Causa penal contra un jerarca', 'El senador y su esposa viajaron', 'Accidente en ruta 5 con un ministro', 'Sustracciones realizadas a personal militar']
+for (const title of PRIVATE) assert.ok(isExcluded({ title, section: null }), title)
+for (const section of ['Justicia', 'Judiciales', 'Seguridad', 'Policiales']) assert.ok(isExcluded({ title: 'Ministro dio una conferencia', section }), section)
+for (const title of ['El déficit fiscal sube a 4,1 % del PIB', 'Senado votó la regla fiscal', 'Cambios en la política fiscal del gobierno', 'Gobierno no aumenta precios de los combustibles', 'Senado aprobó la ley de competitividad', 'Ley de Presupuesto: qué votó Diputados', 'Interpelación al ministro de Economía por el dólar', 'Decreto que aprueba las tarifas de UTE']) assert.ok(!isExcluded({ title, section: null }), title)
 
 // ── Un tema no se abre dos veces ──
 const base: Tracking = { ...LAW, slug: 'combustibles', origin: 'automatico', status: 'publicado', officialKey: 'https://www.gub.uy/otra', events: [], lawNumber: null, matchTerms: found.matchTerms }
@@ -83,11 +96,15 @@ assert.equal(trackingFor(fuel, [{ ...base, status: 'propuesto' }]), undefined, '
 assert.ok(trackingFor(fuel, [{ ...base, status: 'propuesto', officialKey: fuel.key }]), 'el mismo documento no se le vuelve a pagar al modelo')
 const withdrawn: Tracking = { ...base, status: 'retirado', events: [{ key: three[0]!.url, date: NOW, kind: 'prensa', text: three[0]!.title, sources: [{ name: 'El País', url: three[0]!.url }] }] }
 assert.equal(trackingFor(fact('Decreto sobre combustibles y su precio: precios de enero', { kind: 'norma', key: 'https://x.uy/d.pdf' }), [withdrawn]), withdrawn, 'otro documento con dos palabras en común no lo reabre')
+const february = fact('Gobierno mantiene el precio del combustible en febrero', { key: 'https://x.uy/g' })
+assert.equal(trackingFor(february, [withdrawn], [note('el-pais', 'El combustible no cambia en febrero')]), withdrawn, 'el singular y el plural son la misma palabra')
+assert.equal(trackingFor(fact('Nuevo impuesto a los combustibles', { key: 'https://x.uy/h' }), [withdrawn]), withdrawn, 'contra uno retirado alcanza una palabra rara')
 assert.equal(trackingFor(fact('Otro asunto', { key: 'https://x.uy/e.pdf' }), [withdrawn], [three[0]!]), withdrawn, 'una nota en común alcanza')
 assert.equal(trackingFor(fact('Gobierno anuncia obras en la ruta 5', { key: 'https://x.uy/f.pdf' }), [withdrawn], []), undefined, 'una palabra suelta no es el mismo tema')
 assert.equal(trackingFor(law, [LAW]), LAW, 'el curado ya cita esa ley')
 assert.ok(aboutTopic(fact('Decreto que reglamenta la Ley N° 20.584', { kind: 'norma' }), LAW))
 assert.ok(!aboutTopic(norms[1]!, LAW))
+assert.ok(!aboutTopic(fact('Presuntas irregularidades en la Ley N° 20.584', { kind: 'pedido-informes' }), LAW), 'un tema excluido no entra en la cronología')
 
 // Una norma que sumó el código no se pierde cuando el repo vuelve a mandar los textos.
 const decree = officialEvent(fact('Decreto reglamentario', { kind: 'norma', key: 'https://medios.presidencia.gub.uy/d.pdf' }))
@@ -120,8 +137,16 @@ const answered = buildTexts(official, { picks: [1], unknowns: [number('Desde cu�
 assert.deepEqual(answered, ['Cuánto cuesta y quién lo paga.'], '«el decreto rige desde el 1 de enero»')
 assert.deepEqual(new Set(OPEN_QUESTIONS.map(q => q.es)).size, OPEN_QUESTIONS.length)
 
-// Una abreviatura no corta la cita, y una cita adentro de otra cambia de comillas.
-assert.equal(sentencesOf('El Dr. Pérez firmó el decreto según la Ley N.° 18.211 de ese año. La norma rige en todo el territorio nacional desde enero.').length, 2)
+// Media oración puede decir lo contrario: una abreviatura, una sigla o una inicial no cortan la cita.
+for (const sentence of [
+  'El decreto permite importar vehículos usados desde EE.UU. sólo cuando el Ministerio de Industria lo autorice.',
+  'El decreto permite importar vehículos usados desde EE.UU. Sólo el Ministerio de Industria lo puede autorizar.',
+  'La norma alcanza a las empresas constituidas como S.A. y excluye a las cooperativas de producción.',
+  'El programa tiene un costo de aprox. 500 millones de pesos y no alcanza a todo el país.',
+  'El Dr. Pérez firmó el decreto según la Ley N.° 18.211, que rige desde ese año en todo el país.',
+  'La resolución lleva la firma de J. Pérez y rige en todo el territorio nacional desde enero.',
+]) assert.deepEqual(sentencesOf(`${sentence} La norma rige en todo el territorio nacional desde enero.`)[0], sentence)
+assert.deepEqual(sentencesOf('El gobierno informó que rigen los siguientes valores máximos: Nafta Súper: 87,01 pesos por litro.'), [], 'una lista cortada')
 const nested = buildTexts({ fact: fuel, body: 'El ministro sostuvo que es «una medida transitoria» para todo el país.' }, { picks: [1] })
 assert.match(nested.texts!.summary.es, /es “una medida transitoria” para/)
 
@@ -134,15 +159,15 @@ for (const answer of [{}, { picks: [], unknowns: [1] }, { picks: [99, -1, 1.5, '
 for (const unknowns of [undefined, 'nada', [99, null, {}, 'x'], [number('Desde cuándo')]]) assert.ok(buildTexts(official, { picks: [1], unknowns }).texts!.unknowns.length, JSON.stringify(unknowns))
 assert.equal(buildTexts({ fact: fuel, body: 'Un hombre murió en el hospital durante la tarde del martes pasado.' }, { picks: [1] }).texts, null, 'tema excluido')
 
-// Una norma y un pedido de informes no pasan por el modelo ni se citan: sólo la ficha de la fuente.
-assert.deepEqual([fuel, law, requests[0]!].map(needsModel), [true, false, false])
+// El documento entero decide si el tema está excluido, no sólo las oraciones elegidas.
+assert.equal(buildTexts({ fact: fuel, body: `${official.body} La Justicia investiga a un jerarca por corrupción en la compra del petróleo.` }, { picks: [1] }).texts, null)
+
+// Una norma no pasa por el modelo ni se cita: sólo la ficha de la fuente.
+assert.deepEqual([fuel, law].map(needsModel), [true, false])
 const norm = buildTexts({ fact: law, body: 'La presente ley entrarä en vigencia el 1 de enero. El director robó fondos públicos del organismo.' }, {})
 assert.equal(norm.texts!.summary.es, 'Norma con fecha 24 de diciembre de 2026. Presidencia publicó el texto completo. El enlace está en la cronología.')
 assert.ok(!norm.texts!.unknowns.some(u => u.es.startsWith('Desde cuándo')))
-const letter = buildTexts({ fact: requests[0]!, body: 'El director robó fondos públicos del organismo durante todo el año pasado.' }, { picks: [1] })
-assert.ok(letter.texts!.summary.es.includes(requests[0]!.title))
-assert.deepEqual(letter.texts!.unknowns.map(u => u.es), ['Qué contesta el organismo.'])
-for (const { texts } of [norm, letter]) assert.ok(!JSON.stringify(texts).includes('robó'))
+assert.ok(!JSON.stringify(norm.texts).includes('robó'))
 
 // ── Dos medios piden que la IA no use su contenido ──
 assert.deepEqual(NO_AI_OUTLETS, ['montevideo-portal', 'el-pueblo'])

@@ -33,17 +33,24 @@ export function isPolitical({ title, section }: Headline): boolean {
 /** La nota es de otro país o de otra cosa, según la sección que le puso el medio. */
 export const isElsewhere = ({ section }: Pick<Headline, 'section'>): boolean => OTHER_SECTION.test(foldText(section ?? ''))
 
-const EXCLUDED_SECTION = /policial|sucesos|necrolog|obituario/
+const EXCLUDED_SECTION = /policial|sucesos|necrolog|obituario|justicia|judicial|seguridad|crimen|penal/
 
-/** Causas penales, muertes, salud y vida privada de una persona. Un error ahí daña a alguien. */
+/**
+ * Causas penales, muertes, salud y vida privada de una persona. Un error ahí daña a alguien.
+ *
+ * La lista sobra a propósito: una nota de más afuera no le hace mal a nadie.
+ */
 const EXCLUDED_WORDS = new RegExp([
-  // penal
-  'imputad\\w*', 'imputacion\\w*', 'imput(?:a|o|an|aron)', 'formaliz\\w+', 'conden[ao]\\w*', 'prision', 'preso', 'presa', 'carcel', 'detenid\\w*',
-  'fiscalia', '(?:el|la|un|una|los|las|al|del|ex) fiscal(?:es)?', '^fiscal(?:es)?', 'fiscal de (?:corte|la nacion|homicid\\w*|delit\\w*|estupef\\w*|flagrancia|turno)', 'exfiscal(?:es)?', 'indag\\w+', 'procesad[oa]s?', 'proces(?:an|aron) a', 'procesamiento', 'acusad[oa]s?', 'investigad[oa]s? por', 'denuncia(?:n|ron|do|da|dos|das)? por', 'abuso de funciones', 'acoso sexual', 'denuncia(?:s)? penal(?:es)?', 'delitos?', 'homicidi\\w*', 'asesin\\w*', 'mato', 'femicid\\w*', 'abuso sexual', 'violacion(?:es)? sexual(?:es)?', 'narcotrafic\\w*', 'estafa\\w*', 'juicio',
-  // muerte
-  'murio', 'murieron', 'muertes?', 'muert[oa]s?', 'fallec\\w*', 'suicid\\w*', 'velatorio', 'velorio', 'despidieron a', 'despiden a', 'restos de',
+  // penal y judicial
+  'imputad\\w*', 'imputacion\\w*', 'imput(?:a|o|an|ar|aron)', 'formaliz\\w+', 'conden[ao]\\w*', 'prision', 'pres[oa]s?', 'carcel\\w*', 'deten(?:id\\w*|cion\\w*)', 'detuv\\w+', 'arrest\\w+', 'capturad\\w+', 'profug\\w+', 'extradi\\w+',
+  'fiscalias?', '(?:el|la|un|una|los|las|al|del|ex) fiscal(?:es)?', '^fiscal(?:es)?', 'fiscal de (?:corte|la nacion|homicid\\w*|delit\\w*|estupef\\w*|flagrancia|turno)', 'exfiscal(?:es)?',
+  'indag\\w+', 'procesad[oa]s?', 'proces(?:an|aron|ar) a', 'procesamiento', 'acus(?:a|o|an|aron|ar|ad[oa]s?|acion\\w*)', 'investig(?:ad[oa]s? por|an a|aron a|aran a)', 'sospech\\w+', 'presunt\\w+', 'supuest[oa]s?', 'denunci\\w+', 'querella\\w*', 'demand(?:a|o|an|aron) a',
+  'irregular\\w*', 'ilicit\\w+', 'ilegal\\w*', 'corrup\\w+', 'coimas?', 'soborn\\w*', 'lavado', 'fraud\\w+', 'malvers\\w+', 'peculado', 'enriquecimiento', 'conflictos? de interes(?:es)?', 'nepotismo', 'conjuncion del interes', 'abuso\\w*', 'acoso',
+  'delit\\w*', 'delincuen\\w*', 'crimen\\w*', 'crimin\\w+', 'penal(?:es)?', 'judicial\\w*', 'juicios?', 'juez', 'jueza', 'juzgado', 'allan\\w+', 'narco\\w*', 'drogas?', 'cocaina', 'estafa\\w*', 'rob(?:o|os|aron|ad[oa]s?)', 'hurt\\w+', 'sustra\\w+', 'rapin\\w*', 'secuestr\\w*', 'desaparecid[oa]s?', 'tirote\\w*', 'balead\\w*', 'balacera', 'armad[oa]s? con', 'sumari\\w+', 'pericia\\w*',
+  // muerte y daño
+  'homicidi\\w*', 'asesin\\w*', 'mat(?:o|aron|ar)', 'femicid\\w*', 'mur(?:io|ieron|iera)', 'mor(?:ir|tal\\w*)', 'muert\\w*', 'fallec\\w*', 'suicid\\w*', 'velatorio', 'velorio', 'sepelio', 'duelo', 'luto', 'condolencias?', 'pesar', 'homenaje postumo', 'despidieron a', 'despiden a', 'despide a', 'restos de', 'cadaver\\w*', 'victimas?', 'herid[oa]s?', 'lesionad\\w+', 'ahog\\w+', 'atropell\\w*', 'choques?', 'siniestro\\w*', 'accident\\w*', 'tragedia\\w*', 'violacion\\w*', 'viol(?:o|ada|adas|aron)',
   // salud y vida privada
-  'internad[oa]', 'hospitalizad[oa]', 'operad[oa] de', 'cirugia', 'diagnosticad[oa]', 'cancer', 'embaraz\\w*', 'divorci\\w*', 'su (?:pareja|esposa|esposo|hij[oa])', 'casamiento',
+  'internad[oa]s?', 'internacion', 'hospitalizad[oa]s?', 'operad[oa] (?:de|del)', 'operaron', 'intervenid[oa] quirurgicamente', 'quirurgic\\w+', 'cirugia\\w*', 'diagnostic\\w+', 'cancer', 'tumor\\w*', 'infarto\\w*', 'acv', 'cti', 'coma', 'estudios medicos', 'chequeos? medicos?', 'parte medico', 'estado de salud', 'licencia medica', 'se somet\\w+', 'tratamiento medico', 'alta medica', 'embaraz\\w*', 'divorci\\w*', 'separacion matrimonial', 'su (?:pareja|esposa|esposo|marido|mujer|hij[oa]s?|madre|padre|familia)', 'casamiento', 'boda', 'adopcion\\w*', 'adoptiv\\w+', 'tenencia', 'patria potestad', 'menor(?:es)? de edad', 'intimidad', 'orientacion sexual', 'sexual\\w*',
 ].map(w => `\\b(?:${w})\\b`).join('|'))
 
 export function isExcluded({ title, section }: Headline): boolean {

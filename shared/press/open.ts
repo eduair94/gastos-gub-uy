@@ -36,15 +36,18 @@ export interface Coverage { matchTerms: MatchTerm[], notes: FoundNote[] }
  * temas que se parecen en algo.
  */
 export function coverage(fact: Pick<OfficialFact, 'kind' | 'title' | 'summary'>, notes: FoundNote[], frequency: (term: string) => number): Coverage | null {
-  if (isExcluded({ title: `${fact.title} ${fact.summary}`, section: null })) return null
+  // Un pedido de informes es lo que sospecha un legislador. Se suma a un tema abierto y no abre uno.
+  if (fact.kind === 'pedido-informes' || isExcluded({ title: `${fact.title} ${fact.summary}`, section: null })) return null
   const candidates = distinctiveTerms(topicOf(fact), frequency)
-  const press = notes.filter(n => n.sourceType === 'prensa' && !isExcluded(n) && !isElsewhere(n))
+  const press = notes.filter(n => n.sourceType === 'prensa' && !isElsewhere(n))
 
   let best: Coverage | null = null
   for (const [i, a] of candidates.entries()) {
     for (const b of candidates.slice(i + 1)) {
       if (!a.rare && !b.rare) continue
       const found = press.filter(n => hasAll(n.title, [a, b]))
+      // Si un solo medio lo cuenta como una causa penal o una muerte, el tema lo es.
+      if (found.some(isExcluded)) continue
       if (countGroups(found) < MIN_GROUPS || countGroups(found.filter(isPolitical)) < MIN_POLITICAL_GROUPS) continue
       if (best && countGroups(found) <= countGroups(best.notes)) continue
       // Una tercera palabra entra sólo si dos dueños la usaron: si no, trae notas de otro tema.
@@ -59,7 +62,7 @@ export function coverage(fact: Pick<OfficialFact, 'kind' | 'title' | 'summary'>,
  * El tema de un hecho que ya tiene seguimiento. Uno retirado también cuenta: no se abre otra vez con otro hecho.
  *
  * Reconocer un tema pide MENOS que sumarle un hecho: dos palabras con una rara, o una nota en común.
- * Equivocarse acá deja un tema sin abrir. Equivocarse al revés publica de nuevo lo que una persona retiró.
+ * Contra uno retirado alcanza una palabra rara. Equivocarse acá deja un tema sin abrir. Equivocarse al revés publica de nuevo lo que una persona retiró.
  */
 export function trackingFor(fact: OfficialFact, trackings: Tracking[], notes: FoundNote[] = []): Tracking | undefined {
   const urls = new Set([fact.key, ...notes.map(n => n.url)])
@@ -68,12 +71,14 @@ export function trackingFor(fact: OfficialFact, trackings: Tracking[], notes: Fo
     ?? trackings.find(t => t.status !== 'propuesto' && (
       t.events.some(e => urls.has(e.key) || e.sources.some(s => urls.has(s.url)))
       || voteMatches(words, t) || sharesTopic(words, t.matchTerms)
+      || (t.status === 'retirado' && t.matchTerms.some(m => m.rare && hasAll(words, [m])))
     ))
 }
 
 /** El hecho entra en la cronología de un tema con la misma regla que una votación. Un tema de dos palabras pide las dos. */
 export function aboutTopic(fact: OfficialFact, topic: Pick<Tracking, 'lawNumber' | 'matchTerms'>): boolean {
   const words = topicOf(fact)
+  if (isExcluded({ title: words, section: null })) return false
   return voteMatches(words, topic) || (topic.matchTerms.length === 2 && sharesTopic(words, topic.matchTerms))
 }
 

@@ -30,11 +30,14 @@ export function withStored(seed: Tracking, stored: Tracking | undefined): Tracki
   }
 }
 
+/** El archivo guarda una nota minutos después de verla. Se vuelve a mirar la última hora para no saltear ninguna. */
+export const OVERLAP_MS = 60 * 60 * 1000
+
 /** Suma las notas y las votaciones que hablan del tema, y lo cierra o lo reabre según la fecha. */
 export function advance(tracking: Tracking, notes: FoundNote[], sessions: FoundSession[], now: Date): Tracking {
   const incoming = [
     ...notes
-      .filter(n => n.publishedAt >= tracking.since && (!tracking.checkedAt || n.firstSeenAt >= tracking.checkedAt))
+      .filter(n => n.publishedAt >= tracking.since && (!tracking.checkedAt || n.firstSeenAt.getTime() >= tracking.checkedAt.getTime() - OVERLAP_MS))
       .filter(n => noteMatches(n, tracking.matchTerms))
       .map(noteEvent),
     ...sessions

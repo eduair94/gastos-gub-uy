@@ -20,12 +20,15 @@ const OUT = join(ROOT, 'app/server/utils/site-pages.json')
 /** Páginas con sesión o de paso. No tienen nada que contestar. */
 export const PRIVATE_PAGES = /^\/(?:app|auth|login|registro|recuperar|unsubscribe|newsletter|pedidos|asistente)(?:\/|$)/
 
+/** `read_page` guarda el texto un día. Un tema retirado no puede seguir ahí: el MCP los lee por `list_publications`. */
+const LIVE_PAGES = ['/seguimientos']
+
 export function staticPages(root = ROOT) {
   const pages = readdirSync(join(root, 'app/pages'), { recursive: true })
     .map(file => String(file).replace(/\\/g, '/'))
     .filter(file => file.endsWith('.vue') && !file.includes('['))
     .map(file => `/${file.slice(0, -4)}`.replace(/\/index$/, '') || '/')
-  return pages.filter(path => !PRIVATE_PAGES.test(path)).sort()
+  return pages.filter(path => !PRIVATE_PAGES.test(path) && !LIVE_PAGES.includes(path)).sort()
 }
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ', apos: '\'' }

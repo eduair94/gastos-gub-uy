@@ -1,0 +1,39 @@
+name: Retirar un seguimiento
+
+# Saca de línea un tema de /seguimientos. La API guarda la ficha 5 minutos. No despliega nada: un build
+# roto no puede dejar publicado un texto equivocado. Si hay un deploy en curso, corre cuando termina.
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: Lo que va después de /seguimientos/ en la dirección
+        type: string
+        required: true
+      motivo:
+        description: Por qué se retira
+        type: string
+        default: sin motivo escrito
+
+permissions: {}
+
+jobs:
+  withdraw:
+    runs-on: [self-hosted, gastos-167]
+    timeout-minutes: 10
+    steps:
+      # El texto entra por el entorno: escrito dentro del comando, lo ejecutaría la terminal.
+      - name: Withdraw
+        shell: bash
+        env:
+          SLUG: ${{ inputs.slug }}
+          REASON: ${{ inputs.motivo }}
+        run: |
+          set -euo pipefail
+          cd /root/gastos-gub-uy
+          # Un deploy en curso puede estar cambiando node_modules.
+          for try in 1 2 3 4 5; do
+            npm run withdraw-tracking -- "$SLUG" "$REASON" && exit 0
+            sleep 60
+          done
+          exit 1

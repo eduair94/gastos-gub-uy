@@ -6,8 +6,8 @@
  * quedan abiertas. Una lista de palabras prohibidas no ve «los precios aumentan» cuando el documento dice
  * que no aumentan. Una copia no puede decirlo.
  *
- * Una norma y un pedido de informes no pasan por el modelo. Su PDF es un escaneo: el lector cambia letras,
- * y una cita con una letra cambiada no es una cita. Se publica la ficha de la fuente, con su enlace.
+ * Una norma no pasa por el modelo. Su PDF es un escaneo: el lector cambia letras, y una cita con una letra
+ * cambiada no es una cita. Se publica la ficha de la fuente, con su enlace.
  */
 import type { Bilingual } from '../types/tracking'
 import type { OfficialFact } from './official'
@@ -29,14 +29,22 @@ const MAX_INPUT = 12_000
 const MAX_PICKS = 3
 const MAX_SUMMARY = 480
 
-/** Las oraciones del documento que entran enteras en un resumen. */
+/** Un punto que no termina la oración: «Dr.», «n.°», «S.A.», «EE.UU.», «J. Pérez». */
+const ABBREVIATION = /(?:^|[\s(«“"])(?:(?:\p{L}{1,3}\.)*\p{L}{1,2}|arts?|inc|núm|nro|dra|sra|ing|lic|prof|gral|cnel|etc|aprox|dto|depto|tel|pág|vol|mill|máx|mín|prom|incl|excl|pdte|gob|min|adm|cía|ltda)\.$/iu
+
+/** Las oraciones enteras del documento que entran en un resumen. Ante la duda, dos quedan pegadas: media oración puede decir lo contrario. */
 export function sentencesOf(body: string): string[] {
+  const whole: string[] = []
+  for (const piece of body.replace(/\s+/g, ' ').trim().split(/(?<=[.?!][»”")]?) (?=\S)/u)) {
+    const last = whole.at(-1)
+    if (last !== undefined && (ABBREVIATION.test(last) || !/^[\p{Lu}¿¡«“"]/u.test(piece))) whole[whole.length - 1] = `${last} ${piece}`
+    else whole.push(piece)
+  }
   let size = 0
-  return body.replace(/\s+/g, ' ')
-    // «n.° 18.211», «Dr. Pérez» y «S.A.» no terminan una oración.
-    .split(/(?<=[\p{Ll}\d)»"%][.?!])(?<!\b(?:art|arts|inc|núm|nro|dr|dra|sr|sra|ing|lic|cr|av|ej|etc)\.)\s+(?=[\p{Lu}¿«"])/iu)
-    .map(s => s.trim())
-    .filter(s => s.length >= 40 && s.length <= 320 && /^[\p{Lu}¿«"]/u.test(s) && /[.?!»"]$/.test(s) && s !== s.toUpperCase())
+  return whole
+    .filter(s => s.length >= 40 && s.length <= 320 && /^[\p{Lu}¿¡«“"]/u.test(s) && /[.?!][»”")]?$/.test(s) && s !== s.toUpperCase())
+    // «Los siguientes valores: Nafta: 87,01» trae sólo el primero de la lista.
+    .filter(s => !/\bsiguientes?\b[^:]*:/i.test(s))
     .filter(s => (size += s.length) <= MAX_INPUT)
 }
 
@@ -60,10 +68,6 @@ function cut(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max).replace(/\s+\S*$/, '')}…`
 }
 
-/** «MINISTERIO DE ECONOMÍA Y FINANZAS» se publica como «Ministerio de Economía y Finanzas». */
-const properCase = (text: string): string =>
-  text.toLowerCase().replace(/\p{L}+/gu, w => (/^(?:de|del|la|las|el|los|y|e|a)$/.test(w) ? w : w[0]!.toUpperCase() + w.slice(1)))
-
 const MONTHS = {
   es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'],
   en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
@@ -71,12 +75,6 @@ const MONTHS = {
 
 /** El título y el resumen, palabra por palabra del documento. Null si el modelo no eligió ninguna oración válida. */
 function quoted({ fact, body }: OfficialText, picks: unknown): Pick<AutoTexts, 'title' | 'summary'> | null {
-  if (fact.kind === 'pedido-informes') {
-    // La carta de un legislador puede acusar a alguien. Se publica sólo la ficha de Diputados.
-    const head = /^Pedido de informes de (.+) a ([^a-z]+)$/.exec(fact.summary)
-    const title = head ? `Pedido de informes de ${head[1]} a ${properCase(head[2]!)}` : fact.summary
-    return { title: both(cut(title, 140)), summary: { es: `El pedido trata sobre «${fact.title}».`, en: `The request is about, in Spanish: «${fact.title}».` } }
-  }
   if (fact.kind === 'norma') {
     const [day, month, year] = [fact.date.getUTCDate(), fact.date.getUTCMonth(), fact.date.getUTCFullYear()]
     return {
@@ -115,11 +113,7 @@ export const OPEN_QUESTIONS: OpenQuestion[] = [
   // El día que el tema se abre, esto siempre falta saberlo.
   { es: 'Qué efecto tiene en la práctica.', en: 'What effect it has in practice.', answered: /$^/ },
 ]
-/** La respuesta a un pedido de informes no está en el pedido. */
-const INFO_REQUEST_UNKNOWN: Bilingual = { es: 'Qué contesta el organismo.', en: 'What the public body answers.' }
-
 function openQuestions({ fact, body }: OfficialText, picks: unknown): Bilingual[] {
-  if (fact.kind === 'pedido-informes') return [INFO_REQUEST_UNKNOWN]
   // Busca en el documento entero: el modelo sólo lee el comienzo de uno largo.
   const text = foldText(`${fact.title} ${fact.summary} ${body}`)
   const open = OPEN_QUESTIONS.filter(q => !q.answered.test(text))
@@ -132,7 +126,9 @@ export function buildTexts(official: OfficialText, answer: ModelAnswer): { texts
   const quote = quoted(official, answer.picks)
   const unknowns = openQuestions(official, answer.unknowns)
   const reasons: string[] = []
+  // Mira el documento entero: una causa penal puede estar en un párrafo que nadie eligió.
+  const text = `${official.fact.title}. ${official.fact.summary}. ${needsModel(official.fact) ? official.body : ''}`
   if (!quote) reasons.push('no eligió ninguna oración del documento')
-  else if (isExcluded({ title: `${quote.title.es} ${quote.summary.es}`, section: null })) reasons.push('toca un tema excluido')
+  else if (isExcluded({ title: text, section: null })) reasons.push('toca un tema excluido')
   return { texts: quote && !reasons.length ? { ...quote, question: quote.title, unknowns } : null, reasons }
 }

@@ -10,7 +10,7 @@
 import { connectToDatabase, disconnectFromDatabase } from "../../../shared/connection/database";
 import { ParlSessionModel, PressItemModel, TrackingModel } from "../../../shared/models";
 import { CURATED_TRACKINGS } from "../../../shared/press/seed";
-import { advance, withStored, type FoundNote, type FoundSession } from "../../../shared/press/update";
+import { advance, OVERLAP_MS, withStored, type FoundNote, type FoundSession } from "../../../shared/press/update";
 import type { Tracking } from "../../../shared/types/tracking";
 
 /** Una sesión se resume días después: se vuelven a mirar las de los últimos 45 días. */
@@ -28,7 +28,7 @@ async function main(): Promise<void> {
 
   // Una lectura para todos los temas, desde el que más atrás quedó.
   const fresh = active.filter(t => !t.checkedAt);
-  const since = new Date(Math.min(...active.map(t => (t.checkedAt ?? t.since).getTime())));
+  const since = new Date(Math.min(...active.map(t => (t.checkedAt ? t.checkedAt.getTime() - OVERLAP_MS : t.since.getTime()))));
   const [notes, sessions] = await Promise.all([
     PressItemModel.find(
       fresh.length ? { publishedAt: { $gte: since } } : { firstSeenAt: { $gte: since } },

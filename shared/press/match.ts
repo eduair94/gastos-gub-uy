@@ -9,11 +9,23 @@ import { terms } from './text'
 /** Una palabra es rara cuando aparece en menos de una de cada cien notas. */
 const RARE_SHARE = 0.01
 
-/** La misma regla que la búsqueda: una palabra larga vale por su comienzo. */
-const sameWord = (word: string, term: string) => (term.length >= 5 ? word.startsWith(term) : word === term)
+/** «Combustibles» y «combustible» son la misma palabra. «Importadores» e «importador» también. */
+const stem = (word: string) => (word.length < 5 ? word : word.replace(/s$/, '').replace(/e$/, ''))
 
-/** Nombran el trámite, no el tema. «Pedido» e «informes» juntan tres pedidos que no tienen nada que ver. */
-const PROCEDURAL = /^(?:pedidos?|informes?|leyes|decret\w+|resolucion\w*|reglament\w+|norma\w*|articulos?|regimen|aprueb\w+|aprob\w+|establec\w+|modific\w+|sustituy\w+|derog\w+|dispon\w+|autoriza\w*|creacion|ministr\w+|ministerios?|nacional\w*|republica|direccion|administracion|proyectos?|situacion|periodo|realizad[ao]s?|comprendid[ao]s?)$/
+/** Una palabra larga vale por su comienzo, en singular o en plural. */
+const sameWord = (word: string, term: string) => (term.length >= 5 ? stem(word).startsWith(stem(term)) : word === term)
+
+/**
+ * No distinguen un tema. Un trámite, un lugar, un mes o quien gobierna juntan notas que no tienen nada que
+ * ver: «gobierno» y «Salto» unen un hospital, un paro y unas viviendas.
+ */
+const GENERIC = new RegExp(`^(?:${[
+  'pedidos?', 'informes?', 'leyes', 'decret\\w+', 'resolucion\\w*', 'reglament\\w+', 'normas?', 'normativa', 'articulos?', 'regimen', 'creacion', 'republica', 'direccion', 'administracion', 'proyectos?', 'situacion', 'periodo', 'medidas?', 'acuerdos?', 'programas?', 'planes', 'trabajos?', 'temas?', 'acto', 'obras?', 'nacional\\w*', 'departament\\w+', 'general(?:es)?', 'public[oa]s?', 'millones', 'personas',
+  'aprueb\\w+', 'aprob\\w+', 'establec\\w+', 'modific\\w+', 'sustituy\\w+', 'derog\\w+', 'dispon\\w+', 'autoriz\\w+', 'realiz\\w+', 'comprend\\w+', 'entreg\\w+', 'anunci\\w+', 'present\\w+', 'inaugur\\w+', 'firm(?:o|a|aron|ara)', 'resolv\\w+', 'inform\\w+', 'particip\\w+', 'recib\\w+', 'visit\\w+', 'destac\\w+', 'asegur\\w+', 'comenz\\w+', 'inici\\w+', 'nuev[oa]s',
+  'gobiernos?', 'presiden\\w+', 'ministr\\w+', 'ministerios?', 'subsecretari\\w+', 'ejecutivo', 'poder', 'intenden\\w+', 'parlament\\w+', 'senad\\w+', 'diputad\\w+', 'yamandu', 'orsi', 'cosse', 'oposicion', 'frente', 'amplio', 'partidos?', 'colorado', 'estado', 'estatal(?:es)?',
+  'montevideo', 'canelones', 'maldonado', 'rocha', 'treinta', 'tres', 'cerro', 'largo', 'rivera', 'artigas', 'salto', 'paysandu', 'negro', 'soriano', 'colonia', 'jose', 'flores', 'florida', 'durazno', 'lavalleja', 'tacuarembo', 'punta', 'este', 'norte', 'litoral', 'interior', 'ciudad', 'pais', 'paises',
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'se[pt]+iembre', 'octubre', 'noviembre', 'diciembre', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo', 'semanas?', 'meses',
+].join('|')})$`)
 
 /**
  * Las palabras que distinguen un texto oficial, de la menos frecuente a la más frecuente.
@@ -23,7 +35,7 @@ export function distinctiveTerms(text: string, frequency: (term: string) => numb
   return terms(text)
     .map(term => ({ term, share: frequency(term) }))
     // Un número suelto une temas que no tienen nada que ver. Una palabra que ningún titular usa no junta notas.
-    .filter(({ term, share }) => term.length >= 4 && !/^\d+$/.test(term) && !PROCEDURAL.test(term) && share > 0)
+    .filter(({ term, share }) => term.length >= 4 && !/^\d+$/.test(term) && !GENERIC.test(term) && share > 0)
     .sort((a, b) => a.share - b.share || b.term.length - a.term.length)
     .slice(0, max)
     .map(({ term, share }) => ({ term, rare: share < RARE_SHARE }))

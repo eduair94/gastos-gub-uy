@@ -155,11 +155,11 @@ Una nota nueva entra sola a un seguimiento publicado cuando cumple tres condicio
 
 **El tema nace de un hecho oficial, no de un titular.** `src/jobs/press/open-trackings.ts` corre dos veces por día:
 
-1. Toma los hechos oficiales de los últimos 7 días: noticias de Presidencia, normas promulgadas y pedidos de informes.
-2. El código saca de cada uno sus palabras distintivas, que son las poco frecuentes en el archivo.
-3. El código junta las notas que comparten esas palabras. Exige 3 grupos editoriales distintos. Dos medios de un mismo dueño cuentan como uno.
-4. El código descarta los temas excluidos por sección y por lista de palabras: penal, muerte, salud y vida privada.
-5. El código descarta el hecho que ya tiene tema. Alcanza con dos palabras en común, una de ellas rara, o con una nota en común. Un tema retirado también cuenta: otro documento no lo reabre.
+1. Toma los hechos oficiales de los últimos 7 días: noticias de Presidencia y normas promulgadas. Un pedido de informes es lo que sospecha un legislador: se suma a un tema abierto y no abre uno.
+2. El código saca de cada uno sus palabras distintivas, que son las poco frecuentes en el archivo. Un trámite, un lugar, un mes o quien gobierna no cuentan: «gobierno» y «Salto» unen notas que no tienen nada que ver.
+3. El código junta las notas que comparten esas palabras. Exige 3 grupos editoriales distintos. Dos medios de un mismo dueño cuentan como uno. Telenoche, Subrayado y Montevideo Portal también cuentan como uno, porque su dueño no se confirmó.
+4. El código descarta los temas excluidos por sección y por lista de palabras: penal, muerte, salud y vida privada. La lista sobra a propósito. Si un solo medio cuenta el tema como una causa penal o una muerte, el tema no se abre.
+5. El código descarta el hecho que ya tiene tema. Alcanza con dos palabras en común, una de ellas rara, o con una nota en común. Contra un tema retirado alcanza una palabra rara: otro documento no lo reabre.
 6. Si el hecho es una noticia de Presidencia, el modelo lee **sólo esa noticia** y contesta con números: qué oraciones se copian y qué preguntas quedan abiertas.
 7. El código arma los textos y decide. Lo rechazado queda guardado con sus motivos.
 
@@ -177,11 +177,11 @@ La primera versión dejaba que el modelo escribiera la bajada y un verificador l
 |---|---|---|---|
 | Noticia de Presidencia | El de la noticia | De una a tres oraciones, entre comillas | Elige los números |
 | Norma | El de la norma | Fecha y aviso del texto completo | No |
-| Pedido de informes | Autor y organismo | El tema, entre comillas | No |
 
-- Una norma y un pedido de informes no se citan. Su PDF es un escaneo y el lector cambia letras.
+- Una norma no se cita. Su PDF es un escaneo y el lector cambia letras.
+- Una oración se copia entera. Una abreviatura, una sigla o una inicial no la cortan: media oración puede decir lo contrario.
 - Lo que falta saber sale de una lista fija de preguntas. El código descarta la pregunta cuando el documento entero trae palabras que la contestan.
-- Un texto que toca un tema excluido no se publica.
+- El documento entero decide si el tema está excluido, no sólo las oraciones elegidas.
 - Una fuente que no contesta 200 no abre un tema. El enlace a `parlamento.gub.uy` es una referencia para el lector y no respalda ningún hecho.
 
 En un curado, el voto por partido se publica con su fuente al lado.
@@ -234,7 +234,7 @@ Cada etapa sale en su propio cambio y sirve sola.
 2. Seguimientos y la ley de competitividad.
 3. Apertura automática. Publica desde el primer día, con el verificador. El dueño descartó el ensayo de 5 días.
 
-Al abrir un seguimiento automático, el dueño recibe un correo con el enlace. `scripts/withdraw-tracking.ts` lo retira y deja escrito el motivo.
+Al abrir un seguimiento automático, el dueño recibe un correo con el enlace. El flujo «Retirar un seguimiento» de Actions lo saca de línea y deja escrito el motivo. No depende del deploy.
 
 ## Comprobaciones
 

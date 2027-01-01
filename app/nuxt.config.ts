@@ -275,6 +275,8 @@ export default defineNuxtConfig({
     // per rebuild. The handlers hold their own 6h in-process cache; this makes
     // the cache shared across the two pm2 workers.
     '/api/__sitemap__/**': apiCache(6 * 60 * 60),
+    // Un tema retirado sale del sitemap en la próxima lectura.
+    '/api/__sitemap__/seguimientos': { cache: { base: 'apiCache', maxAge: 5 * 60, swr: false } },
 
     // Homepage + explorer hot paths.
     '/api/dashboard/**': apiCache(5 * 60),
@@ -339,7 +341,7 @@ export default defineNuxtConfig({
     // El archivo de titulares suma notas cada media hora.
     '/api/prensa': listCache(5 * 60),
     '/api/prensa/medios': apiCache(5 * 60),
-    '/api/seguimientos': listCache(5 * 60),
+    '/api/seguimientos': { cache: { base: 'listCache', maxAge: 5 * 60, swr: false } },
     // Sin `swr`: con él, un tema retirado seguía en línea un día entero. La ficha nueva es un 404 y un 404 no reemplaza lo guardado.
     '/api/seguimientos/**': { cache: { base: 'apiCache', maxAge: 5 * 60, swr: false } },
 

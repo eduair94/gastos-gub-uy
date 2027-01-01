@@ -17,14 +17,6 @@ on:
         description: Leer ahora los convenios marco, sin esperar a las 07:40
         type: boolean
         default: false
-      retirar_seguimiento:
-        description: Retirar un seguimiento. Lo que va después de /seguimientos/ en la dirección
-        type: string
-        default: ''
-      motivo:
-        description: Por qué se retira el seguimiento
-        type: string
-        default: ''
 
 # Serialize deploys: never two builds at once. cancel-in-progress:false queues
 # a newer push behind the running deploy rather than killing it mid-swap.
@@ -135,15 +127,3 @@ jobs:
           set -euo pipefail
           cd /root/gastos-gub-uy
           npm run refresh-framework-agreements
-
-      # El texto entra por el entorno: escrito dentro del comando, lo ejecutaría la terminal.
-      - name: Withdraw a tracking
-        if: ${{ inputs.retirar_seguimiento != '' }}
-        shell: bash
-        env:
-          SLUG: ${{ inputs.retirar_seguimiento }}
-          REASON: ${{ inputs.motivo || 'sin motivo escrito' }}
-        run: |
-          set -euo pipefail
-          cd /root/gastos-gub-uy
-          npm run withdraw-tracking -- "$SLUG" "$REASON"
